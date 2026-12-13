@@ -2865,6 +2865,25 @@
       const emailBtn = document.getElementById('regS2EmailBtn');
       const googleBtn = document.getElementById('regS2GoogleBtn');
       const githubBtn = document.getElementById('regS2GithubBtn');
+      const feedbackFrame = containerEl.closest('#regWizardCard') || containerEl;
+      let submitOverlay = feedbackFrame.querySelector('.reg-s2-submit-overlay');
+      if (!submitOverlay) {
+        submitOverlay = document.createElement('div');
+        submitOverlay.className = 'reg-s2-submit-overlay';
+        submitOverlay.dataset.state = 'idle';
+        submitOverlay.setAttribute('aria-hidden', 'true');
+        submitOverlay.innerHTML = '<div class="reg-s2-submit-feedback" role="status" aria-live="polite"><span class="reg-s2-submit-spinner" aria-hidden="true"></span><span class="reg-s2-submit-check" aria-hidden="true">✓</span><span class="reg-s2-submit-message">Saving your account and registration...</span></div>';
+        feedbackFrame.appendChild(submitOverlay);
+      }
+      const submitMessage = submitOverlay.querySelector('.reg-s2-submit-message');
+
+      function setSubmissionFeedback(state, message) {
+        if (!submitOverlay) return;
+        submitOverlay.dataset.state = state || 'idle';
+        submitOverlay.classList.toggle('is-visible', state === 'loading' || state === 'success');
+        submitOverlay.setAttribute('aria-hidden', state === 'loading' || state === 'success' ? 'false' : 'true');
+        if (submitMessage && message) submitMessage.textContent = message;
+      }
 
       function setStatus(type, msg) {
         if (!statusEl) return;
@@ -2877,6 +2896,11 @@
         [backBtn, emailBtn, googleBtn, githubBtn].forEach(b => {
           if (b) b.disabled = busy;
         });
+        if (busy) {
+          setSubmissionFeedback('loading', 'Saving your account and registration...');
+        } else if (submitOverlay && submitOverlay.dataset.state === 'loading') {
+          setSubmissionFeedback('idle', '');
+        }
         if (emailBtn && !busy) {
           emailBtn.textContent = 'FINISH >>>';
         } else if (emailBtn && labelOverride) {
@@ -2931,7 +2955,8 @@
           saveStoredSession(authRes.sessionToken, authRes.user);
           if (typeof opts.onFinalize === 'function') {
             const done = await opts.onFinalize({ linkAccount: true, sessionToken: authRes.sessionToken, setStatus });
-            if (!done) setBusy(false);
+            setBusy(false);
+            if (!done) return;
           } else {
             setBusy(false);
           }

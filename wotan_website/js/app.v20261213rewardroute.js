@@ -3281,6 +3281,16 @@ function renderMediaComingSoonPage(appEl, opts) {
       try { sessionStorage.removeItem(pendingRegistrationStorageKey); } catch (err) {}
     }
 
+    function setAuthFrameFeedback(state, message) {
+      const overlay = regWizardCard && regWizardCard.querySelector('.reg-s2-submit-overlay');
+      if (!overlay) return;
+      overlay.dataset.state = state || 'idle';
+      overlay.classList.toggle('is-visible', state === 'loading' || state === 'success');
+      overlay.setAttribute('aria-hidden', state === 'loading' || state === 'success' ? 'false' : 'true');
+      const label = overlay.querySelector('.reg-s2-submit-message');
+      if (label && message) label.textContent = message;
+    }
+
     async function showPendingRegistrationAuth() {
       if (!pendingEntry || isCrewLeague) return false;
       await ensureVaultModule();
@@ -3288,7 +3298,7 @@ function renderMediaComingSoonPage(appEl, opts) {
         pendingEntry: pendingEntry,
         onBack: () => showRegStep(1, 'prev'),
         onFinalize: async ({ linkAccount, sessionToken, setStatus: authStatus }) => pendingEntry
-          ? finalizeEntrySubmission(pendingEntry, { linkAccount, sessionToken, setStatus: authStatus })
+          ? finalizeEntrySubmission(pendingEntry, { linkAccount, sessionToken, setStatus: authStatus, authFrameFeedback: true })
           : false,
         onOAuth: (provider, authStatus) => {
           const finishAfterOAuth = async () => {
@@ -3297,7 +3307,8 @@ function renderMediaComingSoonPage(appEl, opts) {
             await finalizeEntrySubmission(pendingEntry, {
               linkAccount: true,
               sessionToken: vaultState.sessionToken,
-              setStatus: authStatus
+              setStatus: authStatus,
+              authFrameFeedback: true
             });
           };
           openAuthModal(finishAfterOAuth, 'Sign in to finish your registration.');
@@ -3335,6 +3346,7 @@ function renderMediaComingSoonPage(appEl, opts) {
       }
       const tokenToSend = cfgOpts.linkAccount ? (cfgOpts.sessionToken || vaultState.sessionToken || '') : '';
       const useAccount = Boolean(cfgOpts.linkAccount && tokenToSend);
+      if (cfgOpts.authFrameFeedback) setAuthFrameFeedback('loading', 'Saving your account and registration...');
       try {
         const data = await apiPostAction({
             event: entryObj.event,
@@ -3351,6 +3363,7 @@ function renderMediaComingSoonPage(appEl, opts) {
             linkAccount: useAccount
           }, { timeoutMs: 30000 });
         if (!data || !data.ok) {
+          if (cfgOpts.authFrameFeedback) setAuthFrameFeedback('idle', '');
           reportStatus('error', (data && data.error) || 'Registration failed.');
           return false;
         }
@@ -3375,11 +3388,23 @@ function renderMediaComingSoonPage(appEl, opts) {
         ddBackup.reset('Select backup...');
         ddUtc.reset('Select UTC...');
         clearPendingEntry();
-        setSlide1Banner('', '');
-        showRegStep(1, 'prev');
-        setStatus('success', 'Registration confirmed for ' + ev.name + ' (Season ' + activeSeasonState + ').');
+        const successMessage = 'Registration confirmed for ' + ev.name + ' (Season ' + activeSeasonState + ').';
+        if (cfgOpts.authFrameFeedback) {
+          reportStatus('success', successMessage);
+          setAuthFrameFeedback('success', 'REGISTRATION SAVED · OK');
+          await new Promise(resolve => window.setTimeout(resolve, 1400));
+          setAuthFrameFeedback('idle', '');
+          setSlide1Banner('', '');
+          showRegStep(1, 'prev');
+          setStatus('', '');
+        } else {
+          setSlide1Banner('', '');
+          showRegStep(1, 'prev');
+          setStatus('success', successMessage);
+        }
         return true;
       } catch (err) {
+        if (cfgOpts.authFrameFeedback) setAuthFrameFeedback('idle', '');
         reportStatus('error', err && err.message ? err.message : 'Network error while saving registration. Please try again.');
         return false;
       }
@@ -4161,7 +4186,7 @@ function renderMediaComingSoonPage(appEl, opts) {
     vaultScriptPromise = new Promise((resolve, reject) => {
       const root = getRootPrefix();
       const s = document.createElement('script');
-      s.src = root + 'js/app_vault.js?v=20261213registerrecover1';
+      s.src = root + 'js/app_vault.js?v=20261213registerfeedback1';
       s.onload = () => {
         if (window.WotanVaultPages && typeof window.WotanVaultPages.renderRegAuthSlide === 'function') resolve(window.WotanVaultPages);
         else {
