@@ -42,6 +42,7 @@ const COUNTRIES = [
 ];
 
 const COUNTRY_SET = new Set(COUNTRIES);
+const COUNTRY_NAME_SET = new Set(COUNTRIES.map((country) => Array.from(country).slice(2).join("").trim().toLocaleLowerCase("en-US")));
 
 const CAR_KEYWORDS = [
   "acura rsx type-s",
@@ -86,16 +87,29 @@ const RACE_KEYWORDS = [
 const CREW_REGEX = /^\[[A-Z0-9]{2,4}\]$/;
 const GAMETAG_PREFIX = "GameTag: ";
 
+function normalizedRoleName(value) {
+  return String(value || "").normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase("en-US");
+}
+
+function countryNameFromRole(value) {
+  const chars = Array.from(String(value || "").trim());
+  if (chars.length >= 2 && chars.slice(0, 2).every((char) => {
+    const point = char.codePointAt(0);
+    return point >= 0x1f1e6 && point <= 0x1f1ff;
+  })) return chars.slice(2).join("").trim().toLocaleLowerCase("en-US");
+  return normalizedRoleName(value);
+}
+
 function evaluateMemberRegistration(member, allRoles) {
-  const memberRoleIds = new Set(member.roles || []);
-  const userRoles = allRoles.filter((r) => memberRoleIds.has(r.id));
+  const memberRoleIds = new Set((member.roles || []).map(String));
+  const userRoles = allRoles.filter((r) => memberRoleIds.has(String(r.id)));
 
   const crewRole = userRoles.find((r) => CREW_REGEX.test(r.name));
-  const gameTagRole = userRoles.find((r) => r.name.startsWith(GAMETAG_PREFIX));
-  const registeredGameTag = gameTagRole ? gameTagRole.name.slice(GAMETAG_PREFIX.length) : null;
+  const gameTagRole = userRoles.find((r) => /^gametag\s*:\s*\S/i.test(normalizedRoleName(r.name)));
+  const registeredGameTag = gameTagRole ? gameTagRole.name.replace(/^\s*gametag\s*:\s*/i, "").trim() : null;
   const nicknameDisplay = registeredGameTag || member.nick || null;
 
-  const nationalityRole = userRoles.find((r) => COUNTRY_SET.has(r.name));
+  const nationalityRole = userRoles.find((r) => COUNTRY_SET.has(r.name) || COUNTRY_NAME_SET.has(countryNameFromRole(r.name)));
 
   const carRoles = userRoles.filter((r) =>
     CAR_KEYWORDS.some((kw) => r.name.toLowerCase().includes(kw))
@@ -463,7 +477,7 @@ export default {
           });
         }
 
-        const rolesRes = await fetch(`https://discord.com/api/v10/guilds/${guildId}/roles`, { headers });
+        const rolesRes = await fetch(`https://discord.com/api/v10/guilds/${guildId}/roles`, { headers, cache: "no-store" });
         if (!rolesRes.ok) {
           return Response.json({
             type: 4,
@@ -650,7 +664,7 @@ export default {
       // COMMAND: /check_registration (Check individual registration)
       // =========================================================
       if (cmd === "check_registration") {
-        const rolesRes = await fetch(`https://discord.com/api/v10/guilds/${guildId}/roles`, { headers });
+        const rolesRes = await fetch(`https://discord.com/api/v10/guilds/${guildId}/roles`, { headers, cache: "no-store" });
         if (!rolesRes.ok) {
           return Response.json({
             type: 4,
@@ -658,7 +672,7 @@ export default {
           });
         }
 
-        const memberRes = await fetch(`https://discord.com/api/v10/guilds/${guildId}/members/${userId}`, { headers });
+        const memberRes = await fetch(`https://discord.com/api/v10/guilds/${guildId}/members/${userId}`, { headers, cache: "no-store" });
         if (!memberRes.ok) {
           return Response.json({
             type: 4,
@@ -696,11 +710,6 @@ export default {
           statusLines.push(`\n${alerts.join("\n")}`);
         } else {
           statusLines.push(`\n✅ **Registration complete!** All required fields are filled in.`);
-          ctx.waitUntil(
-            pushCompletedRegistration(currentMember, status, env).catch((error) => {
-              console.error("Completed Discord registration could not sync to Apps Script:", error);
-            })
-          );
         }
 
         return Response.json({
