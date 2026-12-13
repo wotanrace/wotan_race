@@ -762,7 +762,7 @@
       { key: 'bvtv', label: 'LIVE', href: linkBase + 'bvtv/', live: true },
       { key: 'socials', label: 'LINKS', href: linkBase + 'socials/' },
       { key: 'suggestions', label: 'SUGGESTIONS', href: linkBase + 'suggestions/' },
-      { key: 'reward', label: 'REWARD', href: linkBase + 'reward/' }
+      { key: 'reward', label: 'REWARD', href: linkBase + 'reward/?v=20261213reward3' }
     ];
     return `
       <nav class="top-nav" aria-label="Primary Navigation">
