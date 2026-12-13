@@ -2905,8 +2905,8 @@ function renderMediaComingSoonPage(appEl, opts) {
                     <th class="roster-backup-col">BACKUP</th>
                     <th class="roster-discord-col">DISCORD</th>
                     <th class="roster-utc-col">BEST UTC</th>
-                    <th class="roster-type-col">TYPE_REG</th>
                     <th class="roster-details-col">DETAILS</th>
+                    <th class="roster-type-col">TYPE_REG</th>
                   </tr>
                 </thead>
                 <tbody id="rosterBody">
@@ -3196,7 +3196,6 @@ function renderMediaComingSoonPage(appEl, opts) {
           <td class="roster-nowrap" title="${escapeHtml(backupCar)}">${escapeHtml(compactRosterText(backupCar))}</td>
           <td class="roster-nowrap" title="${escapeHtml(discord)}">${escapeHtml(compactRosterText(discord))}</td>
           <td class="roster-nowrap" title="${escapeHtml(bestUtc)}">${escapeHtml(rosterUtcHour(bestUtc))}</td>
-          <td class="roster-nowrap roster-type-col">${typeReg}</td>
           <td class="roster-details-cell"><details class="roster-driver-details">
             <summary>+ DETAILS</summary>
             <div class="roster-driver-details-content">
@@ -3206,6 +3205,7 @@ function renderMediaComingSoonPage(appEl, opts) {
               <span><strong>TYPE_REG</strong><span>${typeReg}</span></span>
             </div>
           </details></td>
+          <td class="roster-nowrap roster-type-col">${typeReg}</td>
         </tr>`;
       }).join('');;
 

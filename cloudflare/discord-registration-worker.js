@@ -312,10 +312,30 @@ function registrationListCell(value, width) {
   return clipped.padEnd(width, " ");
 }
 
+const REGISTRATION_COUNTRY_NAMES = new Set(
+  COUNTRIES.map(country => Array.from(country).slice(2).join("").trim().toLowerCase())
+);
+
+function registrationCountryName(value) {
+  let country = String(value || "—").trim();
+  const chars = Array.from(country);
+  if (chars.length >= 2) {
+    const points = chars.slice(0, 2).map(char => char.codePointAt(0));
+    if (points.every(point => point >= 0x1f1e6 && point <= 0x1f1ff)) {
+      country = chars.slice(2).join("").trim();
+    }
+  }
+  const countryCodePrefix = country.match(/^[a-z]{2}\s+(.+)$/i);
+  if (countryCodePrefix && REGISTRATION_COUNTRY_NAMES.has(countryCodePrefix[1].trim().toLowerCase())) {
+    country = countryCodePrefix[1].trim();
+  }
+  return country || "—";
+}
+
 function buildRegistrationListMessages(lists) {
   const messages = [];
-  const widths = [3, 8, 14, 14, 18, 14, 14, 5];
-  const headings = ["#", "TYPE_REG", "NICKNAME", "COUNTRY", "CAR 1", "BACKUP", "DISCORD", "UTC"];
+  const widths = [3, 13, 20, 17, 12, 13, 5, 8];
+  const headings = ["#", "NICKNAME", "COUNTRY", "CAR 1", "BACKUP", "DISCORD", "UTC", "TYPE_REG"];
   const rowText = values => values.map((value, index) => registrationListCell(value, widths[index])).join(" | ");
   const tableHeader = rowText(headings);
   const separator = widths.map(width => "-".repeat(width)).join("-+-");
@@ -341,13 +361,13 @@ function buildRegistrationListMessages(lists) {
       const typeReg = String(entry.typeReg || "WEBSITE").toUpperCase() === "DISCORD" ? "DISCORD" : "WEBSITE";
       const row = rowText([
         String(index + 1),
-        typeReg,
         entry.nickname,
-        entry.nationality,
+        registrationCountryName(entry.nationality),
         entry.primaryCar,
         entry.backupCar,
         entry.discord,
-        String(entry.bestUtc || "").match(/^\s*(\d{1,2})/)?.[1] || entry.bestUtc
+        String(entry.bestUtc || "").match(/^\s*(\d{1,2})/)?.[1] || entry.bestUtc,
+        typeReg
       ]);
       const suffix = page > 1 ? ` • PAGE ${page}` : "";
       const candidate = `${title}${suffix}\n\`\`\`text\n${tableHeader}\n${separator}\n${[...pageRows, row].join("\n")}\n\`\`\``;
