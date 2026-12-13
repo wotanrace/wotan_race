@@ -314,8 +314,8 @@ function registrationListCell(value, width) {
 
 function buildRegistrationListMessages(lists) {
   const messages = [];
-  const widths = [3, 8, 15, 14, 18, 15, 5];
-  const headings = ["#", "TYPE_REG", "NICKNAME", "COUNTRY", "CAR 1", "BACKUP", "UTC"];
+  const widths = [3, 8, 14, 14, 18, 14, 14, 5];
+  const headings = ["#", "TYPE_REG", "NICKNAME", "COUNTRY", "CAR 1", "BACKUP", "DISCORD", "UTC"];
   const rowText = values => values.map((value, index) => registrationListCell(value, widths[index])).join(" | ");
   const tableHeader = rowText(headings);
   const separator = widths.map(width => "-".repeat(width)).join("-+-");
@@ -346,6 +346,7 @@ function buildRegistrationListMessages(lists) {
         entry.nationality,
         entry.primaryCar,
         entry.backupCar,
+        entry.discord,
         String(entry.bestUtc || "").match(/^\s*(\d{1,2})/)?.[1] || entry.bestUtc
       ]);
       const suffix = page > 1 ? ` • PAGE ${page}` : "";
