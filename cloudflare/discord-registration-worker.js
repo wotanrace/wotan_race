@@ -207,6 +207,103 @@ async function pushCompletedRegistration(member, status, env) {
   return result;
 }
 
+async function fetchDiscordJson(url, headers) {
+  let response;
+  for (let attempt = 0; attempt < 4; attempt++) {
+    response = await fetch(url, { headers });
+    if (response.status !== 429) break;
+    let retrySeconds = Number(response.headers.get("retry-after") || 1);
+    try {
+      const retryBody = await response.clone().json();
+      retrySeconds = Number(retryBody.retry_after || retrySeconds);
+    } catch {}
+    await new Promise((resolve) => setTimeout(resolve, Math.min(10000, Math.max(250, retrySeconds * 1000))));
+  }
+  if (!response?.ok) {
+    const detail = await response?.text().catch(() => "");
+    throw new Error(`Discord API request failed (${response?.status || 0}): ${detail.slice(0, 300)}`);
+  }
+  return response.json();
+}
+
+async function pushCompletedRoster(registrations, env) {
+  const payloadRaw = JSON.stringify({ registrations });
+  const signature = await signRegistrationPayload(payloadRaw, env.DISCORD_TOKEN);
+  const response = await fetch(APPS_SCRIPT_SYNC_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "syncDiscordRosterBatch", payload: payloadRaw, signature }),
+    redirect: "follow"
+  });
+  const responseText = await response.text();
+  let result;
+  try { result = JSON.parse(responseText); } catch { result = { ok: false, error: responseText.slice(0, 500) }; }
+  if (!response.ok || !result.ok) {
+    throw new Error(`Apps Script table sync failed (${response.status}): ${JSON.stringify(result)}`);
+  }
+  return result;
+}
+
+async function synchronizeFullDiscordRoster(guildId, headers, env) {
+  const allRoles = await fetchDiscordJson(`https://discord.com/api/v10/guilds/${guildId}/roles`, headers);
+  const registrations = [];
+  let membersScanned = 0;
+  let after = "";
+  const maxPages = 50;
+
+  for (let page = 0; page < maxPages; page++) {
+    const url = `https://discord.com/api/v10/guilds/${guildId}/members?limit=1000${after ? `&after=${encodeURIComponent(after)}` : ""}`;
+    const members = await fetchDiscordJson(url, headers);
+    if (!Array.isArray(members)) throw new Error("Discord returned an invalid member list.");
+    membersScanned += members.length;
+    for (const member of members) {
+      if (member.user?.bot) continue;
+      const status = evaluateMemberRegistration(member, allRoles);
+      if (!status.isComplete) continue;
+      registrations.push({
+        complete: true,
+        discordId: member.user?.id || "",
+        discord: member.user?.global_name || member.user?.username || "",
+        nickname: status.nicknameDisplay || "",
+        crew: status.crew || "-",
+        nationality: status.nationality || "",
+        cars: status.cars || [],
+        races: status.races || [],
+        utcs: status.utcs || []
+      });
+    }
+    if (members.length < 1000) break;
+    after = String(members[members.length - 1]?.user?.id || "");
+    if (!after) throw new Error("Discord member pagination returned no cursor.");
+    if (page === maxPages - 1) throw new Error(`Member scan limit reached after ${membersScanned} accounts; no partial table sync was applied.`);
+  }
+
+  const result = await pushCompletedRoster(registrations, env);
+  console.log("Discord registration table synchronized", {
+    membersScanned,
+    completeMembers: registrations.length,
+    events: result.synced
+  });
+  return { membersScanned, completeMembers: registrations.length, events: result.synced || [] };
+}
+
+function canRunAdminSync(member) {
+  try {
+    const permissions = BigInt(member?.permissions || "0");
+    return (permissions & 8n) === 8n;
+  } catch {
+    return false;
+  }
+}
+
+async function editDeferredInteraction(appId, token, headers, content) {
+  await fetch(`https://discord.com/api/v10/webhooks/${appId}/${token}/messages/@original`, {
+    method: "PATCH",
+    headers,
+    body: JSON.stringify({ content: String(content || "").slice(0, 1900), allowed_mentions: { parse: [] } })
+  });
+}
+
 export default {
   async fetch(request, env, ctx) {
     if (request.method !== "POST") return new Response("OK", { status: 200 });
@@ -492,6 +589,50 @@ export default {
             flags: 64
           }
         });
+      }
+
+      // =========================================================
+      // COMMAND: /sync_table (Administrator only, force full roster sync)
+      // =========================================================
+      if (cmd === "sync_table") {
+        if (!canRunAdminSync(body.member)) {
+          return Response.json({
+            type: 4,
+            data: { content: "❌ This command is restricted to Discord administrators.", flags: 64 }
+          });
+        }
+        if (!guildId || !body.application_id || !body.token) {
+          return Response.json({
+            type: 4,
+            data: { content: "❌ Run this command inside the server." , flags: 64 }
+          });
+        }
+
+        const appId = body.application_id;
+        const interactionToken = body.token;
+        ctx.waitUntil((async () => {
+          try {
+            const result = await synchronizeFullDiscordRoster(guildId, headers, env);
+            const eventSummary = result.events.length
+              ? result.events.map((event) => `${event.event}: ${event.entries}`).join(" · ")
+              : "No event rows matched.";
+            await editDeferredInteraction(
+              appId,
+              interactionToken,
+              { "Content-Type": "application/json" },
+              `✅ **Table sync complete.** Scanned ${result.membersScanned} members; synchronized ${result.completeMembers} complete registrations.\n${eventSummary}`
+            );
+          } catch (error) {
+            console.error("Admin /sync_table failed:", error);
+            await editDeferredInteraction(
+              appId,
+              interactionToken,
+              { "Content-Type": "application/json" },
+              `❌ **Table sync failed.** ${error.message || error}`
+            );
+          }
+        })());
+        return Response.json({ type: 5, data: { flags: 64 } });
       }
 
       // =========================================================

@@ -1,0 +1,7 @@
+{
+  "name": "sync_table",
+  "description": "Force sync complete Discord registrations to the website tables",
+  "type": 1,
+  "default_member_permissions": "8",
+  "dm_permission": false
+}

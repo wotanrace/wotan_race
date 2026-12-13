@@ -1329,6 +1329,77 @@ function upsertDiscordRosterEntry_(eventKey, season, driver, raceIndex) {
   return targetRow;
 }
 
+function normalizeDiscordRosterDriver_(payload) {
+  payload = payload && typeof payload === 'object' ? payload : {};
+  var nickname = String(payload.nickname || '').trim().slice(0, 60);
+  var discordId = String(payload.discordId || '').trim();
+  var discord = String(payload.discord || '').trim().slice(0, 60);
+  var nationality = String(payload.nationality || '').trim().slice(0, 60);
+  var cars = Array.isArray(payload.cars) ? payload.cars.map(normalizeDiscordCar_).filter(Boolean) : [];
+  var races = Array.isArray(payload.races) ? payload.races.map(normalizeDiscordEvent_).filter(Boolean) : [];
+  var utcs = Array.isArray(payload.utcs) ? payload.utcs.map(normalizeDiscordUtc_).filter(Boolean) : [];
+  races = races.filter(function (key, index) { return races.indexOf(key) === index; });
+  if (payload.complete !== true || !nickname || !/^\d{17,20}$/.test(discordId) || !discord || !nationality || !cars.length || !races.length || !utcs.length || utcs.length > races.length) return null;
+  return { nickname: nickname, discordId: discordId, discord: discord, nationality: nationality, cars: cars, races: races, utcs: utcs };
+}
+
+function upsertDiscordRosterBatch_(drivers) {
+  var vault = getVaultSpreadsheet();
+  var grouped = {};
+  drivers.forEach(function (driver) {
+    driver.races.forEach(function (eventKey, index) {
+      if (!grouped[eventKey]) grouped[eventKey] = [];
+      grouped[eventKey].push({ driver: driver, raceIndex: index });
+    });
+  });
+  var synced = [];
+  Object.keys(grouped).forEach(function (eventKey) {
+    var season = getEventCurrentSeason_(vault, eventKey);
+    var sheet = getEventSeasonSheet_(getEventSpreadsheet(eventKey), season, true);
+    if (!sheet) throw new Error('Entries sheet not found for ' + eventKey + ' season ' + season + '.');
+    sheet.getRange(6, 10, 1, 2).setValues([['SYNC SOURCE', 'DISCORD USER ID']]);
+    var rowCount = Math.max(0, Math.max(sheet.getLastRow(), 6) - 6);
+    var rows = rowCount ? sheet.getRange(7, 2, rowCount, 10).getValues() : [];
+    var byDiscordId = {};
+    var byNickname = {};
+    rows.forEach(function (row, index) {
+      var id = String(row[9] || '').trim();
+      var nick = String(row[0] || '').trim().toLowerCase();
+      if (id) byDiscordId[id] = index;
+      if (nick) byNickname[nick] = index;
+    });
+    var updated = 0;
+    grouped[eventKey].forEach(function (entry) {
+      var driver = entry.driver;
+      var index = byDiscordId[driver.discordId];
+      if (index === undefined) index = byNickname[driver.nickname.toLowerCase()];
+      if (index === undefined) {
+        index = rows.length;
+        rows.push(['', '', '', '', '', '', '', '', '', '']);
+      }
+      var row = rows[index];
+      row[0] = safeText(driver.nickname);
+      row[1] = safeText(driver.discord);
+      row[2] = safeText(driver.nationality);
+      row[3] = driver.cars[0] || '';
+      row[4] = driver.cars[1] || '';
+      row[5] = driver.utcs[Math.min(entry.raceIndex, driver.utcs.length - 1)] || driver.utcs[0] || '';
+      row[8] = 'DISCORD';
+      row[9] = driver.discordId;
+      byDiscordId[driver.discordId] = index;
+      byNickname[driver.nickname.toLowerCase()] = index;
+      updated++;
+    });
+    if (rows.length) {
+      var requiredRows = rows.length + 6;
+      if (requiredRows > sheet.getMaxRows()) sheet.insertRowsAfter(sheet.getMaxRows(), requiredRows - sheet.getMaxRows());
+      sheet.getRange(7, 2, rows.length, 10).setValues(rows);
+    }
+    synced.push({ event: eventKey, season: season, entries: updated });
+  });
+  return synced;
+}
+
 function handleDiscordRosterSyncPost_(requestData) {
   var props = PropertiesService.getScriptProperties();
   var hmacSecret = String(props.getProperty('DISCORD_BOT_TOKEN') || '').trim();
@@ -1344,34 +1415,12 @@ function handleDiscordRosterSyncPost_(requestData) {
 
   var payload;
   try { payload = JSON.parse(payloadRaw); } catch (err) { return jsonResponse({ ok: false, error: 'Invalid registration payload.' }); }
-  var nickname = String(payload.nickname || '').trim().slice(0, 60);
-  var discordId = String(payload.discordId || '').trim();
-  var discord = String(payload.discord || '').trim().slice(0, 60);
-  var nationality = String(payload.nationality || '').trim().slice(0, 60);
-  var cars = Array.isArray(payload.cars) ? payload.cars.map(normalizeDiscordCar_).filter(Boolean) : [];
-  var races = Array.isArray(payload.races) ? payload.races.map(normalizeDiscordEvent_).filter(Boolean) : [];
-  var utcs = Array.isArray(payload.utcs) ? payload.utcs.map(normalizeDiscordUtc_).filter(Boolean) : [];
-  var uniqueRaces = races.filter(function (key, index) { return races.indexOf(key) === index; });
-  var missing = [];
-  if (payload.complete !== true) missing.push('complete status');
-  if (!nickname) missing.push('nickname');
-  if (!/^\d{17,20}$/.test(discordId)) missing.push('Discord user ID');
-  if (!discord) missing.push('Discord username');
-  if (!nationality) missing.push('nationality');
-  if (!cars.length) missing.push('car');
-  if (!uniqueRaces.length) missing.push('race');
-  if (!utcs.length || utcs.length > uniqueRaces.length) missing.push('UTC selection');
-  if (missing.length) return jsonResponse({ ok: false, error: 'Registration is incomplete: ' + missing.join(', ') + '.' });
-
-  var driver = { nickname: nickname, discordId: discordId, discord: discord, nationality: nationality, cars: cars, utcs: utcs };
-  var vault = getVaultSpreadsheet();
-  var synced = [];
-  uniqueRaces.forEach(function (eventKey, index) {
-    var season = getEventCurrentSeason_(vault, eventKey);
-    var row = upsertDiscordRosterEntry_(eventKey, season, driver, index);
-    synced.push({ event: eventKey, season: season, row: row });
-  });
-  return jsonResponse({ ok: true, synced: synced, syncedAt: new Date().toISOString() });
+  var inputDrivers = requestData.action === 'syncDiscordRosterBatch' ? payload.registrations : [payload];
+  if (!Array.isArray(inputDrivers)) return jsonResponse({ ok: false, error: 'Invalid registrations list.' });
+  var drivers = inputDrivers.map(normalizeDiscordRosterDriver_).filter(Boolean);
+  if (inputDrivers.length && !drivers.length) return jsonResponse({ ok: false, error: 'No complete registrations were accepted.' });
+  var synced = upsertDiscordRosterBatch_(drivers);
+  return jsonResponse({ ok: true, membersAccepted: drivers.length, synced: synced, syncedAt: new Date().toISOString() });
 }
 
 // Remove any old polling trigger left by a previous script version.
@@ -2985,7 +3034,7 @@ function doPost(e) {
     var action = String(data.action || 'registerRace').trim();
 
 
-    if (action === 'syncDiscordRegistration') return handleDiscordRosterSyncPost_(data);
+    if (action === 'syncDiscordRegistration' || action === 'syncDiscordRosterBatch') return handleDiscordRosterSyncPost_(data);
     if (action === 'createCrew') return handleCreateCrew(data);
     if (action === 'saveCrewLogo') return handleSaveCrewLogo(data);
     if (action === 'pollAuth') return handlePollAuthPost(data);
