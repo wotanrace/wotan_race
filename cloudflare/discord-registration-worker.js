@@ -658,8 +658,17 @@ export default {
           });
         }
 
+        const memberRes = await fetch(`https://discord.com/api/v10/guilds/${guildId}/members/${userId}`, { headers });
+        if (!memberRes.ok) {
+          return Response.json({
+            type: 4,
+            data: { content: "Could not refresh your Discord roles. Please run `/check_registration` again in a moment.", flags: 64 }
+          });
+        }
+
         const allRoles = await rolesRes.json();
-        const status = evaluateMemberRegistration(body.member, allRoles);
+        const currentMember = await memberRes.json();
+        const status = evaluateMemberRegistration(currentMember, allRoles);
 
         const statusLines = [
           `📋 **Registration Status — <@${userId}>**`,
@@ -688,7 +697,7 @@ export default {
         } else {
           statusLines.push(`\n✅ **Registration complete!** All required fields are filled in.`);
           ctx.waitUntil(
-            pushCompletedRegistration(body.member, status, env).catch((error) => {
+            pushCompletedRegistration(currentMember, status, env).catch((error) => {
               console.error("Completed Discord registration could not sync to Apps Script:", error);
             })
           );
