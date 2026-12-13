@@ -166,6 +166,8 @@ async function verifyDiscordRequest(request, env) {
 const APPS_SCRIPT_SYNC_URL = "https://script.google.com/macros/s/AKfycbz_0RRAwsRq3jG3UlBWY3poXK7LUMGs9nHGmEaozK_zJtQ6xe5ByP2-VlBMI7mhOho7Yw/exec";
 
 async function signRegistrationPayload(payloadRaw, secret) {
+  secret = String(secret || "").trim();
+  if (!secret) throw new Error("Missing DISCORD_TOKEN secret for Apps Script sync signing.");
   const key = await crypto.subtle.importKey(
     "raw",
     new TextEncoder().encode(secret),
