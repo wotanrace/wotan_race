@@ -306,6 +306,95 @@ async function editDeferredInteraction(appId, token, headers, content) {
   });
 }
 
+function registrationListCell(value, width) {
+  const clean = Array.from(String(value || "—").replace(/[\r\n|`]/g, " ").replace(/\s+/g, " ").trim());
+  const clipped = clean.length > width ? clean.slice(0, Math.max(1, width - 1)).join("") + "…" : clean.join("");
+  return clipped.padEnd(width, " ");
+}
+
+function buildRegistrationListMessages(lists) {
+  const messages = [];
+  const widths = [3, 8, 15, 14, 18, 15, 5];
+  const headings = ["#", "TYPE_REG", "NICKNAME", "COUNTRY", "CAR 1", "BACKUP", "UTC"];
+  const rowText = values => values.map((value, index) => registrationListCell(value, widths[index])).join(" | ");
+  const tableHeader = rowText(headings);
+  const separator = widths.map(width => "-".repeat(width)).join("-+-");
+
+  for (const list of lists || []) {
+    const title = `🏁 ${list.eventName || list.event} • SEASON ${list.season} • ${list.totalDrivers} REGISTRATIONS`;
+    const entries = Array.isArray(list.entries) ? list.entries : [];
+    if (!entries.length) {
+      messages.push(`${title}\nNo registrations yet.`);
+      continue;
+    }
+
+    let page = 1;
+    let pageRows = [];
+    const flush = () => {
+      const suffix = page > 1 ? ` • PAGE ${page}` : "";
+      messages.push(`${title}${suffix}\n\`\`\`text\n${tableHeader}\n${separator}\n${pageRows.join("\n")}\n\`\`\``);
+      page++;
+      pageRows = [];
+    };
+
+    entries.forEach((entry, index) => {
+      const typeReg = String(entry.typeReg || "WEBSITE").toUpperCase() === "DISCORD" ? "DISCORD" : "WEBSITE";
+      const row = rowText([
+        String(index + 1),
+        typeReg,
+        entry.nickname,
+        entry.nationality,
+        entry.primaryCar,
+        entry.backupCar,
+        String(entry.bestUtc || "").match(/^\s*(\d{1,2})/)?.[1] || entry.bestUtc
+      ]);
+      const suffix = page > 1 ? ` • PAGE ${page}` : "";
+      const candidate = `${title}${suffix}\n\`\`\`text\n${tableHeader}\n${separator}\n${[...pageRows, row].join("\n")}\n\`\`\``;
+      if (candidate.length > 1850 && pageRows.length) flush();
+      pageRows.push(row);
+    });
+    if (pageRows.length) flush();
+  }
+
+  return messages;
+}
+
+async function publishPublicRegistrationList(appId, token, messages) {
+  const webhook = `https://discord.com/api/v10/webhooks/${appId}/${token}`;
+  const headers = { "Content-Type": "application/json" };
+  const first = messages.shift() || "No registration lists returned.";
+  let response = await fetch(`${webhook}/messages/@original`, {
+    method: "PATCH",
+    headers,
+    body: JSON.stringify({ content: first, allowed_mentions: { parse: [] } })
+  });
+  if (!response.ok) throw new Error(`Discord list response failed (${response.status}): ${(await response.text()).slice(0, 300)}`);
+
+  for (const content of messages) {
+    response = await fetch(webhook, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ content, allowed_mentions: { parse: [] } })
+    });
+    if (!response.ok) throw new Error(`Discord follow-up message failed (${response.status}): ${(await response.text()).slice(0, 300)}`);
+  }
+}
+
+async function fetchPublicRegistrationLists(event) {
+  const url = new URL(APPS_SCRIPT_SYNC_URL);
+  url.searchParams.set("action", "discordRegistrationList");
+  url.searchParams.set("event", event);
+  url.searchParams.set("_", String(Date.now()));
+  const response = await fetch(url.toString(), { cache: "no-store", redirect: "follow" });
+  const raw = await response.text();
+  let result;
+  try { result = JSON.parse(raw); } catch { result = { ok: false, error: raw.slice(0, 400) }; }
+  if (!response.ok || !result.ok || !Array.isArray(result.lists)) {
+    throw new Error(`Google registration list failed (${response.status}): ${JSON.stringify(result)}`);
+  }
+  return result.lists;
+}
+
 export default {
   async fetch(request, env, ctx) {
     if (request.method !== "POST") return new Response("OK", { status: 200 });
@@ -635,6 +724,33 @@ export default {
           }
         })());
         return Response.json({ type: 5, data: { flags: 64 } });
+      }
+
+      // =========================================================
+      // COMMANDS: public Google-backed registration tables
+      // =========================================================
+      const registrationListEvents = {
+        list_goat_bayview: "bayview",
+        list_goat_rockport: "rockport",
+        list_global: "global"
+      };
+      if (Object.prototype.hasOwnProperty.call(registrationListEvents, cmd)) {
+        const appId = body.application_id;
+        const interactionToken = body.token;
+        if (!guildId || !appId || !interactionToken) {
+          return Response.json({ type: 4, data: { content: "Run this command inside the Wotan Race server." } });
+        }
+
+        ctx.waitUntil((async () => {
+          try {
+            const lists = await fetchPublicRegistrationLists(registrationListEvents[cmd]);
+            await publishPublicRegistrationList(appId, interactionToken, buildRegistrationListMessages(lists));
+          } catch (error) {
+            console.error(`/${cmd} failed:`, error);
+            await editDeferredInteraction(appId, interactionToken, { "Content-Type": "application/json" }, `❌ Registration list failed: ${error.message || error}`);
+          }
+        })());
+        return Response.json({ type: 5 });
       }
 
       // =========================================================

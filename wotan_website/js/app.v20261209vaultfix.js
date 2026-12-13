@@ -2260,8 +2260,19 @@ function renderMediaComingSoonPage(appEl, opts) {
   })();
 
   function resolveCountryCode(name) {
-    const key = String(name || '').trim().toLowerCase();
-    return COUNTRY_CODE_MAP[key] || '';
+    const raw = String(name || '').trim();
+    const key = raw.toLowerCase();
+    const regionalIndicators = Array.from(raw).slice(0, 2);
+    if (regionalIndicators.length === 2) {
+      const points = regionalIndicators.map(char => char.codePointAt(0));
+      if (points.every(point => point >= 0x1f1e6 && point <= 0x1f1ff)) {
+        return points.map(point => String.fromCharCode(point - 127397)).join('').toLowerCase();
+      }
+    }
+    const prefixedCode = key.match(/^([a-z]{2})\b/);
+    if (prefixedCode) return prefixedCode[1] === 'uk' ? 'gb' : prefixedCode[1];
+    const withoutFlag = key.replace(/^[^a-z]+/, '').trim();
+    return COUNTRY_CODE_MAP[key] || COUNTRY_CODE_MAP[withoutFlag] || '';
   }
 
   function renderFlagDot(countryName) {
@@ -2894,11 +2905,12 @@ function renderMediaComingSoonPage(appEl, opts) {
                     <th class="roster-backup-col">BACKUP</th>
                     <th class="roster-discord-col">DISCORD</th>
                     <th class="roster-utc-col">BEST UTC</th>
+                    <th class="roster-type-col">TYPE_REG</th>
                     <th class="roster-details-col">DETAILS</th>
                   </tr>
                 </thead>
                 <tbody id="rosterBody">
-                  <tr><td colspan="8" class="roster-empty">Loading registrations...</td></tr>
+                  <tr><td colspan="9" class="roster-empty">Loading registrations...</td></tr>
                 </tbody>
               </table>
             </div>
@@ -3143,7 +3155,7 @@ function renderMediaComingSoonPage(appEl, opts) {
       if (desktopSeason) desktopSeason.textContent = selectedSeasonState;
 
       if (!entries.length) {
-        rosterBody.innerHTML = `<tr><td colspan="7" class="roster-empty">No racers registered in Season ${selectedSeasonState} yet.</td></tr>`;
+        rosterBody.innerHTML = `<tr><td colspan="9" class="roster-empty">No racers registered in Season ${selectedSeasonState} yet.</td></tr>`;
         rosterMobile.innerHTML = `<div class="roster-empty">No racers registered in Season ${selectedSeasonState} yet.</div>`;
         return;
       }
@@ -3174,6 +3186,7 @@ function renderMediaComingSoonPage(appEl, opts) {
         const backupCar = String(item.backupCar || '');
         const discord = String(item.discord || '');
         const bestUtc = String(item.bestUtc || '');
+        const typeReg = String(item.typeReg || 'WEBSITE').toUpperCase() === 'DISCORD' ? 'DISCORD' : 'WEBSITE';
         return `
         <tr>
           <td><div class="roster-nick-wrap">${badgeFor(item, idx)}<strong class="roster-nickname" title="${escapeHtml(nickname)}">${escapeHtml(shownNickname)}</strong></div></td>
@@ -3183,12 +3196,14 @@ function renderMediaComingSoonPage(appEl, opts) {
           <td class="roster-nowrap" title="${escapeHtml(backupCar)}">${escapeHtml(compactRosterText(backupCar))}</td>
           <td class="roster-nowrap" title="${escapeHtml(discord)}">${escapeHtml(compactRosterText(discord))}</td>
           <td class="roster-nowrap" title="${escapeHtml(bestUtc)}">${escapeHtml(rosterUtcHour(bestUtc))}</td>
+          <td class="roster-nowrap roster-type-col">${typeReg}</td>
           <td class="roster-details-cell"><details class="roster-driver-details">
             <summary>+ DETAILS</summary>
             <div class="roster-driver-details-content">
               <span><strong>BACKUP</strong><span title="${escapeHtml(backupCar)}">${escapeHtml(compactRosterText(backupCar))}</span></span>
               <span><strong>DISCORD</strong><span title="${escapeHtml(discord)}">${escapeHtml(compactRosterText(discord))}</span></span>
               <span><strong>BEST UTC</strong><span title="${escapeHtml(bestUtc)}">${escapeHtml(rosterUtcHour(bestUtc))}</span></span>
+              <span><strong>TYPE_REG</strong><span>${typeReg}</span></span>
             </div>
           </details></td>
         </tr>`;
@@ -3208,18 +3223,18 @@ function renderMediaComingSoonPage(appEl, opts) {
         statDrivers.textContent = '0';
         if (rosterDriverCountBadge) rosterDriverCountBadge.textContent = '0';
         statNationalities.textContent = '0';
-        rosterBody.innerHTML = '<tr><td colspan="7" class="roster-empty">Registration service is not configured yet.</td></tr>';
+        rosterBody.innerHTML = '<tr><td colspan="9" class="roster-empty">Registration service is not configured yet.</td></tr>';
         rosterMobile.innerHTML = '<div class="roster-empty">Registration service is not configured yet.</div>';
         return;
       }
       try {
         const sParam = (requestedSeason && Number(requestedSeason) >= 1) ? ('&season=' + Number(requestedSeason)) : '';
-        const res = await fetch(apiUrl + '?event=' + encodeURIComponent(eventKey) + sParam);
+        const res = await fetch(apiUrl + '?event=' + encodeURIComponent(eventKey) + sParam + '&_=' + Date.now(), { cache: 'no-store' });
         const data = await res.json();
         if (data && data.ok) renderRoster(data);
         else setStatus('error', (data && data.error) || 'Failed to load registrations.');
       } catch (err) {
-        rosterBody.innerHTML = '<tr><td colspan="7" class="roster-empty">Unable to load registrations right now.</td></tr>';
+        rosterBody.innerHTML = '<tr><td colspan="9" class="roster-empty">Unable to load registrations right now.</td></tr>';
         rosterMobile.innerHTML = '<div class="roster-empty">Unable to load registrations right now.</div>';
       }
     }
