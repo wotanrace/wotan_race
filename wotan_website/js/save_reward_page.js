@@ -35,14 +35,14 @@
 
   async function postAction(payload) {
     const apiUrl = getApiUrl();
-    if (!apiUrl) throw new Error('Save editor service is not configured.');
+    if (!apiUrl) throw new Error('Reward service is not configured.');
     const response = await fetch(apiUrl, {
       method:'POST',
       headers:{ 'Content-Type':'text/plain;charset=utf-8' },
       body:JSON.stringify(payload)
     });
     const result = await response.json();
-    if (!response.ok) throw new Error((result && result.error) || 'Save editor service request failed.');
+    if (!response.ok) throw new Error((result && result.error) || 'Reward service request failed.');
     return result;
   }
 
@@ -129,16 +129,25 @@
     const root = context && context.root || '';
     const renderNav = context && context.renderNav || (() => '');
     const renderFooter = context && context.renderFooter || (() => '');
+    const renderHero = window.WotanRenderHomeHeroFrame;
     appEl.innerHTML = `
-      <div class="page-shell save-reward-shell">
-        ${renderNav('save-editor', root)}
-        <main class="section-wrap save-reward-main">
-          <div class="section-heading"><span>NFSU2 SAVE REWARD</span><span class="accent">//</span><span>RACE PRIZE</span></div>
-          <p class="save-reward-intro">Redeem your race code, load your local career save, and download a copy with $1,000,000 added.</p>
+      <div class="page-shell reward-shell">
+        ${renderNav('reward', root)}
+        ${typeof renderHero === 'function' ? renderHero(root) : ''}
+        <div class="checkered-strip" aria-hidden="true"></div>
+        <main class="section-wrap reward-main">
+          <div class="section-heading"><span>REWARD</span></div>
+          <p class="reward-intro">Redeem a one-time Wotan Race reward code.</p>
           <div id="saveRewardContent" aria-live="polite"></div>
         </main>
         ${renderFooter(root)}
       </div>`;
+
+    const hero = appEl.querySelector('.home-hero-card');
+    if (hero) {
+      if (typeof window.WotanApplyHomeHeroEffects === 'function') window.WotanApplyHomeHeroEffects(hero, window.WotanHomeHeroConfig);
+      if (typeof window.WotanInitHomeHeroParallax === 'function') window.WotanInitHomeHeroParallax(hero);
+    }
 
     const content = document.getElementById('saveRewardContent');
     const grantToken = (() => { try { return localStorage.getItem(GRANT_KEY) || ''; } catch (_) { return ''; } })();
@@ -152,10 +161,10 @@
 
     function renderRedeem(message, type) {
       content.innerHTML = `
-        <section class="hud-card save-reward-card">
-          <div class="hud-card-header"><span class="hud-header-accent">CODE REDEMPTION //</span> UNLOCK SAVE EDITOR</div>
+        <section class="hud-card reward-card">
+          <div class="hud-card-header"><span class="hud-header-accent">REWARD //</span> REDEEM CODE</div>
           <div class="hud-card-body">
-            <p class="muted">Enter the one-time code provided by Wotan Race. A redeemed code unlocks one save reward.</p>
+            <p class="muted">Enter the one-time code provided by Wotan Race to unlock your reward.</p>
             <form id="saveRewardRedeemForm" class="save-reward-form">
               <label class="admin-label" for="saveRewardCodeInput">RACE REWARD CODE</label>
               <input id="saveRewardCodeInput" class="pill-input" type="text" maxlength="40" autocomplete="off" autocapitalize="characters" placeholder="WR-..." required>
@@ -189,8 +198,8 @@
     function renderEditor(token, alreadyClaimed, existingOutput) {
       const output = existingOutput || null;
       content.innerHTML = `
-        <section class="hud-card save-reward-card">
-          <div class="hud-card-header"><span class="hud-header-accent">SAVE EDITOR //</span> LOCAL FILE PROCESSING</div>
+        <section class="hud-card reward-card">
+          <div class="hud-card-header"><span class="hud-header-accent">NFSU2 SAVE REWARD //</span> LOCAL FILE PROCESSING</div>
           <div class="hud-card-body">
             <p class="muted">Your save stays in this browser. It is not uploaded to Wotan Race.</p>
             ${alreadyClaimed ? `
@@ -283,23 +292,24 @@
 
     async function resumeGrant(token) {
       if (!token) { renderRedeem(); return; }
-      content.innerHTML = '<section class="hud-card save-reward-card"><div class="hud-card-header">SAVE EDITOR // ACCESS</div><div class="hud-card-body"><div class="roster-empty">Checking your save editor access…</div></div></section>';
+      content.innerHTML = '<section class="hud-card reward-card"><div class="hud-card-header">REWARD // ACCESS</div><div class="hud-card-body"><div class="roster-empty">Checking your reward code…</div></div></section>';
       try {
         const result = await postAction({ action:'validateSaveRewardGrant', grantToken:token });
         if (!result || !result.ok) {
           try { localStorage.removeItem(GRANT_KEY); } catch (_) {}
-          renderRedeem((result && result.error) || 'Enter your save reward code to continue.', 'error');
+          renderRedeem((result && result.error) || 'Enter your reward code to continue.', 'error');
           return;
         }
         const output = result.rewardClaimed ? readOutput(token) : null;
         renderEditor(token, Boolean(result.rewardClaimed), output);
       } catch (error) {
-        renderRedeem(error.message || 'Could not verify save editor access.', 'error');
+        renderRedeem(error.message || 'Could not verify your reward code.', 'error');
       }
     }
 
     resumeGrant(grantToken);
   }
 
-  window.WotanSaveRewardPage = { render:render };
+  window.WotanRewardPage = { render:render };
+  window.WotanSaveRewardPage = window.WotanRewardPage;
 })();

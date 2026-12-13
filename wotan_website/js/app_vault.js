@@ -449,7 +449,7 @@
             <button type="button" class="admin-tab-btn ${adminState.activeTab === 'home-hero' ? 'active' : ''}" data-adm-tab="home-hero">05 // HOME HERO EFFECTS</button>
             <button type="button" class="admin-tab-btn ${adminState.activeTab === 'magazines' ? 'active' : ''}" data-adm-tab="magazines">05 // MAGAZINES STUDIO CMS</button>
             <button type="button" class="admin-tab-btn ${adminState.activeTab === 'dvds' ? 'active' : ''}" data-adm-tab="dvds">06 // DVDS YOUTUBE</button>
-            <button type="button" class="admin-tab-btn ${adminState.activeTab === 'save-codes' ? 'active' : ''}" data-adm-tab="save-codes">09 // SAVE REWARD CODES</button>
+            <button type="button" class="admin-tab-btn ${adminState.activeTab === 'save-codes' ? 'active' : ''}" data-adm-tab="save-codes">09 // REWARD CODES</button>
             <button type="button" class="admin-tab-btn ${adminState.activeTab === 'registrations' ? 'active' : ''}" data-adm-tab="registrations">07 // INSCRIÇÕES</button>
             <button type="button" class="admin-tab-btn ${adminState.activeTab === 'suggestions' ? 'active' : ''}" data-adm-tab="suggestions">08 // SUGGESTIONS (${adminState.suggestions.length})</button>
             <a class="admin-action-btn" style="margin-left:auto;" href="${linkBase}standings/">VER TABELA PÚBLICA &gt;&gt;&gt;</a>
@@ -684,9 +684,9 @@
         const loading = adminState.saveRewardCodesLoading;
         return `
           <section class="hud-card">
-            <div class="hud-card-header"><span class="hud-header-accent">SAVE REWARD //</span> ONE-TIME CODES</div>
+            <div class="hud-card-header"><span class="hud-header-accent">REWARD //</span> ONE-TIME CODES</div>
             <div class="hud-card-body">
-              <p class="muted">Generate codes for racers. Each code can be redeemed once and grants one local save download with $1,000,000 added.</p>
+              <p class="muted">Generate one-time codes for the NFSU2 race save prize. Each code grants one $1,000,000 download.</p>
               <div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin:14px 0;">
                 <label class="admin-label" for="admSaveCodeCount">CODES TO CREATE
                   <input id="admSaveCodeCount" class="admin-input" type="number" min="1" max="100" step="1" value="1" style="display:block;width:140px;margin-top:5px;">
@@ -698,7 +698,7 @@
               <div style="overflow-x:auto;">
                 <table class="admin-table">
                   <thead><tr><th>CODE</th><th>STATUS</th><th>CREATED</th><th>REDEEMED</th><th>REWARD</th><th></th></tr></thead>
-                  <tbody>${loading ? '<tr><td colspan="6">Loading codes…</td></tr>' : (rows || '<tr><td colspan="6">No save reward codes yet.</td></tr>')}</tbody>
+                  <tbody>${loading ? '<tr><td colspan="6">Loading codes…</td></tr>' : (rows || '<tr><td colspan="6">No reward codes yet.</td></tr>')}</tbody>
                 </table>
               </div>
             </div>
@@ -1173,7 +1173,7 @@
               if (!result || !result.ok || !Array.isArray(result.codes)) throw new Error((result && result.error) || 'Could not generate save reward codes.');
               adminState.saveRewardCodes = result.codes;
               adminState.saveRewardCodesLoaded = true;
-              adminState.saveRewardCodesNotice = { type:'success', text:`${Array.isArray(result.created) ? result.created.length : count} code(s) generated. Copy each available code for its racer.` };
+              adminState.saveRewardCodesNotice = { type:'success', text:`${Array.isArray(result.created) ? result.created.length : count} reward code(s) generated. Copy each available code for its racer.` };
               renderAdminView();
             } catch (error) {
               createBtn.disabled = false;

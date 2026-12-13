@@ -762,7 +762,7 @@
       { key: 'bvtv', label: 'LIVE', href: linkBase + 'bvtv/', live: true },
       { key: 'socials', label: 'LINKS', href: linkBase + 'socials/' },
       { key: 'suggestions', label: 'SUGGESTIONS', href: linkBase + 'suggestions/' },
-      { key: 'save-editor', label: 'SAVE REWARD', href: linkBase + 'save_editor/' }
+      { key: 'reward', label: 'REWARD', href: linkBase + 'reward/' }
     ];
     return `
       <nav class="top-nav" aria-label="Primary Navigation">
@@ -1796,6 +1796,7 @@
     window.addEventListener('scroll', useScrollFallback, { passive: true });
     useScrollFallback();
   }
+  window.WotanInitHomeHeroParallax = initHomeHeroParallax;
 
   function openMediaEditionModal(item, opts, root, onStatsUpdate) {
     const existing = document.getElementById('wotanEditionModal');
@@ -4218,7 +4219,7 @@ function renderMediaComingSoonPage(appEl, opts) {
     }
     else if (pageType === 'standings') renderStandingsPage(appEl);
     else if (pageType === 'admin') mountVaultPage('renderAdminPage', appEl);
-    else if (pageType === 'save-editor' && window.WotanSaveRewardPage) window.WotanSaveRewardPage.render(appEl, { root:getRootPrefix(), renderNav:renderNav, renderFooter:renderFooter });
+    else if ((pageType === 'reward' || pageType === 'save-editor') && (window.WotanRewardPage || window.WotanSaveRewardPage)) (window.WotanRewardPage || window.WotanSaveRewardPage).render(appEl, { root:getRootPrefix(), renderNav:renderNav, renderFooter:renderFooter });
     else if (pageType === 'dvds') renderDvdsPage(appEl);
     else if (pageType === 'magazines') renderMagazinesPage(appEl);
     else if (pageType === 'bvtv') renderBvtvPage(appEl);
