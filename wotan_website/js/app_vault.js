@@ -183,6 +183,7 @@
           if (hash.indexOf('#magazines') === 0) return 'magazines';
           if (hash.indexOf('#dvds') === 0) return 'dvds';
           if (hash.indexOf('#crews') === 0) return 'crews';
+          if (hash.indexOf('#save-codes') === 0) return 'save-codes';
           return 'rounds';
         })(),
         league: { rounds: [], results: [], standings: [], summary: {}, legacyBackend: false },
@@ -200,6 +201,10 @@
         registrations: { event: 'bayview', season: 1, availableSeasons: [1], entries: [] },
         registrationLoading: false,
         suggestions: [],
+        saveRewardCodes: [],
+        saveRewardCodesLoaded: false,
+        saveRewardCodesLoading: false,
+        saveRewardCodesNotice: { type:'', text:'' },
         selectedRoundId: '',
         scoreRows: [],
         selectedBookKey: window.location.hash === '#books-rockport' ? 'rockport' : (window.location.hash === '#books-peak-squad' ? 'peak-squad' : 'bayview'),
@@ -444,6 +449,7 @@
             <button type="button" class="admin-tab-btn ${adminState.activeTab === 'home-hero' ? 'active' : ''}" data-adm-tab="home-hero">05 // HOME HERO EFFECTS</button>
             <button type="button" class="admin-tab-btn ${adminState.activeTab === 'magazines' ? 'active' : ''}" data-adm-tab="magazines">05 // MAGAZINES STUDIO CMS</button>
             <button type="button" class="admin-tab-btn ${adminState.activeTab === 'dvds' ? 'active' : ''}" data-adm-tab="dvds">06 // DVDS YOUTUBE</button>
+            <button type="button" class="admin-tab-btn ${adminState.activeTab === 'save-codes' ? 'active' : ''}" data-adm-tab="save-codes">09 // SAVE REWARD CODES</button>
             <button type="button" class="admin-tab-btn ${adminState.activeTab === 'registrations' ? 'active' : ''}" data-adm-tab="registrations">07 // INSCRIÇÕES</button>
             <button type="button" class="admin-tab-btn ${adminState.activeTab === 'suggestions' ? 'active' : ''}" data-adm-tab="suggestions">08 // SUGGESTIONS (${adminState.suggestions.length})</button>
             <a class="admin-action-btn" style="margin-left:auto;" href="${linkBase}standings/">VER TABELA PÚBLICA &gt;&gt;&gt;</a>
@@ -459,6 +465,7 @@
           ${adminState.activeTab === 'parallax' ? '<section class="hud-card"><div class="hud-card-body"><div id="adminParallaxStudioRoot"></div></div></section>' : ''}
           ${adminState.activeTab === 'magazines' ? '<section class="hud-card"><div class="hud-card-body"><div id="adminMagazinesStudioRoot"></div></div></section>' : ''}
           ${adminState.activeTab === 'dvds' ? renderAdminDvdsTab() : ''}
+          ${adminState.activeTab === 'save-codes' ? renderAdminSaveRewardCodesTab() : ''}
           ${adminState.activeTab === 'registrations' ? renderAdminRegistrationsTab() : ''}
           ${adminState.activeTab === 'suggestions' ? renderAdminSuggestionsTab() : ''}
         `;
@@ -662,6 +669,58 @@
             </div>
           </article>`).join('');
         return `<section class="admin-suggestions-list"><div class="admin-suggestions-count">${(adminState.suggestions || []).length} SUGGESTIONS</div>${rows || '<div class="roster-empty">No suggestions yet.</div>'}</section>`;
+      }
+
+      function renderAdminSaveRewardCodesTab() {
+        const rows = (adminState.saveRewardCodes || []).map(item => `
+          <tr>
+            <td><code>${escapeHtml(item.code)}</code></td>
+            <td><span class="status-pill ${item.status === 'AVAILABLE' ? 'success' : 'muted'}">${escapeHtml(item.status)}</span></td>
+            <td>${escapeHtml(item.createdAt || '—')}</td>
+            <td>${escapeHtml(item.redeemedAt || '—')}</td>
+            <td>${item.rewardClaimed ? 'CLAIMED' : (item.status === 'REDEEMED' ? 'READY' : '—')}</td>
+            <td><button type="button" class="admin-btn-sm" data-save-code-copy="${escapeHtml(item.code)}" ${item.status === 'AVAILABLE' ? '' : 'disabled'}>COPY</button></td>
+          </tr>`).join('');
+        const loading = adminState.saveRewardCodesLoading;
+        return `
+          <section class="hud-card">
+            <div class="hud-card-header"><span class="hud-header-accent">SAVE REWARD //</span> ONE-TIME CODES</div>
+            <div class="hud-card-body">
+              <p class="muted">Generate codes for racers. Each code can be redeemed once and grants one local save download with $1,000,000 added.</p>
+              <div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin:14px 0;">
+                <label class="admin-label" for="admSaveCodeCount">CODES TO CREATE
+                  <input id="admSaveCodeCount" class="admin-input" type="number" min="1" max="100" step="1" value="1" style="display:block;width:140px;margin-top:5px;">
+                </label>
+                <button type="button" id="admCreateSaveCodesBtn" class="submit-btn">GENERATE CODES &gt;&gt;&gt;</button>
+                <button type="button" id="admRefreshSaveCodesBtn" class="social-btn-secondary">REFRESH LIST</button>
+              </div>
+              <div id="admSaveCodesStatus" class="status-banner ${adminState.saveRewardCodesNotice.text ? 'show ' + adminState.saveRewardCodesNotice.type : ''}" aria-live="polite">${escapeHtml(adminState.saveRewardCodesNotice.text)}</div>
+              <div style="overflow-x:auto;">
+                <table class="admin-table">
+                  <thead><tr><th>CODE</th><th>STATUS</th><th>CREATED</th><th>REDEEMED</th><th>REWARD</th><th></th></tr></thead>
+                  <tbody>${loading ? '<tr><td colspan="6">Loading codes…</td></tr>' : (rows || '<tr><td colspan="6">No save reward codes yet.</td></tr>')}</tbody>
+                </table>
+              </div>
+            </div>
+          </section>`;
+      }
+
+      async function loadAdminSaveRewardCodes() {
+        if (adminState.saveRewardCodesLoading) return;
+        adminState.saveRewardCodesLoading = true;
+        renderAdminView();
+        try {
+          const result = await apiPostAction({ action:'listSaveRewardCodes', sessionToken:vaultState.sessionToken });
+          if (!result || !result.ok || !Array.isArray(result.codes)) throw new Error((result && result.error) || 'Could not load save reward codes.');
+          adminState.saveRewardCodes = result.codes;
+          adminState.saveRewardCodesLoaded = true;
+          adminState.saveRewardCodesNotice = { type:'', text:'' };
+        } catch (error) {
+          adminState.saveRewardCodesNotice = { type:'error', text:error.message || 'Could not load save reward codes.' };
+        } finally {
+          adminState.saveRewardCodesLoading = false;
+          renderAdminView();
+        }
       }
 
       async function loadAdminRegistrations(eventKey, season) {
@@ -1092,9 +1151,48 @@
         wsRoot.querySelectorAll('[data-adm-tab]').forEach(btn => {
           btn.addEventListener('click', () => {
             adminState.activeTab = btn.dataset.admTab;
+            if (adminState.activeTab === 'save-codes') window.history.replaceState(null, '', '#save-codes');
             renderAdminView();
           });
         });
+
+        if (adminState.activeTab === 'save-codes') {
+          const createBtn = document.getElementById('admCreateSaveCodesBtn');
+          const refreshBtn = document.getElementById('admRefreshSaveCodesBtn');
+          if (!adminState.saveRewardCodesLoaded && !adminState.saveRewardCodesLoading) loadAdminSaveRewardCodes();
+          if (refreshBtn) refreshBtn.addEventListener('click', () => {
+            adminState.saveRewardCodesLoaded = false;
+            loadAdminSaveRewardCodes();
+          });
+          if (createBtn) createBtn.addEventListener('click', async () => {
+            const count = Math.max(1, Math.min(100, Math.floor(Number((document.getElementById('admSaveCodeCount') || {}).value || 1))));
+            createBtn.disabled = true;
+            createBtn.textContent = 'GENERATING...';
+            try {
+              const result = await apiPostAction({ action:'createSaveRewardCodes', sessionToken:vaultState.sessionToken, count:count });
+              if (!result || !result.ok || !Array.isArray(result.codes)) throw new Error((result && result.error) || 'Could not generate save reward codes.');
+              adminState.saveRewardCodes = result.codes;
+              adminState.saveRewardCodesLoaded = true;
+              adminState.saveRewardCodesNotice = { type:'success', text:`${Array.isArray(result.created) ? result.created.length : count} code(s) generated. Copy each available code for its racer.` };
+              renderAdminView();
+            } catch (error) {
+              createBtn.disabled = false;
+              createBtn.textContent = 'GENERATE CODES >>>';
+              adminState.saveRewardCodesNotice = { type:'error', text:error.message || 'Could not generate save reward codes.' };
+              setAdminStatus('error', error.message || 'Could not generate save reward codes.');
+            }
+          });
+          wsRoot.querySelectorAll('[data-save-code-copy]').forEach(button => button.addEventListener('click', async () => {
+            const code = button.dataset.saveCodeCopy || '';
+            try {
+              await navigator.clipboard.writeText(code);
+              button.textContent = 'COPIED';
+              setTimeout(() => { if (button.isConnected) button.textContent = 'COPY'; }, 1200);
+            } catch (_) {
+              setAdminStatus('error', 'Clipboard access was denied. Select and copy the code from the list.');
+            }
+          }));
+        }
 
         if (adminState.activeTab === 'registrations') {
           const eventSelect = document.getElementById('admRegEvent');

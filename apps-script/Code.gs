@@ -1912,6 +1912,121 @@ function requireAdminUser(vault, sessionToken) {
   return { ok: true, user: user };
 }
 
+function saveRewardCodesSheet_(vault) {
+  return ensureSheetHeaders(vault, 'SaveRewardCodes', [
+    'Code', 'Status', 'CreatedAt', 'RedeemedAt', 'GrantHash', 'RewardClaimedAt'
+  ]);
+}
+
+function hashSaveRewardToken_(value) {
+  var bytes = Utilities.computeDigest(
+    Utilities.DigestAlgorithm.SHA_256,
+    String(value || ''),
+    Utilities.Charset.UTF_8
+  );
+  return bytes.map(function (byte) {
+    return ('0' + ((byte + 256) % 256).toString(16)).slice(-2);
+  }).join('');
+}
+
+function getSaveRewardCodeList_(sheet) {
+  var lastRow = sheet.getLastRow();
+  if (lastRow < 2) return [];
+  return sheet.getRange(2, 1, lastRow - 1, 6).getDisplayValues().map(function (row) {
+    return {
+      code: String(row[0] || ''),
+      status: String(row[1] || 'AVAILABLE'),
+      createdAt: String(row[2] || ''),
+      redeemedAt: String(row[3] || ''),
+      rewardClaimed: Boolean(String(row[5] || '').trim())
+    };
+  }).reverse();
+}
+
+function handleListSaveRewardCodes(data) {
+  var vault = getVaultSpreadsheet();
+  var auth = requireAdminUser(vault, data.sessionToken || '');
+  if (!auth.ok) return auth.response;
+  var sheet = saveRewardCodesSheet_(vault);
+  return jsonResponse({ ok: true, codes: getSaveRewardCodeList_(sheet) });
+}
+
+function handleCreateSaveRewardCodes(data) {
+  var vault = getVaultSpreadsheet();
+  var auth = requireAdminUser(vault, data.sessionToken || '');
+  if (!auth.ok) return auth.response;
+  var requested = Number(data.count || 1);
+  if (!Number.isInteger(requested) || requested < 1 || requested > 100) {
+    return jsonResponse({ ok: false, error: 'Create between 1 and 100 save reward codes.' });
+  }
+  var sheet = saveRewardCodesSheet_(vault);
+  var createdAt = nowIso();
+  var created = [];
+  var rows = [];
+  for (var i = 0; i < requested; i++) {
+    var code = 'WR-' + Utilities.getUuid().replace(/-/g, '').toUpperCase();
+    created.push({ code: code, status: 'AVAILABLE', createdAt: createdAt, redeemedAt: '', rewardClaimed: false });
+    rows.push([code, 'AVAILABLE', createdAt, '', '', '']);
+  }
+  if (rows.length) sheet.getRange(sheet.getLastRow() + 1, 1, rows.length, rows[0].length).setValues(rows);
+  return jsonResponse({ ok: true, created: created, codes: getSaveRewardCodeList_(sheet) });
+}
+
+function handleRedeemSaveRewardCode(data) {
+  var code = String(data.code || '').trim().toUpperCase().replace(/\s+/g, '');
+  if (!/^WR-[A-F0-9]{32}$/.test(code)) {
+    return jsonResponse({ ok: false, error: 'Invalid save reward code.' });
+  }
+  var sheet = saveRewardCodesSheet_(getVaultSpreadsheet());
+  var lastRow = sheet.getLastRow();
+  if (lastRow < 2) return jsonResponse({ ok: false, error: 'This save reward code is not valid.' });
+  var matches = sheet.getRange(2, 1, lastRow - 1, 1).getDisplayValues();
+  for (var i = 0; i < matches.length; i++) {
+    if (String(matches[i][0] || '').trim().toUpperCase() !== code) continue;
+    var rowNumber = i + 2;
+    var status = String(sheet.getRange(rowNumber, 2).getDisplayValue() || '').trim().toUpperCase();
+    if (status !== 'AVAILABLE') return jsonResponse({ ok: false, error: 'This save reward code has already been redeemed.' });
+    var grantToken = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
+    sheet.getRange(rowNumber, 2).setValue('REDEEMED');
+    sheet.getRange(rowNumber, 4, 1, 2).setValues([[nowIso(), hashSaveRewardToken_(grantToken)]]);
+    return jsonResponse({ ok: true, grantToken: grantToken });
+  }
+  return jsonResponse({ ok: false, error: 'This save reward code is not valid.' });
+}
+
+function findSaveRewardGrantRow_(sheet, grantToken) {
+  var token = String(grantToken || '').trim();
+  if (!/^[A-Fa-f0-9]{64}$/.test(token)) return 0;
+  var targetHash = hashSaveRewardToken_(token);
+  var lastRow = sheet.getLastRow();
+  if (lastRow < 2) return 0;
+  var hashes = sheet.getRange(2, 5, lastRow - 1, 1).getDisplayValues();
+  for (var i = 0; i < hashes.length; i++) {
+    if (String(hashes[i][0] || '').toLowerCase() === targetHash) return i + 2;
+  }
+  return 0;
+}
+
+function handleValidateSaveRewardGrant(data) {
+  var sheet = saveRewardCodesSheet_(getVaultSpreadsheet());
+  var row = findSaveRewardGrantRow_(sheet, data.grantToken || '');
+  if (!row) return jsonResponse({ ok: false, error: 'This save editor access is invalid.' });
+  var claimedAt = String(sheet.getRange(row, 6).getDisplayValue() || '').trim();
+  return jsonResponse({ ok: true, rewardClaimed: Boolean(claimedAt) });
+}
+
+function handleClaimSaveReward(data) {
+  var sheet = saveRewardCodesSheet_(getVaultSpreadsheet());
+  var row = findSaveRewardGrantRow_(sheet, data.grantToken || '');
+  if (!row) return jsonResponse({ ok: false, error: 'This save editor access is invalid.' });
+  var claimedAt = String(sheet.getRange(row, 6).getDisplayValue() || '').trim();
+  if (claimedAt) return jsonResponse({ ok: false, rewardClaimed: true, error: 'The $1,000,000 save reward has already been used with this code.' });
+  var redeemedAt = String(sheet.getRange(row, 4).getDisplayValue() || '').trim();
+  if (!redeemedAt) return jsonResponse({ ok: false, error: 'Redeem the save reward code before claiming the prize.' });
+  sheet.getRange(row, 6).setValue(nowIso());
+  return jsonResponse({ ok: true, rewardClaimed: true });
+}
+
 function handleSubmitSuggestion(data) {
   var vault = getVaultSpreadsheet();
   var user = resolveSession(vault, data.sessionToken || '');
@@ -3039,6 +3154,11 @@ function doPost(e) {
 
 
     if (action === 'syncDiscordRegistration' || action === 'syncDiscordRosterBatch') return handleDiscordRosterSyncPost_(data);
+    if (action === 'listSaveRewardCodes') return handleListSaveRewardCodes(data);
+    if (action === 'createSaveRewardCodes') return handleCreateSaveRewardCodes(data);
+    if (action === 'redeemSaveRewardCode') return handleRedeemSaveRewardCode(data);
+    if (action === 'validateSaveRewardGrant') return handleValidateSaveRewardGrant(data);
+    if (action === 'claimSaveReward') return handleClaimSaveReward(data);
     if (action === 'createCrew') return handleCreateCrew(data);
     if (action === 'saveCrewLogo') return handleSaveCrewLogo(data);
     if (action === 'pollAuth') return handlePollAuthPost(data);

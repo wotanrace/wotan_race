@@ -761,7 +761,8 @@
       { key: 'magazines', label: 'MAG', href: linkBase + 'magazines/' },
       { key: 'bvtv', label: 'LIVE', href: linkBase + 'bvtv/', live: true },
       { key: 'socials', label: 'LINKS', href: linkBase + 'socials/' },
-      { key: 'suggestions', label: 'SUGGESTIONS', href: linkBase + 'suggestions/' }
+      { key: 'suggestions', label: 'SUGGESTIONS', href: linkBase + 'suggestions/' },
+      { key: 'save-editor', label: 'SAVE REWARD', href: linkBase + 'save_editor/' }
     ];
     return `
       <nav class="top-nav" aria-label="Primary Navigation">
@@ -4217,6 +4218,7 @@ function renderMediaComingSoonPage(appEl, opts) {
     }
     else if (pageType === 'standings') renderStandingsPage(appEl);
     else if (pageType === 'admin') mountVaultPage('renderAdminPage', appEl);
+    else if (pageType === 'save-editor' && window.WotanSaveRewardPage) window.WotanSaveRewardPage.render(appEl, { root:getRootPrefix(), renderNav:renderNav, renderFooter:renderFooter });
     else if (pageType === 'dvds') renderDvdsPage(appEl);
     else if (pageType === 'magazines') renderMagazinesPage(appEl);
     else if (pageType === 'bvtv') renderBvtvPage(appEl);
