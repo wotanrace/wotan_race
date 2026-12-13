@@ -167,7 +167,7 @@ const APPS_SCRIPT_SYNC_URL = "https://script.google.com/macros/s/AKfycbz_0RRAwsR
 
 async function signRegistrationPayload(payloadRaw, secret) {
   secret = String(secret || "").trim();
-  if (!secret) throw new Error("Missing DISCORD_TOKEN secret for Apps Script sync signing.");
+  if (!secret) throw new Error("Missing DISCORD_SYNC_HMAC_SECRET Worker secret for Apps Script sync signing.");
   const key = await crypto.subtle.importKey(
     "raw",
     new TextEncoder().encode(secret),
@@ -192,7 +192,7 @@ async function pushCompletedRegistration(member, status, env) {
     utcs: status.utcs || [],
     completedAt: new Date().toISOString()
   });
-  const signature = await signRegistrationPayload(payloadRaw, env.DISCORD_TOKEN);
+  const signature = await signRegistrationPayload(payloadRaw, env.DISCORD_SYNC_HMAC_SECRET);
   const response = await fetch(APPS_SCRIPT_SYNC_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -230,7 +230,7 @@ async function fetchDiscordJson(url, headers) {
 
 async function pushCompletedRoster(registrations, env) {
   const payloadRaw = JSON.stringify({ registrations });
-  const signature = await signRegistrationPayload(payloadRaw, env.DISCORD_TOKEN);
+  const signature = await signRegistrationPayload(payloadRaw, env.DISCORD_SYNC_HMAC_SECRET);
   const response = await fetch(APPS_SCRIPT_SYNC_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
