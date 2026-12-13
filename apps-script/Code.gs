@@ -1408,7 +1408,11 @@ function handleDiscordRosterSyncPost_(requestData) {
   if (!hmacSecret || !payloadRaw || !/^[a-f0-9]{64}$/.test(providedSignature)) {
     return jsonResponse({ ok: false, error: 'Invalid sync request.' });
   }
-  var expectedSignature = bytesToHex_(Utilities.computeHmacSha256Signature(payloadRaw, hmacSecret));
+  // Sign the exact UTF-8 byte sequence sent by the Worker. String overloads
+  // can encode emoji/surrogate pairs differently from Web Crypto TextEncoder.
+  var payloadBytes = Utilities.newBlob(payloadRaw, 'text/plain').getBytes();
+  var secretBytes = Utilities.newBlob(hmacSecret, 'text/plain').getBytes();
+  var expectedSignature = bytesToHex_(Utilities.computeHmacSha256Signature(payloadBytes, secretBytes));
   if (!constantTimeStringEquals_(expectedSignature, providedSignature)) {
     return jsonResponse({ ok: false, error: 'Invalid sync signature.' });
   }
