@@ -89,22 +89,35 @@ function getDvdsConfig_(vault) {
   if (raw) {
     try { parsed = JSON.parse(raw); } catch (e) { parsed = null; }
   }
-  var list = DEFAULT_DVD_VIDEOS.map(function (def, idx) {
-    var saved = (Array.isArray(parsed) && parsed[idx]) ? parsed[idx] : null;
-    if (Array.isArray(parsed)) {
-      for (var i = 0; i < parsed.length; i++) {
-        if (parsed[i] && String(parsed[i].id || '') === def.id) { saved = parsed[i]; break; }
-      }
-    }
-    return {
-      id: def.id,
-      edition: def.edition,
-      title: (saved && String(saved.title || '').trim()) || def.title,
-      status: (saved && String(saved.status || '').trim()) || def.status,
-      youtubeUrl: (saved && String(saved.youtubeUrl || '').trim()) || def.youtubeUrl
-    };
-  });
+  var list;
+  if (Array.isArray(parsed)) {
+    list = parsed.map(function (item, idx) {
+      var saved = item && typeof item === 'object' ? item : {};
+      var fallback = DEFAULT_DVD_VIDEOS.filter(function (dvd) { return dvd.id === String(saved.id || ''); })[0] || {};
+      return sanitizeDvdConfig_(saved, fallback, idx);
+    });
+  } else {
+    list = DEFAULT_DVD_VIDEOS.map(function (item, idx) { return sanitizeDvdConfig_(item, item, idx); });
+  }
   return { ok: true, dvds: list };
+}
+
+function sanitizeDvdConfig_(item, fallback, idx) {
+  item = item && typeof item === 'object' ? item : {};
+  fallback = fallback && typeof fallback === 'object' ? fallback : {};
+  var id = String(item.id || fallback.id || ('dvd-' + String(idx + 1).padStart(3, '0'))).trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 80);
+  return {
+    id: id || ('dvd-' + String(idx + 1).padStart(3, '0')),
+    edition: String(item.edition !== undefined ? item.edition : (fallback.edition || '')).trim().slice(0, 40),
+    title: String(item.title !== undefined ? item.title : (fallback.title || '')).trim().slice(0, 100),
+    status: String(item.status !== undefined ? item.status : (fallback.status || 'COMING SOON')).trim().slice(0, 48),
+    comingSoonText: String(item.comingSoonText !== undefined ? item.comingSoonText : (fallback.comingSoonText || item.status || fallback.status || 'COMING SOON')).trim().slice(0, 48),
+    ctaText: String(item.ctaText !== undefined ? item.ctaText : (fallback.ctaText || '')).trim().slice(0, 80),
+    alt: String(item.alt !== undefined ? item.alt : (fallback.alt || '')).trim().slice(0, 160),
+    cover: String(item.cover !== undefined ? item.cover : (fallback.cover || '')).trim().slice(0, 2000),
+    coverMediaKey: String(item.coverMediaKey !== undefined ? item.coverMediaKey : (fallback.coverMediaKey || '')).trim().replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 120),
+    youtubeUrl: String(item.youtubeUrl !== undefined ? item.youtubeUrl : (fallback.youtubeUrl || '')).trim().slice(0, 500)
+  };
 }
 
 function handleSaveDvdsConfig(data) {
@@ -113,19 +126,14 @@ function handleSaveDvdsConfig(data) {
   if (!guard.ok) return guard.response;
 
   var incoming = Array.isArray(data.dvds) ? data.dvds : [];
-  var sanitized = DEFAULT_DVD_VIDEOS.map(function (def, idx) {
-    var item = incoming[idx] || {};
-    for (var i = 0; i < incoming.length; i++) {
-      if (incoming[i] && String(incoming[i].id || '') === def.id) { item = incoming[i]; break; }
-    }
-    var yUrl = String(item.youtubeUrl || def.youtubeUrl || '').trim().slice(0, 300);
-    return {
-      id: def.id,
-      edition: def.edition,
-      title: String(item.title || def.title).trim().slice(0, 80) || def.title,
-      status: String(item.status || def.status).trim().slice(0, 40) || def.status,
-      youtubeUrl: yUrl
-    };
+  if (incoming.length > 60) return jsonResponse({ ok: false, error: 'A maximum of 60 DVD editions can be saved.' });
+  var seen = {};
+  var sanitized = incoming.map(function (item, idx) {
+    var fallback = DEFAULT_DVD_VIDEOS.filter(function (dvd) { return item && dvd.id === String(item.id || ''); })[0] || {};
+    var clean = sanitizeDvdConfig_(item, fallback, idx);
+    if (seen[clean.id]) clean.id = 'dvd-' + String(idx + 1).padStart(3, '0') + '-' + String(idx + 1);
+    seen[clean.id] = true;
+    return clean;
   });
   setSettingValue_(vault, 'DVD_VIDEOS_JSON', JSON.stringify(sanitized), guard.user.email);
   return jsonResponse({
@@ -1248,6 +1256,133 @@ function getCommunityBatchStats(rawTargets) {
   return { ok: true, stats: stats };
 }
 
+// Cloudflare Worker pushes a newly completed Discord registration here.
+// The original Discord polling implementation was removed because Apps Script
+// cannot reliably reach Discord's API from its outbound network.
+function constantTimeStringEquals_(left, right) {
+  left = String(left || '');
+  right = String(right || '');
+  var mismatch = left.length ^ right.length;
+  var length = Math.max(left.length, right.length);
+  for (var i = 0; i < length; i++) mismatch |= (left.charCodeAt(i) || 0) ^ (right.charCodeAt(i) || 0);
+  return mismatch === 0;
+}
+
+function bytesToHex_(bytes) {
+  return bytes.map(function (value) {
+    var byte = value < 0 ? value + 256 : value;
+    return ('0' + byte.toString(16)).slice(-2);
+  }).join('');
+}
+
+function normalizeDiscordCar_(value) {
+  var raw = String(value || '').trim().toLowerCase();
+  for (var i = 0; i < ALLOWED_CARS.length; i++) {
+    if (raw.indexOf(ALLOWED_CARS[i].toLowerCase()) !== -1) return ALLOWED_CARS[i];
+  }
+  return '';
+}
+
+function normalizeDiscordUtc_(value) {
+  var match = String(value || '').match(/(?:^|\D)(0?7|15|23)(?::?00)?(?:\D|$)/);
+  if (!match) return '';
+  var hour = Number(match[1]);
+  return hour === 7 ? ALLOWED_UTC[0] : hour === 15 ? ALLOWED_UTC[1] : ALLOWED_UTC[2];
+}
+
+function normalizeDiscordEvent_(value) {
+  var name = String(value || '').toLowerCase().replace(/[_-]+/g, ' ');
+  if (name.indexOf('bayview') !== -1) return 'bayview';
+  if (name.indexOf('rockport') !== -1) return 'mw';
+  if (name.indexOf('2027 league') !== -1 || name.indexOf('khandestine') !== -1) return 'league2027';
+  return '';
+}
+
+function upsertDiscordRosterEntry_(eventKey, season, driver, raceIndex) {
+  var ss = getEventSpreadsheet(eventKey);
+  var sheet = getEventSeasonSheet_(ss, season, true);
+  if (!sheet) throw new Error('Entries sheet not found for ' + eventKey + ' season ' + season + '.');
+  sheet.getRange(6, 10, 1, 2).setValues([['SYNC SOURCE', 'DISCORD USER ID']]);
+  var lastRow = Math.max(sheet.getLastRow(), 6);
+  var count = Math.max(0, lastRow - 6);
+  var rows = count ? sheet.getRange(7, 2, count, 10).getDisplayValues() : [];
+  var targetRow = 0;
+  var nick = driver.nickname.toLowerCase();
+  for (var i = 0; i < rows.length; i++) {
+    var row = rows[i];
+    if ((driver.discordId && String(row[9] || '').trim() === driver.discordId) || String(row[0] || '').trim().toLowerCase() === nick) {
+      targetRow = 7 + i;
+      break;
+    }
+  }
+  if (!targetRow) {
+    targetRow = lastRow + 1;
+    if (targetRow > sheet.getMaxRows()) sheet.insertRowsAfter(sheet.getMaxRows(), targetRow - sheet.getMaxRows());
+  }
+  var utc = driver.utcs[Math.min(raceIndex, driver.utcs.length - 1)] || driver.utcs[0] || '';
+  var primary = driver.cars[0] || '';
+  var backup = driver.cars[1] || '';
+  sheet.getRange(targetRow, 2, 1, 6).setValues([[
+    safeText(driver.nickname), safeText(driver.discord), safeText(driver.nationality), primary, backup, utc
+  ]]);
+  sheet.getRange(targetRow, 10, 1, 2).setValues([['DISCORD', driver.discordId]]);
+  return targetRow;
+}
+
+function handleDiscordRosterSyncPost_(requestData) {
+  var props = PropertiesService.getScriptProperties();
+  var hmacSecret = String(props.getProperty('DISCORD_BOT_TOKEN') || '').trim();
+  var payloadRaw = String(requestData.payload || '');
+  var providedSignature = String(requestData.signature || '').toLowerCase();
+  if (!hmacSecret || !payloadRaw || !/^[a-f0-9]{64}$/.test(providedSignature)) {
+    return jsonResponse({ ok: false, error: 'Invalid sync request.' });
+  }
+  var expectedSignature = bytesToHex_(Utilities.computeHmacSha256Signature(payloadRaw, hmacSecret));
+  if (!constantTimeStringEquals_(expectedSignature, providedSignature)) {
+    return jsonResponse({ ok: false, error: 'Invalid sync signature.' });
+  }
+
+  var payload;
+  try { payload = JSON.parse(payloadRaw); } catch (err) { return jsonResponse({ ok: false, error: 'Invalid registration payload.' }); }
+  var nickname = String(payload.nickname || '').trim().slice(0, 60);
+  var discordId = String(payload.discordId || '').trim();
+  var discord = String(payload.discord || '').trim().slice(0, 60);
+  var nationality = String(payload.nationality || '').trim().slice(0, 60);
+  var cars = Array.isArray(payload.cars) ? payload.cars.map(normalizeDiscordCar_).filter(Boolean) : [];
+  var races = Array.isArray(payload.races) ? payload.races.map(normalizeDiscordEvent_).filter(Boolean) : [];
+  var utcs = Array.isArray(payload.utcs) ? payload.utcs.map(normalizeDiscordUtc_).filter(Boolean) : [];
+  var uniqueRaces = races.filter(function (key, index) { return races.indexOf(key) === index; });
+  var missing = [];
+  if (payload.complete !== true) missing.push('complete status');
+  if (!nickname) missing.push('nickname');
+  if (!/^\d{17,20}$/.test(discordId)) missing.push('Discord user ID');
+  if (!discord) missing.push('Discord username');
+  if (!nationality) missing.push('nationality');
+  if (!cars.length) missing.push('car');
+  if (!uniqueRaces.length) missing.push('race');
+  if (!utcs.length || utcs.length > uniqueRaces.length) missing.push('UTC selection');
+  if (missing.length) return jsonResponse({ ok: false, error: 'Registration is incomplete: ' + missing.join(', ') + '.' });
+
+  var driver = { nickname: nickname, discordId: discordId, discord: discord, nationality: nationality, cars: cars, utcs: utcs };
+  var vault = getVaultSpreadsheet();
+  var synced = [];
+  uniqueRaces.forEach(function (eventKey, index) {
+    var season = getEventCurrentSeason_(vault, eventKey);
+    var row = upsertDiscordRosterEntry_(eventKey, season, driver, index);
+    synced.push({ event: eventKey, season: season, row: row });
+  });
+  return jsonResponse({ ok: true, synced: synced, syncedAt: new Date().toISOString() });
+}
+
+// Remove any old polling trigger left by a previous script version.
+function syncDiscordCompleteRegistrations() {
+  var triggers = ScriptApp.getProjectTriggers();
+  triggers.forEach(function (trigger) {
+    if (trigger.getHandlerFunction() === 'syncDiscordCompleteRegistrations') ScriptApp.deleteTrigger(trigger);
+  });
+  return { ok: true, mode: 'event push via Cloudflare Worker' };
+}
+
 function doGet(e) {
   try {
     var params = (e && e.parameter) ? e.parameter : {};
@@ -1260,6 +1395,7 @@ function doGet(e) {
     }
 
     var action = String(params.action || '').trim();
+
 
     if (action === 'communityStats') {
       return jsonResponse(getCommunityBatchStats(params.targets || ''));
@@ -2848,6 +2984,8 @@ function doPost(e) {
     var data = JSON.parse(raw);
     var action = String(data.action || 'registerRace').trim();
 
+
+    if (action === 'syncDiscordRegistration') return handleDiscordRosterSyncPost_(data);
     if (action === 'createCrew') return handleCreateCrew(data);
     if (action === 'saveCrewLogo') return handleSaveCrewLogo(data);
     if (action === 'pollAuth') return handlePollAuthPost(data);

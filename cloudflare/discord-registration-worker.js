@@ -1,0 +1,578 @@
+const COUNTRIES = [
+  "🇦🇫 Afghanistan", "🇦🇱 Albania", "🇩🇿 Algeria", "🇦🇩 Andorra", "🇦🇴 Angola",
+  "🇦🇬 Antigua and Barbuda", "🇦🇷 Argentina", "🇦🇲 Armenia", "🇦🇺 Australia", "🇦🇹 Austria",
+  "🇦🇿 Azerbaijan", "🇧🇸 Bahamas", "🇧🇭 Bahrain", "🇧🇩 Bangladesh", "🇧🇧 Barbados",
+  "🇧🇾 Belarus", "🇧🇪 Belgium", "🇧🇿 Belize", "🇧🇯 Benin", "🇧🇹 Bhutan",
+  "🇧🇴 Bolivia", "🇧🇦 Bosnia and Herzegovina", "🇧🇼 Botswana", "🇧🇷 Brazil", "🇧🇳 Brunei",
+  "🇧🇬 Bulgaria", "🇧🇫 Burkina Faso", "🇧🇮 Burundi", "🇨🇻 Cabo Verde", "🇰🇭 Cambodia",
+  "🇨🇲 Cameroon", "🇨🇦 Canada", "🇨🇫 Central African Republic", "🇹🇩 Chad", "🇨🇱 Chile",
+  "🇨🇳 China", "🇨🇴 Colombia", "🇰🇲 Comoros", "🇨🇬 Congo", "🇨🇩 Congo (DRC)",
+  "🇨🇷 Costa Rica", "🇨🇮 Côte d'Ivoire", "🇭🇷 Croatia", "🇨🇺 Cuba", "🇨🇾 Cyprus",
+  "🇨🇿 Czechia", "🇩🇰 Denmark", "🇩🇯 Djibouti", "🇩🇲 Dominica", "🇩🇴 Dominican Republic",
+  "🇪🇨 Ecuador", "🇪🇬 Egypt", "🇸🇻 El Salvador", "🇬🇶 Equatorial Guinea", "🇪🇷 Eritrea",
+  "🇪🇪 Estonia", "🇸🇿 Eswatini", "🇪🇹 Ethiopia", "🇫🇯 Fiji", "🇫🇮 Finland",
+  "🇫🇷 France", "🇬🇦 Gabon", "🇬🇲 Gambia", "🇬🇪 Georgia", "🇩🇪 Germany",
+  "🇬🇭 Ghana", "🇬🇷 Greece", "🇬🇩 Grenada", "🇬🇹 Guatemala", "🇬🇳 Guinea",
+  "🇬🇼 Guinea-Bissau", "🇬🇾 Guyana", "🇭🇹 Haiti", "🇭🇳 Honduras", "🇭🇺 Hungary",
+  "🇮🇸 Iceland", "🇮🇳 India", "🇮🇩 Indonesia", "🇮🇷 Iran", "🇮🇶 Iraq",
+  "🇮🇪 Ireland", "🇮🇱 Israel", "🇮🇹 Italy", "🇯🇲 Jamaica", "🇯🇵 Japan",
+  "🇯🇴 Jordan", "🇰🇿 Kazakhstan", "🇰🇪 Kenya", "🇰🇮 Kiribati", "🇽🇰 Kosovo",
+  "🇰🇼 Kuwait", "🇰🇬 Kyrgyzstan", "🇱🇦 Laos", "🇱🇻 Latvia", "🇱🇧 Lebanon",
+  "🇱🇸 Lesotho", "🇱🇷 Liberia", "🇱🇾 Libya", "🇱🇮 Liechtenstein", "🇱🇹 Lithuania",
+  "🇱🇺 Luxembourg", "🇲🇬 Madagascar", "🇲🇼 Malawi", "🇲🇾 Malaysia", "🇲🇻 Maldives",
+  "🇲🇱 Mali", "🇲🇹 Malta", "🇲🇭 Marshall Islands", "🇲🇷 Mauritania", "🇲🇺 Mauritius",
+  "🇲🇽 Mexico", "🇫🇲 Micronesia", "🇲🇩 Moldova", "🇲🇨 Monaco", "🇲🇳 Mongolia",
+  "🇲🇪 Montenegro", "🇲🇦 Morocco", "🇲🇿 Mozambique", "🇲🇲 Myanmar", "🇳🇦 Namibia",
+  "🇳🇷 Nauru", "🇳🇵 Nepal", "🇳🇱 Netherlands", "🇳🇿 New Zealand", "🇳🇮 Nicaragua",
+  "🇳🇪 Niger", "🇳🇬 Nigeria", "🇰🇵 North Korea", "🇲🇰 North Macedonia", "🇳🇴 Norway",
+  "🇴🇲 Oman", "🇵🇰 Pakistan", "🇵🇼 Palau", "🇵🇸 Palestine", "🇵🇦 Panama",
+  "🇵🇬 Papua New Guinea", "🇵🇾 Paraguay", "🇵🇪 Peru", "🇵🇭 Philippines", "🇵🇱 Poland",
+  "🇵🇹 Portugal", "🇶🇦 Qatar", "🇷🇴 Romania", "🇷🇺 Russia", "🇷🇼 Rwanda",
+  "🇰🇳 Saint Kitts and Nevis", "🇱🇨 Saint Lucia", "🇻🇨 Saint Vincent and the Grenadines",
+  "🇼🇸 Samoa", "🇸🇲 San Marino", "🇸🇹 Sao Tome and Principe", "🇸🇦 Saudi Arabia",
+  "🇸🇳 Senegal", "🇷🇸 Serbia", "🇸🇨 Seychelles", "🇸🇱 Sierra Leone", "🇸🇬 Singapore",
+  "🇸🇰 Slovakia", "🇸🇮 Slovenia", "🇸🇧 Solomon Islands", "🇸🇴 Somalia", "🇿🇦 South Africa",
+  "🇰🇷 South Korea", "🇸🇸 South Sudan", "🇪🇸 Spain", "🇱🇰 Sri Lanka", "🇸🇩 Sudan",
+  "🇸🇷 Suriname", "🇸🇪 Sweden", "🇨🇭 Switzerland", "🇸🇾 Syria", "🇹🇼 Taiwan",
+  "🇹🇯 Tajikistan", "🇹🇿 Tanzania", "🇹🇭 Thailand", "🇹🇱 Timor-Leste", "🇹🇬 Togo",
+  "🇹🇴 Tonga", "🇹🇹 Trinidad and Tobago", "🇹🇳 Tunisia", "🇹🇷 Turkey", "🇹🇲 Turkmenistan",
+  "🇹🇻 Tuvalu", "🇺🇬 Uganda", "🇺🇦 Ukraine", "🇦🇪 United Arab Emirates", "🇬🇧 United Kingdom",
+  "🇺🇸 United States", "🇺🇾 Uruguay", "🇺🇿 Uzbekistan", "🇻🇺 Vanuatu", "🇻🇦 Vatican City",
+  "🇻🇪 Venezuela", "🇻🇳 Vietnam", "🇾🇪 Yemen", "🇿🇲 Zambia", "🇿🇼 Zimbabwe"
+];
+
+const COUNTRY_SET = new Set(COUNTRIES);
+
+const CAR_KEYWORDS = [
+  "acura rsx type-s",
+  "audi a3",
+  "audi tt",
+  "cadillac escalade",
+  "ford focus zx3",
+  "ford mustang gt",
+  "honda civic si",
+  "hummer h2",
+  "hyundai tiburon gt",
+  "infiniti g35",
+  "lexus is 300",
+  "lincoln navigator",
+  "mazda mx-5 miata",
+  "mazda rx-7",
+  "mazda rx-8",
+  "mitsubishi 3000gt vr-4",
+  "mitsubishi eclipse gsx",
+  "mitsubishi lancer evolution viii",
+  "nissan 240sx",
+  "nissan 350z",
+  "nissan sentra se-r spec-v",
+  "nissan skyline gt-r r34",
+  "peugeot 106",
+  "peugeot 206",
+  "pontiac gto",
+  "subaru impreza wrx sti",
+  "toyota celica gt-s",
+  "toyota corolla ae86",
+  "toyota supra",
+  "vauxhall / opel corsa",
+  "volkswagen golf gti"
+];
+
+const RACE_KEYWORDS = [
+  "bayview",
+  "rockport",
+  "2027_league"
+];
+
+const CREW_REGEX = /^\[[A-Z0-9]{2,4}\]$/;
+const GAMETAG_PREFIX = "GameTag: ";
+
+function evaluateMemberRegistration(member, allRoles) {
+  const memberRoleIds = new Set(member.roles || []);
+  const userRoles = allRoles.filter((r) => memberRoleIds.has(r.id));
+
+  const crewRole = userRoles.find((r) => CREW_REGEX.test(r.name));
+  const gameTagRole = userRoles.find((r) => r.name.startsWith(GAMETAG_PREFIX));
+  const registeredGameTag = gameTagRole ? gameTagRole.name.slice(GAMETAG_PREFIX.length) : null;
+  const nicknameDisplay = registeredGameTag || member.nick || null;
+
+  const nationalityRole = userRoles.find((r) => COUNTRY_SET.has(r.name));
+
+  const carRoles = userRoles.filter((r) =>
+    CAR_KEYWORDS.some((kw) => r.name.toLowerCase().includes(kw))
+  );
+  const raceRoles = userRoles.filter((r) =>
+    RACE_KEYWORDS.some((kw) => r.name.toLowerCase().includes(kw))
+  );
+  const utcRoles = userRoles.filter((r) => /utc|gmt/i.test(r.name));
+
+  const missing = [];
+  if (!nicknameDisplay) missing.push("Nickname (`/gametag`)");
+  if (!nationalityRole) missing.push("Nationality (`/nationality`)");
+  if (carRoles.length === 0) missing.push("Car");
+  if (raceRoles.length === 0) missing.push("Race");
+  if (utcRoles.length === 0) missing.push("UTC");
+
+  const maxAllowedUtcs = Math.max(raceRoles.length, 1);
+  const hasDuplicateUtcForRace = utcRoles.length > maxAllowedUtcs;
+
+  const isComplete = missing.length === 0 && !hasDuplicateUtcForRace;
+
+  return {
+    isComplete,
+    nicknameDisplay,
+    crew: crewRole ? crewRole.name : "-",
+    nationality: nationalityRole ? nationalityRole.name : null,
+    cars: carRoles.map((r) => r.name),
+    races: raceRoles.map((r) => r.name),
+    utcs: utcRoles.map((r) => r.name),
+    missing,
+    hasDuplicateUtcForRace
+  };
+}
+
+function pad(str, len) {
+  const clean = String(str || "-");
+  return clean.length > len ? clean.slice(0, len - 1) + "…" : clean.padEnd(len, " ");
+}
+
+async function verifyDiscordRequest(request, env) {
+  const signature = request.headers.get("x-signature-ed25519");
+  const timestamp = request.headers.get("x-signature-timestamp");
+  const body = await request.text();
+
+  if (!signature || !timestamp || !body) return { isValid: false };
+
+  const hexToBytes = (hex) =>
+    new Uint8Array(hex.match(/.{1,2}/g).map((b) => parseInt(b, 16)));
+
+  const publicKey = await crypto.subtle.importKey(
+    "raw",
+    hexToBytes(env.DISCORD_PUBLIC_KEY),
+    { name: "Ed25519", namedCurve: "Ed25519" },
+    false,
+    ["verify"]
+  );
+
+  const isValid = await crypto.subtle.verify(
+    "Ed25519",
+    publicKey,
+    hexToBytes(signature),
+    new TextEncoder().encode(timestamp + body)
+  );
+
+  return { isValid, body: isValid ? JSON.parse(body) : null };
+}
+
+const APPS_SCRIPT_SYNC_URL = "https://script.google.com/macros/s/AKfycbz_0RRAwsRq3jG3UlBWY3poXK7LUMGs9nHGmEaozK_zJtQ6xe5ByP2-VlBMI7mhOho7Yw/exec";
+
+async function signRegistrationPayload(payloadRaw, secret) {
+  const key = await crypto.subtle.importKey(
+    "raw",
+    new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" },
+    false,
+    ["sign"]
+  );
+  const signature = new Uint8Array(await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payloadRaw)));
+  return Array.from(signature, (byte) => byte.toString(16).padStart(2, "0")).join("");
+}
+
+async function pushCompletedRegistration(member, status, env) {
+  const payloadRaw = JSON.stringify({
+    complete: status.isComplete,
+    discordId: member.user?.id || "",
+    discord: member.user?.global_name || member.user?.username || "",
+    nickname: status.nicknameDisplay || "",
+    crew: status.crew || "-",
+    nationality: status.nationality || "",
+    cars: status.cars || [],
+    races: status.races || [],
+    utcs: status.utcs || [],
+    completedAt: new Date().toISOString()
+  });
+  const signature = await signRegistrationPayload(payloadRaw, env.DISCORD_TOKEN);
+  const response = await fetch(APPS_SCRIPT_SYNC_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "syncDiscordRegistration", payload: payloadRaw, signature }),
+    redirect: "follow"
+  });
+  const responseText = await response.text();
+  let result;
+  try { result = JSON.parse(responseText); } catch { result = { ok: false, error: responseText.slice(0, 500) }; }
+  if (!response.ok || !result.ok) {
+    throw new Error(`Apps Script registration sync failed (${response.status}): ${JSON.stringify(result)}`);
+  }
+  console.log("Discord registration synced", { discordId: member.user?.id, events: result.synced });
+  return result;
+}
+
+export default {
+  async fetch(request, env, ctx) {
+    if (request.method !== "POST") return new Response("OK", { status: 200 });
+
+    const { isValid, body } = await verifyDiscordRequest(request, env);
+    if (!isValid) return new Response("Invalid signature", { status: 401 });
+
+    // 1. Discord verification ping
+    if (body.type === 1) {
+      return Response.json({ type: 1 });
+    }
+
+    // 2. Country autocomplete
+    if (body.type === 4) {
+      const typed = (body.data.options?.[0]?.value || "").toLowerCase().trim();
+      const matches = COUNTRIES
+        .filter((c) => c.toLowerCase().includes(typed))
+        .slice(0, 25)
+        .map((c) => ({ name: c, value: c }));
+
+      return Response.json({ type: 8, data: { choices: matches } });
+    }
+
+    // 3. Slash Commands execution
+    if (body.type === 2) {
+      const cmd = body.data.name;
+      const guildId = body.guild_id;
+      const userId = body.member.user.id;
+      const memberRoleIds = new Set(body.member.roles || []);
+      const headers = {
+        Authorization: `Bot ${env.DISCORD_TOKEN}`,
+        "Content-Type": "application/json"
+      };
+
+      // =========================================================
+      // COMMAND: /nacionalidade or /nationality
+      // =========================================================
+      if (cmd === "nacionalidade" || cmd === "nationality") {
+        const chosenCountry = body.data.options?.[0]?.value;
+
+        if (!COUNTRY_SET.has(chosenCountry)) {
+          return Response.json({
+            type: 4,
+            data: { content: "Please select a valid country from the autocomplete list.", flags: 64 }
+          });
+        }
+
+        const rolesRes = await fetch(`https://discord.com/api/v10/guilds/${guildId}/roles`, { headers });
+        if (!rolesRes.ok) {
+          return Response.json({
+            type: 4,
+            data: { content: "Error fetching server roles. Check bot permissions.", flags: 64 }
+          });
+        }
+        const roles = await rolesRes.json();
+
+        for (const existingRole of roles) {
+          if (
+            memberRoleIds.has(existingRole.id) &&
+            COUNTRY_SET.has(existingRole.name) &&
+            existingRole.name !== chosenCountry
+          ) {
+            await fetch(
+              `https://discord.com/api/v10/guilds/${guildId}/members/${userId}/roles/${existingRole.id}`,
+              { method: "DELETE", headers }
+            );
+          }
+        }
+
+        let targetRole = roles.find((r) => r.name === chosenCountry);
+        if (!targetRole) {
+          const createRes = await fetch(`https://discord.com/api/v10/guilds/${guildId}/roles`, {
+            method: "POST",
+            headers,
+            body: JSON.stringify({ name: chosenCountry, mentionable: false })
+          });
+          if (!createRes.ok) {
+            return Response.json({
+              type: 4,
+              data: { content: "Could not create role. Make sure the bot role is above member roles.", flags: 64 }
+            });
+          }
+          targetRole = await createRes.json();
+        }
+
+        const addRes = await fetch(
+          `https://discord.com/api/v10/guilds/${guildId}/members/${userId}/roles/${targetRole.id}`,
+          { method: "PUT", headers }
+        );
+
+        if (!addRes.ok) {
+          return Response.json({
+            type: 4,
+            data: { content: "Could not assign role. Check the bot's role hierarchy.", flags: 64 }
+          });
+        }
+
+        return Response.json({
+          type: 4,
+          data: { content: `Nationality role **${chosenCountry}** assigned!`, flags: 64 }
+        });
+      }
+
+      // =========================================================
+      // COMMAND: /crew (2 to 4-character tag)
+      // =========================================================
+      if (cmd === "crew") {
+        const rawTag = (body.data.options?.[0]?.value || "").trim().toUpperCase().replace(/[^A-Z0-9]/g, "");
+
+        if (rawTag.length < 2 || rawTag.length > 4) {
+          return Response.json({
+            type: 4,
+            data: { content: "❌ Crew tag must be **2 to 4 letters/numbers** (e.g., `AB`, `ABC`, or `WOTN`).", flags: 64 }
+          });
+        }
+
+        const formattedTag = `[${rawTag}]`;
+        const rolesRes = await fetch(`https://discord.com/api/v10/guilds/${guildId}/roles`, { headers });
+        const roles = await rolesRes.json();
+
+        for (const existingRole of roles) {
+          if (
+            memberRoleIds.has(existingRole.id) &&
+            CREW_REGEX.test(existingRole.name) &&
+            existingRole.name !== formattedTag
+          ) {
+            await fetch(
+              `https://discord.com/api/v10/guilds/${guildId}/members/${userId}/roles/${existingRole.id}`,
+              { method: "DELETE", headers }
+            );
+          }
+        }
+
+        let crewRole = roles.find((r) => r.name === formattedTag);
+        if (!crewRole) {
+          const createRes = await fetch(`https://discord.com/api/v10/guilds/${guildId}/roles`, {
+            method: "POST",
+            headers,
+            body: JSON.stringify({ name: formattedTag, mentionable: false })
+          });
+          if (!createRes.ok) {
+            return Response.json({
+              type: 4,
+              data: { content: "Could not create crew role. Check bot permissions and role hierarchy.", flags: 64 }
+            });
+          }
+          crewRole = await createRes.json();
+        }
+
+        await fetch(
+          `https://discord.com/api/v10/guilds/${guildId}/members/${userId}/roles/${crewRole.id}`,
+          { method: "PUT", headers }
+        );
+
+        return Response.json({
+          type: 4,
+          data: { content: `✅ Crew **${formattedTag}** registered and assigned!`, flags: 64 }
+        });
+      }
+
+      // =========================================================
+      // COMMAND: /gametag (In-game nickname saved via role)
+      // =========================================================
+      if (cmd === "gametag") {
+        const gameNick = (body.data.options?.[0]?.value || "").trim();
+
+        if (gameNick.length < 2 || gameNick.length > 25) {
+          return Response.json({
+            type: 4,
+            data: { content: "❌ GameTag must be between 2 and 25 characters.", flags: 64 }
+          });
+        }
+
+        const tagRoleName = `${GAMETAG_PREFIX}${gameNick}`;
+        const rolesRes = await fetch(`https://discord.com/api/v10/guilds/${guildId}/roles`, { headers });
+        if (!rolesRes.ok) {
+          return Response.json({
+            type: 4,
+            data: { content: "Error reading server roles.", flags: 64 }
+          });
+        }
+        const roles = await rolesRes.json();
+
+        for (const existingRole of roles) {
+          if (
+            memberRoleIds.has(existingRole.id) &&
+            existingRole.name.startsWith(GAMETAG_PREFIX) &&
+            existingRole.name !== tagRoleName
+          ) {
+            await fetch(
+              `https://discord.com/api/v10/guilds/${guildId}/members/${userId}/roles/${existingRole.id}`,
+              { method: "DELETE", headers }
+            );
+          }
+        }
+
+        let targetRole = roles.find((r) => r.name === tagRoleName);
+        if (!targetRole) {
+          const createRes = await fetch(`https://discord.com/api/v10/guilds/${guildId}/roles`, {
+            method: "POST",
+            headers,
+            body: JSON.stringify({ name: tagRoleName, mentionable: false })
+          });
+          if (!createRes.ok) {
+            return Response.json({
+              type: 4,
+              data: { content: "Could not create GameTag role. Check bot role hierarchy.", flags: 64 }
+            });
+          }
+          targetRole = await createRes.json();
+        }
+
+        const addRes = await fetch(
+          `https://discord.com/api/v10/guilds/${guildId}/members/${userId}/roles/${targetRole.id}`,
+          { method: "PUT", headers }
+        );
+
+        if (!addRes.ok) {
+          return Response.json({
+            type: 4,
+            data: { content: "Could not assign GameTag role. Check bot role hierarchy.", flags: 64 }
+          });
+        }
+
+        return Response.json({
+          type: 4,
+          data: { content: `✅ In-game nickname registered: **${gameNick}**!`, flags: 64 }
+        });
+      }
+
+      // =========================================================
+      // COMMAND: /check_registration (Check individual registration)
+      // =========================================================
+      if (cmd === "check_registration") {
+        const rolesRes = await fetch(`https://discord.com/api/v10/guilds/${guildId}/roles`, { headers });
+        if (!rolesRes.ok) {
+          return Response.json({
+            type: 4,
+            data: { content: "Error reading server roles.", flags: 64 }
+          });
+        }
+
+        const allRoles = await rolesRes.json();
+        const status = evaluateMemberRegistration(body.member, allRoles);
+
+        const statusLines = [
+          `📋 **Registration Status — <@${userId}>**`,
+          `• **Nickname:** ${status.nicknameDisplay ? `\`${status.nicknameDisplay}\`` : "❌ *Missing*"}`,
+          `• **Crew:** ${status.crew !== "-" ? `\`${status.crew}\`` : "➖ *None (Optional)*"}`,
+          `• **Nationality:** ${status.nationality ? status.nationality : "❌ *Missing*"}`,
+          `• **Car:** ${status.cars.length > 0 ? status.cars.join(", ") : "❌ *Missing*"}`,
+          `• **Race:** ${status.races.length > 0 ? status.races.join(", ") : "❌ *Missing*"}`,
+          `• **UTC:** ${status.utcs.length > 0 ? status.utcs.join(", ") : "❌ *Missing*"}`
+        ];
+
+        const alerts = [];
+        if (status.missing.length > 0) {
+          alerts.push(
+            `⚠️ **ALERT — Incomplete registration!** Missing: **${status.missing.join(", ")}** to complete your registration properly.`
+          );
+        }
+        if (status.hasDuplicateUtcForRace) {
+          alerts.push(
+            `🚫 **TIME CONFLICT — Multiple UTCs for the same race!** You selected **${status.utcs.length} UTC roles** (${status.utcs.join(", ")}) for **${status.races.length} race(s)**. Please keep only **1 UTC per race**.`
+          );
+        }
+
+        if (alerts.length > 0) {
+          statusLines.push(`\n${alerts.join("\n")}`);
+        } else {
+          statusLines.push(`\n✅ **Registration complete!** All required fields are filled in.`);
+          ctx.waitUntil(
+            pushCompletedRegistration(body.member, status, env).catch((error) => {
+              console.error("Completed Discord registration could not sync to Apps Script:", error);
+            })
+          );
+        }
+
+        return Response.json({
+          type: 4,
+          data: {
+            content: statusLines.join("\n"),
+            flags: 64
+          }
+        });
+      }
+
+      // =========================================================
+      // COMMAND: /registered_list (Deferred response + background fetch)
+      // =========================================================
+      if (cmd === "registered_list") {
+        const appId = body.application_id;
+        const interactionToken = body.token;
+
+        ctx.waitUntil(
+          (async () => {
+            try {
+              const [rolesRes, membersRes] = await Promise.all([
+                fetch(`https://discord.com/api/v10/guilds/${guildId}/roles`, { headers }),
+                fetch(`https://discord.com/api/v10/guilds/${guildId}/members?limit=1000`, { headers })
+              ]);
+
+              let content;
+              if (!rolesRes.ok || !membersRes.ok) {
+                const errDetail = !membersRes.ok ? ` (HTTP ${membersRes.status} on members — check Server Members Intent)` : "";
+                content = `❌ Error fetching server members${errDetail}. Make sure **Server Members Intent** is enabled in the Discord Developer Portal.`;
+              } else {
+                const allRoles = await rolesRes.json();
+                const allMembers = await membersRes.json();
+
+                const validDrivers = allMembers
+                  .filter((m) => !m.user?.bot)
+                  .map((m) => evaluateMemberRegistration(m, allRoles))
+                  .filter((s) => s.isComplete)
+                  .sort((a, b) => a.nicknameDisplay.localeCompare(b.nicknameDisplay));
+
+                if (validDrivers.length === 0) {
+                  content = "📋 No drivers with a complete registration found yet.";
+                } else {
+                  const header = `${pad("#", 2)} | ${pad("CREW", 6)} | ${pad("GAMETAG", 16)} | ${pad("COUNTRY", 14)} | ${pad("CAR", 18)} | ${pad("RACE", 17)} | ${pad("UTC", 11)}`;
+                  const divider = `--+--------+------------------+----------------+--------------------+-------------------+------------`;
+
+                  const rows = validDrivers.map((d, idx) => {
+                    const num = String(idx + 1).padStart(2, "0");
+                    const countryClean = d.nationality.replace(/^[^\w]+/, "").trim();
+                    return `${pad(num, 2)} | ${pad(d.crew, 6)} | ${pad(d.nicknameDisplay, 16)} | ${pad(countryClean, 14)} | ${pad(d.cars.join("/"), 18)} | ${pad(d.races.join(","), 17)} | ${pad(d.utcs.join(","), 11)}`;
+                  });
+
+                  let tableLines = [header, divider];
+                  let truncated = 0;
+                  for (const row of rows) {
+                    const candidate = `🏁 **REGISTERED DRIVERS (${validDrivers.length} Verified)**\n\`\`\`text\n${[...tableLines, row].join("\n")}\n\`\`\``;
+                    if (candidate.length > 1950) {
+                      truncated++;
+                    } else {
+                      tableLines.push(row);
+                    }
+                  }
+
+                  content = `🏁 **REGISTERED DRIVERS (${validDrivers.length} Verified)**\n\`\`\`text\n${tableLines.join("\n")}\n\`\`\``;
+                  if (truncated > 0) {
+                    content += `\n*+${truncated} more verified drivers (Discord 2000-character message limit reached).*`;
+                  }
+                }
+              }
+
+              await fetch(`https://discord.com/api/v10/webhooks/${appId}/${interactionToken}/messages/@original`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ content })
+              });
+            } catch (err) {
+              await fetch(`https://discord.com/api/v10/webhooks/${appId}/${interactionToken}/messages/@original`, {
+                method: "PATCH",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ content: `❌ Unexpected error generating list: ${err.message}` })
+              });
+            }
+          })()
+        );
+
+        // Responde imediatamente em <50ms para o Discord não dar timeout
+        return Response.json({ type: 5 });
+      }
+    }
+
+    return new Response("Unknown command", { status: 400 });
+  }
+};
