@@ -2922,7 +2922,7 @@
             email: email,
             nickname: nick,
             password: password
-          });
+          }, { timeoutMs: 30000 });
           if (!authRes || !authRes.ok || !authRes.sessionToken || !authRes.user) {
             setStatus('error', (authRes && authRes.error) || 'Could not save account.');
             setBusy(false);
@@ -2936,7 +2936,7 @@
             setBusy(false);
           }
         } catch (err) {
-          setStatus('error', 'Network error. Please try again.');
+          setStatus('error', err && err.message ? err.message : 'Network error. Please try again.');
           setBusy(false);
         }
       });

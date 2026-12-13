@@ -927,7 +927,7 @@ function getEntriesPayload(eventKey, requestedSeason) {
     var lastRow = Math.max(sheet.getLastRow(), 7);
     var numRows = Math.max(0, lastRow - 6);
     if (numRows > 0) {
-      var values = sheet.getRange(7, 2, numRows, 8).getDisplayValues();
+      var values = sheet.getRange(7, 2, numRows, 10).getDisplayValues();
       for (var i = 0; i < values.length; i++) {
         var r = values[i];
         var nick = String(r[0] || '').trim();
@@ -962,6 +962,7 @@ function getEntriesPayload(eventKey, requestedSeason) {
           primaryCarTint: String(r[6] || '').trim(),
           backupCarTint: String(r[7] || '').trim(),
           bestUtc: String(r[5] || '').trim(),
+          typeReg: String(r[8] || '').trim().toUpperCase() === 'DISCORD' ? 'DISCORD' : 'WEBSITE',
           crewId: crew ? crew.crewId : '',
           crewName: crew ? crew.name : '',
           crewLogoUrl: crew ? crew.logoUrl : '',
@@ -1614,7 +1615,7 @@ function validateAndCheckNickname(vault, rawNick, ownerEmail) {
       var em = String(rows[i][0] || '').trim().toLowerCase();
       var existingNick = String(rows[i][3] || '').trim().toLowerCase();
       if (existingNick && existingNick === nick.toLowerCase() && em !== String(ownerEmail || '').toLowerCase()) {
-        return { ok: false, error: 'Nickname already taken by another driver.' };
+        return { ok: false, error: 'This nickname belongs to an existing Pilot Vault account. Sign in with that account to finish registration.' };
       }
     }
   }
@@ -1624,6 +1625,7 @@ function validateAndCheckNickname(vault, rawNick, ownerEmail) {
 function handleEmailRegisterPost(data) {
   var email = String(data.email || '').trim().toLowerCase().slice(0, 100);
   var password = String(data.password || '');
+  var nickname = String(data.nickname || '').trim().slice(0, 30);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
     return jsonResponse({ ok: false, error: 'Enter a valid email address.' });
   }
@@ -1633,19 +1635,25 @@ function handleEmailRegisterPost(data) {
   if (password.length < 6) {
     return jsonResponse({ ok: false, error: 'Password must have at least 6 characters.' });
   }
+  var vault = getVaultSpreadsheet();
+  var existing = findUserRow(vault, email);
+  if (existing) {
+    if (existing.provider !== 'email') {
+      return jsonResponse({ ok: false, error: 'This email already uses ' + String(existing.provider || 'another').toUpperCase() + ' sign-in.' });
+    }
+    if (existing.nickname.trim().toLowerCase() !== nickname.toLowerCase()) {
+      return jsonResponse({ ok: false, error: 'This email already has an account. Use its saved nickname and password to resume registration.' });
+    }
+    return handleEmailLoginPost({ email: email, password: password });
+  }
+
   if (!checkRateLimit_('reg_' + email, 5, 600)) {
     return jsonResponse({ ok: false, error: 'Too many registration attempts. Please wait a few minutes.' });
   }
 
-  var vault = getVaultSpreadsheet();
-  var nickCheck = validateAndCheckNickname(vault, data.nickname, email);
+  var nickCheck = validateAndCheckNickname(vault, nickname, email);
   if (!nickCheck.ok) {
     return jsonResponse({ ok: false, error: nickCheck.error });
-  }
-
-  var existing = findUserRow(vault, email);
-  if (existing) {
-    return jsonResponse({ ok: false, error: 'This email is already registered. Use LOGIN at the top or choose Google / GitHub.' });
   }
 
   var sh = vault.getSheetByName('Users');
@@ -3248,6 +3256,23 @@ function doPost(e) {
     for (var i = 0; i < colB.length; i++) {
       var existing = String(colB[i][0] || '').trim();
       if (existing.toLowerCase() === nickLower) {
+        var retryUser = (data.sessionToken && data.linkAccount !== false) ? resolveSession(vault, data.sessionToken) : null;
+        if (retryUser && String(retryUser.nickname || '').trim().toLowerCase() === nickLower) {
+          var retrySeasonLink = eventKey + '_s' + activeSeason;
+          var retryLinks = vault.getSheetByName('RaceLinks');
+          var retryLinkLast = retryLinks.getLastRow();
+          var retryLinkRows = retryLinkLast >= 2 ? retryLinks.getRange(2, 1, retryLinkLast - 1, 3).getDisplayValues() : [];
+          var hasRetryLink = retryLinkRows.some(function(row) {
+            return String(row[0] || '').trim() === retrySeasonLink &&
+              String(row[1] || '').trim().toLowerCase() === nickLower &&
+              String(row[2] || '').trim().toLowerCase() === String(retryUser.email || '').trim().toLowerCase();
+          });
+          if (!hasRetryLink) retryLinks.appendRow([retrySeasonLink, safeText(nickname), retryUser.email, nowIso()]);
+          var resumed = getEntriesPayload(eventKey, activeSeason);
+          resumed.insertedRow = 7 + i;
+          resumed.resumedExistingRegistration = true;
+          return jsonResponse(resumed);
+        }
         return jsonResponse({
           ok: false,
           error: 'Racer "' + nickname + '" is already registered in Season ' + activeSeason + '.'
@@ -3272,6 +3297,7 @@ function doPost(e) {
       primaryCarTint,
       backupCarTint
     ]]);
+    sheet.getRange(targetRow, 10, 1, 2).setValues([['WEBSITE', '']]);
 
     if (selectedCrew) {
       var membersSheet = vault.getSheetByName('CrewMemberships');

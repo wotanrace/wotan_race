@@ -148,17 +148,34 @@
     return id ? ('https://www.youtube.com/embed/' + encodeURIComponent(id) + '?rel=0') : '';
   }
 
-  async function apiPostAction(payload) {
+  async function apiPostAction(payload, options) {
     const apiUrl = getApiUrl();
     if (!apiUrl) {
       return { ok: false, error: 'APPS_SCRIPT_URL not configured in js/events.js.' };
     }
-    const res = await fetch(apiUrl, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(payload)
-    });
-    return res.json();
+    const timeoutMs = Number(options && options.timeoutMs) || 30000;
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetch(apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload),
+        signal: controller.signal
+      });
+      const result = await res.json();
+      if (!res.ok && (!result || !result.error)) {
+        throw new Error('Registration service returned HTTP ' + res.status + '.');
+      }
+      return result;
+    } catch (err) {
+      if (controller.signal.aborted) {
+        throw new Error('The registration service did not respond within 30 seconds. Check whether the account was created before trying again.');
+      }
+      throw err;
+    } finally {
+      window.clearTimeout(timeoutId);
+    }
   }
 
   async function syncVaultFromServer() {
@@ -3148,7 +3165,50 @@ function renderMediaComingSoonPage(appEl, opts) {
     const regSlide2 = document.getElementById('regSlide2');
     const regSlide3 = document.getElementById('regSlide3');
     const regSlide1Banner = document.getElementById('regSlide1Banner');
+    const pendingRegistrationStorageKey = 'wotan_pending_registration_' + eventKey;
     let pendingEntry = null;
+    try {
+      const savedEntry = JSON.parse(sessionStorage.getItem(pendingRegistrationStorageKey) || 'null');
+      if (savedEntry && savedEntry.event === eventKey) pendingEntry = savedEntry;
+    } catch (err) {}
+
+    function persistPendingEntry(entry) {
+      pendingEntry = entry;
+      try { sessionStorage.setItem(pendingRegistrationStorageKey, JSON.stringify(entry)); } catch (err) {}
+    }
+
+    function clearPendingEntry() {
+      pendingEntry = null;
+      try { sessionStorage.removeItem(pendingRegistrationStorageKey); } catch (err) {}
+    }
+
+    async function showPendingRegistrationAuth() {
+      if (!pendingEntry || isCrewLeague) return false;
+      await ensureVaultModule();
+      window.WotanVaultPages.renderRegAuthSlide(regSlide2, {
+        pendingEntry,
+        onBack: () => showRegStep(1, 'prev'),
+        onFinalize: async ({ linkAccount, sessionToken, setStatus: authStatus }) => pendingEntry
+          ? finalizeEntrySubmission(pendingEntry, { linkAccount, sessionToken, setStatus: authStatus })
+          : false,
+        onOAuth: (provider, authStatus) => {
+          const finishAfterOAuth = async () => {
+            if (!pendingEntry) return;
+            authStatus('info', 'Account connected! Saving your registration...');
+            await finalizeEntrySubmission(pendingEntry, {
+              linkAccount: true,
+              sessionToken: vaultState.sessionToken,
+              setStatus: authStatus
+            });
+          };
+          openAuthModal(finishAfterOAuth, 'Sign in to finish your registration.');
+          if (provider === 'google') startGoogleSignInFlow();
+          else startGitHubSignInFlow();
+        }
+      }, getVaultPageCtx());
+      showRegStep(2, 'next');
+      return true;
+    }
 
     function setSlide1Banner(type, msg) {
       if (!regSlide1Banner) return;
@@ -3177,10 +3237,7 @@ function renderMediaComingSoonPage(appEl, opts) {
       const tokenToSend = cfgOpts.linkAccount ? (cfgOpts.sessionToken || vaultState.sessionToken || '') : '';
       const useAccount = Boolean(cfgOpts.linkAccount && tokenToSend);
       try {
-        const res = await fetch(apiUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-          body: JSON.stringify({
+        const data = await apiPostAction({
             event: entryObj.event,
             nickname: entryObj.nickname,
             discord: entryObj.discord,
@@ -3193,9 +3250,7 @@ function renderMediaComingSoonPage(appEl, opts) {
             crewId: entryObj.crewId || '',
             sessionToken: tokenToSend,
             linkAccount: useAccount
-          })
-        });
-        const data = await res.json();
+          }, { timeoutMs: 30000 });
         if (!data || !data.ok) {
           reportStatus('error', (data && data.error) || 'Registration failed.');
           return false;
@@ -3220,13 +3275,13 @@ function renderMediaComingSoonPage(appEl, opts) {
         ddPrimary.reset('Select car...');
         ddBackup.reset('Select backup...');
         ddUtc.reset('Select UTC...');
-        pendingEntry = null;
+        clearPendingEntry();
         setSlide1Banner('', '');
         showRegStep(1, 'prev');
         setStatus('success', 'Registration confirmed for ' + ev.name + ' (Season ' + activeSeasonState + ').');
         return true;
       } catch (err) {
-        reportStatus('error', 'Network error while saving registration. Please try again.');
+        reportStatus('error', err && err.message ? err.message : 'Network error while saving registration. Please try again.');
         return false;
       }
     }
@@ -3265,9 +3320,9 @@ function renderMediaComingSoonPage(appEl, opts) {
         backupCarTint: state.backupCarTint,
         bestUtc: state.bestUtc
       };
+      persistPendingEntry(entryObj);
 
       if (isCrewLeague) {
-        pendingEntry = entryObj;
         setSlide1Banner('', '');
         showRegStep(2, 'next');
         return;
@@ -3291,42 +3346,12 @@ function renderMediaComingSoonPage(appEl, opts) {
         return;
       }
 
-      pendingEntry = entryObj;
+      persistPendingEntry(entryObj);
       setSlide1Banner('', '');
       submitBtn.disabled = true;
       submitBtn.textContent = 'LOADING...';
       try {
-        await ensureVaultModule();
-        window.WotanVaultPages.renderRegAuthSlide(regSlide2, {
-          pendingEntry: pendingEntry,
-          onBack: () => {
-            setSlide1Banner('', '');
-            showRegStep(1, 'prev');
-          },
-          onFinalize: async ({ linkAccount, sessionToken, setStatus: s2SetStatus }) => {
-            if (!pendingEntry) return false;
-            return finalizeEntrySubmission(pendingEntry, {
-              linkAccount: linkAccount,
-              sessionToken: sessionToken,
-              setStatus: s2SetStatus
-            });
-          },
-          onOAuth: (provider, s2SetStatus) => {
-            const afterOAuth = async () => {
-              if (!pendingEntry) return;
-              s2SetStatus('info', 'Account connected! Saving your registration...');
-              await finalizeEntrySubmission(pendingEntry, {
-                linkAccount: true,
-                sessionToken: vaultState.sessionToken,
-                setStatus: s2SetStatus
-              });
-            };
-            openAuthModal(afterOAuth, 'Sign in to finish your registration.');
-            if (provider === 'google') startGoogleSignInFlow();
-            else startGitHubSignInFlow();
-          }
-        }, getVaultPageCtx());
-        showRegStep(2, 'next');
+        await showPendingRegistrationAuth();
       } catch (err) {
         setSlide1Banner('error', 'Could not load sign-in options. Try again.');
       } finally {
@@ -3427,6 +3452,7 @@ function renderMediaComingSoonPage(appEl, opts) {
           }
           pendingEntry.crewId = crew ? crew.crewId : '';
           pendingEntry.crewName = crew ? crew.name : '';
+          persistPendingEntry(pendingEntry);
           const signed = Boolean(vaultState.user && vaultState.sessionToken && !vaultState.user.needsNickname);
           if (signed) {
             setCrewStatus('info', 'Saving registration...');
@@ -3459,6 +3485,25 @@ function renderMediaComingSoonPage(appEl, opts) {
 
     const urlSeasonParam = Number(new URLSearchParams(window.location.search).get('season') || 0);
     loadLiveRoster(urlSeasonParam >= 1 ? urlSeasonParam : 0);
+    if (pendingEntry && !isCrewLeague) {
+      setSlide1Banner('info', 'Recovered your pending registration. Sign in or finish creating the account to save it.');
+      const resumeWithSavedSession = Boolean(vaultState.user && vaultState.sessionToken && !vaultState.user.needsNickname);
+      if (resumeWithSavedSession) {
+        finalizeEntrySubmission(pendingEntry, {
+          linkAccount: true,
+          sessionToken: vaultState.sessionToken,
+          setStatus: (type, message) => { setSlide1Banner(type, message); setStatus(type, message); }
+        }).then(done => {
+          if (!done && pendingEntry) showPendingRegistrationAuth().catch(() => {
+            setSlide1Banner('error', 'Your pending registration is saved in this tab. Sign in again to finish it.');
+          });
+        });
+      } else {
+        showPendingRegistrationAuth().catch(() => {
+          setSlide1Banner('error', 'Your pending registration is saved in this tab. Sign in to finish it.');
+        });
+      }
+    }
   }
 
   async function fetchLeagueData() {
