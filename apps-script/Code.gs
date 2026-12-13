@@ -1284,10 +1284,14 @@ function normalizeDiscordCar_(value) {
 }
 
 function normalizeDiscordUtc_(value) {
-  var match = String(value || '').match(/(?:^|\D)(0?7|15|23)(?::?00)?(?:\D|$)/);
+  var raw = String(value || '').trim();
+  var match = raw.match(/(?:UTC|GMT)?\s*[_:+-]?\s*(\d{1,2})(?::(\d{2}))?/i);
   if (!match) return '';
   var hour = Number(match[1]);
-  return hour === 7 ? ALLOWED_UTC[0] : hour === 15 ? ALLOWED_UTC[1] : ALLOWED_UTC[2];
+  var minute = Number(match[2] || 0);
+  if (hour < 0 || hour > 23 || minute !== 0) return '';
+  var nextHour = (hour + 1) % 24;
+  return ('0' + hour).slice(-2) + ':00 - ' + ('0' + nextHour).slice(-2) + ':00 UTC';
 }
 
 function normalizeDiscordEvent_(value) {
