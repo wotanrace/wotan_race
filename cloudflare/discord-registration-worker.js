@@ -423,8 +423,8 @@ export default {
     if (body.type === 2) {
       const cmd = body.data.name;
       const guildId = body.guild_id;
-      const userId = body.member.user.id;
-      const memberRoleIds = new Set(body.member.roles || []);
+      const userId = body.member?.user?.id || body.user?.id || "";
+      const memberRoleIds = new Set(body.member?.roles || []);
       const headers = {
         Authorization: `Bot ${env.DISCORD_TOKEN}`,
         "Content-Type": "application/json"
@@ -742,6 +742,7 @@ export default {
           return Response.json({ type: 4, data: { content: "Run this command inside the Wotan Race server." } });
         }
 
+        console.log("Public registration list requested", { command: cmd, guildId });
         ctx.waitUntil((async () => {
           try {
             const lists = await fetchPublicRegistrationLists(registrationListEvents[cmd]);
@@ -751,7 +752,7 @@ export default {
             await editDeferredInteraction(appId, interactionToken, { "Content-Type": "application/json" }, `❌ Registration list failed: ${error.message || error}`);
           }
         })());
-        return Response.json({ type: 5 });
+        return Response.json({ type: 5, data: { flags: 0 } });
       }
 
       // =========================================================
