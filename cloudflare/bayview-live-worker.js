@@ -102,8 +102,143 @@ async function verifySignedToken(token, secretMaterial, expectedScope) {
   return crypto.subtle.verify("HMAC", key, sigBytes, new TextEncoder().encode(payload));
 }
 
+function expandBanAlertV2(compact) {
+  if (!compact) return null;
+  if (!Array.isArray(compact)) return compact;
+  const pw = Boolean(compact[2]);
+  return {
+    active: true,
+    disqualifiedCount: Number(compact[0]) || 0,
+    disqualifiedPositions: Array.isArray(compact[1]) ? compact[1] : [],
+    promotedWinner: pw,
+    promotedTop3Positions: Array.isArray(compact[3]) ? compact[3] : [],
+    message: pw
+      ? "Banned player disqualified — clean winner promoted cleanly."
+      : "Banned player detected in this race — identity censored & disqualified.",
+  };
+}
+
+function expandRaceV2(rec, drivers) {
+  if (!Array.isArray(rec)) return rec;
+  const rnum = Number(rec[0]) || 0;
+  const rid = String(rec[1] || "");
+  const tsMs = Number(rec[2]) || 0;
+  const wIdx = rec[3] != null ? Number(rec[3]) : -1;
+  const winner = wIdx >= 0 && wIdx < drivers.length ? drivers[wIdx] : "";
+  const wt = String(rec[4] || "");
+  const wp = Number(rec[5]) || 0;
+  const kind = rec[6] || "Highway Race";
+  const where = rec[7] || "Bayview Highway";
+  const flags = rec.length > 8 ? Number(rec[8]) : 1;
+  const stateMap = ["finished", "racing", "dnf", "dq"];
+  const rawPlayers = Array.isArray(rec[9]) ? rec[9] : [];
+  const players = rawPlayers.map((p) => {
+    const dIdx = p[1] != null ? Number(p[1]) : -1;
+    const pFlags = p.length > 4 ? Number(p[4]) || 0 : 0;
+    const stCode = pFlags & 3;
+    const censored = Boolean(pFlags & 4);
+    const promoted = Boolean(pFlags & 8);
+    const payInt = p.length > 3 ? Number(p[3]) || 0 : 0;
+    const row = {
+      pos: String(p[0] ?? ""),
+      name: dIdx >= 0 && dIdx < drivers.length ? drivers[dIdx] : "",
+      time: String(p[2] ?? ""),
+      pay: payInt > 0 ? "$" + payInt.toLocaleString("en-US") : "",
+      state: stateMap[stCode] || "finished",
+    };
+    if (censored) {
+      row.censored = true;
+      row.banned = true;
+    }
+    if (promoted) row.promotedFromBan = true;
+    return row;
+  });
+  const iso = tsMs > 0 ? new Date(tsMs).toISOString() : "";
+  const dateStr = iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : "";
+  const timeStr = iso ? iso.slice(11, 19) : "";
+  const out = {
+    id: rid,
+    raceNumber: rnum,
+    finishedAt: tsMs,
+    updatedAt: tsMs,
+    date: dateStr,
+    time: timeStr,
+    kind,
+    where,
+    winner,
+    winnerTime: wt,
+    winnerPrize: wp > 0 ? "$" + wp.toLocaleString("en-US") : "",
+    final: Boolean(flags & 1),
+    totalRows: players.length,
+    players,
+  };
+  if (rec.length > 10 && rec[10]) {
+    out.banAlert = expandBanAlertV2(rec[10]);
+  }
+  return out;
+}
+
+function expandBoardV2(board) {
+  if (!board || board.v !== 2) return board;
+  const drivers = Array.isArray(board.d) ? board.d : [];
+  const races = (Array.isArray(board.r) ? board.r : []).map((rec) => expandRaceV2(rec, drivers));
+  const lastRace = board.lr ? expandRaceV2(board.lr, drivers) : (races[0] || null);
+  const ranking = (Array.isArray(board.rk) ? board.rk : []).map((row, idx) => {
+    const dIdx = Number(row[0]);
+    const tsMs = Number(row[2]) || 0;
+    const iso = tsMs > 0 ? new Date(tsMs).toISOString() : "";
+    const prizeVal = Number(row[4]) || 0;
+    return {
+      rank: idx + 1,
+      winner: dIdx >= 0 && dIdx < drivers.length ? drivers[dIdx] : "",
+      wins: Number(row[1]) || 0,
+      lastDate: iso ? `${iso.slice(8, 10)}/${iso.slice(5, 7)}/${iso.slice(0, 4)}` : "",
+      lastTime: iso ? iso.slice(11, 19) : "",
+      lastAt: tsMs,
+      bestTime: String(row[3] || ""),
+      totalPrizeValue: prizeVal,
+      totalPrize: prizeVal > 0 ? "$" + prizeVal.toLocaleString("en-US") : "",
+      lastRaceNumber: Number(row[5]) || 0,
+      lastRaceId: String(row[6] || ""),
+    };
+  });
+  const uMs = Number(board.u) || Date.now();
+  return {
+    updatedAt: new Date(uMs).toISOString(),
+    revision: Number(board.revision) || 0,
+    totalRaces: Number.isFinite(board.n) ? board.n : races.length,
+    uniqueWinners: Number.isFinite(board.uw) ? board.uw : ranking.length,
+    lastRace,
+    ranking,
+    races,
+  };
+}
+
+async function readJsonBody(request) {
+  const buf = new Uint8Array(await request.arrayBuffer());
+  if (buf.length >= 2 && buf[0] === 0x1f && buf[1] === 0x8b && typeof DecompressionStream === "function") {
+    const ds = new Blob([buf]).stream().pipeThrough(new DecompressionStream("gzip"));
+    return JSON.parse(await new Response(ds).text());
+  }
+  return JSON.parse(new TextDecoder().decode(buf));
+}
+
 function sanitizeBoard(raw) {
   const obj = raw && typeof raw === "object" ? raw : {};
+  if (obj.v === 2 && Array.isArray(obj.d) && Array.isArray(obj.r)) {
+    const uMs = Number(obj.u) || Date.now();
+    return {
+      v: 2,
+      u: uMs,
+      updatedAt: typeof obj.updatedAt === "string" ? obj.updatedAt : new Date(uMs).toISOString(),
+      n: Number.isFinite(obj.n) ? obj.n : obj.r.length,
+      uw: Number.isFinite(obj.uw) ? obj.uw : (Array.isArray(obj.rk) ? obj.rk.length : 0),
+      d: obj.d.slice(0, 2000),
+      rk: Array.isArray(obj.rk) ? obj.rk.slice(0, 500) : [],
+      lr: obj.lr || null,
+      r: obj.r.slice(0, 120),
+    };
+  }
   const ranking = Array.isArray(obj.ranking) ? obj.ranking.slice(0, 500) : [];
   const races = Array.isArray(obj.races) ? obj.races.slice(0, 200) : [];
   return {
@@ -602,7 +737,13 @@ export class BayviewLive extends DurableObject {
           revision INTEGER NOT NULL,
           updated_at TEXT NOT NULL,
           payload TEXT NOT NULL
-        )
+        );
+        CREATE TABLE IF NOT EXISTS archived_races (
+          id TEXT PRIMARY KEY,
+          race_number INTEGER NOT NULL,
+          finished_at INTEGER NOT NULL,
+          payload TEXT NOT NULL
+        );
       `);
     });
   }
@@ -725,7 +866,7 @@ export class BayviewLive extends DurableObject {
       if (!validKey) {
         return Response.json({ ok: false, error: "Forbidden" }, { status: 403, headers: { "Cache-Control": "no-store" } });
       }
-      const snapshot = this.readCurrentBoard();
+      const snapshot = expandBoardV2(this.readCurrentBoard());
       return new Response(JSON.stringify(snapshot), {
         status: 200,
         headers: {
@@ -794,10 +935,107 @@ export class BayviewLive extends DurableObject {
       const pair = new WebSocketPair();
       const [client, server] = Object.values(pair);
       this.ctx.acceptWebSocket(server, ["obs"]);
-      const snapshot = this.readCurrentBoard();
+      const snapshot = expandBoardV2(this.readCurrentBoard());
       const freshTicket = await signToken(this.getSigningSecret(), "obs", OBS_TICKET_TTL_SEC);
       server.send(JSON.stringify({ type: "snapshot", data: snapshot, ticket: freshTicket }));
       return new Response(null, { status: 101, webSocket: client });
+    }
+
+    if (request.method === "GET" && url.pathname === "/archive") {
+      const providedKey = url.searchParams.get("k") || "";
+      const sessionToken = request.headers.get("X-Wotan-Session") || "";
+      const validSess = origin && sessionToken ? await verifySignedToken(sessionToken, this.getSigningSecret(), "pub") : false;
+      const validKey = providedKey ? await verifyStaticSecret(providedKey, this.env.WIDGET_KEY) : false;
+      if (!validSess && !validKey) {
+        return Response.json({ ok: false, error: "Forbidden" }, { status: 403, headers: { ...cors, "Cache-Control": "no-store" } });
+      }
+      const limit = Math.max(1, Math.min(500, Number(url.searchParams.get("limit")) || 200));
+      const rows = this.ctx.storage.sql.exec(
+        "SELECT id, race_number, finished_at, payload FROM archived_races ORDER BY race_number DESC, finished_at DESC LIMIT ?",
+        limit
+      ).toArray();
+      const drvIdx = new Map();
+      const drivers = [];
+      const did = (name) => {
+        const s = String(name || "");
+        if (!drvIdx.has(s)) {
+          drvIdx.set(s, drivers.length);
+          drivers.push(s);
+        }
+        return drvIdx.get(s);
+      };
+      const outRaces = [];
+      for (const row of rows) {
+        try {
+          const item = JSON.parse(row.payload);
+          if (item && Array.isArray(item.rRec) && Array.isArray(item.rDrv)) {
+            const exp = expandRaceV2(item.rRec, item.rDrv);
+            const players = (exp.players || []).map((p) => {
+              const st = p.state === "racing" ? 1 : p.state === "dnf" ? 2 : p.state === "dq" ? 3 : 0;
+              let flags = st;
+              if (p.censored) flags |= 4;
+              if (p.promotedFromBan) flags |= 8;
+              const pay = Number(String(p.pay || "").replace(/[^0-9]/g, "")) || 0;
+              const rowT = [Number.isFinite(Number(p.pos)) && String(p.pos).match(/^\d+$/) ? Number(p.pos) : p.pos, did(p.name), p.time || ""];
+              if (flags) { rowT.push(pay, flags); }
+              else if (pay > 0) { rowT.push(pay); }
+              return rowT;
+            });
+            const wp = Number(String(exp.winnerPrize || "").replace(/[^0-9]/g, "")) || 0;
+            const recOut = [
+              exp.raceNumber || 0,
+              exp.id || row.id,
+              exp.finishedAt || 0,
+              exp.winner ? did(exp.winner) : -1,
+              exp.winnerTime || "",
+              wp,
+              exp.kind === "Highway Race" ? "" : (exp.kind || ""),
+              exp.where === "Bayview Highway" ? "" : (exp.where || ""),
+              exp.final ? 1 : 0,
+              players,
+            ];
+            if (exp.banAlert) recOut.push([exp.banAlert.disqualifiedCount || 0, exp.banAlert.disqualifiedPositions || [], exp.banAlert.promotedWinner ? 1 : 0, exp.banAlert.promotedTop3Positions || []]);
+            outRaces.push(recOut);
+          }
+        } catch {}
+      }
+      return new Response(JSON.stringify({ v: 2, d: drivers, r: outRaces }), {
+        status: 200,
+        headers: { ...cors, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
+      });
+    }
+
+    if (request.method === "POST" && url.pathname === "/archive-batch") {
+      const authorized = await verifyBearerToken(request.headers.get("Authorization"), this.env.PUSH_TOKEN);
+      if (!authorized) {
+        return Response.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+      }
+      let raw;
+      try {
+        raw = await readJsonBody(request);
+      } catch {
+        return Response.json({ ok: false, error: "Invalid archive JSON body" }, { status: 400 });
+      }
+      const drivers = Array.isArray(raw && raw.d) ? raw.d : [];
+      const races = Array.isArray(raw && raw.r) ? raw.r : [];
+      let stored = 0;
+      for (const rec of races) {
+        if (!Array.isArray(rec) || rec.length < 3) continue;
+        const rnum = Number(rec[0]) || 0;
+        const rid = String(rec[1] || "").trim();
+        const finAt = Number(rec[2]) || 0;
+        if (!rid) continue;
+        this.ctx.storage.sql.exec(
+          "INSERT OR REPLACE INTO archived_races (id, race_number, finished_at, payload) VALUES (?, ?, ?, ?)",
+          rid,
+          rnum,
+          finAt,
+          JSON.stringify({ rDrv: drivers, rRec: rec })
+        );
+        stored++;
+      }
+      const cntRow = this.ctx.storage.sql.exec("SELECT COUNT(*) AS cnt FROM archived_races").toArray();
+      return Response.json({ ok: true, stored, totalArchived: Number(cntRow[0]?.cnt || 0) });
     }
 
     if (request.method === "POST" && url.pathname === "/push") {
@@ -807,7 +1045,7 @@ export class BayviewLive extends DurableObject {
       }
       let raw;
       try {
-        raw = await request.json();
+        raw = await readJsonBody(request);
       } catch {
         return Response.json({ ok: false, error: "Invalid JSON body" }, { status: 400 });
       }
@@ -824,22 +1062,24 @@ export class BayviewLive extends DurableObject {
         jsonText
       );
 
-      const obsTicket = await signToken(this.getSigningSecret(), "obs", OBS_TICKET_TTL_SEC);
+      const hasObs = this.ctx.getWebSockets("obs").length > 0;
+      const obsTicket = hasObs ? await signToken(this.getSigningSecret(), "obs", OBS_TICKET_TTL_SEC) : null;
       const pubMsg = JSON.stringify({ type: "snapshot", data: saved });
-      const obsMsg = JSON.stringify({ type: "snapshot", data: saved, ticket: obsTicket });
+      const obsMsg = hasObs ? JSON.stringify({ type: "snapshot", data: expandBoardV2(saved), ticket: obsTicket }) : null;
       let notified = 0;
 
       for (const ws of this.ctx.getWebSockets()) {
         try {
           const tags = this.ctx.getTags(ws);
-          ws.send(tags.includes("obs") ? obsMsg : pubMsg);
+          ws.send(tags.includes("obs") && obsMsg ? obsMsg : pubMsg);
           notified++;
         } catch {
           try { ws.close(1011, "Send failed"); } catch {}
         }
       }
-      console.log(JSON.stringify({ event: "bayview_live_push", revision, totalRaces: saved.totalRaces, notified }));
-      return Response.json({ ok: true, revision, totalRaces: saved.totalRaces, notified });
+      const countOut = Number.isFinite(saved.n) ? saved.n : (saved.totalRaces || 0);
+      console.log(JSON.stringify({ event: "bayview_live_push", revision, totalRaces: countOut, wireBytes: jsonText.length, notified }));
+      return Response.json({ ok: true, revision, totalRaces: countOut, wireBytes: jsonText.length, notified });
     }
 
     return Response.json({ ok: false, error: "Forbidden" }, { status: 403, headers: { "X-Robots-Tag": "noindex, nofollow" } });

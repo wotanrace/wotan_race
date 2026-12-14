@@ -86,18 +86,29 @@ const RACE_KEYWORDS = [
 
 const CREW_REGEX = /^\[[A-Z0-9]{2,4}\]$/;
 const GAMETAG_PREFIX = "GameTag: ";
+const CARL_BOT_ID = "235148962103951360";
 
 function normalizedRoleName(value) {
-  return String(value || "").normalize("NFKC").trim().replace(/\s+/g, " ").toLocaleLowerCase("en-US");
+  return String(value || "")
+    .normalize("NFKC")
+    .replace(/[\u200B-\u200D\uFE0E\uFE0F\uFEFF]/g, "")
+    .trim()
+    .replace(/\s+/g, " ")
+    .toLocaleLowerCase("en-US");
 }
 
 function countryNameFromRole(value) {
-  const chars = Array.from(String(value || "").trim());
-  if (chars.length >= 2 && chars.slice(0, 2).every((char) => {
-    const point = char.codePointAt(0);
-    return point >= 0x1f1e6 && point <= 0x1f1ff;
-  })) return chars.slice(2).join("").trim().toLocaleLowerCase("en-US");
-  return normalizedRoleName(value);
+  const normalized = normalizedRoleName(value);
+  const name = normalized.match(/[\p{L}\p{M}][\p{L}\p{M}\s'().-]*$/u);
+  return name ? name[0].trim() : normalized;
+}
+
+function gameTagFromRoleName(value) {
+  const name = String(value || "")
+    .normalize("NFKC")
+    .replace(/[\u200B-\u200D\uFE0E\uFE0F\uFEFF]/g, "");
+  const match = name.match(/^\s*gametag\s*[:：]\s*(\S.*?)\s*$/i);
+  return match ? match[1].trim() : null;
 }
 
 function evaluateMemberRegistration(member, allRoles) {
@@ -105,11 +116,13 @@ function evaluateMemberRegistration(member, allRoles) {
   const userRoles = allRoles.filter((r) => memberRoleIds.has(String(r.id)));
 
   const crewRole = userRoles.find((r) => CREW_REGEX.test(r.name));
-  const gameTagRole = userRoles.find((r) => /^gametag\s*:\s*\S/i.test(normalizedRoleName(r.name)));
-  const registeredGameTag = gameTagRole ? gameTagRole.name.replace(/^\s*gametag\s*:\s*/i, "").trim() : null;
+  const gameTagRole = userRoles.find((r) => gameTagFromRoleName(r.name));
+  const registeredGameTag = gameTagRole ? gameTagFromRoleName(gameTagRole.name) : null;
   const nicknameDisplay = registeredGameTag || member.nick || null;
 
-  const nationalityRole = userRoles.find((r) => COUNTRY_SET.has(r.name) || COUNTRY_NAME_SET.has(countryNameFromRole(r.name)));
+  const nationalityRole = userRoles.find((r) =>
+    COUNTRY_SET.has(r.name) || COUNTRY_NAME_SET.has(countryNameFromRole(r.name))
+  );
 
   const carRoles = userRoles.filter((r) =>
     CAR_KEYWORDS.some((kw) => r.name.toLowerCase().includes(kw))
@@ -139,6 +152,8 @@ function evaluateMemberRegistration(member, allRoles) {
     cars: carRoles.map((r) => r.name),
     races: raceRoles.map((r) => r.name),
     utcs: utcRoles.map((r) => r.name),
+    memberRoleCount: memberRoleIds.size,
+    matchedRoleNames: userRoles.map((r) => r.name),
     missing,
     hasDuplicateUtcForRace
   };
@@ -175,6 +190,61 @@ async function verifyDiscordRequest(request, env) {
   );
 
   return { isValid, body: isValid ? JSON.parse(body) : null };
+}
+
+async function verifyMemberHasRole(guildId, userId, roleId, headers) {
+  const response = await fetch(
+    `https://discord.com/api/v10/guilds/${guildId}/members/${userId}`,
+    { headers, cache: "no-store" }
+  );
+  if (!response.ok) return false;
+  const member = await response.json();
+  return (member.roles || []).some((id) => String(id) === String(roleId));
+}
+
+async function protectRegistrationRoleFromCarl(guildId, roleId, headers) {
+  const [rolesRes, selfRes] = await Promise.all([
+    fetch(`https://discord.com/api/v10/guilds/${guildId}/roles`, { headers, cache: "no-store" }),
+    fetch("https://discord.com/api/v10/users/@me", { headers, cache: "no-store" })
+  ]);
+  if (!rolesRes.ok || !selfRes.ok) return { ok: false, reason: "Could not read role hierarchy." };
+
+  const [roles, self] = await Promise.all([rolesRes.json(), selfRes.json()]);
+  const carlRole = roles.find((role) => String(role.tags?.bot_id || "") === CARL_BOT_ID);
+  if (!carlRole) return { ok: true };
+
+  const selfMemberRes = await fetch(
+    `https://discord.com/api/v10/guilds/${guildId}/members/${self.id}`,
+    { headers, cache: "no-store" }
+  );
+  if (!selfMemberRes.ok) return { ok: false, reason: "Could not read the Worker bot's role." };
+
+  const selfMember = await selfMemberRes.json();
+  const selfRoleIds = new Set((selfMember.roles || []).map(String));
+  const workerTopPosition = Math.max(0, ...roles.filter((role) => selfRoleIds.has(String(role.id))).map((role) => Number(role.position) || 0));
+  const targetRole = roles.find((role) => String(role.id) === String(roleId));
+  if (!targetRole) return { ok: false, reason: "Registration role was not found." };
+  if (Number(targetRole.position) > Number(carlRole.position)) return { ok: true };
+  if (workerTopPosition <= Number(carlRole.position)) {
+    return { ok: false, reason: "Move the nationality_check bot role above Carl-bot in Server Settings > Roles." };
+  }
+
+  const moveRes = await fetch(`https://discord.com/api/v10/guilds/${guildId}/roles`, {
+    method: "PATCH",
+    headers,
+    body: JSON.stringify([{ id: String(roleId), position: Number(carlRole.position) + 1 }])
+  });
+  if (!moveRes.ok) return { ok: false, reason: "Discord denied the role hierarchy update. Move the nationality_check bot role above Carl-bot." };
+
+  const verifyRolesRes = await fetch(`https://discord.com/api/v10/guilds/${guildId}/roles`, { headers, cache: "no-store" });
+  if (!verifyRolesRes.ok) return { ok: false, reason: "Could not verify the protected role position." };
+  const verifyRoles = await verifyRolesRes.json();
+  const protectedRole = verifyRoles.find((role) => String(role.id) === String(roleId));
+  const updatedCarlRole = verifyRoles.find((role) => String(role.tags?.bot_id || "") === CARL_BOT_ID);
+  if (!protectedRole || !updatedCarlRole || Number(protectedRole.position) <= Number(updatedCarlRole.position)) {
+    return { ok: false, reason: "Discord did not place the registration role above Carl-bot." };
+  }
+  return { ok: true };
 }
 
 const APPS_SCRIPT_SYNC_URL = "https://script.google.com/macros/s/AKfycbz_0RRAwsRq3jG3UlBWY3poXK7LUMGs9nHGmEaozK_zJtQ6xe5ByP2-VlBMI7mhOho7Yw/exec";
@@ -221,6 +291,33 @@ async function pushCompletedRegistration(member, status, env) {
   }
   console.log("Discord registration synced", { discordId: member.user?.id, events: result.synced });
   return result;
+}
+
+async function syncDiscordDriverProfileToSite(guildId, userId, headers, env) {
+  if (!guildId || !userId || !env.DISCORD_SYNC_HMAC_SECRET) return;
+  const [rolesRes, memberRes] = await Promise.all([
+    fetch(`https://discord.com/api/v10/guilds/${guildId}/roles`, { headers, cache: "no-store" }),
+    fetch(`https://discord.com/api/v10/guilds/${guildId}/members/${userId}`, { headers, cache: "no-store" })
+  ]);
+  if (!rolesRes.ok || !memberRes.ok) return;
+  const [allRoles, member] = await Promise.all([rolesRes.json(), memberRes.json()]);
+  const status = evaluateMemberRegistration(member, allRoles);
+  if (!status.nicknameDisplay || (!status.nationality && (!status.cars || status.cars.length === 0))) return;
+  const payloadRaw = JSON.stringify({
+    discordId: member.user?.id || String(userId),
+    discord: member.user?.global_name || member.user?.username || "",
+    nickname: status.nicknameDisplay,
+    nationality: status.nationality || "",
+    car1: (status.cars && status.cars[0]) || "",
+    car2: (status.cars && status.cars[1]) || ""
+  });
+  const signature = await signRegistrationPayload(payloadRaw, env.DISCORD_SYNC_HMAC_SECRET);
+  await fetch(APPS_SCRIPT_SYNC_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "syncDriverProfile", payload: payloadRaw, signature }),
+    redirect: "follow"
+  });
 }
 
 async function fetchDiscordJson(url, headers) {
@@ -515,6 +612,14 @@ export default {
           targetRole = await createRes.json();
         }
 
+        const roleProtection = await protectRegistrationRoleFromCarl(guildId, targetRole.id, headers);
+        if (!roleProtection.ok) {
+          return Response.json({
+            type: 4,
+            data: { content: `Could not protect the nationality role from the car role picker. ${roleProtection.reason}`, flags: 64 }
+          });
+        }
+
         const addRes = await fetch(
           `https://discord.com/api/v10/guilds/${guildId}/members/${userId}/roles/${targetRole.id}`,
           { method: "PUT", headers }
@@ -527,6 +632,14 @@ export default {
           });
         }
 
+        if (!(await verifyMemberHasRole(guildId, userId, targetRole.id, headers))) {
+          return Response.json({
+            type: 4,
+            data: { content: "Discord accepted the nationality role update, but the role is not visible on your member record yet. Run `/check_registration` again in a few seconds; if it persists, contact an admin.", flags: 64 }
+          });
+        }
+
+        ctx.waitUntil(syncDiscordDriverProfileToSite(guildId, userId, headers, env).catch((err) => console.error("Profile sync err:", err)));
         return Response.json({
           type: 4,
           data: { content: `Nationality role **${chosenCountry}** assigned!`, flags: 64 }
@@ -579,11 +692,34 @@ export default {
           crewRole = await createRes.json();
         }
 
-        await fetch(
+        const roleProtection = await protectRegistrationRoleFromCarl(guildId, crewRole.id, headers);
+        if (!roleProtection.ok) {
+          return Response.json({
+            type: 4,
+            data: { content: `Could not protect the crew role from the car role picker. ${roleProtection.reason}`, flags: 64 }
+          });
+        }
+
+        const addRes = await fetch(
           `https://discord.com/api/v10/guilds/${guildId}/members/${userId}/roles/${crewRole.id}`,
           { method: "PUT", headers }
         );
 
+        if (!addRes.ok) {
+          return Response.json({
+            type: 4,
+            data: { content: "Could not assign the crew role. Check the bot's role hierarchy and permissions.", flags: 64 }
+          });
+        }
+
+        if (!(await verifyMemberHasRole(guildId, userId, crewRole.id, headers))) {
+          return Response.json({
+            type: 4,
+            data: { content: "Discord accepted the crew role update, but the role is not visible on your member record yet. Run `/check_registration` again in a few seconds; if it persists, contact an admin.", flags: 64 }
+          });
+        }
+
+        ctx.waitUntil(syncDiscordDriverProfileToSite(guildId, userId, headers, env).catch((err) => console.error("Profile sync err:", err)));
         return Response.json({
           type: 4,
           data: { content: `✅ Crew **${formattedTag}** registered and assigned!`, flags: 64 }
@@ -642,6 +778,14 @@ export default {
           targetRole = await createRes.json();
         }
 
+        const roleProtection = await protectRegistrationRoleFromCarl(guildId, targetRole.id, headers);
+        if (!roleProtection.ok) {
+          return Response.json({
+            type: 4,
+            data: { content: `Could not protect the GameTag role from the car role picker. ${roleProtection.reason}`, flags: 64 }
+          });
+        }
+
         const addRes = await fetch(
           `https://discord.com/api/v10/guilds/${guildId}/members/${userId}/roles/${targetRole.id}`,
           { method: "PUT", headers }
@@ -654,6 +798,14 @@ export default {
           });
         }
 
+        if (!(await verifyMemberHasRole(guildId, userId, targetRole.id, headers))) {
+          return Response.json({
+            type: 4,
+            data: { content: "Discord accepted the GameTag role update, but the role is not visible on your member record yet. Run `/check_registration` again in a few seconds; if it persists, contact an admin.", flags: 64 }
+          });
+        }
+
+        ctx.waitUntil(syncDiscordDriverProfileToSite(guildId, userId, headers, env).catch((err) => console.error("Profile sync err:", err)));
         return Response.json({
           type: 4,
           data: { content: `✅ In-game nickname registered: **${gameNick}**!`, flags: 64 }
@@ -694,6 +846,14 @@ export default {
           `• **UTC:** ${status.utcs.length > 0 ? status.utcs.join(", ") : "❌ *Missing*"}`
         ];
 
+        if (!status.nicknameDisplay || !status.nationality) {
+          const relevantRoles = status.matchedRoleNames.filter((name) =>
+            /gametag|nationality|country/i.test(name) || COUNTRY_NAME_SET.has(countryNameFromRole(name))
+          );
+          const roleSnapshot = relevantRoles.length > 0 ? relevantRoles.join(" | ") : "no GameTag/country role attached";
+          statusLines.push(`\n🔎 **Role check:** Discord returned ${status.memberRoleCount} member roles. ${roleSnapshot}`);
+        }
+
         const alerts = [];
         if (status.missing.length > 0) {
           alerts.push(
@@ -712,6 +872,7 @@ export default {
           statusLines.push(`\n✅ **Registration complete!** All required fields are filled in.`);
         }
 
+        ctx.waitUntil(syncDiscordDriverProfileToSite(guildId, userId, headers, env).catch((err) => console.error("Profile sync err:", err)));
         return Response.json({
           type: 4,
           data: {
