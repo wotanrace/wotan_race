@@ -303,43 +303,28 @@
 
 .bv-lw-top-row {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 12px 16px;
+  gap: 10px;
   flex-wrap: wrap;
-  padding-bottom: 12px;
+  padding-bottom: 10px;
   border-bottom: 1px solid #1e1e28;
 }
 
-.bv-lw-identity-col {
+.bv-lw-tag-group {
   display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-  min-width: 0;
-  flex: 1 1 240px;
-}
-
-.bv-lw-top-right {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  justify-content: flex-start;
-  gap: 7px;
-  margin-left: auto;
-  flex: 0 0 auto;
-}
-
-.bv-lw-meta-pills {
-  display: inline-flex;
   align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
+  gap: 10px;
   flex-wrap: wrap;
 }
 
-.bv-lw-finished {
+.bv-lw-top-right {
+  display: inline-flex;
+  align-items: center;
   justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-left: auto;
 }
 
 .bv-lw-champ-tag {
@@ -384,8 +369,8 @@
 
 .bv-lw-main {
   display: grid;
-  grid-template-columns: minmax(220px, 1fr) minmax(240px, 1.1fr);
-  gap: 12px 16px;
+  grid-template-columns: minmax(220px, 1.15fr) minmax(240px, 1fr);
+  gap: 16px;
   align-items: stretch;
 }
 
@@ -530,24 +515,9 @@
 
 .bv-lw-actions {
   display: grid;
-  grid-template-columns: minmax(190px, 1fr) minmax(190px, 1fr);
-  gap: 10px;
+  grid-template-columns: auto 1fr;
+  gap: 8px;
   align-items: stretch;
-}
-
-.bv-lw-replay-hero {
-  width: 100%;
-  min-height: 44px;
-  padding: 10px 16px;
-  font-size: 0.72rem;
-  border-color: var(--red-glow);
-  background: linear-gradient(135deg, #e10600 0%, #990400 100%);
-  box-shadow: 0 6px 20px rgba(225, 6, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.16);
-}
-
-.bv-lw-replay-hero:hover {
-  background: linear-gradient(135deg, #ff1c14 0%, #b00500 100%);
-  box-shadow: 0 8px 24px rgba(225, 6, 0, 0.52);
 }
 
 .bv-replay-btn {
@@ -830,10 +800,34 @@
 
 .bv-podium-metrics {
   display: grid;
-  grid-template-columns: 0.78fr 1.28fr 1.04fr;
-  gap: 8px 8px;
+  grid-template-columns: 0.82fr 1.48fr 0.98fr;
+  gap: 8px 6px;
   padding-top: 8px;
   border-top: 1px solid #222432;
+}
+
+@media (min-width: 721px) and (max-width: 1360px) {
+  .bv-podium-card .bv-metric-val {
+    font-size: 0.74rem;
+    letter-spacing: 0.02em;
+  }
+
+  .bv-podium-card .bv-utc-time {
+    font-size: 0.68rem;
+    gap: 3px;
+  }
+
+  .bv-podium-card .bv-utc-tag {
+    font-size: 0.48rem;
+    padding: 0 3px;
+  }
+
+  .bv-podium-card .bv-tz-dot {
+    width: 15px;
+    height: 15px;
+    min-width: 15px;
+    font-size: 0.52rem;
+  }
 }
 
 .bv-podium-card .bv-metric-label {
@@ -1444,32 +1438,83 @@
     gap: 4px;
   }
 
-  .bv-lw-top-row {
-    align-items: flex-start;
-    gap: 10px;
+  .bv-lw-inner {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px 10px;
+    align-items: center;
   }
 
-  .bv-lw-identity-col {
-    flex: 1 1 160px;
+  .bv-lw-top-row,
+  .bv-lw-tag-group,
+  .bv-lw-main,
+  .bv-lw-left-col,
+  .bv-lw-right-col {
+    display: contents;
+  }
+
+  .bv-lw-track {
+    display: none;
+  }
+
+  .bv-lw-winner-row {
+    grid-column: 1;
+    grid-row: 1;
+    min-width: 0;
+  }
+
+  .bv-lw-live-badge {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: end;
+    align-self: center;
+    white-space: nowrap;
+  }
+
+  .bv-lw-profile-strip {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    margin-top: 0;
   }
 
   .bv-lw-top-right {
-    align-items: flex-end;
-    text-align: right;
+    grid-column: 1 / -1;
+    grid-row: 3;
+    justify-content: flex-start;
+    margin-left: 0;
+    gap: 6px 8px;
   }
 
-  .bv-lw-meta-pills {
-    justify-content: flex-end;
+  .bv-ban-banner {
+    grid-column: 1 / -1;
+    grid-row: 4;
+  }
+
+  .bv-lw-kpis {
+    grid-column: 1 / -1;
+    grid-row: 5;
+  }
+
+  .bv-lw-runners-stack {
+    grid-column: 1 / -1;
+    grid-row: 6;
   }
 
   .bv-lw-actions {
+    grid-column: 1 / -1;
+    grid-row: 7;
     grid-template-columns: 1fr;
+    gap: 8px;
   }
 
-  .bv-lw-replay-hero {
+  .bv-lw-actions .bv-replay-btn.is-compact {
+    width: 100%;
     min-height: 46px;
     font-size: 0.74rem;
     letter-spacing: 0.09em;
+    border-color: var(--red-glow);
+    background: linear-gradient(135deg, #e10600 0%, #990400 100%);
+    box-shadow: 0 6px 20px rgba(225, 6, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.16);
   }
 
   /* Keep F1 Podium 3-across (#2 left | #1 center taller | #3 right) on mobile */
@@ -1681,11 +1726,6 @@
 }
 
 @media (max-width: 480px) {
-  .bv-lw-top-row {
-    flex-direction: row;
-    align-items: flex-start;
-  }
-
   .bv-lw-name {
     font-size: 1.38rem;
   }

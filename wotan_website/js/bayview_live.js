@@ -750,10 +750,10 @@
             </div>
             <div class="bv-action-modal-body">
               <div id="bvClaimAuthGate" hidden>
-                <p style="margin:0 0 10px">Sign in or register on Wotan Race to claim your driver profile and display your flag &amp; car live (or use the Discord bot on <a href="${esc(getDiscordServerUrl())}" target="_blank" rel="noopener noreferrer" class="bv-claim-discord-link">wotan_race server</a>).</p>
-                <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                  <button type="button" id="bvClaimLoginBtn" class="submit-btn" style="flex:1 1 140px;">SIGN IN</button>
-                  <button type="button" id="bvClaimRegBtn" class="submit-btn" style="flex:1 1 140px;background:linear-gradient(135deg,#e10600 0%,#9b0400 100%);">REGISTER</button>
+                <p style="margin:0 0 10px">Sign in or register on Wotan Race to claim your driver profile and display your flag &amp; car live (or use the Discord bot of wotan_race server).</p>
+                <div style="display:flex;gap:8px;width:100%;">
+                  <button type="button" id="bvClaimLoginBtn" class="submit-btn" style="flex:1 1 0;min-width:0;">SIGN IN</button>
+                  <button type="button" id="bvClaimRegBtn" class="submit-btn" style="flex:1 1 0;min-width:0;background:linear-gradient(135deg,#e10600 0%,#9b0400 100%);">REGISTER</button>
                 </div>
               </div>
               <form id="bvClaimForm" class="auth-email-form" novalidate hidden>
@@ -968,55 +968,58 @@
       lastWinnerMount.innerHTML = `
         <div class="bv-lw-inner">
           <div class="bv-lw-top-row">
-            <div class="bv-lw-identity-col">
-              <div class="bv-lw-winner-row">
-                <span class="bv-flag-slot" data-flag-slot="true" title="${esc((prof && prof.nationality) || 'Player flag')}">${flagHtml}</span>
-                <div class="bv-lw-name" title="${esc(lastRace.winner)}">${esc(lastRace.winner || '--')}</div>
-              </div>
-              ${profileBarHtml}
+            <div class="bv-lw-tag-group">
+              <span class="bv-lw-live-badge">★ LAST WINNER</span>
+              <span class="bv-lw-track">${esc((lastRace.kind || 'Highway Race') + ' // ' + (lastRace.where || 'Bayview Highway'))}</span>
             </div>
             <div class="bv-lw-top-right">
-              <span class="bv-lw-live-badge">★ LAST WINNER</span>
-              <div class="bv-lw-meta-pills">
-                <span class="bv-lw-races-pill">RACES <strong>${esc(d.totalRaces || 0)}</strong></span>
-                <span class="bv-lw-champ-tag">Race #${esc(raceNum)} Champion</span>
-              </div>
-              <div class="bv-sync-meta bv-lw-finished">Finished: ${renderUtcTimeNode(raceMs, { seconds: true })}</div>
+              <div class="bv-sync-meta">Finished: ${renderUtcTimeNode(raceMs, { seconds: true })}</div>
+              <span class="bv-lw-races-pill">RACES <strong>${esc(d.totalRaces || 0)}</strong></span>
+              <span class="bv-lw-champ-tag">Race #${esc(raceNum)} Champion</span>
             </div>
           </div>
           ${banAlertHtml}
           <div class="bv-lw-main">
-            <div class="bv-lw-kpis">
-              <div class="bv-lw-kpi">
-                <span class="bv-lw-kpi-label">Win Time</span>
-                <span class="bv-lw-kpi-val">${esc(lastRace.winnerTime || '--')}</span>
+            <div class="bv-lw-left-col">
+              <div class="bv-lw-winner-row">
+                <span class="bv-flag-slot" data-flag-slot="true" title="${esc((prof && prof.nationality) || 'Player flag')}">${flagHtml}</span>
+                <div class="bv-lw-name" title="${esc(lastRace.winner)}">${esc(lastRace.winner || '--')}</div>
               </div>
-              <div class="bv-lw-kpi">
-                <span class="bv-lw-kpi-label">Race Bounty</span>
-                <span class="bv-lw-kpi-val bounty">${esc(lastRace.winnerPrize || '$0')}</span>
+              <div class="bv-lw-kpis">
+                <div class="bv-lw-kpi">
+                  <span class="bv-lw-kpi-label">Win Time</span>
+                  <span class="bv-lw-kpi-val">${esc(lastRace.winnerTime || '--')}</span>
+                </div>
+                <div class="bv-lw-kpi">
+                  <span class="bv-lw-kpi-label">Race Bounty</span>
+                  <span class="bv-lw-kpi-val bounty">${esc(lastRace.winnerPrize || '$0')}</span>
+                </div>
               </div>
+              ${profileBarHtml}
             </div>
 
-            <div class="bv-lw-runners-stack">
-              <div class="bv-lw-runner-card r2">
-                <div class="bv-lw-runner-left">
-                  <span class="bv-rank-badge bv-rank-2">#2</span>
-                  <span class="bv-lw-runner-name">${esc((secondPlace && secondPlace.name) || '--')}</span>
+            <div class="bv-lw-right-col">
+              <div class="bv-lw-runners-stack">
+                <div class="bv-lw-runner-card r2">
+                  <div class="bv-lw-runner-left">
+                    <span class="bv-rank-badge bv-rank-2">#2</span>
+                    <span class="bv-lw-runner-name">${esc((secondPlace && secondPlace.name) || '--')}</span>
+                  </div>
+                  <span class="bv-lw-runner-time">${esc((secondPlace && secondPlace.time) || '--')}</span>
                 </div>
-                <span class="bv-lw-runner-time">${esc((secondPlace && secondPlace.time) || '--')}</span>
+                <div class="bv-lw-runner-card r3">
+                  <div class="bv-lw-runner-left">
+                    <span class="bv-rank-badge bv-rank-3">#3</span>
+                    <span class="bv-lw-runner-name">${esc((thirdPlace && thirdPlace.name) || '--')}</span>
+                  </div>
+                  <span class="bv-lw-runner-time">${esc((thirdPlace && thirdPlace.time) || '--')}</span>
+                </div>
               </div>
-              <div class="bv-lw-runner-card r3">
-                <div class="bv-lw-runner-left">
-                  <span class="bv-rank-badge bv-rank-3">#3</span>
-                  <span class="bv-lw-runner-name">${esc((thirdPlace && thirdPlace.name) || '--')}</span>
-                </div>
-                <span class="bv-lw-runner-time">${esc((thirdPlace && thirdPlace.time) || '--')}</span>
+              <div class="bv-lw-actions">
+                <button type="button" class="bv-replay-btn is-compact" data-replay-key="${esc(registerRaceLookup(lastRace, raceNum))}">▶ VIEW REPLAY</button>
+                <button type="button" id="bvViewFullGridBtn" class="bv-lw-full-btn">VIEW FULL RACE TABLE ↓</button>
               </div>
             </div>
-          </div>
-          <div class="bv-lw-actions">
-            <button type="button" class="bv-replay-btn bv-lw-replay-hero" data-replay-key="${esc(registerRaceLookup(lastRace, raceNum))}">▶ VIEW REPLAY</button>
-            <button type="button" id="bvViewFullGridBtn" class="bv-lw-full-btn">VIEW FULL RACE TABLE ↓</button>
           </div>
         </div>
       `;
