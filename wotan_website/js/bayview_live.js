@@ -347,7 +347,7 @@
 
       <section id="bvLastWinnerSpotlight" class="bv-last-winner-hero" aria-label="Last Race Winner"></section>
 
-      <div class="bv-sub-heading"><span>TOP 3 PODIUM <span class="accent">//</span> SEASON STANDINGS</span><span>TAP / HOVER (i) FOR FULL DATE &amp; WORLD CLOCKS</span></div>
+      <div class="bv-sub-heading"><span>TOP 3 <span class="accent">//</span> OVERALL</span><span>TAP / HOVER (i) FOR FULL DATE &amp; WORLD CLOCKS</span></div>
       <div id="bvPodiumMount"></div>
 
       <div class="bv-sections">
@@ -498,9 +498,8 @@
       }
 
       const players = Array.isArray(lastRace.players) ? lastRace.players : [];
-      const runnerUp = players[1] ? (players[1].name + ' (' + (players[1].time || '--') + ')') : '--';
-      const topFinishers = players.slice(0, 3);
-      const gridCount = lastRace.totalRows || players.length || 0;
+      const secondPlace = players.find(p => String(p.pos) === '2') || null;
+      const thirdPlace = players.find(p => String(p.pos) === '3') || null;
       const raceMs = toEpochMs(lastRace.finishedAt || lastRace.updatedAt || d.updatedAt);
 
       lastWinnerMount.innerHTML = `
@@ -514,37 +513,56 @@
           </div>
 
           <div class="bv-lw-main">
-            <div class="bv-lw-identity">
-              <div class="bv-lw-sub-label">Race #${esc(d.totalRaces || 1)} Champion</div>
-              <div class="bv-lw-name" title="${esc(lastRace.winner)}">${esc(lastRace.winner || '--')}</div>
-            </div>
-            <div class="bv-lw-kpis">
-              <div class="bv-lw-kpi">
-                <span class="bv-lw-kpi-label">Win Time</span>
-                <span class="bv-lw-kpi-val gold">${esc(lastRace.winnerTime || '--')}</span>
+            <div class="bv-lw-left-col">
+              <div>
+                <div class="bv-lw-sub-label">Race #${esc(d.totalRaces || 1)} Champion</div>
+                <div class="bv-lw-name" title="${esc(lastRace.winner)}">${esc(lastRace.winner || '--')}</div>
               </div>
-              <div class="bv-lw-kpi">
-                <span class="bv-lw-kpi-label">Race Bounty</span>
-                <span class="bv-lw-kpi-val bounty">${esc(lastRace.winnerPrize || '$0')}</span>
-              </div>
-              <div class="bv-lw-kpi">
-                <span class="bv-lw-kpi-label">Grid Size</span>
-                <span class="bv-lw-kpi-val">${esc(gridCount)} Drivers</span>
-              </div>
-              <div class="bv-lw-kpi">
-                <span class="bv-lw-kpi-label">Runner-Up (#2)</span>
-                <span class="bv-lw-kpi-val" title="${esc(runnerUp)}">${esc(runnerUp)}</span>
+              <div class="bv-lw-kpis">
+                <div class="bv-lw-kpi">
+                  <span class="bv-lw-kpi-label">Win Time</span>
+                  <span class="bv-lw-kpi-val gold">${esc(lastRace.winnerTime || '--')}</span>
+                </div>
+                <div class="bv-lw-kpi">
+                  <span class="bv-lw-kpi-label">Race Bounty</span>
+                  <span class="bv-lw-kpi-val bounty">${esc(lastRace.winnerPrize || '$0')}</span>
+                </div>
               </div>
             </div>
-          </div>
 
-          <div class="bv-lw-bottom-row">
-            <div class="bv-lw-podium-strip">
-              ${topFinishers.map(p => `<span class="bv-lw-mini-chip pos-${esc(p.pos)}">#${esc(p.pos)} ${esc(p.name)} · ${esc(p.time || '')}</span>`).join('')}
+            <div class="bv-lw-right-col">
+              <div class="bv-lw-runners-stack">
+                <div class="bv-lw-runner-card r2">
+                  <div class="bv-lw-runner-left">
+                    <span class="bv-rank-badge bv-rank-2">#2</span>
+                    <span class="bv-lw-runner-name">${esc((secondPlace && secondPlace.name) || '--')}</span>
+                  </div>
+                  <span class="bv-lw-runner-time">${esc((secondPlace && secondPlace.time) || '--')}</span>
+                </div>
+                <div class="bv-lw-runner-card r3">
+                  <div class="bv-lw-runner-left">
+                    <span class="bv-rank-badge bv-rank-3">#3</span>
+                    <span class="bv-lw-runner-name">${esc((thirdPlace && thirdPlace.name) || '--')}</span>
+                  </div>
+                  <span class="bv-lw-runner-time">${esc((thirdPlace && thirdPlace.time) || '--')}</span>
+                </div>
+              </div>
+              <button type="button" id="bvViewFullGridBtn" class="bv-lw-full-btn">VIEW FULL RACE TABLE ↓</button>
             </div>
           </div>
         </div>
       `;
+
+      const fullGridBtn = document.getElementById('bvViewFullGridBtn');
+      if (fullGridBtn && lastRaceCard) {
+        fullGridBtn.addEventListener('click', () => {
+          lastRaceCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          lastRaceCard.classList.remove('bv-is-fresh');
+          void lastRaceCard.offsetWidth;
+          lastRaceCard.classList.add('bv-is-fresh');
+          setTimeout(() => lastRaceCard.classList.remove('bv-is-fresh'), 1200);
+        });
+      }
     }
 
     function renderPodium() {
