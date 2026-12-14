@@ -513,6 +513,54 @@
   white-space: nowrap;
 }
 
+.bv-lw-actions {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px;
+  align-items: stretch;
+}
+
+.bv-replay-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 36, 48, 0.55);
+  background: linear-gradient(135deg, rgba(225, 6, 0, 0.24) 0%, rgba(22, 16, 22, 0.96) 100%);
+  color: var(--white);
+  font-family: var(--font-display);
+  font-size: 0.64rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: transform 0.14s ease, border-color 0.14s ease, background 0.14s ease, box-shadow 0.14s ease;
+}
+
+.bv-replay-btn:hover {
+  transform: translateY(-1px);
+  border-color: var(--red-glow);
+  background: linear-gradient(135deg, #e10600 0%, #990400 100%);
+  box-shadow: 0 0 14px rgba(225, 6, 0, 0.42);
+}
+
+.bv-replay-btn.is-compact {
+  min-height: 38px;
+  padding: 6px 12px;
+  font-size: 0.62rem;
+}
+
+.bv-replay-btn.is-sm {
+  min-height: 30px;
+  padding: 5px 10px;
+  border-radius: 8px;
+  font-size: 0.58rem;
+}
+
 .bv-lw-full-btn {
   width: 100%;
   min-height: 38px;
@@ -1148,12 +1196,21 @@
   overflow: hidden;
 }
 
+.bv-race-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-right: 12px;
+}
+
 .bv-race-trigger {
+  flex: 1 1 auto;
+  min-width: 0;
   width: 100%;
   background: transparent;
   border: 0;
   color: inherit;
-  padding: 11px 14px;
+  padding: 11px 10px 11px 14px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -1161,6 +1218,13 @@
   text-align: left;
   cursor: pointer;
   transition: background 0.14s ease;
+}
+
+.bv-race-head-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: 0 0 auto;
 }
 
 .bv-race-trigger:hover {
@@ -1253,6 +1317,19 @@
 }
 
 @media (max-width: 480px) {
+  .bv-lw-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .bv-race-head {
+    flex-wrap: wrap;
+    padding-bottom: 10px;
+  }
+
+  .bv-race-head-actions {
+    padding-left: 14px;
+  }
+
   .bv-podium-metrics {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -1264,5 +1341,305 @@
   .bv-player-right {
     gap: 6px;
     font-size: 0.68rem;
+  }
+}
+
+/* =========================================================================
+   BAYVIEW RACE REPLAY MODAL
+   ========================================================================= */
+.bv-replay-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  background: rgba(4, 4, 8, 0.86);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 14px;
+}
+
+.bv-replay-backdrop[hidden] {
+  display: none !important;
+}
+
+.bv-replay-dialog {
+  width: 100%;
+  max-width: 1140px;
+  max-height: calc(100vh - 28px);
+  background: linear-gradient(180deg, #13141c 0%, #0b0c12 100%);
+  border: 1px solid #2e3142;
+  border-top: 3px solid var(--red);
+  border-radius: 16px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.88);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.bv-replay-header {
+  padding: 12px 16px;
+  background: #14151e;
+  border-bottom: 1px solid #262837;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.bv-replay-title-group {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.bv-replay-title {
+  font-family: var(--font-display);
+  font-size: 0.86rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: var(--white);
+}
+
+.bv-replay-sub {
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  color: var(--silver);
+}
+
+.bv-replay-close {
+  min-width: 34px;
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 9px;
+  border: 1px solid #35384c;
+  background: #1b1c27;
+  color: var(--silver);
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.bv-replay-close:hover {
+  border-color: var(--red-glow);
+  color: var(--white);
+}
+
+.bv-replay-controls {
+  padding: 10px 16px;
+  background: #0f1017;
+  border-bottom: 1px solid #232533;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.bv-replay-btn-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.bv-ctrl-btn {
+  min-height: 32px;
+  padding: 5px 11px;
+  border-radius: 8px;
+  border: 1px solid #2f3244;
+  background: #181924;
+  color: var(--silver);
+  font-family: var(--font-display);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  cursor: pointer;
+}
+
+.bv-ctrl-btn:hover {
+  border-color: var(--red-glow);
+  color: var(--white);
+}
+
+.bv-ctrl-btn.active {
+  background: linear-gradient(135deg, #e10600 0%, #990400 100%);
+  border-color: var(--red-glow);
+  color: var(--white);
+}
+
+.bv-replay-scrub-wrap {
+  flex: 1 1 240px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.bv-replay-scrubber {
+  flex: 1 1 auto;
+  min-width: 100px;
+  accent-color: #e10600;
+  cursor: pointer;
+}
+
+.bv-replay-clock {
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--gold);
+  white-space: nowrap;
+}
+
+.bv-replay-body {
+  display: grid;
+  grid-template-columns: minmax(320px, 1.45fr) minmax(240px, 0.85fr);
+  gap: 0;
+  min-height: 0;
+  overflow: hidden;
+  flex: 1 1 auto;
+}
+
+.bv-replay-stage {
+  position: relative;
+  padding: 12px;
+  background: #09090d;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: 320px;
+}
+
+.bv-replay-canvas {
+  width: 100%;
+  height: 410px;
+  max-height: 58vh;
+  display: block;
+  border-radius: 12px;
+  border: 1px solid #252736;
+  background: #09090d;
+}
+
+.bv-replay-stage-hint {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  font-family: var(--font-display);
+  font-size: 0.6rem;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+}
+
+.bv-replay-roster {
+  border-left: 1px solid #242634;
+  background: #0d0e14;
+  overflow-y: auto;
+  max-height: 62vh;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.bv-replay-driver-item {
+  width: 100%;
+  text-align: left;
+  border: 1px solid #242636;
+  background: #13141d;
+  border-radius: 9px;
+  padding: 7px 9px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+  color: var(--white);
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+
+.bv-replay-driver-item:hover,
+.bv-replay-driver-item.is-selected {
+  border-color: var(--gold);
+  background: #1b1d2b;
+}
+
+.bv-replay-driver-item.is-dns {
+  opacity: 0.58;
+}
+
+.bv-replay-driver-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.bv-replay-swatch {
+  min-width: 24px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display);
+  font-size: 0.64rem;
+  font-weight: 900;
+  color: #09090d;
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  flex: 0 0 auto;
+}
+
+.bv-replay-driver-name {
+  font-family: var(--font-display);
+  font-size: 0.74rem;
+  font-weight: 800;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bv-replay-driver-status {
+  font-family: var(--font-display);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.07em;
+  color: var(--silver);
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+
+.bv-replay-driver-status.is-finished {
+  color: #4ade80;
+}
+
+@media (max-width: 820px) {
+  .bv-replay-body {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+  }
+
+  .bv-replay-stage {
+    min-height: 240px;
+  }
+
+  .bv-replay-canvas {
+    height: 250px;
+  }
+
+  .bv-replay-roster {
+    border-left: 0;
+    border-top: 1px solid #242634;
+    max-height: 260px;
   }
 }
