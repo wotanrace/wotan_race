@@ -1,5 +1,147 @@
 (function () {
   const WORKER_BASE = 'https://wotan-bayview-live.wotanrace.workers.dev';
+  const DISCORD_REPORT_URL = 'https://discord.com/channels/1568238397317718148/1582110813949264043';
+  const PAGE_SIZE = 50;
+  const CENSORED_LABEL = '\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588 [BANNED]';
+
+  function getDiscordServerUrl() {
+    const cfg = window.WOTAN_CONFIG || {};
+    const soc = Array.isArray(cfg.SOCIALS) ? cfg.SOCIALS.find(s => s && s.key === 'discord') : null;
+    return (soc && soc.url) || 'https://discord.gg/exwPFsSKb';
+  }
+
+  function getAppsScriptUrl() {
+    const cfg = window.WOTAN_CONFIG || {};
+    return String(cfg.APPS_SCRIPT_URL || '').trim();
+  }
+
+  function resolveFlagCode(countryName, explicitCode) {
+    if (explicitCode && /^[a-z]{2}$/i.test(String(explicitCode).trim())) {
+      return String(explicitCode).trim().toLowerCase();
+    }
+    if (window.WotanApp && typeof window.WotanApp.resolveCountryCode === 'function') {
+      return window.WotanApp.resolveCountryCode(countryName);
+    }
+    const cfg = window.WOTAN_CONFIG || {};
+    const needle = String(countryName || '').trim().toLowerCase();
+    const list = Array.isArray(cfg.COUNTRIES) ? cfg.COUNTRIES : [];
+    const hit = list.find(c => c && String(c.name || '').trim().toLowerCase() === needle);
+    return hit && hit.code ? String(hit.code).toLowerCase() : '';
+  }
+
+  function renderFlagBadgeHtml(countryName, explicitCode) {
+    const code = resolveFlagCode(countryName, explicitCode);
+    const label = esc(countryName || code.toUpperCase() || '?');
+    if (code) {
+      return `<span class="flag-dot-wrap" title="${label}"><img class="flag-dot-img" src="https://flagcdn.com/w40/${esc(code)}.png" alt="${label}" loading="lazy" onerror="this.remove()"><span class="flag-dot-fallback">${esc(code.toUpperCase())}</span></span>`;
+    }
+    return '';
+  }
+
+  function expandBanAlertV2(compact) {
+    if (!compact) return null;
+    if (!Array.isArray(compact)) return compact;
+    const pw = Boolean(compact[2]);
+    return {
+      active: true,
+      disqualifiedCount: Number(compact[0]) || 0,
+      disqualifiedPositions: Array.isArray(compact[1]) ? compact[1] : [],
+      promotedWinner: pw,
+      promotedTop3Positions: Array.isArray(compact[3]) ? compact[3] : [],
+      message: pw
+        ? 'Cheating player banned & disqualified — clean winner promoted.'
+        : 'Banned player detected in race — identity censored & disqualified.'
+    };
+  }
+
+  function expandRaceV2(rec, drivers) {
+    if (!Array.isArray(rec)) return rec;
+    const rnum = Number(rec[0]) || 0;
+    const rid = String(rec[1] || '');
+    const tsMs = Number(rec[2]) || 0;
+    const wIdx = rec[3] != null ? Number(rec[3]) : -1;
+    const winner = wIdx >= 0 && wIdx < drivers.length ? drivers[wIdx] : '';
+    const wt = String(rec[4] || '');
+    const wp = Number(rec[5]) || 0;
+    const kind = rec[6] || 'Highway Race';
+    const where = rec[7] || 'Bayview Highway';
+    const flags = rec.length > 8 ? Number(rec[8]) : 1;
+    const stateMap = ['finished', 'racing', 'dnf', 'dq'];
+    const rawPlayers = Array.isArray(rec[9]) ? rec[9] : [];
+    const players = rawPlayers.map(p => {
+      const dIdx = p[1] != null ? Number(p[1]) : -1;
+      const pFlags = p.length > 4 ? (Number(p[4]) || 0) : 0;
+      const stCode = pFlags & 3;
+      const censored = Boolean(pFlags & 4);
+      const promoted = Boolean(pFlags & 8);
+      const payInt = p.length > 3 ? (Number(p[3]) || 0) : 0;
+      const row = {
+        pos: String(p[0] != null ? p[0] : ''),
+        name: dIdx >= 0 && dIdx < drivers.length ? drivers[dIdx] : '',
+        time: String(p[2] != null ? p[2] : ''),
+        pay: payInt > 0 ? ('$' + payInt.toLocaleString('en-US')) : '',
+        state: stateMap[stCode] || 'finished'
+      };
+      if (censored) {
+        row.censored = true;
+        row.banned = true;
+      }
+      if (promoted) row.promotedFromBan = true;
+      return row;
+    });
+    const out = {
+      id: rid,
+      raceNumber: rnum,
+      finishedAt: tsMs,
+      updatedAt: tsMs,
+      kind: kind,
+      where: where,
+      winner: winner,
+      winnerTime: wt,
+      winnerPrize: wp > 0 ? ('$' + wp.toLocaleString('en-US')) : '',
+      final: Boolean(flags & 1),
+      totalRows: players.length,
+      players: players
+    };
+    if (rec.length > 10 && rec[10]) {
+      out.banAlert = expandBanAlertV2(rec[10]);
+    }
+    return out;
+  }
+
+  function hydrateBoardPayload(raw) {
+    if (!raw || typeof raw !== 'object') return raw;
+    if (raw.v !== 2) return raw;
+    const drivers = Array.isArray(raw.d) ? raw.d : [];
+    const races = (Array.isArray(raw.r) ? raw.r : []).map(rec => expandRaceV2(rec, drivers));
+    const lastRace = raw.lr ? expandRaceV2(raw.lr, drivers) : (races[0] || null);
+    const ranking = (Array.isArray(raw.rk) ? raw.rk : []).map((row, idx) => {
+      const dIdx = Number(row[0]);
+      const tsMs = Number(row[2]) || 0;
+      const prizeVal = Number(row[4]) || 0;
+      return {
+        rank: idx + 1,
+        winner: dIdx >= 0 && dIdx < drivers.length ? drivers[dIdx] : '',
+        wins: Number(row[1]) || 0,
+        lastAt: tsMs,
+        bestTime: String(row[3] || ''),
+        totalPrizeValue: prizeVal,
+        totalPrize: prizeVal > 0 ? formatMoney(prizeVal) : '$0',
+        lastRaceNumber: Number(row[5]) || 0,
+        lastRaceId: String(row[6] || '')
+      };
+    });
+    const uMs = Number(raw.u) || Date.now();
+    return {
+      updatedAt: raw.updatedAt || new Date(uMs).toISOString(),
+      revision: Number(raw.revision) || 0,
+      totalRaces: Number.isFinite(raw.n) ? raw.n : races.length,
+      uniqueWinners: Number.isFinite(raw.uw) ? raw.uw : ranking.length,
+      lastRace: lastRace,
+      ranking: ranking,
+      races: races
+    };
+  }
 
   function esc(str) {
     return String(str == null ? '' : str)
@@ -190,18 +332,23 @@
     const slice = Array.isArray(players) ? (limit ? players.slice(0, limit) : players) : [];
     if (!slice.length) return '<div class="bv-empty">No race grid data yet.</div>';
     return `<div class="bv-players-grid">${slice.map(pl => {
+      const isDq = Boolean(pl.censored || pl.banned || String(pl.pos || '').toUpperCase() === 'DQ' || pl.state === 'dq');
       const posNum = Number(pl.pos);
-      const pCls = (posNum >= 1 && posNum <= 3) ? ('bv-rank-' + posNum) : '';
+      const pCls = (!isDq && posNum >= 1 && posNum <= 3) ? ('bv-rank-' + posNum) : '';
       const goneCls = pl.state === 'gone' ? 'is-gone' : '';
+      const dqCls = isDq ? 'is-dq-censored' : '';
+      const dispName = isDq ? CENSORED_LABEL : (pl.name || '--');
+      const dispPos = isDq ? 'DQ' : (pl.pos || '–');
+      const promoHtml = pl.promotedFromBan ? '<span class="bv-promoted-tag">PROMOTED</span>' : '';
       return `
-        <div class="bv-player-row ${pCls} ${goneCls}">
+        <div class="bv-player-row ${pCls} ${goneCls} ${dqCls}">
           <div class="bv-player-left">
-            <span class="bv-pos-pill">${esc(pl.pos || '–')}</span>
-            <span class="bv-player-name">${esc(pl.name)}${pl.mine ? ' (BOT)' : ''}</span>
+            <span class="bv-pos-pill">${esc(dispPos)}</span>
+            <span class="bv-player-name">${esc(dispName)}${pl.mine ? ' (BOT)' : ''}${promoHtml}</span>
           </div>
           <div class="bv-player-right">
-            <span class="bv-player-time">${esc(pl.time || '')}</span>
-            ${pl.pay ? `<span class="bv-player-pay">${esc(pl.pay)}</span>` : ''}
+            <span class="bv-player-time">${esc(isDq ? 'DQ · BANNED' : (pl.time || ''))}</span>
+            ${!isDq && pl.pay ? `<span class="bv-player-pay">${esc(pl.pay)}</span>` : ''}
           </div>
         </div>
       `;
@@ -281,7 +428,7 @@
 
       ws.addEventListener('open', () => {
         retryMs = 1200;
-        onStatus('live', 'LIVE · WebSocket');
+        onStatus('live', 'LIVE');
         pingTimer = setInterval(() => {
           if (ws && ws.readyState === WebSocket.OPEN) {
             try { ws.send('ping'); } catch (_) {}
@@ -294,7 +441,7 @@
           const msg = JSON.parse(String(ev.data || ''));
           if (msg && msg.type === 'snapshot' && msg.data) {
             onData(msg.data, 'ws');
-            onStatus('live', 'LIVE · WebSocket');
+            onStatus('live', 'LIVE');
           }
         } catch (_) {}
       });
@@ -341,9 +488,16 @@
 
   function buildDashboardSectionsMarkup() {
     return `
-      <h1 class="upcoming-events-heading"><span>BAYVIEW HIGHWAY</span><span class="upcoming-events-slash" aria-hidden="true">//</span><span>LIVE SCOREBOARD</span></h1>
-
-      <div id="bvTelemetryMount"></div>
+      <div class="bv-top-bar">
+        <h1 class="upcoming-events-heading bv-top-heading"><span>BAYVIEW HIGHWAY</span><span class="upcoming-events-slash" aria-hidden="true">//</span><span>LIVE SCOREBOARD</span></h1>
+        <div class="bv-top-meta-right">
+          <span id="bvTopStatusPill" class="bv-conn-pill is-connecting">
+            <span class="bv-conn-dot"></span>
+            <span id="bvTopStatusText">SYNCING</span>
+          </span>
+          <span id="bvTopSyncMeta" class="bv-sync-meta">REV <strong>#0</strong></span>
+        </div>
+      </div>
 
       <section id="bvLastWinnerSpotlight" class="bv-last-winner-hero" aria-label="Last Race Winner"></section>
 
@@ -351,38 +505,47 @@
       <div id="bvPodiumMount"></div>
 
       <div class="bv-sections">
-        <section class="hud-card" aria-label="Full Leaderboard">
-          <div class="hud-card-header roster-card-header">
-            <span>TOTAL RANKING <span class="hud-header-accent">//</span> BAYVIEW WINNERS</span>
-            <span id="bvRankingCount" class="bv-sync-meta">0 driver(s) ranked</span>
-          </div>
-          <div class="bv-toolbar">
-            <div class="bv-search-wrap">
-              <input id="bvSearchInput" class="bv-search-input" type="search" placeholder="Search driver..." autocomplete="off">
+        <section id="bvRankingCard" class="hud-card" aria-label="Full Leaderboard">
+          <div class="hud-card-header roster-card-header bv-ranking-header">
+            <div class="bv-ranking-title-group">
+              <span>TOTAL RANKING <span class="hud-header-accent">//</span> BAYVIEW WINNERS</span>
+              <span id="bvTotalWinnersBadge" class="bv-winners-pill">WINNERS <strong>0</strong></span>
             </div>
-            <div class="bv-sort-group" role="group" aria-label="Sort order">
-              <button type="button" class="bv-sort-btn active" data-sort="wins">Wins</button>
-              <button type="button" class="bv-sort-btn" data-sort="recent">Most Recent</button>
-              <button type="button" class="bv-sort-btn" data-sort="bestTime">Best Time</button>
+            <div class="bv-header-controls">
+              <div class="bv-header-search-wrap">
+                <input id="bvSearchInput" class="bv-search-input bv-header-search" type="search" placeholder="Search driver..." autocomplete="off">
+              </div>
+              <div class="bv-sort-group" role="group" aria-label="Sort order">
+                <button type="button" class="bv-sort-btn active" data-sort="wins">Wins</button>
+                <button type="button" class="bv-sort-btn" data-sort="recent">Most Recent</button>
+                <button type="button" class="bv-sort-btn" data-sort="bestTime">Best Time</button>
+              </div>
+              <button type="button" id="bvRankingCollapseToggle" class="roster-collapse-toggle" aria-expanded="true" aria-controls="bvRankingBody" aria-label="Collapse Total Ranking">
+                <span class="roster-collapse-chevron" aria-hidden="true"><svg viewBox="0 0 16 16" focusable="false"><path d="M8 13V3m0 0L3.5 7.5M8 3l4.5 4.5"/></svg></span>
+              </button>
             </div>
           </div>
-          <div class="bv-table-wrap">
-            <table class="bv-table">
-              <thead>
-                <tr>
-                  <th>POS</th>
-                  <th>DRIVER</th>
-                  <th>WINS</th>
-                  <th>WIN %</th>
-                  <th>BEST TIME</th>
-                  <th>LAST WIN (UTC)</th>
-                  <th>TOTAL BOUNTY</th>
-                </tr>
-              </thead>
-              <tbody id="bvRankingTbody"></tbody>
-            </table>
+          <div id="bvRankingBody" class="bv-ranking-body">
+            <div class="bv-table-wrap">
+              <table class="bv-table">
+                <thead>
+                  <tr>
+                    <th>POS</th>
+                    <th>DRIVER</th>
+                    <th>WINS</th>
+                    <th>WIN %</th>
+                    <th>BEST TIME</th>
+                    <th>LAST WIN (UTC)</th>
+                    <th>TOTAL BOUNTY</th>
+                    <th class="bv-report-th">REPORT</th>
+                  </tr>
+                </thead>
+                <tbody id="bvRankingTbody"></tbody>
+              </table>
+            </div>
+            <div id="bvMobileCards" class="bv-mobile-cards"></div>
+            <div id="bvRankingPagination" class="bv-pagination"></div>
           </div>
-          <div id="bvMobileCards" class="bv-mobile-cards"></div>
         </section>
 
         <section id="bvLastRaceCard" class="hud-card" aria-label="Latest Race Grid">
@@ -411,19 +574,31 @@
       data: null,
       revSeen: -1,
       connKind: 'connecting',
-      connText: 'Connecting...',
+      connText: 'SYNCING',
       filter: '',
       sortBy: 'wins',
+      page: 1,
+      rankingCollapsed: false,
       expandedRaces: new Set(),
-      freshFlash: false
+      freshFlash: false,
+      profiles: {},
+      profilesLoaded: false,
+      archiveRaces: [],
+      archiveById: new Map()
     };
 
-    const telemetryMount = document.getElementById('bvTelemetryMount');
+    const topStatusPill = document.getElementById('bvTopStatusPill');
+    const topStatusText = document.getElementById('bvTopStatusText');
+    const topSyncMeta = document.getElementById('bvTopSyncMeta');
     const lastWinnerMount = document.getElementById('bvLastWinnerSpotlight');
     const podiumMount = document.getElementById('bvPodiumMount');
-    const rankingCountEl = document.getElementById('bvRankingCount');
+    const totalWinnersBadge = document.getElementById('bvTotalWinnersBadge');
+    const rankingCard = document.getElementById('bvRankingCard');
+    const rankingBody = document.getElementById('bvRankingBody');
+    const rankingCollapseToggle = document.getElementById('bvRankingCollapseToggle');
     const rankingTbody = document.getElementById('bvRankingTbody');
     const mobileCardsEl = document.getElementById('bvMobileCards');
+    const paginationEl = document.getElementById('bvRankingPagination');
     const lastRaceCard = document.getElementById('bvLastRaceCard');
     const lastRaceTitle = document.getElementById('bvLastRaceTitle');
     const lastRaceStamp = document.getElementById('bvLastRaceStamp');
@@ -431,6 +606,46 @@
     const historyCountEl = document.getElementById('bvHistoryCount');
     const historyListEl = document.getElementById('bvHistoryList');
     const raceLookup = new Map();
+
+    function getDriverProfile(name) {
+      const k = String(name || '').trim().toLowerCase();
+      return k && state.profiles ? (state.profiles[k] || null) : null;
+    }
+
+    async function fetchClaimedProfiles() {
+      const apiUrl = getAppsScriptUrl();
+      if (!apiUrl) return;
+      try {
+        const res = await fetch(apiUrl + '?action=driverProfiles&_=' + Date.now(), { cache: 'no-store' });
+        const json = await res.json();
+        if (json && json.ok && json.profiles && typeof json.profiles === 'object') {
+          state.profiles = json.profiles;
+          state.profilesLoaded = true;
+          renderLastWinnerSpotlight();
+          renderPodium();
+          renderRankingViews();
+        }
+      } catch (_) {}
+    }
+
+    async function fetchArchiveFallback() {
+      const depthPrefix = document.body.dataset.depth === '1' ? '../' : (document.body.dataset.depth === '2' ? '../../' : './');
+      try {
+        const res = await fetch(depthPrefix + 'data/bayview_archive.json?_=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) return;
+        const json = await res.json();
+        if (json && json.v === 2 && Array.isArray(json.r)) {
+          const drivers = Array.isArray(json.d) ? json.d : [];
+          const expanded = json.r.map(rec => expandRaceV2(rec, drivers));
+          state.archiveRaces = expanded;
+          expanded.forEach(r => {
+            if (r && r.id) state.archiveById.set(String(r.id), r);
+            if (r && r.raceNumber) state.archiveById.set('num-' + r.raceNumber, r);
+          });
+          renderLastRaceAndHistory();
+        }
+      } catch (_) {}
+    }
 
     function registerRaceLookup(race, num) {
       if (!race) return '';
@@ -440,64 +655,215 @@
     }
 
     function openRaceReplay(raceKey) {
-      const entry = raceLookup.get(String(raceKey || ''));
+      const k = String(raceKey || '');
+      const entry = raceLookup.get(k) || (state.archiveById.has(k) ? { race: state.archiveById.get(k), raceNumber: state.archiveById.get(k).raceNumber } : null);
       if (entry && entry.race) {
         BayviewReplayController.open(entry.race, entry.raceNumber);
       }
     }
 
-    function sortedRanking(list) {
-      const q = state.filter.trim().toLowerCase();
-      const filtered = (list || []).filter(item => !q || String(item.winner || '').toLowerCase().includes(q));
-      const copy = filtered.slice();
-      if (state.sortBy === 'recent') {
-        copy.sort((a, b) => Number(b.lastAt || 0) - Number(a.lastAt || 0) || Number(a.rank || 999) - Number(b.rank || 999));
-      } else if (state.sortBy === 'bestTime') {
-        copy.sort((a, b) => parseRaceMs(a.bestTime) - parseRaceMs(b.bestTime) || Number(a.rank || 999) - Number(b.rank || 999));
-      } else {
-        copy.sort((a, b) => Number(a.rank || 999) - Number(b.rank || 999));
-      }
-      return copy;
-    }
-
-    function updateStatusPillOnly() {
-      if (!telemetryMount) return;
-      const pill = telemetryMount.querySelector('.bv-conn-pill');
-      if (!pill) return;
-      pill.className = 'bv-conn-pill ' + (state.connKind === 'live' ? '' : (state.connKind === 'error' ? 'is-error' : 'is-connecting'));
-      const txt = pill.querySelector('span:last-child');
-      if (txt) txt.textContent = state.connText;
-    }
-
-    function renderTelemetry() {
-      const d = state.data || { totalRaces: 0, uniqueWinners: 0 };
-      const totalRacesCount = Math.max(0, Number(d.totalRaces || 0));
-      const connCss = state.connKind === 'live' ? '' : (state.connKind === 'error' ? 'is-error' : 'is-connecting');
-
-      if (telemetryMount) {
-        telemetryMount.innerHTML = `
-          <div class="bv-telemetry-bar">
-            <div class="bv-status-cluster">
-              <span class="bv-conn-pill ${connCss}">
-                <span class="bv-conn-dot"></span>
-                <span>${esc(state.connText)}</span>
-              </span>
-              <span class="bv-sync-meta">
-                REV <strong>#${esc(d.revision != null ? d.revision : 0)}</strong> · Updated ${renderUtcTimeNode(d.updatedAt, { seconds: true })}
-              </span>
+    function openReportModal(driverName, raceIdStr, raceNum) {
+      let modal = document.getElementById('bvReportModal');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'bvReportModal';
+        modal.className = 'bv-action-modal-backdrop';
+        modal.setAttribute('role', 'dialog');
+        modal.setAttribute('aria-modal', 'true');
+        modal.innerHTML = `
+          <div class="bv-action-modal">
+            <div class="bv-action-modal-head">
+              <span>// REPORT DRIVER VIOLATION</span>
+              <button type="button" id="bvReportCloseBtn" class="wotan-modal-close" aria-label="Close">✕</button>
             </div>
-            <div class="bv-stat-pills">
-              <div class="bv-stat-pill">
-                <span class="bv-stat-pill-label">Races</span>
-                <span class="bv-stat-pill-value">${esc(totalRacesCount)}</span>
+            <div class="bv-action-modal-body">
+              <div>Reporting driver: <strong id="bvReportDriverName" style="color:var(--white)">--</strong></div>
+              <div>Copy the <strong>Race ID</strong> below and submit it inside the Discord report ticket along with your <strong>video evidence</strong>:</div>
+              <div class="bv-race-id-box">
+                <span id="bvReportRaceIdCode" class="bv-race-id-code">--</span>
+                <button type="button" id="bvCopyRaceIdBtn" class="bv-copy-id-btn">COPY RACE ID</button>
               </div>
-              <div class="bv-stat-pill">
-                <span class="bv-stat-pill-label">Winners</span>
-                <span class="bv-stat-pill-value">${esc(d.uniqueWinners || 0)}</span>
-              </div>
+              <a href="${esc(DISCORD_REPORT_URL)}" target="_blank" rel="noopener noreferrer" class="bv-discord-ticket-btn">OPEN REPORT TICKET IN DISCORD &gt;&gt;&gt;</a>
             </div>
           </div>
         `;
+        document.body.appendChild(modal);
+        const closeFn = () => { modal.hidden = true; };
+        document.getElementById('bvReportCloseBtn').addEventListener('click', closeFn);
+        modal.addEventListener('click', ev => { if (ev.target === modal) closeFn(); });
+        document.getElementById('bvCopyRaceIdBtn').addEventListener('click', async ev => {
+          const btn = ev.currentTarget;
+          const val = document.getElementById('bvReportRaceIdCode').textContent || '';
+          try { await navigator.clipboard.writeText(val); } catch (_) {}
+          btn.textContent = 'COPIED!';
+          setTimeout(() => { btn.textContent = 'COPY RACE ID'; }, 1600);
+        });
+      }
+      const d = state.data || {};
+      const fallbackNum = raceNum || d.totalRaces || 1;
+      const fallbackId = raceIdStr || (d.lastRace && d.lastRace.id) || ('race-#' + fallbackNum);
+      const idText = `Race #${fallbackNum} | ${fallbackId}`;
+      document.getElementById('bvReportDriverName').textContent = driverName || '--';
+      document.getElementById('bvReportRaceIdCode').textContent = idText;
+      modal.hidden = false;
+    }
+
+    function openClaimProfileModal(prefillNick) {
+      let modal = document.getElementById('bvClaimModal');
+      if (!modal) {
+        const cfg = window.WOTAN_CONFIG || {};
+        const cOpts = ['<option value="">Select nationality / country *</option>'].concat(
+          (cfg.COUNTRIES || []).map(c => {
+            const name = typeof c === 'string' ? c : c.name;
+            const code = typeof c === 'object' && c.code ? c.code : resolveFlagCode(name);
+            return `<option value="${esc(name)}" data-code="${esc(code)}">${esc(name)}</option>`;
+          })
+        ).join('');
+        const carOpts = ['<option value="">Select NFSU2 primary car *</option>'].concat(
+          (cfg.CARS || []).map(car => `<option value="${esc(car)}">${esc(car)}</option>`)
+        ).join('');
+        modal = document.createElement('div');
+        modal.id = 'bvClaimModal';
+        modal.className = 'bv-action-modal-backdrop';
+        modal.setAttribute('role', 'dialog');
+        modal.setAttribute('aria-modal', 'true');
+        modal.innerHTML = `
+          <div class="bv-action-modal">
+            <div class="bv-action-modal-head">
+              <span>// CLAIM DRIVER PROFILE</span>
+              <button type="button" id="bvClaimCloseBtn" class="wotan-modal-close" aria-label="Close">✕</button>
+            </div>
+            <div class="bv-action-modal-body">
+              <div id="bvClaimAuthGate" hidden>
+                <p style="margin:0 0 10px">Sign in or register on Wotan Race to claim your driver profile and display your flag &amp; car live (or use the Discord bot on <a href="${esc(getDiscordServerUrl())}" target="_blank" rel="noopener noreferrer" class="bv-claim-discord-link">wotan_race server</a>).</p>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button type="button" id="bvClaimLoginBtn" class="submit-btn" style="flex:1 1 140px;">SIGN IN</button>
+                  <button type="button" id="bvClaimRegBtn" class="submit-btn" style="flex:1 1 140px;background:linear-gradient(135deg,#e10600 0%,#9b0400 100%);">REGISTER</button>
+                </div>
+              </div>
+              <form id="bvClaimForm" class="auth-email-form" novalidate hidden>
+                <div class="auth-field-wrap">
+                  <label class="auth-field-label" for="bvClaimNick"><span>IN-GAME NICKNAME</span><span class="auth-req-tag">* REQUIRED</span></label>
+                  <input id="bvClaimNick" class="pill-input" type="text" maxlength="30" placeholder="Exact NFSU2 nickname..." required>
+                </div>
+                <div class="auth-field-wrap">
+                  <label class="auth-field-label" for="bvClaimCountry"><span>NATIONALITY / COUNTRY</span><span class="auth-req-tag">* REQUIRED</span></label>
+                  <select id="bvClaimCountry" class="pill-input pill-select" required>${cOpts}</select>
+                </div>
+                <div class="auth-field-wrap">
+                  <label class="auth-field-label" for="bvClaimCar"><span>PRIMARY CAR (NFSU2)</span><span class="auth-req-tag">* REQUIRED</span></label>
+                  <select id="bvClaimCar" class="pill-input pill-select" required>${carOpts}</select>
+                </div>
+                <div class="auth-field-wrap">
+                  <label class="auth-field-label" for="bvClaimDiscord"><span>DISCORD HANDLE</span><span class="auth-opt-tag">OPTIONAL</span></label>
+                  <input id="bvClaimDiscord" class="pill-input" type="text" maxlength="60" placeholder="Discord username (optional)">
+                </div>
+                <div id="bvClaimStatus" class="modal-status-msg"></div>
+                <button type="submit" id="bvClaimSubmitBtn" class="submit-btn">SAVE &amp; CLAIM PROFILE &gt;&gt;&gt;</button>
+              </form>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(modal);
+        const closeFn = () => { modal.hidden = true; };
+        document.getElementById('bvClaimCloseBtn').addEventListener('click', closeFn);
+        modal.addEventListener('click', ev => { if (ev.target === modal) closeFn(); });
+        document.getElementById('bvClaimLoginBtn').addEventListener('click', () => {
+          closeFn();
+          if (window.WotanApp && window.WotanApp.openAuthModal) {
+            window.WotanApp.openAuthModal(() => openClaimProfileModal(prefillNick), 'Sign in to claim your live scoreboard profile.', { mode: 'login' });
+          }
+        });
+        document.getElementById('bvClaimRegBtn').addEventListener('click', () => {
+          closeFn();
+          if (window.WotanApp && window.WotanApp.openRegisterModal) {
+            window.WotanApp.openRegisterModal(() => fetchClaimedProfiles(), 'Create your Wotan Race Pilot account with Nationality & Car (Discord optional).');
+          }
+        });
+        document.getElementById('bvClaimForm').addEventListener('submit', async ev => {
+          ev.preventDefault();
+          const st = (window.WotanApp && window.WotanApp.getVaultState && window.WotanApp.getVaultState()) || {};
+          const nick = String(document.getElementById('bvClaimNick').value || '').trim();
+          const countryEl = document.getElementById('bvClaimCountry');
+          const carEl = document.getElementById('bvClaimCar');
+          const discEl = document.getElementById('bvClaimDiscord');
+          const statusEl = document.getElementById('bvClaimStatus');
+          const btn = document.getElementById('bvClaimSubmitBtn');
+          const countryName = String(countryEl.value || '').trim();
+          const cOpt = countryEl.selectedOptions && countryEl.selectedOptions[0];
+          const countryCode = (cOpt && cOpt.getAttribute('data-code')) || resolveFlagCode(countryName);
+          const car1 = String(carEl.value || '').trim();
+          const discordHandle = String(discEl.value || '').trim();
+          if (nick.length < 2 || nick.indexOf('@') !== -1) { statusEl.textContent = 'Enter a valid nickname (no @).'; return; }
+          if (!countryName) { statusEl.textContent = 'Select your Nationality / Country.'; return; }
+          if (!car1) { statusEl.textContent = 'Select your NFSU2 Primary Car.'; return; }
+          btn.disabled = true;
+          btn.textContent = 'SAVING...';
+          statusEl.textContent = '';
+          try {
+            const res = await window.WotanApp.apiPostAction({
+              action: 'claimDriverProfile',
+              sessionToken: st.sessionToken,
+              nickname: nick,
+              countryName: countryName,
+              countryCode: countryCode,
+              car1: car1,
+              discordHandle: discordHandle
+            });
+            if (!res || !res.ok) {
+              statusEl.textContent = (res && res.error) || 'Failed to save driver profile.';
+              return;
+            }
+            if (res.profile) {
+              state.profiles[nick.toLowerCase()] = res.profile;
+              renderLastWinnerSpotlight();
+              renderPodium();
+              renderRankingViews();
+            }
+            modal.hidden = true;
+            fetchClaimedProfiles();
+          } catch (_) {
+            statusEl.textContent = 'Network error saving driver profile.';
+          } finally {
+            btn.disabled = false;
+            btn.textContent = 'SAVE & CLAIM PROFILE >>>';
+          }
+        });
+      }
+
+      const vs = (window.WotanApp && window.WotanApp.getVaultState && window.WotanApp.getVaultState()) || {};
+      const authed = Boolean(vs && vs.sessionToken && vs.user);
+      document.getElementById('bvClaimAuthGate').hidden = authed;
+      document.getElementById('bvClaimForm').hidden = !authed;
+      if (authed) {
+        const nickVal = (vs.user.nickname && vs.user.nickname.indexOf('@') === -1) ? vs.user.nickname : (prefillNick || '');
+        const existing = getDriverProfile(nickVal) || {};
+        document.getElementById('bvClaimNick').value = nickVal;
+        document.getElementById('bvClaimCountry').value = existing.nationality || (vs.user.avatarConfig && vs.user.avatarConfig.countryName) || '';
+        document.getElementById('bvClaimCar').value = existing.car || (vs.user.avatarConfig && vs.user.avatarConfig.car1) || '';
+        document.getElementById('bvClaimDiscord').value = (vs.user.avatarConfig && vs.user.avatarConfig.discordHandle) || '';
+        document.getElementById('bvClaimStatus').textContent = '';
+      }
+      modal.hidden = false;
+    }
+
+    function updateStatusPillOnly() {
+      if (topStatusPill) {
+        topStatusPill.className = 'bv-conn-pill ' + (state.connKind === 'live' ? '' : (state.connKind === 'error' ? 'is-error' : 'is-connecting'));
+      }
+      if (topStatusText) {
+        topStatusText.textContent = state.connText === 'LIVE · WebSocket' ? 'LIVE' : state.connText;
+      }
+    }
+
+    function renderTelemetry() {
+      updateStatusPillOnly();
+      const d = state.data || { totalRaces: 0, uniqueWinners: 0 };
+      if (topSyncMeta) {
+        topSyncMeta.innerHTML = `REV <strong>#${esc(d.revision != null ? d.revision : 0)}</strong> · Updated ${renderUtcTimeNode(d.updatedAt, { seconds: true })}`;
+      }
+      if (totalWinnersBadge) {
+        totalWinnersBadge.innerHTML = `WINNERS <strong>${esc(d.uniqueWinners || (d.ranking ? d.ranking.length : 0))}</strong>`;
       }
     }
 
@@ -516,6 +882,41 @@
       const secondPlace = players.find(p => String(p.pos) === '2') || null;
       const thirdPlace = players.find(p => String(p.pos) === '3') || null;
       const raceMs = toEpochMs(lastRace.finishedAt || lastRace.updatedAt || d.updatedAt);
+      const raceNum = lastRace.raceNumber || d.totalRaces || 1;
+      const prof = getDriverProfile(lastRace.winner);
+      const flagHtml = prof ? renderFlagBadgeHtml(prof.nationality, prof.countryCode) : '?';
+      const discordUrl = getDiscordServerUrl();
+
+      const profileBarHtml = prof && (prof.nationality || prof.car)
+        ? `
+          <div class="bv-lw-profile-strip">
+            <div class="bv-claimed-chip">
+              <span>${esc(prof.nationality || 'Unknown Country')} — ${esc(prof.car || 'Unknown Car')}</span>
+              <button type="button" class="bv-claimed-edit-btn" data-claim-open="${esc(lastRace.winner || '')}">EDIT</button>
+            </div>
+          </div>
+        `
+        : `
+          <div class="bv-lw-profile-strip">
+            <div class="bv-claim-profile-box">
+              <button type="button" class="bv-claim-trigger" aria-expanded="false">
+                <span class="bv-claim-placeholder">&lt; nationality ? &gt; &nbsp;-&nbsp; &lt; car ? &gt;</span>
+                <span class="bv-claim-info-dot" aria-hidden="true">i</span>
+              </button>
+              <div class="bv-claim-popover" role="tooltip">
+                <p>Claim your profile in order to edit your infos (this data is not broadcasted by the game realtime — create a simple profile here in the website or by using the Discord bot of <a href="${esc(discordUrl)}" target="_blank" rel="noopener noreferrer" class="bv-claim-discord-link">wotan_race server</a>).</p>
+                <div class="bv-claim-pop-actions">
+                  <button type="button" class="bv-claim-open-btn" data-claim-open="${esc(lastRace.winner || '')}">CLAIM ON WEBSITE</button>
+                  <a href="${esc(discordUrl)}" target="_blank" rel="noopener noreferrer" class="bv-claim-discord-btn">DISCORD SERVER</a>
+                </div>
+              </div>
+            </div>
+          </div>
+        `;
+
+      const banAlertHtml = lastRace.banAlert && lastRace.banAlert.active
+        ? `<div class="bv-ban-banner">⚠ ${esc(lastRace.banAlert.message || 'Banned player censored & disqualified — clean podium credited.')}</div>`
+        : '';
 
       lastWinnerMount.innerHTML = `
         <div class="bv-lw-inner">
@@ -526,14 +927,15 @@
             </div>
             <div class="bv-lw-top-right">
               <div class="bv-sync-meta">Finished: ${renderUtcTimeNode(raceMs, { seconds: true })}</div>
-              <span class="bv-lw-champ-tag">Race #${esc(d.totalRaces || 1)} Champion</span>
+              <span class="bv-lw-races-pill">RACES <strong>${esc(d.totalRaces || 0)}</strong></span>
+              <span class="bv-lw-champ-tag">Race #${esc(raceNum)} Champion</span>
             </div>
           </div>
-
+          ${banAlertHtml}
           <div class="bv-lw-main">
             <div class="bv-lw-left-col">
               <div class="bv-lw-winner-row">
-                <span class="bv-flag-slot" data-flag-slot="true" title="Player flag" aria-hidden="true"></span>
+                <span class="bv-flag-slot" data-flag-slot="true" title="${esc((prof && prof.nationality) || 'Player flag')}">${flagHtml}</span>
                 <div class="bv-lw-name" title="${esc(lastRace.winner)}">${esc(lastRace.winner || '--')}</div>
               </div>
               <div class="bv-lw-kpis">
@@ -546,6 +948,7 @@
                   <span class="bv-lw-kpi-val bounty">${esc(lastRace.winnerPrize || '$0')}</span>
                 </div>
               </div>
+              ${profileBarHtml}
             </div>
 
             <div class="bv-lw-right-col">
@@ -566,13 +969,24 @@
                 </div>
               </div>
               <div class="bv-lw-actions">
-                <button type="button" class="bv-replay-btn is-compact" data-replay-key="${esc(registerRaceLookup(lastRace, d.totalRaces || 1))}">▶ VIEW REPLAY</button>
+                <button type="button" class="bv-replay-btn is-compact" data-replay-key="${esc(registerRaceLookup(lastRace, raceNum))}">▶ VIEW REPLAY</button>
                 <button type="button" id="bvViewFullGridBtn" class="bv-lw-full-btn">VIEW FULL RACE TABLE ↓</button>
               </div>
             </div>
           </div>
         </div>
       `;
+
+      const claimBox = lastWinnerMount.querySelector('.bv-claim-profile-box');
+      const claimTrigger = lastWinnerMount.querySelector('.bv-claim-trigger');
+      if (claimBox && claimTrigger) {
+        claimTrigger.addEventListener('click', ev => {
+          ev.stopPropagation();
+          const willOpen = !claimBox.classList.contains('is-open');
+          claimBox.classList.toggle('is-open', willOpen);
+          claimTrigger.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+        });
+      }
 
       const fullGridBtn = document.getElementById('bvViewFullGridBtn');
       if (fullGridBtn && lastRaceCard) {
@@ -641,27 +1055,54 @@
         : '<div class="hud-card"><div class="bv-empty">Waiting for leaderboard results...</div></div>';
     }
 
+    function sortedRanking(list) {
+      const q = String(state.filter || '').trim().toLowerCase();
+      const base = Array.isArray(list) ? list.filter(p => {
+        if (!p || !p.winner) return false;
+        if (!q) return true;
+        return String(p.winner).toLowerCase().includes(q);
+      }) : [];
+      const out = base.slice();
+      if (state.sortBy === 'recent') {
+        out.sort((a, b) => (Number(b.lastAt || 0) - Number(a.lastAt || 0)) || (Number(b.wins || 0) - Number(a.wins || 0)));
+      } else if (state.sortBy === 'bestTime') {
+        out.sort((a, b) => (parseRaceMs(a.bestTime) - parseRaceMs(b.bestTime)) || (Number(b.wins || 0) - Number(a.wins || 0)));
+      } else {
+        out.sort((a, b) => (Number(b.wins || 0) - Number(a.wins || 0)) || (Number(a.rank || 9999) - Number(b.rank || 9999)));
+      }
+      return out;
+    }
+
     function renderRankingViews() {
       const d = state.data || { totalRaces: 0, ranking: [] };
       const allRanking = d.ranking || [];
       const totalRacesCount = Math.max(0, Number(d.totalRaces || 0));
       const totalWinsMax = Math.max(1, Number((allRanking[0] && allRanking[0].wins) || 1));
       const rows = sortedRanking(allRanking);
+      const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
+      if (state.page > totalPages) state.page = totalPages;
+      if (state.page < 1) state.page = 1;
+      const startIdx = (state.page - 1) * PAGE_SIZE;
+      const pageRows = rows.slice(startIdx, startIdx + PAGE_SIZE);
 
-      if (rankingCountEl) rankingCountEl.textContent = rows.length + ' driver(s) ranked';
+      const reportIconSvg = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 21V4h11l-1.5 4L15 12H4"/></svg>';
 
       if (rankingTbody) {
-        rankingTbody.innerHTML = rows.length
-          ? rows.map(p => {
+        rankingTbody.innerHTML = pageRows.length
+          ? pageRows.map(p => {
               const r = Number(p.rank || 0);
               const rCls = r <= 3 ? ('bv-row-' + r) : '';
               const badgeCls = rankClass(r);
               const widthPct = Math.max(8, Math.round((Number(p.wins || 0) / totalWinsMax) * 100));
               const sharePct = totalRacesCount > 0 ? ((Number(p.wins || 0) / totalRacesCount) * 100).toFixed(1) + '%' : '--';
+              const prof = getDriverProfile(p.winner);
+              const flagHtml = prof ? renderFlagBadgeHtml(prof.nationality, prof.countryCode) : '';
+              const rIdStr = p.lastRaceId || (d.lastRace && d.lastRace.id) || '';
+              const rNum = p.lastRaceNumber || totalRacesCount || 1;
               return `
                 <tr class="${rCls}">
                   <td><span class="bv-rank-badge ${badgeCls}">${esc('#' + r)}</span></td>
-                  <td class="bv-driver-cell">${esc(p.winner)}</td>
+                  <td class="bv-driver-cell"><span class="bv-driver-cell-inner">${flagHtml}<span>${esc(p.winner)}</span></span></td>
                   <td>
                     <div class="bv-win-bar-wrap">
                       <span class="bv-mono">${esc(p.wins)}</span>
@@ -672,26 +1113,37 @@
                   <td class="bv-mono">${esc(p.bestTime || '--')}</td>
                   <td class="bv-mono">${renderUtcTimeNode(p.lastAt, { seconds: false })}</td>
                   <td class="bv-prize">${esc(p.totalPrize || formatMoney(p.totalPrizeValue))}</td>
+                  <td class="bv-report-td">
+                    <button type="button" class="bv-report-btn" data-report-driver="${esc(p.winner)}" data-report-race-id="${esc(rIdStr)}" data-report-race-num="${esc(rNum)}" title="Report ${esc(p.winner)}" aria-label="Report ${esc(p.winner)}">${reportIconSvg}</button>
+                  </td>
                 </tr>
               `;
             }).join('')
-          : '<tr><td colspan="7" class="bv-empty">No drivers match this filter.</td></tr>';
+          : '<tr><td colspan="8" class="bv-empty">No drivers match this filter.</td></tr>';
       }
 
       if (mobileCardsEl) {
-        mobileCardsEl.innerHTML = rows.length
-          ? rows.map(p => {
+        mobileCardsEl.innerHTML = pageRows.length
+          ? pageRows.map(p => {
               const r = Number(p.rank || 0);
               const rCls = rankClass(r);
               const sharePct = totalRacesCount > 0 ? ((Number(p.wins || 0) / totalRacesCount) * 100).toFixed(1) + '%' : '--';
+              const prof = getDriverProfile(p.winner);
+              const flagHtml = prof ? renderFlagBadgeHtml(prof.nationality, prof.countryCode) : '';
+              const rIdStr = p.lastRaceId || (d.lastRace && d.lastRace.id) || '';
+              const rNum = p.lastRaceNumber || totalRacesCount || 1;
               return `
                 <article class="bv-mobile-card ${rCls}">
                   <div class="bv-mobile-head">
                     <div class="bv-mobile-driver">
                       <span class="bv-rank-badge ${rCls}">${esc('#' + r)}</span>
+                      ${flagHtml}
                       <span class="bv-mobile-driver-name">${esc(p.winner)}</span>
                     </div>
-                    <span class="bv-wins-chip">${esc(p.wins)} WINS</span>
+                    <div style="display:inline-flex;align-items:center;gap:6px;">
+                      <span class="bv-wins-chip">${esc(p.wins)} WINS</span>
+                      <button type="button" class="bv-report-btn" data-report-driver="${esc(p.winner)}" data-report-race-id="${esc(rIdStr)}" data-report-race-num="${esc(rNum)}" aria-label="Report ${esc(p.winner)}">${reportIconSvg}</button>
+                    </div>
                   </div>
                   <div class="bv-mobile-grid">
                     <span><strong>Best Time</strong>${esc(p.bestTime || '--')}</span>
@@ -704,12 +1156,36 @@
             }).join('')
           : '<div class="bv-empty">No drivers match this filter.</div>';
       }
+
+      if (paginationEl) {
+        if (!rows.length) {
+          paginationEl.innerHTML = '';
+        } else {
+          const fromNum = startIdx + 1;
+          const toNum = Math.min(rows.length, startIdx + pageRows.length);
+          const pageButtons = [];
+          for (let pg = 1; pg <= totalPages; pg++) {
+            pageButtons.push(`<button type="button" class="bv-page-btn ${pg === state.page ? 'active' : ''}" data-bv-page="${pg}">${pg}</button>`);
+          }
+          paginationEl.innerHTML = `
+            <span class="bv-page-meta">SHOWING ${fromNum}–${toNum} OF ${rows.length} (MAX 50 / PAGE)</span>
+            <div class="bv-page-btns">
+              <button type="button" class="bv-page-btn" data-bv-page="${Math.max(1, state.page - 1)}" ${state.page <= 1 ? 'disabled' : ''}>◀ PREV</button>
+              ${pageButtons.join('')}
+              <button type="button" class="bv-page-btn" data-bv-page="${Math.min(totalPages, state.page + 1)}" ${state.page >= totalPages ? 'disabled' : ''}>NEXT ▶</button>
+            </div>
+          `;
+        }
+      }
     }
 
     function renderLastRaceAndHistory() {
       const d = state.data || { totalRaces: 0, races: [], lastRace: null };
       const lastRace = d.lastRace || (d.races && d.races[0]) || null;
-      const racesList = (d.races || []).slice(0, 40);
+      const mergedMap = new Map();
+      (d.races || []).forEach(r => { if (r && r.id) mergedMap.set(String(r.id), r); });
+      (state.archiveRaces || []).forEach(r => { if (r && r.id && !mergedMap.has(String(r.id))) mergedMap.set(String(r.id), r); });
+      const racesList = Array.from(mergedMap.values()).slice(0, 40);
       const totalRacesCount = Math.max(0, Number(d.totalRaces || 0));
 
       if (lastRaceCard) {
@@ -722,9 +1198,14 @@
         lastRaceStamp.innerHTML = lastRace ? renderUtcTimeNode(lastRace.finishedAt || lastRace.updatedAt, { seconds: true }) : '--';
       }
       if (lastRaceBody) {
-        const lastKey = registerRaceLookup(lastRace, totalRacesCount || 1);
+        const lastNum = (lastRace && lastRace.raceNumber) || totalRacesCount || 1;
+        const lastKey = registerRaceLookup(lastRace, lastNum);
+        const lastBanHtml = (lastRace && lastRace.banAlert && lastRace.banAlert.active)
+          ? `<div class="bv-ban-banner" style="margin:10px 14px 0;">⚠ ${esc(lastRace.banAlert.message || 'Banned player censored & disqualified.')}</div>`
+          : '';
         lastRaceBody.innerHTML = lastRace
           ? `
+            ${lastBanHtml}
             <div class="bv-last-meta">
               <div class="bv-last-winner-call">
                 <span class="bv-rank-badge bv-rank-1">WINNER</span>
@@ -751,21 +1232,28 @@
           ? racesList.map((race, idx) => {
               const rId = race.id || String(idx);
               const isOpen = state.expandedRaces.has(rId);
-              const num = Math.max(1, totalRacesCount - idx);
+              const num = race.raceNumber || Math.max(1, totalRacesCount - idx);
               const lookupKey = registerRaceLookup(race, num);
+              const banBadge = (race.banAlert && race.banAlert.active)
+                ? ' <span class="bv-promoted-tag" style="background:rgba(245,158,11,.15);border-color:rgba(245,158,11,.45);color:#fde68a;">BAN DQ</span>'
+                : '';
+              const raceBanBox = (isOpen && race.banAlert && race.banAlert.active)
+                ? `<div class="bv-ban-banner" style="margin:0 12px 8px;">⚠ ${esc(race.banAlert.message || 'Banned player censored & disqualified.')}</div>`
+                : '';
               return `
                 <div class="bv-race-item">
                   <div class="bv-race-head">
                     <button type="button" class="bv-race-trigger" data-race-toggle="${esc(rId)}" aria-expanded="${isOpen ? 'true' : 'false'}">
                       <div class="bv-race-summary">
                         <span class="bv-race-num">#${esc(num)}</span>
-                        <span class="bv-race-winner">${esc(race.winner || '--')}</span>
+                        <span class="bv-race-winner">${esc(race.winner || '--')}${banBadge}</span>
                         <span class="bv-race-meta">${esc(race.winnerTime || '--')} · ${esc(race.winnerPrize || '$0')} · ${esc(race.totalRows || (race.players ? race.players.length : 0))} drivers · ${renderUtcTimeNode(race.finishedAt || race.updatedAt, { seconds: false })}</span>
                       </div>
                       <span class="bv-race-caret">${isOpen ? 'CLOSE ▲' : 'VIEW GRID ▼'}</span>
                     </button>
                     <button type="button" class="bv-replay-btn is-sm" data-replay-key="${esc(lookupKey)}">▶ VIEW REPLAY</button>
                   </div>
+                  ${raceBanBox}
                   ${isOpen ? renderPlayersGrid(race.players, 20) : ''}
                 </div>
               `;
@@ -786,11 +1274,45 @@
     }
 
     appEl.addEventListener('click', ev => {
+      const claimBtn = ev.target && ev.target.closest ? ev.target.closest('[data-claim-open]') : null;
+      if (claimBtn) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        openClaimProfileModal(claimBtn.getAttribute('data-claim-open') || '');
+        return;
+      }
+      const reportBtn = ev.target && ev.target.closest ? ev.target.closest('[data-report-driver]') : null;
+      if (reportBtn) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        openReportModal(
+          reportBtn.getAttribute('data-report-driver') || '',
+          reportBtn.getAttribute('data-report-race-id') || '',
+          reportBtn.getAttribute('data-report-race-num') || ''
+        );
+        return;
+      }
+      const pageBtn = ev.target && ev.target.closest ? ev.target.closest('[data-bv-page]') : null;
+      if (pageBtn && !pageBtn.disabled) {
+        ev.preventDefault();
+        state.page = Math.max(1, Number(pageBtn.getAttribute('data-bv-page')) || 1);
+        renderRankingViews();
+        return;
+      }
       const replayBtn = ev.target && ev.target.closest ? ev.target.closest('[data-replay-key]') : null;
       if (!replayBtn) return;
       ev.preventDefault();
       ev.stopPropagation();
       openRaceReplay(replayBtn.getAttribute('data-replay-key'));
+    });
+
+    document.addEventListener('click', ev => {
+      const claimBox = lastWinnerMount && lastWinnerMount.querySelector('.bv-claim-profile-box');
+      if (claimBox && claimBox.classList.contains('is-open') && (!ev.target || !claimBox.contains(ev.target))) {
+        claimBox.classList.remove('is-open');
+        const tr = claimBox.querySelector('.bv-claim-trigger');
+        if (tr) tr.setAttribute('aria-expanded', 'false');
+      }
     });
 
     function renderAllDataViews() {
@@ -802,10 +1324,21 @@
       renderLastRaceAndHistory();
     }
 
+    if (rankingCollapseToggle && rankingBody && rankingCard) {
+      rankingCollapseToggle.addEventListener('click', () => {
+        state.rankingCollapsed = !state.rankingCollapsed;
+        rankingBody.classList.toggle('is-collapsed', state.rankingCollapsed);
+        rankingCard.classList.toggle('is-collapsed', state.rankingCollapsed);
+        rankingCollapseToggle.setAttribute('aria-expanded', state.rankingCollapsed ? 'false' : 'true');
+        rankingCollapseToggle.setAttribute('aria-label', (state.rankingCollapsed ? 'Expand ' : 'Collapse ') + 'Total Ranking');
+      });
+    }
+
     const searchInput = document.getElementById('bvSearchInput');
     if (searchInput) {
       searchInput.addEventListener('input', ev => {
         state.filter = ev.target.value || '';
+        state.page = 1;
         renderRankingViews();
       });
     }
@@ -813,13 +1346,15 @@
     appEl.querySelectorAll('[data-sort]').forEach(btn => {
       btn.addEventListener('click', () => {
         state.sortBy = btn.getAttribute('data-sort') || 'wins';
+        state.page = 1;
         appEl.querySelectorAll('[data-sort]').forEach(b => b.classList.toggle('active', b === btn));
         renderRankingViews();
       });
     });
 
     createLiveFeedClient(
-      (payload) => {
+      (rawPayload) => {
+        const payload = hydrateBoardPayload(rawPayload);
         const nextRev = Number(payload && payload.revision != null ? payload.revision : 0);
         const changed = state.revSeen >= 0 && nextRev > state.revSeen;
         state.data = payload;
@@ -843,6 +1378,8 @@
     );
 
     renderAllDataViews();
+    fetchClaimedProfiles();
+    fetchArchiveFallback();
   }
 
   function enhancePortalPage() {
@@ -978,12 +1515,13 @@
       let maxMs = winMs;
 
       const racers = list.map((pl, idx) => {
+        const isDq = Boolean(pl.censored || pl.banned || String(pl.pos || '').toUpperCase() === 'DQ' || pl.state === 'dq');
         const rawPos = String(pl.pos || '').trim();
         const numPos = Number(rawPos);
-        const rankNum = Number.isFinite(numPos) && numPos > 0 ? numPos : (idx + 1);
+        const rankNum = isDq ? (idx + 900) : (Number.isFinite(numPos) && numPos > 0 ? numPos : (idx + 1));
         const timeStr = String(pl.time || '').trim();
         let finishMs = Infinity;
-        if (pl.state !== 'gone' && !/didn'?t start|dnf|out/i.test(timeStr)) {
+        if (!isDq && pl.state !== 'gone' && !/didn'?t start|dnf|out/i.test(timeStr)) {
           if (rankNum === 1) {
             finishMs = winMs;
           } else if (timeStr.startsWith('+')) {
@@ -996,16 +1534,17 @@
         }
         if (Number.isFinite(finishMs) && finishMs > maxMs) maxMs = finishMs;
 
-        const nameHash = String(pl.name || '').split('').reduce((acc, ch) => ((acc * 31 + ch.charCodeAt(0)) | 0), 7);
+        const cleanName = isDq ? CENSORED_LABEL : (pl.name || '--');
+        const nameHash = String(cleanName).split('').reduce((acc, ch) => ((acc * 31 + ch.charCodeAt(0)) | 0), 7);
         const lanePattern = [-5.5, -2.5, 0, 2.5, 5.5];
         return {
           idx: idx,
-          badgeText: Number.isFinite(numPos) && numPos > 0 ? String(numPos) : '–',
+          badgeText: isDq ? 'DQ' : (Number.isFinite(numPos) && numPos > 0 ? String(numPos) : '–'),
           rankNum: rankNum,
-          name: pl.name || '--',
-          rawTime: timeStr || '--',
-          pay: pl.pay || '',
-          color: PALETTE[idx % PALETTE.length],
+          name: cleanName,
+          rawTime: isDq ? 'DQ · BANNED' : (timeStr || '--'),
+          pay: isDq ? '' : (pl.pay || ''),
+          color: isDq ? '#64748b' : PALETTE[idx % PALETTE.length],
           finishMs: finishMs,
           dns: !Number.isFinite(finishMs),
           lanePx: lanePattern[idx % lanePattern.length],
