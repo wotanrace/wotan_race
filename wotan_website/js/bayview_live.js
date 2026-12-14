@@ -440,8 +440,10 @@
         try {
           const msg = JSON.parse(String(ev.data || ''));
           if (msg && msg.type === 'snapshot' && msg.data) {
-            onData(msg.data, 'ws');
+            onData(msg.data, 'ws', msg.timer || null, msg.serverNow || null);
             onStatus('live', 'LIVE');
+          } else if (msg && msg.type === 'timer' && msg.timer) {
+            onData(null, 'timer', msg.timer, msg.serverNow || null);
           }
         } catch (_) {}
       });
@@ -471,8 +473,24 @@
 
     fetchSnapshot(false);
     connectWs();
+    const fetchTimer = async () => {
+      try {
+        const token = await ensureSessionToken(false);
+        const res = await fetch(WORKER_BASE + '/timer', {
+          cache: 'no-store',
+          headers: { 'X-Wotan-Session': token }
+        });
+        if (!res.ok) return;
+        const json = await res.json();
+        if (json && json.ok && json.timer) onData(null, 'timer', json.timer, json.serverNow || null);
+      } catch (_) {}
+    };
+    fetchTimer();
     fallbackPollTimer = setInterval(() => {
-      if (!ws || ws.readyState !== WebSocket.OPEN) fetchSnapshot(false);
+      if (!ws || ws.readyState !== WebSocket.OPEN) {
+        fetchSnapshot(false);
+        fetchTimer();
+      }
     }, 8000);
 
     return {
@@ -489,13 +507,24 @@
   function buildDashboardSectionsMarkup() {
     return `
       <div class="bv-top-bar">
-        <h1 class="upcoming-events-heading bv-top-heading"><span>BAYVIEW HIGHWAY</span><span class="upcoming-events-slash" aria-hidden="true">//</span><span>LIVE SCOREBOARD</span></h1>
-        <div class="bv-top-meta-right">
-          <span id="bvTopStatusPill" class="bv-conn-pill is-connecting">
+        <h1 class="upcoming-events-heading bv-top-heading">
+          <span>BAYVIEW HIGHWAY</span>
+          <span class="upcoming-events-slash" aria-hidden="true">//</span>
+          <span id="bvTopStatusPill" class="bv-conn-pill bv-inline-live-pill is-connecting">
             <span class="bv-conn-dot"></span>
             <span id="bvTopStatusText">SYNCING</span>
           </span>
-          <span id="bvTopSyncMeta" class="bv-sync-meta">REV <strong>#0</strong></span>
+          <span>SCOREBOARD</span>
+        </h1>
+        <div class="bv-top-meta-right">
+          <span id="bvNextRacePill" class="bv-timer-pill is-idle" title="Time until next Bayview Highway race starts (live from sentinel)">
+            <span class="bv-timer-label">NEXT RACE</span>
+            <strong id="bvNextRaceVal" class="bv-timer-val">--:--</strong>
+          </span>
+          <span id="bvRaceFinishPill" class="bv-timer-pill is-idle" title="Estimated/live race finish countdown until scoreboard settles">
+            <span class="bv-timer-label">RACE END</span>
+            <strong id="bvRaceFinishVal" class="bv-timer-val">--:--</strong>
+          </span>
         </div>
       </div>
 
@@ -593,6 +622,8 @@
       historyCollapsed: false,
       expandedRaces: new Set(),
       freshFlash: false,
+      timer: null,
+      serverClockOffsetMs: 0,
       profiles: {},
       profilesLoaded: false,
       archiveRaces: [],
@@ -601,7 +632,10 @@
 
     const topStatusPill = document.getElementById('bvTopStatusPill');
     const topStatusText = document.getElementById('bvTopStatusText');
-    const topSyncMeta = document.getElementById('bvTopSyncMeta');
+    const nextRacePill = document.getElementById('bvNextRacePill');
+    const nextRaceVal = document.getElementById('bvNextRaceVal');
+    const raceFinishPill = document.getElementById('bvRaceFinishPill');
+    const raceFinishVal = document.getElementById('bvRaceFinishVal');
     const lastWinnerMount = document.getElementById('bvLastWinnerSpotlight');
     const podiumMount = document.getElementById('bvPodiumMount');
     const totalWinnersBadge = document.getElementById('bvTotalWinnersBadge');
@@ -864,19 +898,71 @@
 
     function updateStatusPillOnly() {
       if (topStatusPill) {
-        topStatusPill.className = 'bv-conn-pill ' + (state.connKind === 'live' ? '' : (state.connKind === 'error' ? 'is-error' : 'is-connecting'));
+        topStatusPill.className = 'bv-conn-pill bv-inline-live-pill ' + (state.connKind === 'live' ? '' : (state.connKind === 'error' ? 'is-error' : 'is-connecting'));
       }
       if (topStatusText) {
         topStatusText.textContent = state.connText === 'LIVE · WebSocket' ? 'LIVE' : state.connText;
       }
     }
 
+    function formatTimerMmSs(ms) {
+      const totalSec = Math.max(0, Math.ceil(ms / 1000));
+      const mins = Math.floor(totalSec / 60);
+      const secs = totalSec % 60;
+      return String(mins).padStart(2, '0') + ':' + String(secs).padStart(2, '0');
+    }
+
+    function updateRaceTimers() {
+      if (!nextRacePill || !nextRaceVal || !raceFinishPill || !raceFinishVal) return;
+      const nowMs = Date.now() + (state.serverClockOffsetMs || 0);
+      const tm = state.timer;
+      const d = state.data || {};
+      const lastRace = d.lastRace || (d.races && d.races[0]) || null;
+      const lastFinMs = toEpochMs(lastRace && (lastRace.finishedAt || lastRace.updatedAt)) || 0;
+      const winDurMsRaw = lastRace ? parseRaceMs(lastRace.winnerTime) : NaN;
+      const estRaceDurMs = Number.isFinite(winDurMsRaw) && winDurMsRaw >= 30000 && winDurMsRaw <= 180000 ? winDurMsRaw : 72000;
+
+      const hasStartEnds = Boolean(tm && tm.active && Number.isFinite(Number(tm.endsAt)) && Number(tm.endsAt) > 0);
+      const startEndsAt = hasStartEnds ? Number(tm.endsAt) : 0;
+      const finishEndsAt = tm && Number.isFinite(Number(tm.finishEndsAt)) && Number(tm.finishEndsAt) > 0 ? Number(tm.finishEndsAt) : 0;
+      const raceSettledAfterStart = startEndsAt > 0 && lastFinMs >= (startEndsAt - 2000);
+
+      if (hasStartEnds && startEndsAt > nowMs) {
+        nextRacePill.className = 'bv-timer-pill is-countdown';
+        nextRaceVal.textContent = formatTimerMmSs(startEndsAt - nowMs);
+      } else if (hasStartEnds && !raceSettledAfterStart && (nowMs - startEndsAt) < 180000) {
+        nextRacePill.className = 'bv-timer-pill is-racing';
+        nextRaceVal.textContent = 'RACING';
+      } else {
+        nextRacePill.className = 'bv-timer-pill is-idle';
+        nextRaceVal.textContent = 'STANDBY';
+      }
+
+      if (finishEndsAt > nowMs) {
+        raceFinishPill.className = 'bv-timer-pill is-finishing';
+        raceFinishVal.textContent = formatTimerMmSs(finishEndsAt - nowMs);
+      } else if (hasStartEnds && nowMs >= startEndsAt && !raceSettledAfterStart && (nowMs - startEndsAt) < 180000) {
+        const estFinishAt = startEndsAt + estRaceDurMs;
+        if (estFinishAt > nowMs) {
+          raceFinishPill.className = 'bv-timer-pill is-racing';
+          raceFinishVal.textContent = '~' + formatTimerMmSs(estFinishAt - nowMs);
+        } else {
+          raceFinishPill.className = 'bv-timer-pill is-finishing';
+          raceFinishVal.textContent = 'SYNCING';
+        }
+      } else if (lastFinMs > 0 && (nowMs - lastFinMs) < 45000) {
+        raceFinishPill.className = 'bv-timer-pill is-done';
+        raceFinishVal.textContent = 'SETTLED';
+      } else {
+        raceFinishPill.className = 'bv-timer-pill is-idle';
+        raceFinishVal.textContent = 'READY';
+      }
+    }
+
     function renderTelemetry() {
       updateStatusPillOnly();
+      updateRaceTimers();
       const d = state.data || { totalRaces: 0, uniqueWinners: 0 };
-      if (topSyncMeta) {
-        topSyncMeta.innerHTML = `REV <strong>#${esc(d.revision != null ? d.revision : 0)}</strong> · Updated ${renderUtcTimeNode(d.updatedAt, { seconds: true })}`;
-      }
       if (totalWinnersBadge) {
         totalWinnersBadge.innerHTML = `WINNERS <strong>${esc(d.uniqueWinners || (d.ranking ? d.ranking.length : 0))}</strong>`;
       }
@@ -1423,7 +1509,15 @@
     });
 
     createLiveFeedClient(
-      (rawPayload) => {
+      (rawPayload, source, timerPayload, serverNowMs) => {
+        if (Number.isFinite(Number(serverNowMs)) && Number(serverNowMs) > 0) {
+          state.serverClockOffsetMs = Number(serverNowMs) - Date.now();
+        }
+        if (timerPayload && typeof timerPayload === 'object') {
+          state.timer = timerPayload;
+          updateRaceTimers();
+        }
+        if (!rawPayload) return;
         const payload = hydrateBoardPayload(rawPayload);
         const nextRev = Number(payload && payload.revision != null ? payload.revision : 0);
         const changed = state.revSeen >= 0 && nextRev > state.revSeen;
@@ -1447,6 +1541,7 @@
       }
     );
 
+    setInterval(updateRaceTimers, 250);
     renderAllDataViews();
     fetchClaimedProfiles();
     fetchArchiveFallback();
