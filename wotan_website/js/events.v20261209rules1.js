@@ -954,3 +954,56 @@ window.WOTAN_CONFIG = {
     'portugal': 'pt'
   }
 };
+
+(function () {
+  function syncBayviewHeaderNav() {
+    const linksWrap = document.querySelector('.top-nav .nav-links');
+    if (!linksWrap) return;
+
+    const isHttp = window.location.protocol.startsWith('http');
+    const depth = Math.max(0, Number((document.body && document.body.dataset && document.body.dataset.depth) || 0));
+    const base = isHttp ? '/' : (depth > 0 ? '../'.repeat(depth) : './');
+    const isBayviewRoute = Boolean(
+      (document.body && document.body.dataset && document.body.dataset.liveRoute === 'bayview-live') ||
+      /\/bayview_live(?:\/|$)/i.test(window.location.pathname || '')
+    );
+
+    let bvLink = linksWrap.querySelector('[data-nav-key="bayview-live"], a[href*="bayview_live"]');
+    if (!bvLink) {
+      bvLink = document.createElement('a');
+      bvLink.className = 'nav-pill';
+      bvLink.setAttribute('data-nav-key', 'bayview-live');
+      bvLink.href = base + 'bayview_live/';
+      bvLink.textContent = 'BAYVIEW';
+      const goatPill = Array.from(linksWrap.querySelectorAll('.nav-pill')).find(el =>
+        /goat_cup/i.test(el.getAttribute('href') || '') || el.textContent.trim().toUpperCase() === 'GOAT CUP'
+      );
+      if (goatPill && goatPill.parentNode === linksWrap) {
+        linksWrap.insertBefore(bvLink, goatPill);
+      } else {
+        linksWrap.appendChild(bvLink);
+      }
+    }
+
+    if (isBayviewRoute) {
+      linksWrap.querySelectorAll('.nav-pill.active').forEach(el => {
+        if (el !== bvLink) el.classList.remove('active');
+      });
+      bvLink.classList.add('active');
+    }
+  }
+
+  function startBayviewHeaderObserver() {
+    syncBayviewHeaderNav();
+    const target = document.getElementById('app') || document.body || document.documentElement;
+    if (!target || typeof MutationObserver !== 'function') return;
+    const obs = new MutationObserver(() => syncBayviewHeaderNav());
+    obs.observe(target, { childList: true, subtree: true });
+  }
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', startBayviewHeaderObserver);
+  } else {
+    startBayviewHeaderObserver();
+  }
+})();
