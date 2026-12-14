@@ -904,7 +904,7 @@
                 <span class="bv-claim-info-dot" aria-hidden="true">i</span>
               </button>
               <div class="bv-claim-popover" role="tooltip">
-                <p>Claim your profile in order to edit your infos (this data is not broadcasted by the game realtime — create a simple profile here in the website or by using the Discord bot of <a href="${esc(discordUrl)}" target="_blank" rel="noopener noreferrer" class="bv-claim-discord-link">wotan_race server</a>).</p>
+                <p>Claim your profile in order to edit your infos (this data is not broadcasted by the game realtime — create a simple profile here in the website or by using the Discord bot of wotan_race server).</p>
                 <div class="bv-claim-pop-actions">
                   <button type="button" class="bv-claim-open-btn" data-claim-open="${esc(lastRace.winner || '')}">CLAIM ON WEBSITE</button>
                   <a href="${esc(discordUrl)}" target="_blank" rel="noopener noreferrer" class="bv-claim-discord-btn">DISCORD SERVER</a>
