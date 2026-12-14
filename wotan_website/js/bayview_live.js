@@ -565,6 +565,19 @@
       }
     }
 
+    function trophySvg(rank) {
+      const n = Number(rank);
+      const stroke = n === 1 ? '#ffd700' : n === 2 ? '#e2e8f0' : '#d9823b';
+      const fill = n === 1 ? 'rgba(255, 215, 0, 0.16)' : n === 2 ? 'rgba(226, 232, 240, 0.14)' : 'rgba(217, 130, 59, 0.16)';
+      return `
+        <svg class="bv-trophy-svg" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" focusable="false">
+          <path d="M7 4h10v5a5 5 0 0 1-10 0V4Z" fill="${fill}" stroke="${stroke}" stroke-width="1.8" stroke-linejoin="round"/>
+          <path d="M7 5.5H4.5A1.5 1.5 0 0 0 3 7v1.2A3.8 3.8 0 0 0 6.8 12H7M17 5.5h2.5A1.5 1.5 0 0 1 21 7v1.2A3.8 3.8 0 0 1 17.2 12H17" fill="none" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M12 14v4M8.5 20h7M10 18h4" fill="none" stroke="${stroke}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+      `;
+    }
+
     function renderPodium() {
       if (!podiumMount) return;
       const d = state.data || { totalRaces: 0, ranking: [] };
@@ -577,23 +590,28 @@
             const pct = totalRacesCount > 0 ? ((Number(p.wins || 0) / totalRacesCount) * 100).toFixed(0) : '0';
             return `
               <article class="bv-podium-card ${rCls} ${state.freshFlash ? 'bv-is-fresh' : ''}">
-                <div class="bv-podium-top">
-                  <span class="bv-rank-badge ${rCls}">${esc(rankLabel(p.rank))}</span>
-                  <span class="bv-wins-chip">${esc(p.wins)} WINS · ${esc(pct)}%</span>
-                </div>
-                <div class="bv-podium-name" title="${esc(p.winner)}">${esc(p.winner)}</div>
-                <div class="bv-podium-metrics">
-                  <div class="bv-metric">
-                    <span class="bv-metric-label">Best Time</span>
-                    <span class="bv-metric-val">${esc(p.bestTime || '--')}</span>
+                <div class="bv-podium-inner">
+                  <div class="bv-podium-top">
+                    <span class="bv-rank-badge ${rCls}">${esc(rankLabel(p.rank))}</span>
+                    <span class="bv-wins-chip">${esc(p.wins)} WINS · ${esc(pct)}%</span>
                   </div>
-                  <div class="bv-metric">
-                    <span class="bv-metric-label">Last Win</span>
-                    <span class="bv-metric-val">${renderUtcTimeNode(p.lastAt, { seconds: false })}</span>
+                  <div class="bv-podium-driver-row">
+                    <span class="bv-trophy-box" aria-hidden="true">${trophySvg(p.rank)}</span>
+                    <div class="bv-podium-name" title="${esc(p.winner)}">${esc(p.winner)}</div>
                   </div>
-                  <div class="bv-metric">
-                    <span class="bv-metric-label">Total Bounty</span>
-                    <span class="bv-metric-val bv-prize">${esc(p.totalPrize || formatMoney(p.totalPrizeValue))}</span>
+                  <div class="bv-podium-metrics">
+                    <div class="bv-metric">
+                      <span class="bv-metric-label">Best Time</span>
+                      <span class="bv-metric-val">${esc(p.bestTime || '--')}</span>
+                    </div>
+                    <div class="bv-metric">
+                      <span class="bv-metric-label">Last Win</span>
+                      <span class="bv-metric-val">${renderUtcTimeNode(p.lastAt, { seconds: false })}</span>
+                    </div>
+                    <div class="bv-metric">
+                      <span class="bv-metric-label">Total Bounty</span>
+                      <span class="bv-metric-val bv-prize">${esc(p.totalPrize || formatMoney(p.totalPrizeValue))}</span>
+                    </div>
                   </div>
                 </div>
               </article>
