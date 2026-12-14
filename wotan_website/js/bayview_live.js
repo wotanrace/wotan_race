@@ -430,6 +430,21 @@
     const lastRaceBody = document.getElementById('bvLastRaceBody');
     const historyCountEl = document.getElementById('bvHistoryCount');
     const historyListEl = document.getElementById('bvHistoryList');
+    const raceLookup = new Map();
+
+    function registerRaceLookup(race, num) {
+      if (!race) return '';
+      const key = String(race.id || ('race-' + num));
+      raceLookup.set(key, { race: race, raceNumber: num });
+      return key;
+    }
+
+    function openRaceReplay(raceKey) {
+      const entry = raceLookup.get(String(raceKey || ''));
+      if (entry && entry.race) {
+        BayviewReplayController.open(entry.race, entry.raceNumber);
+      }
+    }
 
     function sortedRanking(list) {
       const q = state.filter.trim().toLowerCase();
@@ -550,7 +565,10 @@
                   <span class="bv-lw-runner-time">${esc((thirdPlace && thirdPlace.time) || '--')}</span>
                 </div>
               </div>
-              <button type="button" id="bvViewFullGridBtn" class="bv-lw-full-btn">VIEW FULL RACE TABLE ↓</button>
+              <div class="bv-lw-actions">
+                <button type="button" class="bv-replay-btn is-compact" data-replay-key="${esc(registerRaceLookup(lastRace, d.totalRaces || 1))}">▶ VIEW REPLAY</button>
+                <button type="button" id="bvViewFullGridBtn" class="bv-lw-full-btn">VIEW FULL RACE TABLE ↓</button>
+              </div>
             </div>
           </div>
         </div>
@@ -704,6 +722,7 @@
         lastRaceStamp.innerHTML = lastRace ? renderUtcTimeNode(lastRace.finishedAt || lastRace.updatedAt, { seconds: true }) : '--';
       }
       if (lastRaceBody) {
+        const lastKey = registerRaceLookup(lastRace, totalRacesCount || 1);
         lastRaceBody.innerHTML = lastRace
           ? `
             <div class="bv-last-meta">
@@ -713,7 +732,10 @@
                 <span class="bv-mono">${esc(lastRace.winnerTime || '--')}</span>
                 <span class="bv-prize">${esc(lastRace.winnerPrize || '$0')}</span>
               </div>
-              <span class="bv-sync-meta">${esc(lastRace.totalRows || (lastRace.players ? lastRace.players.length : 0))} drivers on grid</span>
+              <div class="bv-race-head-actions">
+                <button type="button" class="bv-replay-btn is-sm" data-replay-key="${esc(lastKey)}">▶ VIEW REPLAY</button>
+                <span class="bv-sync-meta">${esc(lastRace.totalRows || (lastRace.players ? lastRace.players.length : 0))} drivers on grid</span>
+              </div>
             </div>
             ${renderPlayersGrid(lastRace.players, 0)}
           `
@@ -730,16 +752,20 @@
               const rId = race.id || String(idx);
               const isOpen = state.expandedRaces.has(rId);
               const num = Math.max(1, totalRacesCount - idx);
+              const lookupKey = registerRaceLookup(race, num);
               return `
                 <div class="bv-race-item">
-                  <button type="button" class="bv-race-trigger" data-race-toggle="${esc(rId)}" aria-expanded="${isOpen ? 'true' : 'false'}">
-                    <div class="bv-race-summary">
-                      <span class="bv-race-num">#${esc(num)}</span>
-                      <span class="bv-race-winner">${esc(race.winner || '--')}</span>
-                      <span class="bv-race-meta">${esc(race.winnerTime || '--')} · ${esc(race.winnerPrize || '$0')} · ${esc(race.totalRows || (race.players ? race.players.length : 0))} drivers · ${renderUtcTimeNode(race.finishedAt || race.updatedAt, { seconds: false })}</span>
-                    </div>
-                    <span class="bv-race-caret">${isOpen ? 'CLOSE ▲' : 'VIEW GRID ▼'}</span>
-                  </button>
+                  <div class="bv-race-head">
+                    <button type="button" class="bv-race-trigger" data-race-toggle="${esc(rId)}" aria-expanded="${isOpen ? 'true' : 'false'}">
+                      <div class="bv-race-summary">
+                        <span class="bv-race-num">#${esc(num)}</span>
+                        <span class="bv-race-winner">${esc(race.winner || '--')}</span>
+                        <span class="bv-race-meta">${esc(race.winnerTime || '--')} · ${esc(race.winnerPrize || '$0')} · ${esc(race.totalRows || (race.players ? race.players.length : 0))} drivers · ${renderUtcTimeNode(race.finishedAt || race.updatedAt, { seconds: false })}</span>
+                      </div>
+                      <span class="bv-race-caret">${isOpen ? 'CLOSE ▲' : 'VIEW GRID ▼'}</span>
+                    </button>
+                    <button type="button" class="bv-replay-btn is-sm" data-replay-key="${esc(lookupKey)}">▶ VIEW REPLAY</button>
+                  </div>
                   ${isOpen ? renderPlayersGrid(race.players, 20) : ''}
                 </div>
               `;
@@ -748,7 +774,7 @@
 
         historyListEl.querySelectorAll('[data-race-toggle]').forEach(btn => {
           btn.addEventListener('click', ev => {
-            if (ev.target && ev.target.closest && ev.target.closest('.bv-utc-time, .bv-tz-dot')) return;
+            if (ev.target && ev.target.closest && ev.target.closest('.bv-utc-time, .bv-tz-dot, [data-replay-key]')) return;
             const id = btn.getAttribute('data-race-toggle');
             if (!id) return;
             if (state.expandedRaces.has(id)) state.expandedRaces.delete(id);
@@ -759,7 +785,16 @@
       }
     }
 
+    appEl.addEventListener('click', ev => {
+      const replayBtn = ev.target && ev.target.closest ? ev.target.closest('[data-replay-key]') : null;
+      if (!replayBtn) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      openRaceReplay(replayBtn.getAttribute('data-replay-key'));
+    });
+
     function renderAllDataViews() {
+      raceLookup.clear();
       renderTelemetry();
       renderLastWinnerSpotlight();
       renderPodium();
@@ -838,8 +873,8 @@
       }
 
       shell.querySelectorAll('.nav-pill.active').forEach(pill => pill.classList.remove('active'));
-      const livePill = shell.querySelector('.nav-pill.live-pill');
-      if (livePill) livePill.classList.add('active');
+      const bayviewPill = shell.querySelector('.nav-pill[data-nav-key="bayview-live"]') || shell.querySelector('.nav-pill[href*="bayview_live"]');
+      if (bayviewPill) bayviewPill.classList.add('active');
 
       const anchor = strip || hero;
       let cursor = anchor.nextSibling;
@@ -876,6 +911,519 @@
     `;
     wireDashboardLogic(appEl);
   }
+
+  const BayviewReplayController = (function () {
+    const ANCHORS = [[.245,.520],[.243,.570],[.232,.640],[.242,.715],[.275,.735],[.320,.708],[.365,.718],[.425,.752],[.468,.818],[.535,.812],[.605,.778],[.675,.785],[.718,.735],[.732,.640],[.775,.575],[.778,.460],[.772,.378],[.730,.348],[.662,.320],[.620,.245],[.568,.210],[.495,.245],[.415,.245],[.335,.265],[.270,.335],[.246,.425]];
+    const INNER_BRANCH = [[.246,.545],[.256,.555],[.272,.575],[.287,.600],[.300,.630],[.308,.660],[.318,.706]];
+    const STREETS = [[[.275,.36],[.345,.41],[.430,.46],[.510,.44],[.595,.40],[.675,.39],[.755,.42]],[[.295,.52],[.385,.53],[.475,.56],[.565,.52],[.655,.54],[.745,.56]],[[.345,.66],[.435,.65],[.520,.67],[.615,.64],[.705,.67]],[[.365,.27],[.378,.39],[.388,.53],[.402,.70]],[[.468,.25],[.478,.39],[.475,.56],[.488,.78]],[[.568,.22],[.560,.37],[.565,.52],[.580,.75]],[[.642,.29],[.635,.43],[.655,.54],[.665,.76]],[[.290,.42],[.360,.45],[.438,.37],[.525,.32],[.618,.35]],[[.505,.45],[.545,.59],[.605,.63],[.692,.60]]];
+    const PALETTE = [
+      '#ffd700', '#e2e8f0', '#fb923c', '#00e5ff', '#22c55e',
+      '#ec4899', '#a855f7', '#38bdf8', '#a3e635', '#ff3b5c',
+      '#2dd4bf', '#facc15', '#818cf8', '#fb7185', '#34d399',
+      '#60a5fa', '#e879f9', '#bef264', '#67e8f9', '#f43f5e',
+      '#fde047', '#c084fc', '#4ade80', '#f472b6', '#3b82f6', '#fdba74'
+    ];
+
+    function smooth(points, closed, steps) {
+      const out = [], n = points.length, count = closed ? n : n - 1;
+      for (let i = 0; i < count; i++) {
+        const p0 = closed ? points[(i - 1 + n) % n] : points[Math.max(0, i - 1)];
+        const p1 = points[i];
+        const p2 = closed ? points[(i + 1) % n] : points[i + 1];
+        const p3 = closed ? points[(i + 2) % n] : points[Math.min(n - 1, i + 2)];
+        for (let j = 0; j < steps; j++) {
+          const t = j / steps, t2 = t * t, t3 = t2 * t;
+          out.push([
+            .5 * (2 * p1[0] + (-p0[0] + p2[0]) * t + (2 * p0[0] - 5 * p1[0] + 4 * p2[0] - p3[0]) * t2 + (-p0[0] + 3 * p1[0] - 3 * p2[0] + p3[0]) * t3),
+            .5 * (2 * p1[1] + (-p0[1] + p2[1]) * t + (2 * p0[1] - 5 * p1[1] + 4 * p2[1] - p3[1]) * t2 + (-p0[1] + 3 * p1[1] - 3 * p2[1] + p3[1]) * t3)
+          ]);
+        }
+      }
+      if (!closed) out.push(points[n - 1]);
+      return out;
+    }
+
+    const LOOP = smooth(ANCHORS, true, 24);
+    const BRANCH = smooth(INNER_BRANCH, false, 16);
+    const SMOOTH_STREETS = STREETS.map(s => smooth(s, false, 12));
+
+    let modalEl = null;
+    let rafId = 0;
+    let lastFrameTs = 0;
+    let state = {
+      open: false,
+      playing: true,
+      speed: 5,
+      elapsedMs: 0,
+      durationMs: 90000,
+      winMs: 72000,
+      allLabels: false,
+      selectedIdx: -1,
+      racers: []
+    };
+
+    function formatClock(ms) {
+      const secTotal = Math.max(0, ms / 1000);
+      const mins = Math.floor(secTotal / 60);
+      const secs = (secTotal % 60).toFixed(2).padStart(5, '0');
+      return String(mins).padStart(2, '0') + ':' + secs;
+    }
+
+    function buildRacers(race) {
+      const winParsed = parseRaceMs(race && race.winnerTime);
+      const winMs = Number.isFinite(winParsed) && winParsed > 1000 ? winParsed : 72000;
+      const list = (Array.isArray(race && race.players) && race.players.length)
+        ? race.players
+        : (race && race.winner ? [{ pos: '1', name: race.winner, time: race.winnerTime || '--', pay: race.winnerPrize || '', state: 'finished' }] : []);
+      let maxMs = winMs;
+
+      const racers = list.map((pl, idx) => {
+        const rawPos = String(pl.pos || '').trim();
+        const numPos = Number(rawPos);
+        const rankNum = Number.isFinite(numPos) && numPos > 0 ? numPos : (idx + 1);
+        const timeStr = String(pl.time || '').trim();
+        let finishMs = Infinity;
+        if (pl.state !== 'gone' && !/didn'?t start|dnf|out/i.test(timeStr)) {
+          if (rankNum === 1) {
+            finishMs = winMs;
+          } else if (timeStr.startsWith('+')) {
+            const gapMs = parseRaceMs(timeStr.slice(1));
+            if (Number.isFinite(gapMs)) finishMs = winMs + gapMs;
+          } else {
+            const absMs = parseRaceMs(timeStr);
+            if (Number.isFinite(absMs) && absMs >= winMs * 0.6) finishMs = absMs;
+          }
+        }
+        if (Number.isFinite(finishMs) && finishMs > maxMs) maxMs = finishMs;
+
+        const nameHash = String(pl.name || '').split('').reduce((acc, ch) => ((acc * 31 + ch.charCodeAt(0)) | 0), 7);
+        const lanePattern = [-5.5, -2.5, 0, 2.5, 5.5];
+        return {
+          idx: idx,
+          badgeText: Number.isFinite(numPos) && numPos > 0 ? String(numPos) : '–',
+          rankNum: rankNum,
+          name: pl.name || '--',
+          rawTime: timeStr || '--',
+          pay: pl.pay || '',
+          color: PALETTE[idx % PALETTE.length],
+          finishMs: finishMs,
+          dns: !Number.isFinite(finishMs),
+          lanePx: lanePattern[idx % lanePattern.length],
+          phaseShift: ((Math.abs(nameHash) % 100) / 100) * Math.PI * 2,
+          waveAmp: 0.006 + ((Math.abs(nameHash) % 5) * 0.0025),
+          gridSlotOffset: -0.004 - (idx * 0.0014)
+        };
+      });
+
+      return { racers: racers, winMs: winMs, durationMs: Math.round(maxMs + 2500) };
+    }
+
+    function ensureModal() {
+      if (modalEl) return modalEl;
+      modalEl = document.createElement('div');
+      modalEl.id = 'bvReplayModal';
+      modalEl.className = 'bv-replay-backdrop';
+      modalEl.hidden = true;
+      modalEl.innerHTML = `
+        <div class="bv-replay-dialog" role="dialog" aria-modal="true" aria-labelledby="bvReplayTitle">
+          <div class="bv-replay-header">
+            <div class="bv-replay-title-group">
+              <span id="bvReplayTitle" class="bv-replay-title">BAYVIEW RACE REPLAY</span>
+              <span id="bvReplaySub" class="bv-replay-sub">--</span>
+            </div>
+            <button type="button" id="bvReplayCloseBtn" class="bv-replay-close" aria-label="Close replay">✕ CLOSE</button>
+          </div>
+          <div class="bv-replay-controls">
+            <div class="bv-replay-btn-group">
+              <button type="button" id="bvReplayPlayBtn" class="bv-ctrl-btn active">⏸ PAUSE</button>
+              <button type="button" id="bvReplayRestartBtn" class="bv-ctrl-btn">↺ RESTART</button>
+              <button type="button" class="bv-ctrl-btn" data-replay-speed="1">1×</button>
+              <button type="button" class="bv-ctrl-btn" data-replay-speed="2">2×</button>
+              <button type="button" class="bv-ctrl-btn active" data-replay-speed="5">5×</button>
+              <button type="button" class="bv-ctrl-btn" data-replay-speed="10">10×</button>
+              <button type="button" id="bvReplayLabelsBtn" class="bv-ctrl-btn">ALL NAMES</button>
+            </div>
+            <div class="bv-replay-scrub-wrap">
+              <input type="range" id="bvReplayScrubber" class="bv-replay-scrubber" min="0" max="1000" value="0" aria-label="Replay timeline">
+              <span id="bvReplayClock" class="bv-replay-clock">00:00.00 / 00:00.00</span>
+            </div>
+          </div>
+          <div class="bv-replay-body">
+            <div class="bv-replay-stage">
+              <canvas id="bvReplayCanvas" class="bv-replay-canvas"></canvas>
+              <div class="bv-replay-stage-hint">
+                <span>BAYVIEW OUTER RING · REAL FINISH ORDER &amp; EXACT TIME GAPS</span>
+                <span>CLICK DRIVER ON RIGHT TO TRACK</span>
+              </div>
+            </div>
+            <div id="bvReplayRoster" class="bv-replay-roster"></div>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(modalEl);
+
+      const closeBtn = document.getElementById('bvReplayCloseBtn');
+      const playBtn = document.getElementById('bvReplayPlayBtn');
+      const restartBtn = document.getElementById('bvReplayRestartBtn');
+      const labelsBtn = document.getElementById('bvReplayLabelsBtn');
+      const scrubber = document.getElementById('bvReplayScrubber');
+
+      if (closeBtn) closeBtn.addEventListener('click', close);
+      modalEl.addEventListener('click', ev => { if (ev.target === modalEl) close(); });
+      document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && state.open) close(); });
+
+      if (playBtn) {
+        playBtn.addEventListener('click', () => {
+          if (state.elapsedMs >= state.durationMs && !state.playing) state.elapsedMs = 0;
+          state.playing = !state.playing;
+          syncControlsUi();
+        });
+      }
+      if (restartBtn) {
+        restartBtn.addEventListener('click', () => {
+          state.elapsedMs = 0;
+          state.playing = true;
+          syncControlsUi();
+        });
+      }
+      if (labelsBtn) {
+        labelsBtn.addEventListener('click', () => {
+          state.allLabels = !state.allLabels;
+          labelsBtn.classList.toggle('active', state.allLabels);
+          drawFrame();
+        });
+      }
+      modalEl.querySelectorAll('[data-replay-speed]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const sp = Number(btn.getAttribute('data-replay-speed')) || 5;
+          state.speed = sp;
+          modalEl.querySelectorAll('[data-replay-speed]').forEach(b => b.classList.toggle('active', b === btn));
+        });
+      });
+      if (scrubber) {
+        scrubber.addEventListener('input', ev => {
+          const ratio = Number(ev.target.value || 0) / 1000;
+          state.elapsedMs = ratio * state.durationMs;
+          drawFrame();
+          syncClockAndRoster();
+        });
+      }
+
+      return modalEl;
+    }
+
+    function syncControlsUi() {
+      const playBtn = document.getElementById('bvReplayPlayBtn');
+      if (playBtn) {
+        playBtn.textContent = state.playing ? '⏸ PAUSE' : '▶ PLAY';
+        playBtn.classList.toggle('active', state.playing);
+      }
+      if (modalEl) {
+        modalEl.querySelectorAll('[data-replay-speed]').forEach(b => {
+          b.classList.toggle('active', Number(b.getAttribute('data-replay-speed')) === state.speed);
+        });
+      }
+    }
+
+    function syncClockAndRoster() {
+      const clockEl = document.getElementById('bvReplayClock');
+      const scrubber = document.getElementById('bvReplayScrubber');
+      const rosterEl = document.getElementById('bvReplayRoster');
+      if (clockEl) clockEl.textContent = formatClock(state.elapsedMs) + ' / ' + formatClock(state.durationMs);
+      if (scrubber) scrubber.value = String(Math.round((state.elapsedMs / Math.max(1, state.durationMs)) * 1000));
+      if (rosterEl) {
+        rosterEl.querySelectorAll('[data-racer-idx]').forEach(item => {
+          const idx = Number(item.getAttribute('data-racer-idx'));
+          const r = state.racers[idx];
+          if (!r) return;
+          item.classList.toggle('is-selected', idx === state.selectedIdx);
+          const statusEl = item.querySelector('.bv-replay-driver-status');
+          if (!statusEl) return;
+          if (r.dns) {
+            statusEl.textContent = r.rawTime;
+            statusEl.classList.remove('is-finished');
+          } else if (state.elapsedMs >= r.finishMs) {
+            statusEl.textContent = 'FIN · ' + r.rawTime;
+            statusEl.classList.add('is-finished');
+          } else {
+            const pct = Math.min(99, Math.max(0, Math.round((state.elapsedMs / r.finishMs) * 100)));
+            statusEl.textContent = pct + '%';
+            statusEl.classList.remove('is-finished');
+          }
+        });
+      }
+    }
+
+    function renderRosterList() {
+      const rosterEl = document.getElementById('bvReplayRoster');
+      if (!rosterEl) return;
+      rosterEl.innerHTML = state.racers.map(r => `
+        <button type="button" class="bv-replay-driver-item ${r.dns ? 'is-dns' : ''}" data-racer-idx="${r.idx}">
+          <span class="bv-replay-driver-left">
+            <span class="bv-replay-swatch" style="background:${esc(r.color)}">${esc(r.badgeText)}</span>
+            <span class="bv-replay-driver-name" title="${esc(r.name)}">${esc(r.name)}</span>
+          </span>
+          <span class="bv-replay-driver-status">${esc(r.dns ? r.rawTime : '0%')}</span>
+        </button>
+      `).join('');
+      rosterEl.querySelectorAll('[data-racer-idx]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const idx = Number(btn.getAttribute('data-racer-idx'));
+          state.selectedIdx = (state.selectedIdx === idx) ? -1 : idx;
+          syncClockAndRoster();
+          drawFrame();
+        });
+      });
+    }
+
+    function computeProgress(racer, elapsedMs) {
+      if (racer.dns) {
+        return ((racer.gridSlotOffset % 1) + 1) % 1;
+      }
+      if (elapsedMs >= racer.finishMs) {
+        const settle = Math.min(0.025, ((elapsedMs - racer.finishMs) / 5000) * 0.025);
+        return (1 + settle) % 1;
+      }
+      const rawU = Math.max(0, Math.min(1, elapsedMs / Math.max(1, racer.finishMs)));
+      const eased = Math.pow(rawU, 0.94);
+      const wave = Math.sin(rawU * Math.PI) * Math.sin(rawU * Math.PI * 2 + racer.phaseShift) * racer.waveAmp;
+      const u = Math.max(0, Math.min(0.999, eased + wave));
+      return ((u % 1) + 1) % 1;
+    }
+
+    function drawFrame() {
+      const canvas = document.getElementById('bvReplayCanvas');
+      if (!canvas) return;
+      const rect = canvas.getBoundingClientRect();
+      const w = rect.width, h = rect.height;
+      if (!w || !h) return;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const cw = Math.round(w * dpr), ch = Math.round(h * dpr);
+      if (canvas.width !== cw || canvas.height !== ch) {
+        canvas.width = cw;
+        canvas.height = ch;
+      }
+      const ctx = canvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+      ctx.fillStyle = '#09090d';
+      ctx.fillRect(0, 0, w, h);
+
+      const padX = w < 460 ? 22 : 34;
+      const padY = h < 300 ? 20 : 28;
+      const project = p => [
+        padX + ((p[0] - .232) / (.778 - .232)) * (w - padX * 2),
+        padY + ((p[1] - .210) / (.818 - .210)) * (h - padY * 2)
+      ];
+      const trace = (pts, closed) => {
+        ctx.beginPath();
+        pts.forEach((p, i) => {
+          const [x, y] = project(p);
+          if (!i) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        if (closed) ctx.closePath();
+      };
+
+      ctx.strokeStyle = 'rgba(150,155,175,.05)';
+      ctx.lineWidth = 1;
+      for (let x = 24; x < w; x += 40) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+      for (let y = 24; y < h; y += 40) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+
+      ctx.lineCap = 'round';
+      ctx.lineJoin = 'round';
+      ctx.strokeStyle = 'rgba(86,91,112,.26)';
+      ctx.lineWidth = 1.6;
+      SMOOTH_STREETS.forEach(s => { trace(s, false); ctx.stroke(); });
+
+      trace(LOOP, true);
+      ctx.shadowColor = 'rgba(230,25,56,.68)';
+      ctx.shadowBlur = 14;
+      ctx.strokeStyle = 'rgba(230,25,56,.60)';
+      ctx.lineWidth = 11;
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      trace(LOOP, true);
+      ctx.strokeStyle = '#d5d5df';
+      ctx.lineWidth = 7.5;
+      ctx.stroke();
+
+      trace(LOOP, true);
+      ctx.strokeStyle = '#181821';
+      ctx.lineWidth = 4.5;
+      ctx.stroke();
+
+      trace(LOOP, true);
+      ctx.setLineDash([4, 6]);
+      ctx.strokeStyle = 'rgba(255,255,255,.22)';
+      ctx.lineWidth = 0.9;
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      ctx.save();
+      ctx.globalAlpha = .34;
+      trace(BRANCH, false);
+      ctx.strokeStyle = '#b8b8c2';
+      ctx.lineWidth = 5;
+      ctx.stroke();
+      trace(BRANCH, false);
+      ctx.strokeStyle = '#181821';
+      ctx.lineWidth = 2.8;
+      ctx.stroke();
+      ctx.restore();
+
+      const [sx, sy] = project(ANCHORS[0]);
+      const cell = 4.5, cols = 8;
+      for (let c = 0; c < cols; c++) {
+        for (let r = 0; r < 2; r++) {
+          ctx.fillStyle = (c + r) % 2 ? '#14141a' : '#f3efe6';
+          ctx.fillRect(sx - cols * cell / 2 + c * cell, sy - cell + r * cell, cell, cell);
+        }
+      }
+
+      const drawOrder = state.racers.slice().sort((a, b) => {
+        if (a.idx === state.selectedIdx) return 1;
+        if (b.idx === state.selectedIdx) return -1;
+        return b.rankNum - a.rankNum;
+      });
+
+      drawOrder.forEach(r => {
+        const prog = computeProgress(r, state.elapsedMs);
+        const fIdx = (prog * LOOP.length) % LOOP.length;
+        const idx0 = Math.floor(fIdx) % LOOP.length;
+        const idx1 = (idx0 + 1) % LOOP.length;
+        const frac = fIdx - Math.floor(fIdx);
+        const [x0, y0] = project(LOOP[idx0]);
+        const [x1, y1] = project(LOOP[idx1]);
+        const cx = x0 + (x1 - x0) * frac;
+        const cy = y0 + (y1 - y0) * frac;
+        const angle = Math.atan2(y1 - y0, x1 - x0);
+        const px = cx + Math.sin(angle) * r.lanePx;
+        const py = cy - Math.cos(angle) * r.lanePx;
+
+        const isSel = r.idx === state.selectedIdx;
+        const radius = isSel ? 11.5 : (r.rankNum <= 3 ? 10 : 8.5);
+
+        ctx.save();
+        ctx.globalAlpha = r.dns ? 0.45 : 1;
+        ctx.translate(px, py);
+
+        ctx.save();
+        ctx.rotate(angle);
+        ctx.fillStyle = r.color;
+        ctx.beginPath();
+        ctx.moveTo(radius + 5, 0);
+        ctx.lineTo(radius - 3, -5);
+        ctx.lineTo(radius - 3, 5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+
+        ctx.shadowColor = r.color;
+        ctx.shadowBlur = isSel ? 16 : 8;
+        ctx.fillStyle = r.color;
+        ctx.beginPath();
+        ctx.arc(0, 0, radius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.shadowBlur = 0;
+
+        ctx.lineWidth = isSel ? 2.5 : 1.5;
+        ctx.strokeStyle = isSel ? '#ffffff' : '#09090d';
+        ctx.stroke();
+
+        ctx.fillStyle = '#09090d';
+        ctx.font = `900 ${radius >= 10 ? 9.5 : 8}px Orbitron, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(r.badgeText, 0, 0.5);
+        ctx.restore();
+
+        const showTag = isSel || state.allLabels || r.rankNum <= 3;
+        if (showTag && !r.dns) {
+          const label = '#' + r.badgeText + ' ' + r.name;
+          ctx.save();
+          ctx.font = '700 10px Orbitron, sans-serif';
+          const tw = Math.min(130, ctx.measureText(label).width);
+          const lx = Math.max(4, Math.min(w - tw - 14, px - (tw + 10) / 2));
+          const ly = py - radius - 20 < 4 ? py + radius + 6 : py - radius - 20;
+          ctx.fillStyle = 'rgba(9, 10, 15, 0.9)';
+          ctx.strokeStyle = r.color;
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          if (typeof ctx.roundRect === 'function') {
+            ctx.roundRect(lx, ly, tw + 10, 15, 5);
+          } else {
+            ctx.rect(lx, ly, tw + 10, 15);
+          }
+          ctx.fill();
+          ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(label, lx + 5, ly + 8, 128);
+          ctx.restore();
+        }
+      });
+    }
+
+    function tick(now) {
+      if (!state.open) {
+        rafId = 0;
+        return;
+      }
+      if (!lastFrameTs) lastFrameTs = now;
+      const dt = Math.min(100, Math.max(0, now - lastFrameTs));
+      lastFrameTs = now;
+      if (state.playing) {
+        state.elapsedMs = Math.min(state.durationMs, state.elapsedMs + dt * state.speed);
+        if (state.elapsedMs >= state.durationMs) {
+          state.playing = false;
+          syncControlsUi();
+        }
+      }
+      drawFrame();
+      syncClockAndRoster();
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function open(race, raceNumber) {
+      ensureModal();
+      const built = buildRacers(race);
+      state.racers = built.racers;
+      state.winMs = built.winMs;
+      state.durationMs = built.durationMs;
+      state.elapsedMs = 0;
+      state.playing = true;
+      state.selectedIdx = -1;
+      state.open = true;
+
+      const titleEl = document.getElementById('bvReplayTitle');
+      const subEl = document.getElementById('bvReplaySub');
+      if (titleEl) titleEl.textContent = 'BAYVIEW RACE REPLAY // RACE #' + (raceNumber || 1);
+      if (subEl) subEl.textContent = (race.winner || '--') + ' · ' + (race.winnerTime || '--') + ' · ' + state.racers.length + ' DRIVERS';
+
+      renderRosterList();
+      syncControlsUi();
+      syncClockAndRoster();
+      modalEl.hidden = false;
+      document.body.style.overflow = 'hidden';
+      lastFrameTs = 0;
+      if (!rafId) rafId = requestAnimationFrame(tick);
+    }
+
+    function close() {
+      state.open = false;
+      state.playing = false;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      if (modalEl) modalEl.hidden = true;
+      document.body.style.overflow = '';
+    }
+
+    return { open: open, close: close };
+  })();
 
   if (document.body && (document.body.dataset.liveRoute === 'bayview-live' || document.body.dataset.page === 'bayview-live')) {
     if (document.readyState === 'loading') {
