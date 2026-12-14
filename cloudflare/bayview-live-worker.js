@@ -1,10 +1,9 @@
 import { DurableObject } from "cloudflare:workers";
 
-const CORS_HEADERS = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization",
-};
+const ALLOWED_ORIGINS = new Set([
+  "https://www.wotanrace.org",
+  "https://wotanrace.org",
+]);
 
 const EMPTY_BOARD = {
   updatedAt: null,
@@ -16,17 +15,91 @@ const EMPTY_BOARD = {
   races: [],
 };
 
-async function verifyBearerToken(headerValue, expectedSecret) {
-  if (!expectedSecret || typeof headerValue !== "string") return false;
-  const match = /^Bearer\s+(.+)$/i.exec(headerValue.trim());
-  const provided = match ? match[1].trim() : "";
-  if (!provided) return false;
+const OBS_TICKET_TTL_SEC = 90;
+const PUB_TOKEN_TTL_SEC = 120;
+
+function baseCorsHeaders(origin) {
+  const headers = {
+    "Vary": "Origin",
+    "X-Robots-Tag": "noindex, nofollow",
+  };
+  if (origin && ALLOWED_ORIGINS.has(origin)) {
+    headers["Access-Control-Allow-Origin"] = origin;
+    headers["Access-Control-Allow-Methods"] = "GET, OPTIONS";
+    headers["Access-Control-Allow-Headers"] = "Content-Type, X-Wotan-Session";
+  }
+  return headers;
+}
+
+function isAllowedOrigin(request) {
+  const origin = (request.headers.get("Origin") || "").trim();
+  return ALLOWED_ORIGINS.has(origin) ? origin : null;
+}
+
+async function verifyStaticSecret(provided, expectedSecret) {
+  if (!expectedSecret || typeof provided !== "string" || !provided.trim()) return false;
   const enc = new TextEncoder();
   const [a, b] = await Promise.all([
-    crypto.subtle.digest("SHA-256", enc.encode(provided)),
+    crypto.subtle.digest("SHA-256", enc.encode(provided.trim())),
     crypto.subtle.digest("SHA-256", enc.encode(expectedSecret)),
   ]);
   return crypto.subtle.timingSafeEqual(a, b);
+}
+
+async function verifyBearerToken(headerValue, expectedSecret) {
+  if (typeof headerValue !== "string") return false;
+  const match = /^Bearer\s+(.+)$/i.exec(headerValue.trim());
+  return match ? verifyStaticSecret(match[1], expectedSecret) : false;
+}
+
+function toBase64Url(bytes) {
+  let bin = "";
+  for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+  return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+
+function fromBase64Url(str) {
+  const b64 = String(str || "").replace(/-/g, "+").replace(/_/g, "/");
+  const pad = b64.length % 4 ? "=".repeat(4 - (b64.length % 4)) : "";
+  const bin = atob(b64 + pad);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out;
+}
+
+async function importHmacKey(secretMaterial) {
+  const enc = new TextEncoder();
+  const digest = await crypto.subtle.digest("SHA-256", enc.encode(String(secretMaterial || "")));
+  return crypto.subtle.importKey("raw", digest, { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
+}
+
+async function signToken(secretMaterial, scope, ttlSeconds) {
+  const exp = Math.floor(Date.now() / 1000) + ttlSeconds;
+  const nonceBytes = new Uint8Array(8);
+  crypto.getRandomValues(nonceBytes);
+  const payload = scope + "." + exp + "." + toBase64Url(nonceBytes);
+  const key = await importHmacKey(secretMaterial);
+  const sig = await crypto.subtle.sign("HMAC", key, new TextEncoder().encode(payload));
+  return payload + "." + toBase64Url(new Uint8Array(sig));
+}
+
+async function verifySignedToken(token, secretMaterial, expectedScope) {
+  if (!secretMaterial || typeof token !== "string") return false;
+  const parts = token.trim().split(".");
+  if (parts.length !== 4) return false;
+  const [scope, expStr, nonce, sigStr] = parts;
+  if (scope !== expectedScope) return false;
+  const exp = Number(expStr);
+  if (!Number.isFinite(exp) || exp < Math.floor(Date.now() / 1000)) return false;
+  let sigBytes;
+  try {
+    sigBytes = fromBase64Url(sigStr);
+  } catch {
+    return false;
+  }
+  const payload = scope + "." + expStr + "." + nonce;
+  const key = await importHmacKey(secretMaterial);
+  return crypto.subtle.verify("HMAC", key, sigBytes, new TextEncoder().encode(payload));
 }
 
 function sanitizeBoard(raw) {
@@ -41,6 +114,482 @@ function sanitizeBoard(raw) {
     ranking,
     races,
   };
+}
+
+function escHtml(str) {
+  return String(str == null ? "" : str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;")
+    .replace(/'/g, "&#39;");
+}
+
+function renderObsWidgetHtml({ view, rows, bg, title, initialTicket }) {
+  const safeView = ["last", "ranking", "both"].includes(view) ? view : "last";
+  const safeRows = Math.max(1, Math.min(20, Number(rows) || 5));
+  const isDark = bg === "dark" || bg === "card";
+  const defaultTitle = safeView === "last" ? "BAYVIEW // LAST WINNER" : "BAYVIEW // WINNERS LIVE";
+  const headTitle = (title || defaultTitle).trim();
+
+  const initConfig = JSON.stringify({
+    view: safeView,
+    rows: safeRows,
+    title: headTitle,
+    ticket: initialTicket,
+  });
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>${escHtml(headTitle)}</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&family=Orbitron:wght@700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --red: #e10600;
+      --red-glow: #ff2430;
+      --white: #ffffff;
+      --silver: #d4d4d8;
+      --muted: #8e8ea0;
+      --gold: #ffdc78;
+      --green: #22c55e;
+      --font-display: 'Orbitron', sans-serif;
+      --font-body: 'Exo 2', sans-serif;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      padding: 10px;
+      font-family: var(--font-body);
+      color: var(--white);
+      background: ${isDark ? "radial-gradient(circle at top, #12121a 0%, #050507 100%)" : "transparent"};
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    @keyframes bvPulse { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.25); opacity: .65; } }
+    @keyframes bvFlash { 0% { box-shadow: 0 0 0 2px rgba(34,197,94,.85), 0 0 26px rgba(34,197,94,.4); } 100% { box-shadow: 0 14px 36px rgba(0,0,0,.72); } }
+    .bv-shell {
+      width: 100%;
+      max-width: 490px;
+      margin: 0 auto;
+      background: rgba(9, 9, 14, 0.92);
+      backdrop-filter: blur(8px);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      border-top: 3px solid var(--red);
+      border-radius: 14px;
+      overflow: hidden;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+    }
+    .bv-shell.is-last {
+      border-color: rgba(255, 215, 0, 0.56);
+      border-top: 3px solid #ffd700;
+      background: linear-gradient(145deg, rgba(38, 28, 8, 0.94) 0%, rgba(14, 12, 18, 0.95) 55%, rgba(9, 9, 14, 0.96) 100%);
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.72), 0 0 24px rgba(255, 215, 0, 0.14);
+    }
+    .bv-shell.is-fresh { animation: bvFlash 1.1s ease-out; }
+    .bv-head {
+      padding: 10px 14px;
+      background: linear-gradient(90deg, rgba(225, 6, 0, 0.24) 0%, rgba(18, 18, 26, 0.96) 55%);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .bv-shell.is-last .bv-head {
+      background: linear-gradient(90deg, rgba(255, 215, 0, 0.24) 0%, rgba(225, 6, 0, 0.18) 55%, rgba(16, 14, 20, 0.96) 100%);
+    }
+    .bv-title-wrap { display: flex; align-items: center; gap: 8px; min-width: 0; }
+    .bv-dot {
+      width: 9px; height: 9px; border-radius: 50%; flex: 0 0 9px;
+      background: var(--gold); box-shadow: 0 0 10px var(--gold);
+      animation: bvPulse 1.4s ease-in-out infinite;
+    }
+    .bv-title {
+      font-family: var(--font-display); font-size: .78rem; font-weight: 900; letter-spacing: .08em;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .bv-races { font-family: var(--font-display); font-size: .68rem; font-weight: 800; color: var(--gold); white-space: nowrap; }
+    .bv-last-body { padding: 14px 16px 12px; display: flex; flex-direction: column; gap: 12px; }
+    .bv-last-hero { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+    .bv-last-kicker { font-family: var(--font-display); font-size: .62rem; font-weight: 800; letter-spacing: .08em; color: var(--silver); text-transform: uppercase; margin-bottom: 4px; }
+    .bv-last-name {
+      font-family: var(--font-display); font-size: 1.55rem; font-weight: 900; line-height: 1.1;
+      background: linear-gradient(90deg, #ffffff 0%, #ffe680 60%, #f59e0b 100%);
+      -webkit-background-clip: text; background-clip: text; color: transparent;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .bv-badge-1 {
+      display: inline-flex; align-items: center; padding: 4px 10px; border-radius: 999px;
+      background: linear-gradient(135deg, #ffe680, #f59e0b); color: #160e00;
+      font-family: var(--font-display); font-size: .68rem; font-weight: 900; letter-spacing: .08em; flex: 0 0 auto;
+    }
+    .bv-last-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .bv-stat { padding: 7px 10px; border-radius: 10px; background: rgba(12, 12, 18, 0.85); border: 1px solid rgba(255, 255, 255, 0.08); }
+    .bv-stat span { display: block; font-family: var(--font-display); font-size: .56rem; font-weight: 800; letter-spacing: .08em; color: var(--muted); }
+    .bv-stat strong { display: block; margin-top: 2px; font-family: var(--font-display); font-size: .86rem; font-weight: 900; }
+    .bv-stat strong.gold { color: #ffe169; }
+    .bv-stat strong.bounty { color: #4ade80; }
+    .bv-last-foot {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px; flex-wrap: wrap;
+      padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.1);
+      font-family: var(--font-display); font-size: .68rem; font-weight: 800; color: var(--silver);
+    }
+    .bv-r2 { color: #e2e8f0; }
+    .bv-r3 { color: #f6ad7b; }
+    .bv-utc { color: var(--gold); white-space: nowrap; }
+    .bv-list { display: flex; flex-direction: column; gap: 6px; padding: 10px; }
+    .bv-row {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 8px 11px; border-radius: 10px; background: rgba(20, 20, 28, 0.85); border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .bv-row.r1 { background: linear-gradient(90deg, rgba(255,215,0,.30), rgba(217,119,6,.14) 55%, rgba(16,14,10,.92)); border-color: rgba(255,215,0,.62); }
+    .bv-row.r2 { background: linear-gradient(90deg, rgba(226,232,240,.24), rgba(148,163,184,.11) 55%, rgba(15,18,25,.92)); border-color: rgba(203,213,225,.55); }
+    .bv-row.r3 { background: linear-gradient(90deg, rgba(245,158,108,.25), rgba(180,83,9,.12) 55%, rgba(20,14,10,.92)); border-color: rgba(205,127,50,.55); }
+    .bv-left { display: flex; align-items: center; gap: 9px; min-width: 0; }
+    .bv-rank {
+      min-width: 26px; height: 24px; padding: 0 6px; border-radius: 7px; display: inline-flex;
+      align-items: center; justify-content: center; font-family: var(--font-display); font-size: .72rem; font-weight: 900;
+      background: #1f1f2a; color: var(--silver); flex: 0 0 auto;
+    }
+    .r1 .bv-rank { background: linear-gradient(135deg, #ffe680, #f59e0b); color: #160e00; }
+    .r2 .bv-rank { background: linear-gradient(135deg, #f8fafc, #94a3b8); color: #0b111c; }
+    .r3 .bv-rank { background: linear-gradient(135deg, #fdba74, #b45309); color: #160900; }
+    .bv-name { font-family: var(--font-display); font-size: .86rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bv-right { display: flex; align-items: center; gap: 10px; flex: 0 0 auto; font-family: var(--font-display); }
+    .bv-best { font-size: .72rem; color: var(--silver); }
+    .bv-wins { min-width: 54px; text-align: right; font-size: .82rem; font-weight: 900; }
+    .r1 .bv-wins { color: #ffe169; }
+    .r2 .bv-wins { color: #e2e8f0; }
+    .r3 .bv-wins { color: #f6ad7b; }
+    .bv-foot {
+      padding: 8px 12px; background: rgba(12, 12, 18, 0.94); border-top: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: .72rem;
+    }
+    .bv-foot-lbl { font-family: var(--font-display); font-size: .6rem; font-weight: 800; letter-spacing: .06em; color: var(--red-glow); }
+    .bv-foot-win { font-family: var(--font-display); font-weight: 800; color: var(--gold); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .bv-empty { padding: 20px; text-align: center; color: var(--muted); font-size: .85rem; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script>
+    (function () {
+      const cfg = ${initConfig};
+      let ticket = cfg.ticket;
+      let ws = null;
+      let pingTimer = null;
+      let retryMs = 1200;
+      let lastRev = -1;
+      const rootEl = document.getElementById('root');
+
+      function esc(s) {
+        return String(s == null ? '' : s)
+          .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+      }
+
+      function fmtUtc1x(msOrIso) {
+        if (!msOrIso) return '';
+        const d = new Date(msOrIso);
+        if (Number.isNaN(d.getTime())) return '';
+        const hh = String(d.getUTCHours()).padStart(2, '0');
+        const mm = String(d.getUTCMinutes()).padStart(2, '0');
+        return hh + ':' + mm + ' UTC';
+      }
+
+      function setDot(color) {
+        const dot = document.getElementById('bvDot');
+        if (!dot) return;
+        dot.style.background = color;
+        dot.style.boxShadow = '0 0 10px ' + color;
+      }
+
+      function render(data, flash) {
+        const d = data || { totalRaces: 0, ranking: [], lastRace: null };
+        const last = d.lastRace || (d.races && d.races[0]) || null;
+        const utcStr = last ? fmtUtc1x(last.finishedAt || last.updatedAt || d.updatedAt) : '';
+
+        if (cfg.view === 'last') {
+          const players = last && Array.isArray(last.players) ? last.players : [];
+          const top23 = players.slice(1, 3);
+          const grid = last ? (last.totalRows || players.length || 0) : 0;
+          rootEl.innerHTML =
+            '<div class="bv-shell is-last ' + (flash ? 'is-fresh' : '') + '">' +
+              '<div class="bv-head">' +
+                '<div class="bv-title-wrap"><span id="bvDot" class="bv-dot"></span><span class="bv-title">' + esc(cfg.title) + '</span></div>' +
+                '<span class="bv-races">RACE #' + esc(d.totalRaces || 0) + '</span>' +
+              '</div>' +
+              (last ? (
+                '<div class="bv-last-body">' +
+                  '<div class="bv-last-hero">' +
+                    '<div style="min-width:0;flex:1">' +
+                      '<div class="bv-last-kicker">★ CHAMPION · ' + esc(last.where || 'Bayview Highway') + '</div>' +
+                      '<div class="bv-last-name">' + esc(last.winner || '--') + '</div>' +
+                    '</div>' +
+                    '<span class="bv-badge-1">#1 WIN</span>' +
+                  '</div>' +
+                  '<div class="bv-last-stats">' +
+                    '<div class="bv-stat"><span>WIN TIME</span><strong class="gold">' + esc(last.winnerTime || '--') + '</strong></div>' +
+                    '<div class="bv-stat"><span>BOUNTY</span><strong class="bounty">' + esc(last.winnerPrize || '$0') + '</strong></div>' +
+                    '<div class="bv-stat"><span>GRID</span><strong>' + esc(grid) + ' DRIVERS</strong></div>' +
+                  '</div>' +
+                  '<div class="bv-last-foot">' +
+                    '<span>' + top23.map(function (p, i) { return '<span class="bv-r' + (i + 2) + '">#' + esc(p.pos) + ' ' + esc(p.name) + ' ' + esc(p.time || '') + '</span>'; }).join(' · ') + '</span>' +
+                    '<span class="bv-utc">' + esc(utcStr) + '</span>' +
+                  '</div>' +
+                '</div>'
+              ) : '<div class="bv-empty">Waiting for latest race...</div>') +
+            '</div>';
+          return;
+        }
+
+        const list = (d.ranking || []).slice(0, cfg.rows);
+        rootEl.innerHTML =
+          '<div class="bv-shell ' + (flash ? 'is-fresh' : '') + '">' +
+            '<div class="bv-head">' +
+              '<div class="bv-title-wrap"><span id="bvDot" class="bv-dot"></span><span class="bv-title">' + esc(cfg.title) + '</span></div>' +
+              '<span class="bv-races">' + esc(d.totalRaces || 0) + ' RACES</span>' +
+            '</div>' +
+            '<div class="bv-list">' +
+              (list.length ? list.map(function (p) {
+                const r = Number(p.rank || 0);
+                const rc = r <= 3 ? ('r' + r) : '';
+                return '<div class="bv-row ' + rc + '">' +
+                  '<div class="bv-left"><span class="bv-rank">#' + esc(r) + '</span><span class="bv-name">' + esc(p.winner) + '</span></div>' +
+                  '<div class="bv-right"><span class="bv-best">' + esc(p.bestTime || '--') + '</span><span class="bv-wins">' + esc(p.wins) + ' W</span></div>' +
+                '</div>';
+              }).join('') : '<div class="bv-empty">Waiting for standings...</div>') +
+            '</div>' +
+            (cfg.view === 'ranking' ? '' : (
+              '<div class="bv-foot">' +
+                '<span class="bv-foot-lbl">LAST WINNER</span>' +
+                '<span class="bv-foot-win">' + esc(last ? (last.winner + ' · ' + (last.winnerTime || '--') + ' · ' + (last.winnerPrize || '')) : 'Waiting...') + '</span>' +
+                '<span class="bv-utc">' + esc(utcStr) + '</span>' +
+              '</div>'
+            )) +
+          '</div>';
+      }
+
+      async function refreshTicketFromKey() {
+        try {
+          const qs = new URLSearchParams(window.location.search);
+          const k = qs.get('k') || '';
+          if (!k) return;
+          const res = await fetch('/obs-ticket?k=' + encodeURIComponent(k), { cache: 'no-store' });
+          if (res.ok) {
+            const j = await res.json();
+            if (j && j.ticket) ticket = j.ticket;
+          }
+        } catch (_) {}
+      }
+
+      async function connect() {
+        if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
+        const proto = location.protocol === 'https:' ? 'wss:' : 'ws:';
+        try {
+          ws = new WebSocket(proto + '//' + location.host + '/obs-ws?ticket=' + encodeURIComponent(ticket));
+        } catch (_) {
+          scheduleReconnect();
+          return;
+        }
+        ws.addEventListener('open', function () {
+          retryMs = 1200;
+          setDot('#22c55e');
+          pingTimer = setInterval(function () {
+            if (ws && ws.readyState === WebSocket.OPEN) {
+              try { ws.send('ping'); } catch (_) {}
+            }
+          }, 25000);
+        });
+        ws.addEventListener('message', function (ev) {
+          try {
+            const msg = JSON.parse(String(ev.data || ''));
+            if (msg && msg.ticket) ticket = msg.ticket;
+            if (msg && msg.type === 'snapshot' && msg.data) {
+              const rev = Number(msg.data.revision || 0);
+              const flash = lastRev >= 0 && rev > lastRev;
+              lastRev = rev;
+              render(msg.data, flash);
+              setDot('#22c55e');
+            }
+          } catch (_) {}
+        });
+        ws.addEventListener('close', function () {
+          setDot('#ffdc78');
+          scheduleReconnect();
+        });
+        ws.addEventListener('error', function () {
+          setDot('#ff2430');
+        });
+      }
+
+      function scheduleReconnect() {
+        const wait = retryMs;
+        retryMs = Math.min(10000, Math.round(retryMs * 1.5));
+        setTimeout(async function () {
+          await refreshTicketFromKey();
+          connect();
+        }, wait);
+      }
+
+      render(null, false);
+      connect();
+    })();
+  </script>
+</body>
+</html>`;
+}
+
+function renderAdminPanelHtml(widgetKey) {
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>ADMIN OBS STUDIO // BAYVIEW LIVE</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&family=Orbitron:wght@700;800;900&display=swap" rel="stylesheet">
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { background: #050507; color: #fff; font-family: 'Exo 2', sans-serif; padding: 18px; min-height: 100vh; }
+    .wrap { max-width: 980px; margin: 0 auto; display: flex; flex-direction: column; gap: 16px; }
+    .card { background: #0d0d12; border: 1px solid #272730; border-radius: 14px; overflow: hidden; }
+    .head {
+      padding: 13px 18px; background: #14141a; border-bottom: 2px solid #e10600;
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      font-family: 'Orbitron', sans-serif; font-size: .85rem; font-weight: 800; letter-spacing: .07em;
+    }
+    .acc { color: #ff2430; }
+    .body { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
+    .note { font-size: .82rem; color: #a1a1b5; }
+    .row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .div { width: 1px; height: 22px; background: #272730; }
+    .btn-opt {
+      min-height: 36px; padding: 6px 12px; border-radius: 999px; border: 1px solid #272730;
+      background: #1c1c24; color: #d4d4d8; font-family: 'Orbitron', sans-serif;
+      font-size: .62rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; cursor: pointer;
+    }
+    .btn-opt.active { background: linear-gradient(135deg, #e10600, #990400); border-color: #ff2430; color: #fff; }
+    .url-row { display: flex; gap: 8px; flex-wrap: wrap; }
+    .url-inp {
+      flex: 1 1 320px; min-height: 42px; padding: 8px 12px; border-radius: 10px;
+      background: #08080c; border: 1px solid #272730; color: #e2e8f0;
+      font-family: 'Orbitron', sans-serif; font-size: .72rem;
+    }
+    .btn-pri, .btn-sec {
+      min-height: 42px; padding: 9px 16px; border-radius: 10px; text-decoration: none;
+      font-family: 'Orbitron', sans-serif; font-size: .7rem; font-weight: 800; letter-spacing: .06em;
+      display: inline-flex; align-items: center; justify-content: center; cursor: pointer; white-space: nowrap;
+    }
+    .btn-pri { background: linear-gradient(135deg, #e10600, #990400); border: 1px solid #ff2430; color: #fff; }
+    .btn-sec { background: #1c1c24; border: 1px solid #272730; color: #d4d4d8; }
+    iframe { width: 100%; height: 370px; border-radius: 12px; border: 1px solid #272730; background: #07070b; }
+    iframe.is-last { height: 255px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="card">
+      <div class="head">
+        <span>ADMIN OBS STUDIO <span class="acc">//</span> PRIVATE CONTROL PANEL</span>
+        <a id="openTabLink" href="#" target="_blank" rel="noopener noreferrer" style="color:#ffdc78;text-decoration:none;font-size:.72rem;">OPEN WIDGET TAB &gt;&gt;</a>
+      </div>
+      <div class="body">
+        <p class="note">Private admin-only OBS URLs protected by rotating 90s WebSocket tickets + anti-embed CSP. Keep this URL private.</p>
+        <div class="row">
+          <button type="button" class="btn-opt active" data-view="last">Last Winner Only</button>
+          <button type="button" class="btn-opt" data-view="both">Top Ranking + Last</button>
+          <button type="button" class="btn-opt" data-view="ranking">Ranking Only</button>
+          <span class="div"></span>
+          <button type="button" class="btn-opt active" data-bg="transparent">Transparent BG (OBS)</button>
+          <button type="button" class="btn-opt" data-bg="dark">Dark BG</button>
+          <span class="div"></span>
+          <button type="button" class="btn-opt active" data-rows="5">Top 5</button>
+          <button type="button" class="btn-opt" data-rows="8">Top 8</button>
+          <button type="button" class="btn-opt" data-rows="10">Top 10</button>
+        </div>
+        <div class="url-row">
+          <input id="urlInp" class="url-inp" type="text" readonly>
+          <button type="button" id="copyBtn" class="btn-pri">COPY OBS URL</button>
+          <a id="jsonLink" class="btn-sec" href="#" target="_blank" rel="noopener noreferrer">ADMIN JSON</a>
+        </div>
+        <iframe id="prevFrame" class="is-last" title="Private OBS Preview"></iframe>
+      </div>
+    </section>
+  </div>
+  <script>
+    (function () {
+      const KEY = ${JSON.stringify(widgetKey).replace(/</g, "\\u003c")};
+      let view = 'last', bg = 'transparent', rows = 5;
+      const urlInp = document.getElementById('urlInp');
+      const openTab = document.getElementById('openTabLink');
+      const jsonLink = document.getElementById('jsonLink');
+      const frame = document.getElementById('prevFrame');
+      const copyBtn = document.getElementById('copyBtn');
+
+      function buildUrl() {
+        const q = new URLSearchParams();
+        q.set('k', KEY);
+        q.set('view', view);
+        if (view !== 'last') q.set('rows', String(rows));
+        q.set('bg', bg);
+        return location.origin + '/obs?' + q.toString();
+      }
+
+      function sync() {
+        const u = buildUrl();
+        urlInp.value = u;
+        openTab.href = u;
+        jsonLink.href = location.origin + '/obs-data?k=' + encodeURIComponent(KEY);
+        document.querySelectorAll('[data-rows]').forEach(function (b) {
+          b.style.display = view === 'last' ? 'none' : '';
+        });
+        frame.classList.toggle('is-last', view === 'last');
+        frame.src = u;
+      }
+
+      document.querySelectorAll('[data-view]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          view = b.getAttribute('data-view');
+          document.querySelectorAll('[data-view]').forEach(function (x) { x.classList.toggle('active', x === b); });
+          sync();
+        });
+      });
+      document.querySelectorAll('[data-bg]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          bg = b.getAttribute('data-bg');
+          document.querySelectorAll('[data-bg]').forEach(function (x) { x.classList.toggle('active', x === b); });
+          sync();
+        });
+      });
+      document.querySelectorAll('[data-rows]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          rows = Number(b.getAttribute('data-rows') || 5);
+          document.querySelectorAll('[data-rows]').forEach(function (x) { x.classList.toggle('active', x === b); });
+          sync();
+        });
+      });
+      copyBtn.addEventListener('click', async function () {
+        try {
+          await navigator.clipboard.writeText(urlInp.value);
+          copyBtn.textContent = 'COPIED!';
+          setTimeout(function () { copyBtn.textContent = 'COPY OBS URL'; }, 1500);
+        } catch (_) { urlInp.select(); }
+      });
+
+      sync();
+    })();
+  </script>
+</body>
+</html>`;
 }
 
 export class BayviewLive extends DurableObject {
@@ -76,60 +625,191 @@ export class BayviewLive extends DurableObject {
     }
   }
 
+  getSigningSecret() {
+    return this.env.WIDGET_KEY || this.env.PUSH_TOKEN || "";
+  }
+
   async fetch(request) {
     const url = new URL(request.url);
+    const origin = isAllowedOrigin(request);
+    const cors = baseCorsHeaders(origin);
 
     if (request.method === "OPTIONS") {
-      return new Response(null, { status: 204, headers: CORS_HEADERS });
+      if (!origin) return new Response("Forbidden", { status: 403, headers: { "X-Robots-Tag": "noindex" } });
+      return new Response(null, { status: 204, headers: cors });
+    }
+
+    if (request.method === "GET" && url.pathname === "/health") {
+      return Response.json({
+        ok: true,
+        worker: "wotan-bayview-live",
+        clients: this.ctx.getWebSockets().length,
+      }, { headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" } });
+    }
+
+    if (request.method === "GET" && url.pathname === "/session") {
+      if (!origin) {
+        return Response.json({ ok: false, error: "Forbidden origin" }, { status: 403, headers: cors });
+      }
+      const token = await signToken(this.getSigningSecret(), "pub", PUB_TOKEN_TTL_SEC);
+      return Response.json(
+        { ok: true, token, expiresIn: PUB_TOKEN_TTL_SEC },
+        { headers: { ...cors, "Cache-Control": "no-store" } }
+      );
+    }
+
+    if (request.method === "GET" && url.pathname === "/data") {
+      if (!origin) {
+        return Response.json({ ok: false, error: "Forbidden origin" }, { status: 403, headers: cors });
+      }
+      const sessionToken = request.headers.get("X-Wotan-Session") || "";
+      const valid = await verifySignedToken(sessionToken, this.getSigningSecret(), "pub");
+      if (!valid) {
+        return Response.json({ ok: false, error: "Invalid or expired session" }, { status: 403, headers: cors });
+      }
+      const snapshot = this.readCurrentBoard();
+      return new Response(JSON.stringify(snapshot), {
+        status: 200,
+        headers: {
+          ...cors,
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store",
+        },
+      });
     }
 
     if (url.pathname === "/ws") {
+      if (!origin) {
+        return new Response("Forbidden origin", { status: 403, headers: cors });
+      }
       if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
-        return new Response("Expected WebSocket upgrade", { status: 426, headers: CORS_HEADERS });
+        return new Response("Expected WebSocket upgrade", { status: 426, headers: cors });
+      }
+      const st = url.searchParams.get("st") || "";
+      const valid = await verifySignedToken(st, this.getSigningSecret(), "pub");
+      if (!valid) {
+        return new Response("Forbidden", { status: 403, headers: cors });
       }
       const pair = new WebSocketPair();
       const [client, server] = Object.values(pair);
-      this.ctx.acceptWebSocket(server);
+      this.ctx.acceptWebSocket(server, ["pub"]);
       const snapshot = this.readCurrentBoard();
       server.send(JSON.stringify({ type: "snapshot", data: snapshot }));
       return new Response(null, { status: 101, webSocket: client });
     }
 
-    if (request.method === "GET" && (url.pathname === "/" || url.pathname === "/data" || url.pathname === "/winners.json")) {
-      const snapshot = this.readCurrentBoard();
-      return new Response(JSON.stringify(snapshot), {
+    if (request.method === "GET" && url.pathname === "/admin") {
+      const providedKey = url.searchParams.get("k") || "";
+      const validKey = await verifyStaticSecret(providedKey, this.env.WIDGET_KEY);
+      if (!validKey) {
+        return new Response("403 Forbidden", {
+          status: 403,
+          headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" },
+        });
+      }
+      return new Response(renderAdminPanelHtml(providedKey.trim()), {
         status: 200,
         headers: {
-          ...CORS_HEADERS,
-          "Content-Type": "application/json; charset=utf-8",
-          "Cache-Control": "public, max-age=2",
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Robots-Tag": "noindex, nofollow",
+          "X-Frame-Options": "DENY",
+          "Content-Security-Policy": "default-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.gstatic.com; frame-src 'self'; frame-ancestors 'none';",
         },
       });
     }
 
-    if (request.method === "GET" && url.pathname === "/health") {
+    if (request.method === "GET" && url.pathname === "/obs-data") {
+      const providedKey = url.searchParams.get("k") || "";
+      const validKey = await verifyStaticSecret(providedKey, this.env.WIDGET_KEY);
+      if (!validKey) {
+        return Response.json({ ok: false, error: "Forbidden" }, { status: 403, headers: { "Cache-Control": "no-store" } });
+      }
       const snapshot = this.readCurrentBoard();
-      return Response.json({
-        ok: true,
-        worker: "wotan-bayview-live",
-        revision: snapshot.revision,
-        totalRaces: snapshot.totalRaces,
-        uniqueWinners: snapshot.uniqueWinners,
-        updatedAt: snapshot.updatedAt,
-        clients: this.ctx.getWebSockets().length,
-      }, { headers: CORS_HEADERS });
+      return new Response(JSON.stringify(snapshot), {
+        status: 200,
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Robots-Tag": "noindex, nofollow",
+        },
+      });
+    }
+
+    if (request.method === "GET" && url.pathname === "/obs") {
+      const providedKey = url.searchParams.get("k") || "";
+      const validKey = await verifyStaticSecret(providedKey, this.env.WIDGET_KEY);
+      if (!validKey) {
+        return new Response("403 Forbidden", {
+          status: 403,
+          headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" },
+        });
+      }
+      const initialTicket = await signToken(this.getSigningSecret(), "obs", OBS_TICKET_TTL_SEC);
+      const html = renderObsWidgetHtml({
+        view: url.searchParams.get("view") || "last",
+        rows: url.searchParams.get("rows") || "5",
+        bg: url.searchParams.get("bg") || "transparent",
+        title: url.searchParams.get("title") || "",
+        initialTicket,
+      });
+      return new Response(html, {
+        status: 200,
+        headers: {
+          "Content-Type": "text/html; charset=utf-8",
+          "Cache-Control": "no-store",
+          "X-Robots-Tag": "noindex, nofollow",
+          "X-Frame-Options": "SAMEORIGIN",
+          "Content-Security-Policy": "default-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://fonts.gstatic.com; connect-src 'self' wss://wotan-bayview-live.wotanrace.workers.dev; frame-ancestors 'self';",
+        },
+      });
+    }
+
+    if (request.method === "GET" && url.pathname === "/obs-ticket") {
+      const sfs = (request.headers.get("Sec-Fetch-Site") || "").toLowerCase();
+      if (sfs === "cross-site") {
+        return new Response("Forbidden", { status: 403, headers: { "Cache-Control": "no-store" } });
+      }
+      const providedKey = url.searchParams.get("k") || "";
+      const validKey = await verifyStaticSecret(providedKey, this.env.WIDGET_KEY);
+      if (!validKey) {
+        return new Response("Forbidden", { status: 403, headers: { "Cache-Control": "no-store" } });
+      }
+      const ticket = await signToken(this.getSigningSecret(), "obs", OBS_TICKET_TTL_SEC);
+      return Response.json(
+        { ok: true, ticket },
+        { headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" } }
+      );
+    }
+
+    if (url.pathname === "/obs-ws") {
+      if (request.headers.get("Upgrade")?.toLowerCase() !== "websocket") {
+        return new Response("Expected WebSocket upgrade", { status: 426 });
+      }
+      const ticket = url.searchParams.get("ticket") || "";
+      const valid = await verifySignedToken(ticket, this.getSigningSecret(), "obs");
+      if (!valid) {
+        return new Response("Forbidden", { status: 403, headers: { "Cache-Control": "no-store" } });
+      }
+      const pair = new WebSocketPair();
+      const [client, server] = Object.values(pair);
+      this.ctx.acceptWebSocket(server, ["obs"]);
+      const snapshot = this.readCurrentBoard();
+      const freshTicket = await signToken(this.getSigningSecret(), "obs", OBS_TICKET_TTL_SEC);
+      server.send(JSON.stringify({ type: "snapshot", data: snapshot, ticket: freshTicket }));
+      return new Response(null, { status: 101, webSocket: client });
     }
 
     if (request.method === "POST" && url.pathname === "/push") {
       const authorized = await verifyBearerToken(request.headers.get("Authorization"), this.env.PUSH_TOKEN);
       if (!authorized) {
-        return Response.json({ ok: false, error: "Unauthorized" }, { status: 401, headers: CORS_HEADERS });
+        return Response.json({ ok: false, error: "Unauthorized" }, { status: 401 });
       }
       let raw;
       try {
         raw = await request.json();
       } catch {
-        return Response.json({ ok: false, error: "Invalid JSON body" }, { status: 400, headers: CORS_HEADERS });
+        return Response.json({ ok: false, error: "Invalid JSON body" }, { status: 400 });
       }
       const clean = sanitizeBoard(raw);
       const current = this.readCurrentBoard();
@@ -144,26 +824,38 @@ export class BayviewLive extends DurableObject {
         jsonText
       );
 
-      const message = JSON.stringify({ type: "snapshot", data: saved });
+      const obsTicket = await signToken(this.getSigningSecret(), "obs", OBS_TICKET_TTL_SEC);
+      const pubMsg = JSON.stringify({ type: "snapshot", data: saved });
+      const obsMsg = JSON.stringify({ type: "snapshot", data: saved, ticket: obsTicket });
       let notified = 0;
+
       for (const ws of this.ctx.getWebSockets()) {
         try {
-          ws.send(message);
+          const tags = this.ctx.getTags(ws);
+          ws.send(tags.includes("obs") ? obsMsg : pubMsg);
           notified++;
         } catch {
           try { ws.close(1011, "Send failed"); } catch {}
         }
       }
       console.log(JSON.stringify({ event: "bayview_live_push", revision, totalRaces: saved.totalRaces, notified }));
-      return Response.json({ ok: true, revision, totalRaces: saved.totalRaces, notified }, { headers: CORS_HEADERS });
+      return Response.json({ ok: true, revision, totalRaces: saved.totalRaces, notified });
     }
 
-    return Response.json({ ok: false, error: "Not found" }, { status: 404, headers: CORS_HEADERS });
+    return Response.json({ ok: false, error: "Forbidden" }, { status: 403, headers: { "X-Robots-Tag": "noindex, nofollow" } });
   }
 
-  webSocketMessage(ws, message) {
+  async webSocketMessage(ws, message) {
     if (message === "ping" || message === '{"type":"ping"}') {
-      try { ws.send('{"type":"pong"}'); } catch {}
+      try {
+        const tags = this.ctx.getTags(ws);
+        if (tags.includes("obs")) {
+          const freshTicket = await signToken(this.getSigningSecret(), "obs", OBS_TICKET_TTL_SEC);
+          ws.send(JSON.stringify({ type: "pong", ticket: freshTicket }));
+        } else {
+          ws.send('{"type":"pong"}');
+        }
+      } catch {}
     }
   }
 
@@ -184,7 +876,7 @@ export default {
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
       console.error(JSON.stringify({ event: "worker_error", error: msg }));
-      return Response.json({ ok: false, error: "Internal server error" }, { status: 500, headers: CORS_HEADERS });
+      return Response.json({ ok: false, error: "Internal server error" }, { status: 500 });
     }
   },
 };

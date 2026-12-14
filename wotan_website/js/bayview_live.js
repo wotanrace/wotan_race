@@ -1,5 +1,5 @@
 (function () {
-  const DEFAULT_API_BASE = 'https://wotan-bayview-live.wotanrace.workers.dev';
+  const WORKER_BASE = 'https://wotan-bayview-live.wotanrace.workers.dev';
 
   function esc(str) {
     return String(str == null ? '' : str)
@@ -8,19 +8,6 @@
       .replace(/>/g, '&gt;')
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
-  }
-
-  function getApiBase() {
-    try {
-      const p = new URLSearchParams(window.location.search);
-      const custom = (p.get('api') || '').trim().replace(/\/+$/, '');
-      if (custom && /^https?:\/\//i.test(custom)) return custom;
-    } catch (_) {}
-    return DEFAULT_API_BASE;
-  }
-
-  function wsUrlFromHttp(base) {
-    return base.replace(/^http:/i, 'ws:').replace(/^https:/i, 'wss:') + '/ws';
   }
 
   function rankClass(rank) {
@@ -66,65 +53,47 @@
     }
   }
 
-  function formatUtcDualParts(ms, includeSeconds, includeDate) {
-    if (!ms) return { primary: '-- UTC', secondary: '' };
-    const datePart = includeDate
-      ? formatInZone(ms, 'UTC', { month: 'short', day: '2-digit' }) + ' · '
-      : '';
-    const t24 = formatInZone(ms, 'UTC', {
+  function formatSingleUtc(ms, includeSeconds) {
+    if (!ms) return '--';
+    return formatInZone(ms, 'UTC', {
       hour: '2-digit',
       minute: '2-digit',
       second: includeSeconds ? '2-digit' : undefined,
       hourCycle: 'h23'
     });
-    const t12 = formatInZone(ms, 'UTC', {
-      hour: 'numeric',
-      minute: '2-digit',
-      second: includeSeconds ? '2-digit' : undefined,
-      hour12: true
-    });
-    return {
-      datePart: datePart,
-      t24: t24,
-      t12: t12,
-      inline: datePart + t24 + ' · ' + t12
-    };
   }
 
   function renderUtcTimeNode(value, opts) {
     const ms = toEpochMs(value);
     if (!ms) return '<span class="bv-mono">-- UTC</span>';
     const includeSeconds = Boolean(opts && opts.seconds);
-    const includeDate = Boolean(opts && opts.date);
-    const parts = formatUtcDualParts(ms, includeSeconds, includeDate);
-    return `<span class="bv-utc-time" tabindex="0" data-ts="${esc(ms)}" data-secs="${includeSeconds ? '1' : '0'}"><span>${esc(parts.inline)}</span><span class="bv-utc-tag">UTC</span></span>`;
+    const utcClock = formatSingleUtc(ms, includeSeconds);
+    return `
+      <span class="bv-utc-wrap">
+        <span class="bv-utc-time" tabindex="0" data-ts="${esc(ms)}" data-secs="${includeSeconds ? '1' : '0'}">
+          <span>${esc(utcClock)}</span><span class="bv-utc-tag">UTC</span>
+        </span>
+        <button type="button" class="bv-tz-dot" data-ts="${esc(ms)}" data-secs="${includeSeconds ? '1' : '0'}" aria-label="Show full date and world clocks">i</button>
+      </span>
+    `;
   }
 
   function formatWorldClockDetails(ms, includeSeconds) {
     const zones = [
-      { flag: '🌐', city: 'UTC', tz: 'UTC', isUtc: true },
-      { flag: '🇧🇷', city: 'Brazil (São Paulo)', tz: 'America/Sao_Paulo' },
-      { flag: '🇺🇸', city: 'USA (New York)', tz: 'America/New_York' },
-      { flag: '🇬🇧', city: 'Europe (London, UK)', tz: 'Europe/London' }
+      { flag: '🌐', city: 'UTC', tz: 'UTC', h12: false, isUtc: true },
+      { flag: '🇧🇷', city: 'Brazil (São Paulo)', tz: 'America/Sao_Paulo', h12: false },
+      { flag: '🇺🇸', city: 'USA (New York)', tz: 'America/New_York', h12: true },
+      { flag: '🇬🇧', city: 'Europe (London, UK)', tz: 'Europe/London', h12: false }
     ];
     return zones.map(z => {
       const dateStr = formatInZone(ms, z.tz, { month: 'short', day: '2-digit' });
-      const t24 = formatInZone(ms, z.tz, {
-        hour: '2-digit',
-        minute: '2-digit',
-        second: includeSeconds ? '2-digit' : undefined,
-        hourCycle: 'h23'
-      });
-      const t12 = formatInZone(ms, z.tz, {
-        hour: 'numeric',
-        minute: '2-digit',
-        second: includeSeconds ? '2-digit' : undefined,
-        hour12: true
-      });
+      const timeStr = formatInZone(ms, z.tz, z.h12
+        ? { hour: 'numeric', minute: '2-digit', second: includeSeconds ? '2-digit' : undefined, hour12: true }
+        : { hour: '2-digit', minute: '2-digit', second: includeSeconds ? '2-digit' : undefined, hourCycle: 'h23' });
       return `
         <div class="bv-tz-row ${z.isUtc ? 'is-utc' : ''}">
           <span class="bv-tz-city">${esc(z.flag + ' ' + z.city)}</span>
-          <span class="bv-tz-val">${esc(dateStr + ' · ' + t24 + ' (' + t12 + ')')}</span>
+          <span class="bv-tz-val">${esc(dateStr + ' · ' + timeStr)}</span>
         </div>
       `;
     }).join('');
@@ -147,13 +116,17 @@
 
     let activeTarget = null;
 
+    function getTrigger(node) {
+      return node && node.closest ? node.closest('[data-ts].bv-utc-time, [data-ts].bv-tz-dot') : null;
+    }
+
     function showFor(target) {
       const ms = Number(target && target.getAttribute('data-ts'));
       if (!Number.isFinite(ms) || ms <= 0) return;
       const includeSeconds = target.getAttribute('data-secs') === '1';
       activeTarget = target;
       tipEl.innerHTML = `
-        <div class="bv-tz-title">WORLD CLOCKS</div>
+        <div class="bv-tz-title">FULL TIME &amp; WORLD CLOCKS</div>
         <div class="bv-tz-rows">${formatWorldClockDetails(ms, includeSeconds)}</div>
       `;
       tipEl.hidden = false;
@@ -175,7 +148,7 @@
     }
 
     document.addEventListener('pointerover', ev => {
-      const target = ev.target && ev.target.closest ? ev.target.closest('.bv-utc-time[data-ts]') : null;
+      const target = getTrigger(ev.target);
       if (target) showFor(target);
     });
 
@@ -183,26 +156,26 @@
       if (!activeTarget) return;
       const rel = ev.relatedTarget;
       if (rel && activeTarget.contains(rel)) return;
-      if (ev.target && ev.target.closest && ev.target.closest('.bv-utc-time[data-ts]') === activeTarget) {
-        hideTip();
-      }
+      if (getTrigger(ev.target) === activeTarget) hideTip();
     });
 
     document.addEventListener('focusin', ev => {
-      const target = ev.target && ev.target.closest ? ev.target.closest('.bv-utc-time[data-ts]') : null;
+      const target = getTrigger(ev.target);
       if (target) showFor(target);
     });
 
     document.addEventListener('focusout', ev => {
       if (!activeTarget) return;
-      if (ev.target && ev.target.closest && ev.target.closest('.bv-utc-time[data-ts]') === activeTarget) {
-        hideTip();
-      }
+      if (getTrigger(ev.target) === activeTarget) hideTip();
     });
 
     document.addEventListener('click', ev => {
-      const target = ev.target && ev.target.closest ? ev.target.closest('.bv-utc-time[data-ts]') : null;
+      const target = getTrigger(ev.target);
       if (target) {
+        if (target.classList.contains('bv-tz-dot')) {
+          ev.preventDefault();
+          ev.stopPropagation();
+        }
         if (activeTarget === target && !tipEl.hidden) hideTip();
         else showFor(target);
       } else if (!tipEl.hidden) {
@@ -236,22 +209,49 @@
   }
 
   function createLiveFeedClient(onData, onStatus) {
-    const apiBase = getApiBase();
+    const wsUrl = WORKER_BASE.replace(/^https:/i, 'wss:').replace(/^http:/i, 'ws:');
     let ws = null;
     let pingTimer = null;
     let reconnectTimer = null;
     let fallbackPollTimer = null;
     let retryMs = 1200;
     let destroyed = false;
+    let cachedToken = '';
+    let tokenExpiresAt = 0;
 
-    async function fetchSnapshot() {
+    async function ensureSessionToken(forceRefresh) {
+      const now = Date.now();
+      if (!forceRefresh && cachedToken && now < tokenExpiresAt - 15000) {
+        return cachedToken;
+      }
+      const res = await fetch(WORKER_BASE + '/session', { cache: 'no-store' });
+      if (!res.ok) throw new Error('Session HTTP ' + res.status);
+      const json = await res.json();
+      if (!json || !json.token) throw new Error('Missing session token');
+      cachedToken = String(json.token);
+      tokenExpiresAt = now + (Number(json.expiresIn || 120) * 1000);
+      return cachedToken;
+    }
+
+    async function fetchSnapshot(forceToken) {
       try {
-        const res = await fetch(apiBase + '/data', { cache: 'no-store' });
+        let token = await ensureSessionToken(Boolean(forceToken));
+        let res = await fetch(WORKER_BASE + '/data', {
+          cache: 'no-store',
+          headers: { 'X-Wotan-Session': token }
+        });
+        if (res.status === 403 && !forceToken) {
+          token = await ensureSessionToken(true);
+          res = await fetch(WORKER_BASE + '/data', {
+            cache: 'no-store',
+            headers: { 'X-Wotan-Session': token }
+          });
+        }
         if (!res.ok) throw new Error('HTTP ' + res.status);
         const json = await res.json();
         if (json && typeof json === 'object') onData(json, 'http');
       } catch (err) {
-        onStatus('error', 'HTTP sync failed: ' + (err && err.message ? err.message : 'error'));
+        onStatus('error', 'Sync error: ' + (err && err.message ? err.message : 'failed'));
       }
     }
 
@@ -260,12 +260,20 @@
       if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
     }
 
-    function connectWs() {
+    async function connectWs() {
       if (destroyed) return;
       clearTimers();
       onStatus('connecting', 'Connecting WebSocket...');
+      let token;
       try {
-        ws = new WebSocket(wsUrlFromHttp(apiBase));
+        token = await ensureSessionToken(false);
+      } catch (_) {
+        scheduleReconnect();
+        return;
+      }
+
+      try {
+        ws = new WebSocket(wsUrl + '/ws?st=' + encodeURIComponent(token));
       } catch (_) {
         scheduleReconnect();
         return;
@@ -293,6 +301,7 @@
 
       ws.addEventListener('close', () => {
         if (destroyed) return;
+        cachedToken = '';
         onStatus('reconnecting', 'Reconnecting WS...');
         scheduleReconnect();
       });
@@ -313,15 +322,14 @@
       }, wait);
     }
 
-    fetchSnapshot();
+    fetchSnapshot(false);
     connectWs();
     fallbackPollTimer = setInterval(() => {
-      if (!ws || ws.readyState !== WebSocket.OPEN) fetchSnapshot();
+      if (!ws || ws.readyState !== WebSocket.OPEN) fetchSnapshot(false);
     }, 8000);
 
     return {
-      apiBase: apiBase,
-      refresh: fetchSnapshot,
+      refresh: () => fetchSnapshot(true),
       destroy: function () {
         destroyed = true;
         clearTimers();
@@ -339,7 +347,7 @@
 
       <section id="bvLastWinnerSpotlight" class="bv-last-winner-hero" aria-label="Last Race Winner"></section>
 
-      <div class="bv-sub-heading"><span>TOP 3 PODIUM <span class="accent">//</span> SEASON STANDINGS</span><span>HOVER TIME FOR BR · US · UK</span></div>
+      <div class="bv-sub-heading"><span>TOP 3 PODIUM <span class="accent">//</span> SEASON STANDINGS</span><span>TAP / HOVER (i) FOR FULL DATE &amp; WORLD CLOCKS</span></div>
       <div id="bvPodiumMount"></div>
 
       <div class="bv-sections">
@@ -377,33 +385,6 @@
           <div id="bvMobileCards" class="bv-mobile-cards"></div>
         </section>
 
-        <section class="hud-card" aria-label="OBS Studio Widgets">
-          <div class="hud-card-header roster-card-header">
-            <span>OBS STUDIO WIDGETS <span class="hud-header-accent">//</span> ZERO F5 (WEBSOCKET)</span>
-            <a id="bvOpenObsLink" class="bv-sync-meta" href="#" target="_blank" rel="noopener noreferrer">OPEN IN NEW TAB &gt;&gt;</a>
-          </div>
-          <div class="bv-obs-box">
-            <div class="bv-obs-controls">
-              <button type="button" class="bv-sort-btn active" data-obs-view="last">Last Winner Only</button>
-              <button type="button" class="bv-sort-btn" data-obs-view="both">Top Ranking + Last</button>
-              <button type="button" class="bv-sort-btn" data-obs-view="ranking">Ranking Only</button>
-              <span class="bv-obs-divider" aria-hidden="true"></span>
-              <button type="button" class="bv-sort-btn active" data-obs-bg="transparent">Transparent BG (OBS)</button>
-              <button type="button" class="bv-sort-btn" data-obs-bg="dark">Dark BG</button>
-              <span class="bv-obs-divider" aria-hidden="true"></span>
-              <button type="button" class="bv-sort-btn active" data-obs-rows="5">Top 5</button>
-              <button type="button" class="bv-sort-btn" data-obs-rows="8">Top 8</button>
-              <button type="button" class="bv-sort-btn" data-obs-rows="10">Top 10</button>
-            </div>
-            <div class="bv-obs-url-row">
-              <input id="bvObsUrlInput" class="bv-obs-url-input" type="text" readonly value="">
-              <button type="button" id="bvCopyObsBtn" class="bv-btn-primary">COPY OBS URL</button>
-              <a id="bvApiLink" class="bv-btn-secondary" href="#" target="_blank" rel="noopener noreferrer">JSON API</a>
-            </div>
-            <iframe id="bvObsIframe" class="bv-obs-preview-frame is-last-mode" title="Bayview Live OBS Widget Preview"></iframe>
-          </div>
-        </section>
-
         <section id="bvLastRaceCard" class="hud-card" aria-label="Latest Race Grid">
           <div class="hud-card-header roster-card-header">
             <span id="bvLastRaceTitle">LATEST RACE GRID <span class="hud-header-accent">//</span> BAYVIEW HIGHWAY</span>
@@ -423,7 +404,7 @@
     `;
   }
 
-  function wireDashboardLogic(appEl, root) {
+  function wireDashboardLogic(appEl) {
     ensureTzTooltipDelegation();
 
     const state = {
@@ -434,10 +415,6 @@
       filter: '',
       sortBy: 'wins',
       expandedRaces: new Set(),
-      obsRows: 5,
-      obsBg: 'transparent',
-      obsView: 'last',
-      currentObsUrl: '',
       freshFlash: false
     };
 
@@ -453,12 +430,6 @@
     const lastRaceBody = document.getElementById('bvLastRaceBody');
     const historyCountEl = document.getElementById('bvHistoryCount');
     const historyListEl = document.getElementById('bvHistoryList');
-    const obsUrlInput = document.getElementById('bvObsUrlInput');
-    const openObsLink = document.getElementById('bvOpenObsLink');
-    const obsIframe = document.getElementById('bvObsIframe');
-    const apiLink = document.getElementById('bvApiLink');
-
-    let feed = null;
 
     function sortedRanking(list) {
       const q = state.filter.trim().toLowerCase();
@@ -474,36 +445,6 @@
       return copy;
     }
 
-    function buildObsWidgetUrl(viewOverride) {
-      const baseOrigin = window.location.protocol.startsWith('http')
-        ? (window.location.origin + '/bayview_live/widget/')
-        : (root + 'bayview_live/widget/');
-      const v = viewOverride || state.obsView;
-      const qs = new URLSearchParams();
-      qs.set('view', v);
-      if (v !== 'last') qs.set('rows', String(state.obsRows));
-      qs.set('bg', state.obsBg);
-      if (feed && feed.apiBase !== DEFAULT_API_BASE) qs.set('api', feed.apiBase);
-      return baseOrigin + '?' + qs.toString();
-    }
-
-    function syncObsWidgetBox() {
-      const url = buildObsWidgetUrl();
-      if (obsUrlInput) obsUrlInput.value = url;
-      if (openObsLink) openObsLink.href = url;
-      if (apiLink) apiLink.href = (feed ? feed.apiBase : DEFAULT_API_BASE) + '/data';
-      appEl.querySelectorAll('[data-obs-rows]').forEach(btn => {
-        btn.style.display = state.obsView === 'last' ? 'none' : '';
-      });
-      if (obsIframe) {
-        obsIframe.classList.toggle('is-last-mode', state.obsView === 'last');
-        if (state.currentObsUrl !== url) {
-          state.currentObsUrl = url;
-          obsIframe.src = url;
-        }
-      }
-    }
-
     function updateStatusPillOnly() {
       if (!telemetryMount) return;
       const pill = telemetryMount.querySelector('.bv-conn-pill');
@@ -514,8 +455,7 @@
     }
 
     function renderTelemetry() {
-      const d = state.data || { totalRaces: 0, uniqueWinners: 0, ranking: [] };
-      const top3 = (d.ranking || []).slice(0, 3);
+      const d = state.data || { totalRaces: 0, uniqueWinners: 0 };
       const totalRacesCount = Math.max(0, Number(d.totalRaces || 0));
       const connCss = state.connKind === 'live' ? '' : (state.connKind === 'error' ? 'is-error' : 'is-connecting');
 
@@ -528,7 +468,7 @@
                 <span>${esc(state.connText)}</span>
               </span>
               <span class="bv-sync-meta">
-                REV <strong>#${esc(d.revision != null ? d.revision : 0)}</strong> · Updated ${renderUtcTimeNode(d.updatedAt, { seconds: true, date: false })}
+                REV <strong>#${esc(d.revision != null ? d.revision : 0)}</strong> · Updated ${renderUtcTimeNode(d.updatedAt, { seconds: true })}
               </span>
             </div>
             <div class="bv-stat-pills">
@@ -539,10 +479,6 @@
               <div class="bv-stat-pill">
                 <span class="bv-stat-pill-label">Winners</span>
                 <span class="bv-stat-pill-value">${esc(d.uniqueWinners || 0)}</span>
-              </div>
-              <div class="bv-stat-pill">
-                <span class="bv-stat-pill-label">Leader</span>
-                <span class="bv-stat-pill-value accent">${esc((top3[0] && top3[0].winner) || '--')}</span>
               </div>
             </div>
           </div>
@@ -565,7 +501,6 @@
       const runnerUp = players[1] ? (players[1].name + ' (' + (players[1].time || '--') + ')') : '--';
       const topFinishers = players.slice(0, 3);
       const gridCount = lastRace.totalRows || players.length || 0;
-      const lastWidgetUrl = buildObsWidgetUrl('last');
       const raceMs = toEpochMs(lastRace.finishedAt || lastRace.updatedAt || d.updatedAt);
 
       lastWinnerMount.innerHTML = `
@@ -575,7 +510,7 @@
               <span class="bv-lw-live-badge">★ LAST WINNER</span>
               <span class="bv-lw-track">${esc((lastRace.kind || 'Highway Race') + ' // ' + (lastRace.where || 'Bayview Highway'))}</span>
             </div>
-            <div class="bv-sync-meta">Finished: ${renderUtcTimeNode(raceMs, { seconds: true, date: true })}</div>
+            <div class="bv-sync-meta">Finished: ${renderUtcTimeNode(raceMs, { seconds: true })}</div>
           </div>
 
           <div class="bv-lw-main">
@@ -607,24 +542,9 @@
             <div class="bv-lw-podium-strip">
               ${topFinishers.map(p => `<span class="bv-lw-mini-chip pos-${esc(p.pos)}">#${esc(p.pos)} ${esc(p.name)} · ${esc(p.time || '')}</span>`).join('')}
             </div>
-            <div class="bv-lw-actions">
-              <button type="button" id="bvCopyLastWidgetBtn" class="bv-btn-compact">COPY LAST WINNER OBS WIDGET</button>
-              <a class="bv-btn-compact" href="${esc(lastWidgetUrl)}" target="_blank" rel="noopener noreferrer">OPEN WIDGET ↗</a>
-            </div>
           </div>
         </div>
       `;
-
-      const copyLastBtn = document.getElementById('bvCopyLastWidgetBtn');
-      if (copyLastBtn) {
-        copyLastBtn.addEventListener('click', async () => {
-          try {
-            await navigator.clipboard.writeText(lastWidgetUrl);
-            copyLastBtn.textContent = 'COPIED!';
-            setTimeout(() => { copyLastBtn.textContent = 'COPY LAST WINNER OBS WIDGET'; }, 1600);
-          } catch (_) {}
-        });
-      }
     }
 
     function renderPodium() {
@@ -650,12 +570,12 @@
                     <span class="bv-metric-val">${esc(p.bestTime || '--')}</span>
                   </div>
                   <div class="bv-metric">
+                    <span class="bv-metric-label">Last Win</span>
+                    <span class="bv-metric-val">${renderUtcTimeNode(p.lastAt, { seconds: false })}</span>
+                  </div>
+                  <div class="bv-metric">
                     <span class="bv-metric-label">Total Bounty</span>
                     <span class="bv-metric-val bv-prize">${esc(p.totalPrize || formatMoney(p.totalPrizeValue))}</span>
-                  </div>
-                  <div class="bv-metric bv-metric-wide">
-                    <span class="bv-metric-label">Last Win</span>
-                    <span class="bv-metric-val">${renderUtcTimeNode(p.lastAt, { seconds: false, date: true })}</span>
                   </div>
                 </div>
               </article>
@@ -693,7 +613,7 @@
                   </td>
                   <td class="bv-mono">${esc(sharePct)}</td>
                   <td class="bv-mono">${esc(p.bestTime || '--')}</td>
-                  <td class="bv-mono">${renderUtcTimeNode(p.lastAt, { seconds: false, date: true })}</td>
+                  <td class="bv-mono">${renderUtcTimeNode(p.lastAt, { seconds: false })}</td>
                   <td class="bv-prize">${esc(p.totalPrize || formatMoney(p.totalPrizeValue))}</td>
                 </tr>
               `;
@@ -719,7 +639,7 @@
                   <div class="bv-mobile-grid">
                     <span><strong>Best Time</strong>${esc(p.bestTime || '--')}</span>
                     <span><strong>Total Bounty</strong><span class="bv-prize">${esc(p.totalPrize || formatMoney(p.totalPrizeValue))}</span></span>
-                    <span><strong>Last Win (UTC)</strong>${renderUtcTimeNode(p.lastAt, { seconds: false, date: false })}</span>
+                    <span><strong>Last Win (UTC)</strong>${renderUtcTimeNode(p.lastAt, { seconds: false })}</span>
                     <span><strong>Win Rate</strong>${esc(sharePct)}</span>
                   </div>
                 </article>
@@ -742,7 +662,7 @@
         lastRaceTitle.innerHTML = `LATEST RACE GRID <span class="hud-header-accent">//</span> ${esc((lastRace && lastRace.where) || 'BAYVIEW HIGHWAY')}`;
       }
       if (lastRaceStamp) {
-        lastRaceStamp.innerHTML = lastRace ? renderUtcTimeNode(lastRace.finishedAt || lastRace.updatedAt, { seconds: true, date: true }) : '--';
+        lastRaceStamp.innerHTML = lastRace ? renderUtcTimeNode(lastRace.finishedAt || lastRace.updatedAt, { seconds: true }) : '--';
       }
       if (lastRaceBody) {
         lastRaceBody.innerHTML = lastRace
@@ -777,7 +697,7 @@
                     <div class="bv-race-summary">
                       <span class="bv-race-num">#${esc(num)}</span>
                       <span class="bv-race-winner">${esc(race.winner || '--')}</span>
-                      <span class="bv-race-meta">${esc(race.winnerTime || '--')} · ${esc(race.winnerPrize || '$0')} · ${esc(race.totalRows || (race.players ? race.players.length : 0))} drivers · ${renderUtcTimeNode(race.finishedAt || race.updatedAt, { seconds: false, date: true })}</span>
+                      <span class="bv-race-meta">${esc(race.winnerTime || '--')} · ${esc(race.winnerPrize || '$0')} · ${esc(race.totalRows || (race.players ? race.players.length : 0))} drivers · ${renderUtcTimeNode(race.finishedAt || race.updatedAt, { seconds: false })}</span>
                     </div>
                     <span class="bv-race-caret">${isOpen ? 'CLOSE ▲' : 'VIEW GRID ▼'}</span>
                   </button>
@@ -789,7 +709,7 @@
 
         historyListEl.querySelectorAll('[data-race-toggle]').forEach(btn => {
           btn.addEventListener('click', ev => {
-            if (ev.target && ev.target.closest && ev.target.closest('.bv-utc-time')) return;
+            if (ev.target && ev.target.closest && ev.target.closest('.bv-utc-time, .bv-tz-dot')) return;
             const id = btn.getAttribute('data-race-toggle');
             if (!id) return;
             if (state.expandedRaces.has(id)) state.expandedRaces.delete(id);
@@ -824,45 +744,7 @@
       });
     });
 
-    appEl.querySelectorAll('[data-obs-view]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        state.obsView = btn.getAttribute('data-obs-view') || 'last';
-        appEl.querySelectorAll('[data-obs-view]').forEach(b => b.classList.toggle('active', b === btn));
-        syncObsWidgetBox();
-      });
-    });
-
-    appEl.querySelectorAll('[data-obs-bg]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        state.obsBg = btn.getAttribute('data-obs-bg') || 'transparent';
-        appEl.querySelectorAll('[data-obs-bg]').forEach(b => b.classList.toggle('active', b === btn));
-        syncObsWidgetBox();
-      });
-    });
-
-    appEl.querySelectorAll('[data-obs-rows]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        state.obsRows = Number(btn.getAttribute('data-obs-rows') || 5);
-        appEl.querySelectorAll('[data-obs-rows]').forEach(b => b.classList.toggle('active', b === btn));
-        syncObsWidgetBox();
-      });
-    });
-
-    const copyBtn = document.getElementById('bvCopyObsBtn');
-    if (copyBtn) {
-      copyBtn.addEventListener('click', async () => {
-        const val = buildObsWidgetUrl();
-        try {
-          await navigator.clipboard.writeText(val);
-          copyBtn.textContent = 'COPIED!';
-          setTimeout(() => { copyBtn.textContent = 'COPY OBS URL'; }, 1600);
-        } catch (_) {
-          if (obsUrlInput) obsUrlInput.select();
-        }
-      });
-    }
-
-    feed = createLiveFeedClient(
+    createLiveFeedClient(
       (payload) => {
         const nextRev = Number(payload && payload.revision != null ? payload.revision : 0);
         const changed = state.revSeen >= 0 && nextRev > state.revSeen;
@@ -886,7 +768,6 @@
       }
     );
 
-    syncObsWidgetBox();
     renderAllDataViews();
   }
 
@@ -934,7 +815,7 @@
       wrapper.innerHTML = buildDashboardSectionsMarkup();
       shell.insertBefore(wrapper, footer);
 
-      wireDashboardLogic(appEl, root);
+      wireDashboardLogic(appEl);
       return;
     }
 
@@ -954,159 +835,8 @@
         ${buildDashboardSectionsMarkup()}
       </div>
     `;
-    wireDashboardLogic(appEl, root);
+    wireDashboardLogic(appEl);
   }
-
-  function mountWidget() {
-    const rootEl = document.getElementById('bvWidgetApp');
-    if (!rootEl) return;
-
-    ensureTzTooltipDelegation();
-
-    const params = new URLSearchParams(window.location.search);
-    const maxRows = Math.max(1, Math.min(20, Number(params.get('rows') || 5) || 5));
-    const bgMode = (params.get('bg') || 'transparent').toLowerCase();
-    const viewMode = (params.get('view') || 'both').toLowerCase();
-    const defaultTitle = viewMode === 'last' ? 'BAYVIEW // LAST WINNER' : 'BAYVIEW // WINNERS LIVE';
-    const customTitle = (params.get('title') || defaultTitle).trim();
-
-    if (bgMode === 'dark' || bgMode === 'card') {
-      document.body.classList.add('bv-bg-dark');
-    }
-
-    let lastRev = -1;
-
-    function renderLastWinnerWidget(d, flash) {
-      const last = d.lastRace || (d.races && d.races[0]) || null;
-      const totalRaces = d.totalRaces || 0;
-      const players = last && Array.isArray(last.players) ? last.players : [];
-      const top23 = players.slice(1, 3);
-      const ms = last ? toEpochMs(last.finishedAt || last.updatedAt || d.updatedAt) : null;
-      const gridCount = last ? (last.totalRows || players.length || 0) : 0;
-
-      rootEl.innerHTML = `
-        <div class="bv-widget-shell bv-widget-last-shell ${flash ? 'bv-is-fresh' : ''}">
-          <div class="bv-widget-head">
-            <div class="bv-widget-title-wrap">
-              <span id="bvWidgetDot" class="bv-widget-live-dot" title="Realtime WebSocket"></span>
-              <span class="bv-widget-title">${esc(customTitle)}</span>
-            </div>
-            <span class="bv-widget-races">RACE #${esc(totalRaces)}</span>
-          </div>
-          ${last ? `
-            <div class="bv-wlast-body">
-              <div class="bv-wlast-hero">
-                <div class="bv-wlast-identity">
-                  <div class="bv-wlast-kicker">
-                    <span>★ CHAMPION</span>
-                    <span>·</span>
-                    <span>${esc(last.where || 'Bayview Highway')}</span>
-                  </div>
-                  <div class="bv-wlast-name">${esc(last.winner || '--')}</div>
-                </div>
-                <span class="bv-rank-badge bv-rank-1">#1 WIN</span>
-              </div>
-              <div class="bv-wlast-stats">
-                <div class="bv-wlast-stat">
-                  <span>WIN TIME</span>
-                  <strong class="gold">${esc(last.winnerTime || '--')}</strong>
-                </div>
-                <div class="bv-wlast-stat">
-                  <span>BOUNTY</span>
-                  <strong class="bounty">${esc(last.winnerPrize || '$0')}</strong>
-                </div>
-                <div class="bv-wlast-stat">
-                  <span>GRID</span>
-                  <strong>${esc(gridCount)} DRIVERS</strong>
-                </div>
-              </div>
-              <div class="bv-wlast-podium">
-                <div>
-                  ${top23.map((p, i) => `<span class="bv-wlast-runner r${i + 2}">#${esc(p.pos)} ${esc(p.name)} ${esc(p.time || '')}</span>`).join(' &nbsp;·&nbsp; ')}
-                </div>
-                <div>${ms ? renderUtcTimeNode(ms, { seconds: false, date: false }) : ''}</div>
-              </div>
-            </div>
-          ` : '<div class="bv-empty">Waiting for latest race...</div>'}
-        </div>
-      `;
-    }
-
-    function renderWidget(data, flash) {
-      const d = data || { totalRaces: 0, ranking: [], lastRace: null };
-      if (viewMode === 'last') {
-        renderLastWinnerWidget(d, flash);
-        return;
-      }
-
-      const rows = (d.ranking || []).slice(0, maxRows);
-      const last = d.lastRace || (d.races && d.races[0]) || null;
-      const ms = last ? toEpochMs(last.finishedAt || last.updatedAt || d.updatedAt) : null;
-
-      const listHtml = rows.length
-        ? rows.map(p => {
-            const r = Number(p.rank || 0);
-            const rCls = rankClass(r);
-            return `
-              <div class="bv-wrow ${rCls} ${flash ? 'bv-is-fresh' : ''}">
-                <div class="bv-wrow-left">
-                  <span class="bv-wrow-rank">#${esc(r)}</span>
-                  <span class="bv-wrow-name">${esc(p.winner)}</span>
-                </div>
-                <div class="bv-wrow-right">
-                  <span class="bv-wrow-best">${esc(p.bestTime || '--')}</span>
-                  <span class="bv-wrow-wins">${esc(p.wins)} W</span>
-                </div>
-              </div>
-            `;
-          }).join('')
-        : '<div class="bv-empty">Waiting for standings...</div>';
-
-      const footHtml = viewMode === 'ranking' ? '' : `
-        <div class="bv-widget-foot">
-          <span class="bv-widget-last-label">LAST WINNER</span>
-          <span class="bv-widget-last-winner">${esc(last ? (last.winner + ' · ' + (last.winnerTime || '--') + ' · ' + (last.winnerPrize || '')) : 'Waiting...')}</span>
-          ${ms ? renderUtcTimeNode(ms, { seconds: false, date: false }) : ''}
-        </div>
-      `;
-
-      rootEl.innerHTML = `
-        <div class="bv-widget-shell ${flash ? 'bv-is-fresh' : ''}">
-          <div class="bv-widget-head">
-            <div class="bv-widget-title-wrap">
-              <span id="bvWidgetDot" class="bv-widget-live-dot" title="Realtime WebSocket"></span>
-              <span class="bv-widget-title">${esc(customTitle)}</span>
-            </div>
-            <span class="bv-widget-races">${esc(d.totalRaces || 0)} RACES</span>
-          </div>
-          <div class="bv-widget-list">${listHtml}</div>
-          ${footHtml}
-        </div>
-      `;
-    }
-
-    renderWidget(null, false);
-
-    createLiveFeedClient(
-      (payload) => {
-        const rev = Number(payload && payload.revision != null ? payload.revision : 0);
-        const flash = lastRev >= 0 && rev > lastRev;
-        lastRev = rev;
-        renderWidget(payload, flash);
-      },
-      (kind) => {
-        const dot = document.getElementById('bvWidgetDot');
-        if (!dot) return;
-        dot.style.background = kind === 'live' ? '#22c55e' : (kind === 'error' ? '#ff2430' : '#ffdc78');
-        dot.style.boxShadow = '0 0 10px ' + dot.style.background;
-      }
-    );
-  }
-
-  window.WotanBayviewLive = {
-    enhancePortalPage: enhancePortalPage,
-    mountWidget: mountWidget
-  };
 
   if (document.body && (document.body.dataset.liveRoute === 'bayview-live' || document.body.dataset.page === 'bayview-live')) {
     if (document.readyState === 'loading') {
