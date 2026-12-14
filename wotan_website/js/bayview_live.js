@@ -509,19 +509,22 @@
               <span class="bv-lw-live-badge">★ LAST WINNER</span>
               <span class="bv-lw-track">${esc((lastRace.kind || 'Highway Race') + ' // ' + (lastRace.where || 'Bayview Highway'))}</span>
             </div>
-            <div class="bv-sync-meta">Finished: ${renderUtcTimeNode(raceMs, { seconds: true })}</div>
+            <div class="bv-lw-top-right">
+              <div class="bv-sync-meta">Finished: ${renderUtcTimeNode(raceMs, { seconds: true })}</div>
+              <span class="bv-lw-champ-tag">Race #${esc(d.totalRaces || 1)} Champion</span>
+            </div>
           </div>
 
           <div class="bv-lw-main">
             <div class="bv-lw-left-col">
-              <div>
-                <div class="bv-lw-sub-label">Race #${esc(d.totalRaces || 1)} Champion</div>
+              <div class="bv-lw-winner-row">
+                <span class="bv-flag-slot" data-flag-slot="true" title="Player flag" aria-hidden="true"></span>
                 <div class="bv-lw-name" title="${esc(lastRace.winner)}">${esc(lastRace.winner || '--')}</div>
               </div>
               <div class="bv-lw-kpis">
                 <div class="bv-lw-kpi">
                   <span class="bv-lw-kpi-label">Win Time</span>
-                  <span class="bv-lw-kpi-val gold">${esc(lastRace.winnerTime || '--')}</span>
+                  <span class="bv-lw-kpi-val">${esc(lastRace.winnerTime || '--')}</span>
                 </div>
                 <div class="bv-lw-kpi">
                   <span class="bv-lw-kpi-label">Race Bounty</span>
