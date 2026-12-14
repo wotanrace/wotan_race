@@ -285,7 +285,7 @@
    ========================================================================= */
 .bv-last-winner-hero {
   position: relative;
-  overflow: hidden;
+  overflow: visible;
   margin-bottom: 18px;
   border-radius: 14px;
   background: linear-gradient(160deg, #121219 0%, #0a0a0f 55%, #060609 100%);
@@ -303,28 +303,43 @@
 
 .bv-lw-top-row {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px 16px;
   flex-wrap: wrap;
-  padding-bottom: 10px;
+  padding-bottom: 12px;
   border-bottom: 1px solid #1e1e28;
 }
 
-.bv-lw-tag-group {
+.bv-lw-identity-col {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: flex-start;
   gap: 10px;
-  flex-wrap: wrap;
+  min-width: 0;
+  flex: 1 1 240px;
 }
 
 .bv-lw-top-right {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  justify-content: flex-start;
+  gap: 7px;
+  margin-left: auto;
+  flex: 0 0 auto;
+}
+
+.bv-lw-meta-pills {
   display: inline-flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
-  margin-left: auto;
+}
+
+.bv-lw-finished {
+  justify-content: flex-end;
 }
 
 .bv-lw-champ-tag {
@@ -369,8 +384,8 @@
 
 .bv-lw-main {
   display: grid;
-  grid-template-columns: minmax(220px, 1.15fr) minmax(240px, 1fr);
-  gap: 16px;
+  grid-template-columns: minmax(220px, 1fr) minmax(240px, 1.1fr);
+  gap: 12px 16px;
   align-items: stretch;
 }
 
@@ -515,9 +530,24 @@
 
 .bv-lw-actions {
   display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 8px;
+  grid-template-columns: minmax(190px, 1fr) minmax(190px, 1fr);
+  gap: 10px;
   align-items: stretch;
+}
+
+.bv-lw-replay-hero {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 16px;
+  font-size: 0.72rem;
+  border-color: var(--red-glow);
+  background: linear-gradient(135deg, #e10600 0%, #990400 100%);
+  box-shadow: 0 6px 20px rgba(225, 6, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+.bv-lw-replay-hero:hover {
+  background: linear-gradient(135deg, #ff1c14 0%, #b00500 100%);
+  box-shadow: 0 8px 24px rgba(225, 6, 0, 0.52);
 }
 
 .bv-replay-btn {
@@ -609,18 +639,19 @@
 }
 
 /* =========================================================================
-   SECTION 2: TOP 3 PODIUM CARDS (Site Slate Gray Outer + Inner Medal Trim)
+   SECTION 2: TOP 3 PODIUM CARDS (F1 Podium: #2 Left | #1 Center Tall | #3 Right)
    ========================================================================= */
 .bv-podium-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr) minmax(0, 1fr);
   gap: 14px;
   margin-bottom: 18px;
+  align-items: end;
 }
 
 .bv-podium-card {
   position: relative;
-  overflow: hidden;
+  overflow: visible;
   border-radius: 14px;
   padding: 8px;
   border: 1px solid #2b2d3a;
@@ -629,9 +660,32 @@
   transition: transform 0.16s ease, box-shadow 0.2s ease, border-color 0.2s ease;
 }
 
+.bv-podium-card.bv-rank-2 {
+  order: 1;
+  min-height: 176px;
+}
+
+.bv-podium-card.bv-rank-1 {
+  order: 2;
+  min-height: 204px;
+  border-color: rgba(255, 215, 0, 0.48);
+  border-top: 3px solid #ffd700;
+  background: linear-gradient(180deg, #211f16 0%, #14141c 58%, #0e0f15 100%);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.65), 0 0 22px rgba(255, 215, 0, 0.14);
+}
+
+.bv-podium-card.bv-rank-3 {
+  order: 3;
+  min-height: 162px;
+}
+
 .bv-podium-card:hover {
   transform: translateY(-2px);
   border-color: #3a3d4e;
+}
+
+.bv-podium-card.bv-rank-1:hover {
+  border-color: rgba(255, 215, 0, 0.72);
 }
 
 .bv-podium-inner {
@@ -642,12 +696,17 @@
   border: 1px solid #232533;
   display: flex;
   flex-direction: column;
+  justify-content: space-between;
   gap: 10px;
+  height: 100%;
+  box-sizing: border-box;
 }
 
 .bv-podium-card.bv-rank-1 .bv-podium-inner {
-  background: linear-gradient(135deg, rgba(255, 215, 0, 0.08) 0%, #0d0e14 48%);
-  border-color: rgba(255, 215, 0, 0.28);
+  padding-top: 16px;
+  padding-bottom: 16px;
+  background: linear-gradient(135deg, rgba(255, 215, 0, 0.10) 0%, #0d0e14 54%);
+  border-color: rgba(255, 215, 0, 0.34);
   border-left: 3px solid #ffd700;
 }
 
@@ -771,10 +830,90 @@
 
 .bv-podium-metrics {
   display: grid;
-  grid-template-columns: 0.85fr 1.4fr 1fr;
-  gap: 8px 10px;
+  grid-template-columns: 0.78fr 1.28fr 1.04fr;
+  gap: 8px 8px;
   padding-top: 8px;
   border-top: 1px solid #222432;
+}
+
+.bv-podium-card .bv-metric-label {
+  white-space: nowrap;
+}
+
+.bv-podium-flag {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+  font-size: 0.6rem;
+}
+
+.bv-podium-profile-strip {
+  padding-top: 7px;
+  border-top: 1px dashed rgba(255, 255, 255, 0.08);
+  width: 100%;
+  display: flex;
+  justify-content: flex-start;
+}
+
+.bv-claim-profile-box.is-podium {
+  width: 100%;
+  display: block;
+}
+
+.bv-claim-profile-box.is-podium .bv-claim-trigger {
+  width: 100%;
+  justify-content: space-between;
+  padding: 5px 9px;
+  font-size: 0.6rem;
+  gap: 6px;
+}
+
+.bv-podium-q {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 215, 0, 0.5);
+  background: rgba(255, 215, 0, 0.12);
+  color: var(--gold);
+  font-size: 0.58rem;
+  font-weight: 900;
+  flex: 0 0 16px;
+}
+
+.bv-podium-unclaimed-text {
+  flex: 1 1 auto;
+  text-align: left;
+  color: var(--muted);
+  text-transform: lowercase;
+  font-size: 0.58rem;
+}
+
+.bv-podium-claimed-chip {
+  width: 100%;
+  justify-content: space-between;
+  padding: 5px 9px;
+  font-size: 0.6rem;
+}
+
+.bv-podium-car-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  min-width: 0;
+}
+
+.bv-podium-card.bv-rank-1 .bv-claim-popover {
+  left: 50%;
+  right: auto;
+  transform: translateX(-50%);
+}
+
+.bv-podium-card.bv-rank-3 .bv-claim-popover {
+  left: auto;
+  right: 0;
 }
 
 .bv-podium-card.bv-rank-1 .bv-podium-metrics { border-top-color: rgba(255, 215, 0, 0.16); }
@@ -1292,16 +1431,241 @@
     grid-template-columns: 1fr;
   }
 
-  .bv-podium-grid {
-    grid-template-columns: 1fr;
-  }
-
   .bv-players-grid {
     grid-template-columns: 1fr;
   }
 }
 
 @media (max-width: 720px) {
+  .bv-sub-heading {
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 4px;
+  }
+
+  .bv-lw-top-row {
+    align-items: flex-start;
+    gap: 10px;
+  }
+
+  .bv-lw-identity-col {
+    flex: 1 1 160px;
+  }
+
+  .bv-lw-top-right {
+    align-items: flex-end;
+    text-align: right;
+  }
+
+  .bv-lw-meta-pills {
+    justify-content: flex-end;
+  }
+
+  .bv-lw-actions {
+    grid-template-columns: 1fr;
+  }
+
+  .bv-lw-replay-hero {
+    min-height: 46px;
+    font-size: 0.74rem;
+    letter-spacing: 0.09em;
+  }
+
+  /* Keep F1 Podium 3-across (#2 left | #1 center taller | #3 right) on mobile */
+  .bv-podium-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.14fr) minmax(0, 1fr);
+    gap: 6px;
+    align-items: end;
+  }
+
+  .bv-podium-card {
+    padding: 4px;
+    border-radius: 11px;
+  }
+
+  .bv-podium-card:hover,
+  .bv-podium-card.bv-rank-1:hover {
+    transform: none;
+  }
+
+  .bv-podium-card.bv-rank-1 {
+    min-height: 228px;
+  }
+
+  .bv-podium-card.bv-rank-2 {
+    min-height: 204px;
+  }
+
+  .bv-podium-card.bv-rank-3 {
+    min-height: 192px;
+  }
+
+  .bv-podium-inner {
+    padding: 8px 6px;
+    gap: 7px;
+    align-items: center;
+    text-align: center;
+    border-left-width: 2px !important;
+  }
+
+  .bv-podium-card.bv-rank-1 .bv-podium-inner {
+    padding: 11px 6px 10px;
+  }
+
+  .bv-podium-top {
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+  }
+
+  .bv-podium-card .bv-rank-badge {
+    padding: 3px 6px;
+    font-size: 0.54rem;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+
+  .bv-podium-card .bv-wins-chip {
+    font-size: 0.58rem;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+  }
+
+  .bv-podium-driver-row {
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    width: 100%;
+  }
+
+  .bv-podium-card .bv-trophy-box {
+    width: 26px;
+    height: 26px;
+    flex: 0 0 26px;
+    border-radius: 7px;
+  }
+
+  .bv-podium-card .bv-trophy-svg {
+    width: 15px;
+    height: 15px;
+  }
+
+  .bv-podium-name {
+    font-size: 0.72rem;
+    line-height: 1.15;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    text-align: center;
+    width: 100%;
+  }
+
+  .bv-podium-card.bv-rank-1 .bv-podium-name {
+    font-size: 0.78rem;
+  }
+
+  .bv-podium-metrics {
+    grid-template-columns: 1fr;
+    gap: 5px;
+    width: 100%;
+    padding-top: 6px;
+  }
+
+  .bv-podium-card .bv-metric-label {
+    font-size: 0.5rem;
+    letter-spacing: 0.04em;
+  }
+
+  .bv-podium-card .bv-metric-val {
+    font-size: 0.62rem;
+    letter-spacing: 0.03em;
+    margin-top: 1px;
+    display: flex;
+    justify-content: center;
+  }
+
+  .bv-podium-card .bv-utc-wrap {
+    gap: 3px;
+    justify-content: center;
+  }
+
+  .bv-podium-card .bv-utc-time {
+    gap: 2px;
+    font-size: 0.56rem;
+    letter-spacing: 0.02em;
+  }
+
+  .bv-podium-card .bv-utc-tag {
+    font-size: 0.44rem;
+    padding: 0 3px;
+  }
+
+  .bv-podium-card .bv-tz-dot {
+    width: 14px;
+    height: 14px;
+    min-width: 14px;
+    font-size: 0.48rem;
+  }
+
+  .bv-podium-profile-strip {
+    padding-top: 5px;
+    justify-content: center;
+  }
+
+  .bv-claim-profile-box.is-podium .bv-claim-trigger {
+    padding: 4px 5px;
+    gap: 3px;
+    flex-wrap: nowrap;
+    border-radius: 7px;
+  }
+
+  .bv-podium-q,
+  .bv-claim-profile-box.is-podium .bv-claim-info-dot {
+    width: 12px;
+    height: 12px;
+    flex: 0 0 12px;
+    font-size: 0.46rem;
+  }
+
+  .bv-podium-unclaimed-text {
+    font-size: 0.46rem;
+    line-height: 1.15;
+    white-space: normal;
+    text-align: center;
+    letter-spacing: 0.01em;
+  }
+
+  .bv-podium-claimed-chip {
+    flex-direction: column;
+    gap: 3px;
+    padding: 4px 5px;
+    font-size: 0.5rem;
+    text-align: center;
+  }
+
+  .bv-podium-card .bv-claim-popover {
+    position: fixed !important;
+    left: 50% !important;
+    right: auto !important;
+    top: auto !important;
+    bottom: 18px !important;
+    transform: translateX(-50%) !important;
+    width: min(350px, calc(100vw - 24px)) !important;
+    z-index: 2147483640 !important;
+  }
+
+  .bv-podium-card .bv-metric-label {
+    white-space: normal;
+  }
+
+  .bv-podium-flag {
+    width: 18px;
+    height: 18px;
+    flex: 0 0 18px;
+    font-size: 0.5rem;
+  }
+
   .bv-telemetry-bar {
     flex-direction: column;
     align-items: stretch;
@@ -1317,6 +1681,26 @@
 }
 
 @media (max-width: 480px) {
+  .bv-lw-top-row {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+
+  .bv-lw-name {
+    font-size: 1.38rem;
+  }
+
+  .bv-lw-live-badge {
+    font-size: 0.56rem;
+    padding: 3px 8px;
+  }
+
+  .bv-lw-champ-tag,
+  .bv-lw-races-pill {
+    font-size: 0.54rem;
+    padding: 3px 7px;
+  }
+
   .bv-lw-actions {
     grid-template-columns: 1fr;
   }
@@ -1328,14 +1712,6 @@
 
   .bv-race-head-actions {
     padding-left: 14px;
-  }
-
-  .bv-podium-metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .bv-podium-metrics .bv-metric:last-child {
-    grid-column: 1 / -1;
   }
 
   .bv-player-right {
@@ -1687,8 +2063,26 @@
   font-size: 0.58rem;
 }
 
-.bv-ranking-body.is-collapsed {
+.bv-ranking-body.is-collapsed,
+.bv-collapsible-body.is-collapsed {
   display: none !important;
+}
+
+.bv-collapsible-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap !important;
+}
+
+.bv-card-header-right {
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-left: auto;
+  flex-wrap: wrap;
 }
 
 /* Driver cell with optional claimed flag */
@@ -1891,6 +2285,28 @@
 }
 
 @media (max-width: 720px) {
+  .bv-top-bar {
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    gap: 10px;
+  }
+
+  .bv-top-heading {
+    flex: 0 0 auto;
+    width: 100%;
+    text-align: center;
+    justify-content: center;
+  }
+
+  .bv-top-meta-right {
+    margin-left: 0;
+    width: 100%;
+    justify-content: center;
+    text-align: center;
+  }
+
   .bv-header-controls {
     width: 100%;
     justify-content: flex-start;
