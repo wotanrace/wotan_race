@@ -1783,13 +1783,77 @@
   border: 0 !important;
   background: transparent !important;
   flex: 1 1 260px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
+
+.bv-inline-live-pill {
+  padding: 3px 10px;
+  font-size: 0.62rem;
+  line-height: 1.25;
+  vertical-align: middle;
+  letter-spacing: 0.09em;
+}
+
+.bv-timer-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #10111a;
+  border: 1px solid #2b2e3e;
+  font-family: var(--font-display);
+  white-space: nowrap;
+}
+
+.bv-timer-pill.is-countdown {
+  background: rgba(225, 6, 0, 0.14);
+  border-color: rgba(255, 36, 48, 0.55);
+  box-shadow: 0 0 12px rgba(225, 6, 0, 0.22);
+}
+
+.bv-timer-pill.is-racing {
+  background: rgba(245, 158, 11, 0.14);
+  border-color: rgba(245, 158, 11, 0.52);
+}
+
+.bv-timer-pill.is-finishing {
+  background: rgba(56, 189, 248, 0.14);
+  border-color: rgba(56, 189, 248, 0.5);
+}
+
+.bv-timer-pill.is-done {
+  background: rgba(34, 197, 94, 0.14);
+  border-color: rgba(34, 197, 94, 0.48);
+}
+
+.bv-timer-label {
+  font-size: 0.56rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.bv-timer-val {
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.09em;
+  color: var(--white);
+}
+
+.bv-timer-pill.is-countdown .bv-timer-val { color: #ff8e94; }
+.bv-timer-pill.is-racing .bv-timer-val { color: #fde68a; }
+.bv-timer-pill.is-finishing .bv-timer-val { color: #7dd3fc; }
+.bv-timer-pill.is-done .bv-timer-val { color: #86efac; }
 
 .bv-top-meta-right {
   display: inline-flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 10px;
+  gap: 8px;
   flex-wrap: wrap;
   margin-left: auto;
 }
