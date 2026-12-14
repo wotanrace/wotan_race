@@ -1510,23 +1510,29 @@
 
 .bv-claim-pop-actions {
   display: flex;
-  align-items: center;
+  align-items: stretch;
   gap: 8px;
-  flex-wrap: wrap;
+  width: 100%;
+  flex-wrap: nowrap;
 }
 
 .bv-claim-open-btn,
 .bv-claim-discord-btn {
+  flex: 1 1 0;
+  min-width: 0;
+  box-sizing: border-box;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 6px 11px;
+  text-align: center;
+  padding: 7px 10px;
   border-radius: 8px;
   font-family: var(--font-display);
   font-size: 0.6rem;
   font-weight: 900;
   letter-spacing: 0.06em;
   text-decoration: none;
+  white-space: nowrap;
   cursor: pointer;
 }
 
