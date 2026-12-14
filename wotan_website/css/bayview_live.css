@@ -1610,12 +1610,21 @@
 }
 
 /* Ranking Header with Embedded Search, Filters, Total Winners & Collapse Button */
+.bv-sections .hud-card-header.roster-card-header {
+  height: auto !important;
+  min-height: 46px;
+  padding: 10px 14px !important;
+  flex-wrap: wrap !important;
+  align-items: center;
+  overflow: visible !important;
+}
+
 .bv-ranking-header {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  flex-wrap: wrap;
+  flex-wrap: wrap !important;
 }
 
 .bv-ranking-title-group {

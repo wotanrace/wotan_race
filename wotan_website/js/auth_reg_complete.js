@@ -304,27 +304,39 @@
     }
   }
 
+  function applyModalModeUi(mode, customDesc) {
+    enhanceAuthModals();
+    const modal = document.getElementById('wotanAuthModal');
+    if (!modal) return;
+    const desc = document.getElementById('authModalDesc');
+    if (desc) {
+      if (customDesc) {
+        desc.textContent = customDesc;
+        desc.hidden = false;
+      } else {
+        desc.hidden = true;
+      }
+    }
+    const status = document.getElementById('authModalStatus');
+    if (status) status.textContent = '';
+    const tab = document.getElementById(mode === 'register' ? 'authTabRegister' : 'authTabLogin');
+    if (tab) tab.click();
+  }
+
+  let suppressLoginReset = false;
+
   function openAdaptedAuthModal(mode, customDesc) {
     const loginBtn = document.getElementById('navLoginBtn');
     const authModalExisting = document.getElementById('wotanAuthModal');
     if (authModalExisting) {
       authModalExisting.classList.add('open');
     } else if (loginBtn) {
-      loginBtn.click();
+      suppressLoginReset = true;
+      try { loginBtn.click(); } finally { suppressLoginReset = false; }
     }
     setTimeout(() => {
-      enhanceAuthModals();
-      const modal = document.getElementById('wotanAuthModal');
-      if (!modal) return;
-      modal.classList.add('open');
-      const desc = document.getElementById('authModalDesc');
-      if (desc && customDesc) {
-        desc.textContent = customDesc;
-        desc.hidden = false;
-      }
-      const tab = document.getElementById(mode === 'register' ? 'authTabRegister' : 'authTabLogin');
-      if (tab) tab.click();
-    }, 10);
+      applyModalModeUi(mode, customDesc);
+    }, 15);
   }
 
   function syncNavButtons() {
@@ -333,6 +345,16 @@
     const loginBtn = document.getElementById('navLoginBtn');
     if (!loginBtn) return;
     loginBtn.classList.add('nav-login-ghost-btn');
+    if (!loginBtn.dataset.authModeResetBound) {
+      loginBtn.dataset.authModeResetBound = '1';
+      loginBtn.addEventListener('click', () => {
+        if (suppressLoginReset) return;
+        document.body.classList.remove('mobile-nav-open');
+        const toggle = document.getElementById('navMobileToggle');
+        if (toggle) toggle.setAttribute('aria-expanded', 'false');
+        setTimeout(() => applyModalModeUi('login', ''), 10);
+      });
+    }
     if (!document.getElementById('navRegisterBtn')) {
       const regBtn = document.createElement('button');
       regBtn.type = 'button';
@@ -351,9 +373,22 @@
 
   function attachGlobalApi() {
     const prev = window.WotanApp || {};
+    let openAuthWrapped = prev.openAuthModal;
+    if (typeof openAuthWrapped === 'function' && !openAuthWrapped.__wotanModeResetWrapped) {
+      const origOpenAuth = openAuthWrapped;
+      openAuthWrapped = function (cb, desc, opts) {
+        const out = origOpenAuth.apply(this, arguments);
+        const mode = opts && opts.mode === 'register' ? 'register' : 'login';
+        setTimeout(() => applyModalModeUi(mode, desc || ''), 10);
+        return out;
+      };
+      openAuthWrapped.__wotanModeResetWrapped = true;
+    } else if (!openAuthWrapped) {
+      openAuthWrapped = (_, desc, opts) => openAdaptedAuthModal(opts && opts.mode === 'register' ? 'register' : 'login', desc);
+    }
     window.WotanApp = {
       ...prev,
-      openAuthModal: prev.openAuthModal || ((_, desc, opts) => openAdaptedAuthModal(opts && opts.mode === 'register' ? 'register' : 'login', desc)),
+      openAuthModal: openAuthWrapped,
       openRegisterModal: prev.openRegisterModal || ((_, desc) => openAdaptedAuthModal('register', desc)),
       apiPostAction: prev.apiPostAction || apiPostAction,
       getVaultState: prev.getVaultState || readStoredSession,
