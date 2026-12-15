@@ -1139,7 +1139,6 @@
           <div class="bv-lw-top-row">
             <div class="bv-lw-tag-group">
               <span class="bv-lw-live-badge">★ LAST WINNER</span>
-              <span class="bv-lw-track">${esc((lastRace.kind || 'Highway Race') + ' // ' + (lastRace.where || 'Bayview Highway'))}</span>
             </div>
             <div class="bv-lw-top-right">
               <div class="bv-sync-meta">Finished: ${renderUtcTimeNode(raceMs, { seconds: true })}</div>
