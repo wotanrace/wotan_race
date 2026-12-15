@@ -293,6 +293,52 @@ async function pushCompletedRegistration(member, status, env) {
   return result;
 }
 
+function evaluateMemberProfile(member, allRoles) {
+  const status = evaluateMemberRegistration(member, allRoles);
+  const profileMissing = [];
+  if (!status.nicknameDisplay) profileMissing.push("Nickname (`/gametag`)");
+  if (!status.nationality) profileMissing.push("Nationality (`/nationality`)");
+  if (status.cars.length === 0) profileMissing.push("Car");
+  return {
+    ...status,
+    profileComplete: profileMissing.length === 0,
+    profileMissing
+  };
+}
+
+async function pushDriverProfileToSite(member, status, env) {
+  if (!env.DISCORD_SYNC_HMAC_SECRET) {
+    throw new Error("Missing DISCORD_SYNC_HMAC_SECRET Worker secret.");
+  }
+  const discordId = String(member?.user?.id || "").trim();
+  const nickname = String(status?.nicknameDisplay || "").trim();
+  if (!nickname || !discordId) {
+    throw new Error("Missing nickname or Discord user ID.");
+  }
+  const payloadRaw = JSON.stringify({
+    discordId,
+    discord: member.user?.global_name || member.user?.username || "",
+    nickname,
+    nationality: status.nationality || "",
+    car1: (status.cars && status.cars[0]) || "",
+    car2: (status.cars && status.cars[1]) || ""
+  });
+  const signature = await signRegistrationPayload(payloadRaw, env.DISCORD_SYNC_HMAC_SECRET);
+  const response = await fetch(APPS_SCRIPT_SYNC_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "syncDriverProfile", payload: payloadRaw, signature }),
+    redirect: "follow"
+  });
+  const responseText = await response.text();
+  let result;
+  try { result = JSON.parse(responseText); } catch { result = { ok: false, error: responseText.slice(0, 500) }; }
+  if (!response.ok || !result.ok) {
+    throw new Error(result.error || `Apps Script profile sync failed (${response.status}).`);
+  }
+  return result;
+}
+
 async function syncDiscordDriverProfileToSite(guildId, userId, headers, env) {
   if (!guildId || !userId || !env.DISCORD_SYNC_HMAC_SECRET) return;
   const [rolesRes, memberRes] = await Promise.all([
@@ -303,21 +349,7 @@ async function syncDiscordDriverProfileToSite(guildId, userId, headers, env) {
   const [allRoles, member] = await Promise.all([rolesRes.json(), memberRes.json()]);
   const status = evaluateMemberRegistration(member, allRoles);
   if (!status.nicknameDisplay || (!status.nationality && (!status.cars || status.cars.length === 0))) return;
-  const payloadRaw = JSON.stringify({
-    discordId: member.user?.id || String(userId),
-    discord: member.user?.global_name || member.user?.username || "",
-    nickname: status.nicknameDisplay,
-    nationality: status.nationality || "",
-    car1: (status.cars && status.cars[0]) || "",
-    car2: (status.cars && status.cars[1]) || ""
-  });
-  const signature = await signRegistrationPayload(payloadRaw, env.DISCORD_SYNC_HMAC_SECRET);
-  await fetch(APPS_SCRIPT_SYNC_URL, {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ action: "syncDriverProfile", payload: payloadRaw, signature }),
-    redirect: "follow"
-  });
+  await pushDriverProfileToSite(member, status, env);
 }
 
 async function fetchDiscordJson(url, headers) {
@@ -880,6 +912,80 @@ export default {
             flags: 64
           }
         });
+      }
+
+      // =========================================================
+      // COMMAND: /profile_check (Verify live profile & sync to DB)
+      // =========================================================
+      if (cmd === "profile_check") {
+        if (!guildId || !body.application_id || !body.token || !userId) {
+          return Response.json({
+            type: 4,
+            data: { content: "❌ Run this command inside the server.", flags: 64 }
+          });
+        }
+        const appId = body.application_id;
+        const interactionToken = body.token;
+        ctx.waitUntil((async () => {
+          try {
+            const [rolesRes, memberRes] = await Promise.all([
+              fetch(`https://discord.com/api/v10/guilds/${guildId}/roles`, { headers, cache: "no-store" }),
+              fetch(`https://discord.com/api/v10/guilds/${guildId}/members/${userId}`, { headers, cache: "no-store" })
+            ]);
+            if (!rolesRes.ok || !memberRes.ok) {
+              await editDeferredInteraction(
+                appId,
+                interactionToken,
+                { "Content-Type": "application/json" },
+                "❌ Could not read your current Discord roles. Try `/profile_check` again in a few seconds."
+              );
+              return;
+            }
+            const [allRoles, currentMember] = await Promise.all([rolesRes.json(), memberRes.json()]);
+            const status = evaluateMemberProfile(currentMember, allRoles);
+            const lines = [
+              `🪪 **Live Profile Check — <@${userId}>**`,
+              `• **Nickname:** ${status.nicknameDisplay ? `\`${status.nicknameDisplay}\`` : "❌ *Missing*"}`,
+              `• **Crew:** ${status.crew !== "-" ? `\`${status.crew}\`` : "➖ *None (Optional)*"}`,
+              `• **Nationality:** ${status.nationality ? status.nationality : "❌ *Missing*"}`,
+              `• **Car:** ${status.cars.length > 0 ? status.cars.join(", ") : "❌ *Missing*"}`
+            ];
+            if (!status.profileComplete) {
+              const relevantRoles = status.matchedRoleNames.filter((name) =>
+                /gametag|nationality|country/i.test(name) || COUNTRY_NAME_SET.has(countryNameFromRole(name))
+              );
+              const roleSnapshot = relevantRoles.length > 0 ? relevantRoles.join(" | ") : "no GameTag/country role attached";
+              lines.push(`\n🔎 **Role check:** Discord returned ${status.memberRoleCount} member roles. ${roleSnapshot}`);
+              lines.push(`\n⚠️ **Profile incomplete!** Missing: **${status.profileMissing.join(", ")}**.`);
+              lines.push(`Set them with \`/gametag\`, \`/nationality\`, and the car role picker, then run \`/profile_check\` again.`);
+              await editDeferredInteraction(
+                appId,
+                interactionToken,
+                { "Content-Type": "application/json" },
+                lines.join("\n")
+              );
+              return;
+            }
+            const syncRes = await pushDriverProfileToSite(currentMember, status, env);
+            lines.push(`\n✅ **Profile synced live!** :catjam: :catjam: :catjam:`);
+            lines.push(`Database updated (\`${syncRes?.profile?.source || "DISCORD"}\`) — displayed on https://www.wotanrace.org/bayview_live/`);
+            await editDeferredInteraction(
+              appId,
+              interactionToken,
+              { "Content-Type": "application/json" },
+              lines.join("\n")
+            );
+          } catch (error) {
+            console.error("/profile_check failed:", error);
+            await editDeferredInteraction(
+              appId,
+              interactionToken,
+              { "Content-Type": "application/json" },
+              `❌ **Profile sync failed.** ${error.message || error}`
+            );
+          }
+        })());
+        return Response.json({ type: 5, data: { flags: 64 } });
       }
 
       // =========================================================

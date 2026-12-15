@@ -779,32 +779,89 @@
               <button type="button" id="bvClaimCloseBtn" class="wotan-modal-close" aria-label="Close">✕</button>
             </div>
             <div class="bv-action-modal-body">
-              <div id="bvClaimAuthGate" hidden>
-                <p style="margin:0 0 10px">Sign in or register on Wotan Race to claim your driver profile and display your flag &amp; car live (or use the Discord bot of wotan_race server).</p>
-                <div style="display:flex;gap:8px;width:100%;">
-                  <button type="button" id="bvClaimLoginBtn" class="submit-btn" style="flex:1 1 0;min-width:0;">SIGN IN</button>
-                  <button type="button" id="bvClaimRegBtn" class="submit-btn" style="flex:1 1 0;min-width:0;background:linear-gradient(135deg,#e10600 0%,#9b0400 100%);">REGISTER</button>
+              <div id="bvClaimStepper" class="bv-claim-stepper" hidden>
+                <div class="bv-claim-steps-pills">
+                  <span id="bvStepPill1" class="bv-step-pill is-active">STEP 1/2 · PROFILE</span>
+                  <span id="bvStepPill2" class="bv-step-pill">STEP 2/2 · ACCOUNT</span>
                 </div>
+                <button type="button" id="bvClaimToggleLoginBtn" class="bv-claim-mode-link">Already registered? Sign In</button>
               </div>
-              <form id="bvClaimForm" class="auth-email-form" novalidate hidden>
+              <form id="bvClaimForm" class="auth-email-form" novalidate>
+                <div id="bvClaimStep1" class="bv-claim-step-pane">
+                  <div class="auth-field-wrap">
+                    <label class="auth-field-label" for="bvClaimNick"><span>IN-GAME NICKNAME</span><span class="auth-req-tag">* REQUIRED</span></label>
+                    <input id="bvClaimNick" class="pill-input" type="text" maxlength="30" placeholder="Exact NFSU2 nickname..." required>
+                  </div>
+                  <div class="auth-field-wrap">
+                    <label class="auth-field-label" for="bvClaimCountry"><span>NATIONALITY / COUNTRY</span><span class="auth-req-tag">* REQUIRED</span></label>
+                    <select id="bvClaimCountry" class="pill-input pill-select" required>${cOpts}</select>
+                  </div>
+                  <div class="auth-field-wrap">
+                    <label class="auth-field-label" for="bvClaimCar"><span>PRIMARY CAR (NFSU2)</span><span class="auth-req-tag">* REQUIRED</span></label>
+                    <select id="bvClaimCar" class="pill-input pill-select" required>${carOpts}</select>
+                  </div>
+                  <div class="auth-field-wrap">
+                    <label class="auth-field-label" for="bvClaimDiscord"><span>DISCORD HANDLE</span><span class="auth-opt-tag">OPTIONAL</span></label>
+                    <input id="bvClaimDiscord" class="pill-input" type="text" maxlength="60" placeholder="Discord username (optional)">
+                  </div>
+                  <div id="bvClaimStatus" class="modal-status-msg"></div>
+                  <button type="submit" id="bvClaimSubmitBtn" class="submit-btn">NEXT: STEP 2/2 (ACCOUNT PASSWORD) &gt;&gt;&gt;</button>
+                </div>
+
+                <div id="bvClaimStep2" class="bv-claim-step-pane" hidden>
+                  <p class="bv-claim-auth-note">
+                    Basic website account required to lock your driver profile. Your login is created using your <strong>in-game nickname</strong>, or switch to <strong>Anymail</strong> below to register with any email address and manage your data later.
+                  </p>
+                  <label class="bv-reg-type-box" for="bvClaimUseAnymail">
+                    <input id="bvClaimUseAnymail" class="bv-reg-type-checkbox" type="checkbox">
+                    <span class="bv-reg-type-meta">
+                      <span class="bv-reg-type-title">Type of Registration:</span>
+                      <span class="bv-reg-type-choices">
+                        <span id="bvRegOptNick" class="is-selected">Nickname</span>
+                        <span class="bv-reg-type-slash">/</span>
+                        <span id="bvRegOptEmail">Anymail</span>
+                      </span>
+                    </span>
+                  </label>
+                  <div id="bvClaimNickPreviewWrap" class="bv-claim-login-preview">
+                    <span>WEBSITE LOGIN:</span>
+                    <strong id="bvClaimNickPreview">--</strong>
+                  </div>
+                  <div id="bvClaimEmailWrap" class="auth-field-wrap" hidden>
+                    <label class="auth-field-label" for="bvClaimEmail"><span>ANY EMAIL ADDRESS</span><span class="auth-req-tag">* REQUIRED</span></label>
+                    <input id="bvClaimEmail" class="pill-input" type="email" maxlength="100" placeholder="Any email address (Gmail, Outlook, Yahoo...)">
+                  </div>
+                  <div class="auth-field-wrap">
+                    <label class="auth-field-label" for="bvClaimPass"><span>CREATE PASSWORD</span><span class="auth-req-tag">* MIN 6 CHARS</span></label>
+                    <input id="bvClaimPass" class="pill-input" type="password" minlength="6" maxlength="64" placeholder="Create password...">
+                  </div>
+                  <div class="auth-field-wrap">
+                    <label class="auth-field-label" for="bvClaimPassConfirm"><span>CONFIRM PASSWORD</span><span class="auth-req-tag">* REQUIRED</span></label>
+                    <input id="bvClaimPassConfirm" class="pill-input" type="password" minlength="6" maxlength="64" placeholder="Repeat password...">
+                  </div>
+                  <div id="bvClaimStep2Status" class="modal-status-msg"></div>
+                  <div class="bv-claim-step2-actions">
+                    <button type="button" id="bvClaimBackBtn" class="bv-claim-back-btn">← BACK</button>
+                    <button type="button" id="bvClaimRegisterBtn" class="submit-btn">COMPLETE CLAIM &amp; REGISTER &gt;&gt;&gt;</button>
+                  </div>
+                </div>
+              </form>
+
+              <form id="bvClaimSignInPane" class="auth-email-form" novalidate hidden>
+                <p class="bv-claim-auth-note">Sign in with your <strong>in-game nickname</strong> or <strong>email</strong> to update your claimed driver profile.</p>
                 <div class="auth-field-wrap">
-                  <label class="auth-field-label" for="bvClaimNick"><span>IN-GAME NICKNAME</span><span class="auth-req-tag">* REQUIRED</span></label>
-                  <input id="bvClaimNick" class="pill-input" type="text" maxlength="30" placeholder="Exact NFSU2 nickname..." required>
+                  <label class="auth-field-label" for="bvClaimLoginId"><span>NICKNAME OR ANY EMAIL</span><span class="auth-req-tag">* REQUIRED</span></label>
+                  <input id="bvClaimLoginId" class="pill-input" type="text" maxlength="100" placeholder="In-game nickname or email..." required>
                 </div>
                 <div class="auth-field-wrap">
-                  <label class="auth-field-label" for="bvClaimCountry"><span>NATIONALITY / COUNTRY</span><span class="auth-req-tag">* REQUIRED</span></label>
-                  <select id="bvClaimCountry" class="pill-input pill-select" required>${cOpts}</select>
+                  <label class="auth-field-label" for="bvClaimLoginPass"><span>PASSWORD</span><span class="auth-req-tag">* REQUIRED</span></label>
+                  <input id="bvClaimLoginPass" class="pill-input" type="password" minlength="6" maxlength="64" placeholder="Password..." required>
                 </div>
-                <div class="auth-field-wrap">
-                  <label class="auth-field-label" for="bvClaimCar"><span>PRIMARY CAR (NFSU2)</span><span class="auth-req-tag">* REQUIRED</span></label>
-                  <select id="bvClaimCar" class="pill-input pill-select" required>${carOpts}</select>
+                <div id="bvClaimLoginStatus" class="modal-status-msg"></div>
+                <div class="bv-claim-step2-actions">
+                  <button type="button" id="bvClaimToStep1Btn" class="bv-claim-back-btn">← STEP 1/2</button>
+                  <button type="submit" id="bvClaimSignInSubmitBtn" class="submit-btn">SIGN IN &amp; APPLY &gt;&gt;&gt;</button>
                 </div>
-                <div class="auth-field-wrap">
-                  <label class="auth-field-label" for="bvClaimDiscord"><span>DISCORD HANDLE</span><span class="auth-opt-tag">OPTIONAL</span></label>
-                  <input id="bvClaimDiscord" class="pill-input" type="text" maxlength="60" placeholder="Discord username (optional)">
-                </div>
-                <div id="bvClaimStatus" class="modal-status-msg"></div>
-                <button type="submit" id="bvClaimSubmitBtn" class="submit-btn">SAVE &amp; CLAIM PROFILE &gt;&gt;&gt;</button>
               </form>
             </div>
           </div>
@@ -813,60 +870,155 @@
         const closeFn = () => { modal.hidden = true; };
         document.getElementById('bvClaimCloseBtn').addEventListener('click', closeFn);
         modal.addEventListener('click', ev => { if (ev.target === modal) closeFn(); });
-        document.getElementById('bvClaimLoginBtn').addEventListener('click', () => {
-          closeFn();
-          if (window.WotanApp && window.WotanApp.openAuthModal) {
-            window.WotanApp.openAuthModal(() => openClaimProfileModal(prefillNick), 'Sign in to claim your live scoreboard profile.', { mode: 'login' });
+
+        const step1Pane = document.getElementById('bvClaimStep1');
+        const step2Pane = document.getElementById('bvClaimStep2');
+        const signInPane = document.getElementById('bvClaimSignInPane');
+        const formEl = document.getElementById('bvClaimForm');
+        const stepperEl = document.getElementById('bvClaimStepper');
+        const pill1 = document.getElementById('bvStepPill1');
+        const pill2 = document.getElementById('bvStepPill2');
+        const toggleLoginBtn = document.getElementById('bvClaimToggleLoginBtn');
+        const useAnymailCb = document.getElementById('bvClaimUseAnymail');
+        const optNickLbl = document.getElementById('bvRegOptNick');
+        const optEmailLbl = document.getElementById('bvRegOptEmail');
+        const nickPreviewWrap = document.getElementById('bvClaimNickPreviewWrap');
+        const nickPreviewVal = document.getElementById('bvClaimNickPreview');
+        const emailWrap = document.getElementById('bvClaimEmailWrap');
+
+        const syncRegTypeUi = () => {
+          const isAnymail = Boolean(useAnymailCb && useAnymailCb.checked);
+          if (optNickLbl) optNickLbl.classList.toggle('is-selected', !isAnymail);
+          if (optEmailLbl) optEmailLbl.classList.toggle('is-selected', isAnymail);
+          if (emailWrap) emailWrap.hidden = !isAnymail;
+          if (nickPreviewWrap) nickPreviewWrap.hidden = isAnymail;
+          const nickVal = String((document.getElementById('bvClaimNick') || {}).value || '').trim();
+          if (nickPreviewVal) nickPreviewVal.textContent = nickVal || '--';
+        };
+        if (useAnymailCb) useAnymailCb.addEventListener('change', syncRegTypeUi);
+
+        const setClaimView = viewName => {
+          const vsNow = (window.WotanApp && window.WotanApp.getVaultState && window.WotanApp.getVaultState()) || {};
+          const authedNow = Boolean(vsNow && vsNow.sessionToken && vsNow.user);
+          if (stepperEl) stepperEl.hidden = authedNow;
+          if (viewName === 'signin' && !authedNow) {
+            formEl.hidden = true;
+            signInPane.hidden = false;
+            if (pill1) pill1.classList.remove('is-active');
+            if (pill2) pill2.classList.remove('is-active');
+            if (toggleLoginBtn) toggleLoginBtn.textContent = '← New Claim (Step 1/2)';
+          } else if (viewName === 'step2' && !authedNow) {
+            formEl.hidden = false;
+            signInPane.hidden = true;
+            step1Pane.hidden = true;
+            step2Pane.hidden = false;
+            if (pill1) pill1.classList.remove('is-active');
+            if (pill2) pill2.classList.add('is-active');
+            if (toggleLoginBtn) toggleLoginBtn.textContent = 'Already registered? Sign In';
+            syncRegTypeUi();
+          } else {
+            formEl.hidden = false;
+            signInPane.hidden = true;
+            step1Pane.hidden = false;
+            step2Pane.hidden = true;
+            if (pill1) pill1.classList.add('is-active');
+            if (pill2) pill2.classList.remove('is-active');
+            if (toggleLoginBtn) toggleLoginBtn.textContent = 'Already registered? Sign In';
+            const subBtn = document.getElementById('bvClaimSubmitBtn');
+            if (subBtn) {
+              subBtn.textContent = authedNow
+                ? 'SAVE & CLAIM PROFILE >>>'
+                : 'NEXT: STEP 2/2 (ACCOUNT PASSWORD) >>>';
+            }
           }
-        });
-        document.getElementById('bvClaimRegBtn').addEventListener('click', () => {
-          closeFn();
-          if (window.WotanApp && window.WotanApp.openRegisterModal) {
-            window.WotanApp.openRegisterModal(() => fetchClaimedProfiles(), 'Create your Wotan Race Pilot account with Nationality & Car (Discord optional).');
-          }
-        });
-        document.getElementById('bvClaimForm').addEventListener('submit', async ev => {
-          ev.preventDefault();
-          const st = (window.WotanApp && window.WotanApp.getVaultState && window.WotanApp.getVaultState()) || {};
+          modal.dataset.viewMode = viewName;
+        };
+        modal._setClaimView = setClaimView;
+        modal._syncRegTypeUi = syncRegTypeUi;
+
+        if (toggleLoginBtn) {
+          toggleLoginBtn.addEventListener('click', () => {
+            setClaimView(modal.dataset.viewMode === 'signin' ? 'step1' : 'signin');
+          });
+        }
+        document.getElementById('bvClaimBackBtn').addEventListener('click', () => setClaimView('step1'));
+        document.getElementById('bvClaimToStep1Btn').addEventListener('click', () => setClaimView('step1'));
+
+        const readStep1Values = () => {
           const nick = String(document.getElementById('bvClaimNick').value || '').trim();
           const countryEl = document.getElementById('bvClaimCountry');
           const carEl = document.getElementById('bvClaimCar');
           const discEl = document.getElementById('bvClaimDiscord');
-          const statusEl = document.getElementById('bvClaimStatus');
-          const btn = document.getElementById('bvClaimSubmitBtn');
           const countryName = String(countryEl.value || '').trim();
           const cOpt = countryEl.selectedOptions && countryEl.selectedOptions[0];
           const countryCode = (cOpt && cOpt.getAttribute('data-code')) || resolveFlagCode(countryName);
           const car1 = String(carEl.value || '').trim();
           const discordHandle = String(discEl.value || '').trim();
-          if (nick.length < 2 || nick.indexOf('@') !== -1) { statusEl.textContent = 'Enter a valid nickname (no @).'; return; }
-          if (!countryName) { statusEl.textContent = 'Select your Nationality / Country.'; return; }
-          if (!car1) { statusEl.textContent = 'Select your NFSU2 Primary Car.'; return; }
+          return { nick, countryName, countryCode, car1, discordHandle };
+        };
+
+        const validateStep1 = (vals, statusEl) => {
+          if (vals.nick.length < 2 || vals.nick.indexOf('@') !== -1) {
+            statusEl.textContent = 'Enter a valid in-game nickname (at least 2 chars, no @).';
+            return false;
+          }
+          if (!vals.countryName) {
+            statusEl.textContent = 'Select your Nationality / Country.';
+            return false;
+          }
+          if (!vals.car1) {
+            statusEl.textContent = 'Select your NFSU2 Primary Car.';
+            return false;
+          }
+          return true;
+        };
+
+        const applyClaimedLocal = (nick, profObj) => {
+          if (profObj && nick) {
+            state.profiles[nick.toLowerCase()] = profObj;
+            renderLastWinnerSpotlight();
+            renderPodium();
+            renderRankingViews();
+          }
+          modal.hidden = true;
+          fetchClaimedProfiles();
+        };
+
+        formEl.addEventListener('submit', async ev => {
+          ev.preventDefault();
+          const st = (window.WotanApp && window.WotanApp.getVaultState && window.WotanApp.getVaultState()) || {};
+          const authedNow = Boolean(st && st.sessionToken && st.user);
+          const vals = readStep1Values();
+          const statusEl = document.getElementById('bvClaimStatus');
+          statusEl.className = 'modal-status-msg';
+          statusEl.textContent = '';
+
+          if (!validateStep1(vals, statusEl)) return;
+          if (!authedNow) {
+            const loginIdEl = document.getElementById('bvClaimLoginId');
+            if (loginIdEl && !loginIdEl.value) loginIdEl.value = vals.nick;
+            setClaimView('step2');
+            return;
+          }
+
+          const btn = document.getElementById('bvClaimSubmitBtn');
           btn.disabled = true;
           btn.textContent = 'SAVING...';
-          statusEl.textContent = '';
           try {
             const res = await window.WotanApp.apiPostAction({
               action: 'claimDriverProfile',
               sessionToken: st.sessionToken,
-              nickname: nick,
-              countryName: countryName,
-              countryCode: countryCode,
-              car1: car1,
-              discordHandle: discordHandle
+              nickname: vals.nick,
+              countryName: vals.countryName,
+              countryCode: vals.countryCode,
+              car1: vals.car1,
+              discordHandle: vals.discordHandle
             });
             if (!res || !res.ok) {
               statusEl.textContent = (res && res.error) || 'Failed to save driver profile.';
               return;
             }
-            if (res.profile) {
-              state.profiles[nick.toLowerCase()] = res.profile;
-              renderLastWinnerSpotlight();
-              renderPodium();
-              renderRankingViews();
-            }
-            modal.hidden = true;
-            fetchClaimedProfiles();
+            applyClaimedLocal(vals.nick, res.profile);
           } catch (_) {
             statusEl.textContent = 'Network error saving driver profile.';
           } finally {
@@ -874,21 +1026,142 @@
             btn.textContent = 'SAVE & CLAIM PROFILE >>>';
           }
         });
+
+        document.getElementById('bvClaimRegisterBtn').addEventListener('click', async () => {
+          const vals = readStep1Values();
+          const isAnymail = Boolean(useAnymailCb && useAnymailCb.checked);
+          const email = isAnymail ? String(document.getElementById('bvClaimEmail').value || '').trim().toLowerCase() : '';
+          const password = String(document.getElementById('bvClaimPass').value || '');
+          const passwordConfirm = String(document.getElementById('bvClaimPassConfirm').value || '');
+          const statusEl = document.getElementById('bvClaimStep2Status');
+          const btn = document.getElementById('bvClaimRegisterBtn');
+          statusEl.className = 'modal-status-msg';
+          statusEl.textContent = '';
+
+          if (!validateStep1(vals, statusEl)) { setClaimView('step1'); return; }
+          if (isAnymail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+            statusEl.textContent = 'Enter a valid email address or uncheck Anymail to use Nickname login.';
+            return;
+          }
+          if (password.length < 6) {
+            statusEl.textContent = 'Password must have at least 6 characters.';
+            return;
+          }
+          if (password !== passwordConfirm) {
+            statusEl.textContent = 'Passwords do not match.';
+            return;
+          }
+
+          btn.disabled = true;
+          btn.textContent = 'CREATING ACCOUNT & CLAIMING...';
+          statusEl.className = 'modal-status-msg info';
+          statusEl.textContent = 'Registering account and linking scoreboard profile...';
+          try {
+            const res = await window.WotanApp.apiPostAction({
+              action: 'emailRegister',
+              registrationType: isAnymail ? 'anymail' : 'nickname',
+              email: email,
+              nickname: vals.nick,
+              password: password,
+              countryName: vals.countryName,
+              countryCode: vals.countryCode,
+              car1: vals.car1,
+              discordHandle: vals.discordHandle
+            });
+            if (!res || !res.ok || !res.sessionToken || !res.user) {
+              statusEl.className = 'modal-status-msg';
+              statusEl.textContent = (res && res.error) || 'Failed to register & claim profile.';
+              return;
+            }
+            if (window.WotanApp && window.WotanApp.saveStoredSession) {
+              window.WotanApp.saveStoredSession(res.sessionToken, res.user);
+            }
+            applyClaimedLocal(vals.nick, {
+              nickname: vals.nick,
+              nationality: vals.countryName,
+              countryCode: (vals.countryCode || '').toLowerCase(),
+              car: vals.car1,
+              claimed: true
+            });
+          } catch (_) {
+            statusEl.className = 'modal-status-msg';
+            statusEl.textContent = 'Network error communicating with Pilot Vault.';
+          } finally {
+            btn.disabled = false;
+            btn.textContent = 'COMPLETE CLAIM & REGISTER >>>';
+          }
+        });
+
+        signInPane.addEventListener('submit', async ev => {
+          ev.preventDefault();
+          const identifier = String(document.getElementById('bvClaimLoginId').value || '').trim().toLowerCase();
+          const password = String(document.getElementById('bvClaimLoginPass').value || '');
+          const statusEl = document.getElementById('bvClaimLoginStatus');
+          const btn = document.getElementById('bvClaimSignInSubmitBtn');
+          statusEl.className = 'modal-status-msg';
+          statusEl.textContent = '';
+
+          if (!identifier || !password) {
+            statusEl.textContent = 'Enter both your nickname/email and password.';
+            return;
+          }
+          btn.disabled = true;
+          btn.textContent = 'SIGNING IN...';
+          try {
+            const loginRes = await window.WotanApp.apiPostAction({
+              action: 'emailLogin',
+              identifier: identifier,
+              email: identifier,
+              password: password
+            });
+            if (!loginRes || !loginRes.ok || !loginRes.sessionToken || !loginRes.user) {
+              statusEl.textContent = (loginRes && loginRes.error) || 'Sign in failed.';
+              return;
+            }
+            if (window.WotanApp && window.WotanApp.saveStoredSession) {
+              window.WotanApp.saveStoredSession(loginRes.sessionToken, loginRes.user);
+            }
+            const vals = readStep1Values();
+            if (vals.nick && vals.countryName && vals.car1) {
+              const claimRes = await window.WotanApp.apiPostAction({
+                action: 'claimDriverProfile',
+                sessionToken: loginRes.sessionToken,
+                nickname: vals.nick,
+                countryName: vals.countryName,
+                countryCode: vals.countryCode,
+                car1: vals.car1,
+                discordHandle: vals.discordHandle
+              });
+              if (claimRes && claimRes.ok && claimRes.profile) {
+                applyClaimedLocal(vals.nick, claimRes.profile);
+                return;
+              }
+            }
+            setClaimView('step1');
+          } catch (_) {
+            statusEl.textContent = 'Network error signing in.';
+          } finally {
+            btn.disabled = false;
+            btn.textContent = 'SIGN IN & APPLY >>>';
+          }
+        });
       }
 
       const vs = (window.WotanApp && window.WotanApp.getVaultState && window.WotanApp.getVaultState()) || {};
       const authed = Boolean(vs && vs.sessionToken && vs.user);
-      document.getElementById('bvClaimAuthGate').hidden = authed;
-      document.getElementById('bvClaimForm').hidden = !authed;
-      if (authed) {
-        const nickVal = (vs.user.nickname && vs.user.nickname.indexOf('@') === -1) ? vs.user.nickname : (prefillNick || '');
-        const existing = getDriverProfile(nickVal) || {};
-        document.getElementById('bvClaimNick').value = nickVal;
-        document.getElementById('bvClaimCountry').value = existing.nationality || (vs.user.avatarConfig && vs.user.avatarConfig.countryName) || '';
-        document.getElementById('bvClaimCar').value = existing.car || (vs.user.avatarConfig && vs.user.avatarConfig.car1) || '';
-        document.getElementById('bvClaimDiscord').value = (vs.user.avatarConfig && vs.user.avatarConfig.discordHandle) || '';
-        document.getElementById('bvClaimStatus').textContent = '';
-      }
+      const nickVal = authed && vs.user.nickname && vs.user.nickname.indexOf('@') === -1
+        ? vs.user.nickname
+        : (prefillNick || '');
+      const existing = getDriverProfile(nickVal) || {};
+      document.getElementById('bvClaimNick').value = nickVal;
+      document.getElementById('bvClaimCountry').value = existing.nationality || (authed && vs.user.avatarConfig && vs.user.avatarConfig.countryName) || '';
+      document.getElementById('bvClaimCar').value = existing.car || (authed && vs.user.avatarConfig && vs.user.avatarConfig.car1) || '';
+      document.getElementById('bvClaimDiscord').value = (authed && vs.user.avatarConfig && vs.user.avatarConfig.discordHandle) || '';
+      document.getElementById('bvClaimStatus').textContent = '';
+      if (document.getElementById('bvClaimStep2Status')) document.getElementById('bvClaimStep2Status').textContent = '';
+      if (document.getElementById('bvClaimLoginStatus')) document.getElementById('bvClaimLoginStatus').textContent = '';
+      if (modal._setClaimView) modal._setClaimView('step1');
+      if (modal._syncRegTypeUi) modal._syncRegTypeUi();
       modal.hidden = false;
     }
 
@@ -1103,7 +1376,6 @@
             <span class="bv-lw-info-lbl">NATIONALITY</span>
             <span class="bv-lw-info-val-row">
               <span class="bv-lw-info-val">${esc(prof.nationality)}</span>
-              <button type="button" class="bv-claimed-edit-btn" data-claim-open="${esc(lastRace.winner || '')}">EDIT</button>
             </span>
           </div>
         `
@@ -1119,7 +1391,6 @@
             <span class="bv-lw-info-lbl">CAR</span>
             <span class="bv-lw-info-val-row">
               <span class="bv-lw-info-val">${esc(prof.car)}</span>
-              <button type="button" class="bv-claimed-edit-btn" data-claim-open="${esc(lastRace.winner || '')}">EDIT</button>
             </span>
           </div>
         `
@@ -1154,8 +1425,8 @@
             <div class="bv-lw-left-col">
               <div class="bv-lw-header-split">
                 <div class="bv-lw-winner-row">
-                  <span class="bv-flag-slot" data-flag-slot="true" title="${esc((prof && prof.nationality) || 'Player flag')}">${flagHtml}</span>
                   <div id="bvLwWinnerName" class="bv-lw-name" title="${esc(lastRace.winner)}">${esc(lastRace.winner || '--')}</div>
+                  <span class="bv-flag-slot" data-flag-slot="true" title="${esc((prof && prof.nationality) || 'Player flag')}">${flagHtml}</span>
                 </div>
                 <div class="bv-lw-claim-stack">
                   ${natBoxHtml}
@@ -1250,7 +1521,7 @@
                   'is-podium'
                 );
             const carCell = (prof && prof.car)
-              ? `<div class="bv-podium-field is-claimed"><span class="bv-podium-field-lbl">CAR</span><span class="bv-podium-field-val-row"><span class="bv-podium-car-text" title="${esc(prof.car)}">${esc(prof.car)}</span><button type="button" class="bv-claimed-edit-btn" data-claim-open="${esc(p.winner || '')}">EDIT</button></span></div>`
+              ? `<div class="bv-podium-field is-claimed"><span class="bv-podium-field-lbl">CAR</span><span class="bv-podium-field-val-row"><span class="bv-podium-car-text" title="${esc(prof.car)}">${esc(prof.car)}</span></span></div>`
               : buildClaimPopoverHtml(
                   p.winner || '',
                   discordUrl,
@@ -1266,8 +1537,10 @@
                   </div>
                   <div class="bv-podium-driver-row">
                     <span class="bv-trophy-box" aria-hidden="true">${trophySvg(p.rank)}</span>
-                    <span class="bv-flag-slot bv-podium-flag" title="${esc((prof && prof.nationality) || 'Unknown nationality')}">${flagHtml}</span>
-                    <div class="bv-podium-name" title="${esc(p.winner)}">${esc(p.winner)}</div>
+                    <div class="bv-podium-name-row">
+                      <div class="bv-podium-name" title="${esc(p.winner)}">${esc(p.winner)}</div>
+                      <span class="bv-flag-slot bv-podium-flag" title="${esc((prof && prof.nationality) || 'Unknown nationality')}">${flagHtml}</span>
+                    </div>
                   </div>
                   <div class="bv-podium-metrics">
                     <div class="bv-metric">
@@ -1338,7 +1611,7 @@
               const prof = getDriverProfile(p.winner);
               const flagHtml = prof ? renderFlagBadgeHtml(prof.nationality, prof.countryCode) : '';
               const natTdHtml = (prof && prof.nationality)
-                ? `<span class="bv-driver-cell-inner">${flagHtml}<span>${esc(prof.nationality)}</span></span>`
+                ? `<span class="bv-driver-cell-inner"><span>${esc(prof.nationality)}</span>${flagHtml}</span>`
                 : buildTableUnknownClaimHtml(p.winner);
               const carTdHtml = (prof && prof.car)
                 ? `<span class="bv-table-car-val">${esc(prof.car)}</span>`
@@ -1348,7 +1621,7 @@
               return `
                 <tr class="${rCls}">
                   <td><span class="bv-rank-badge ${badgeCls}">${esc('#' + r)}</span></td>
-                  <td class="bv-driver-cell"><span class="bv-driver-cell-inner">${flagHtml}<span>${esc(p.winner)}</span></span></td>
+                  <td class="bv-driver-cell"><span class="bv-driver-cell-inner"><span>${esc(p.winner)}</span>${flagHtml}</span></td>
                   <td class="bv-table-prof-td">${natTdHtml}</td>
                   <td class="bv-table-prof-td">${carTdHtml}</td>
                   <td>
@@ -1387,8 +1660,8 @@
                   <div class="bv-mobile-head">
                     <div class="bv-mobile-driver">
                       <span class="bv-rank-badge ${rCls}">${esc('#' + r)}</span>
-                      ${flagHtml}
                       <span class="bv-mobile-driver-name">${esc(p.winner)}</span>
+                      ${flagHtml}
                     </div>
                     <div style="display:inline-flex;align-items:center;gap:6px;">
                       <span class="bv-wins-chip">${esc(p.wins)} WINS</span>

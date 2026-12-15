@@ -360,14 +360,25 @@
               </button>
             </div>
             <p class="auth-oauth-hint">New Google/GitHub pilots complete Nickname, Nationality &amp; Car right after sign-in (Discord optional).</p>
-            <div class="auth-divider"><span>OR // EMAIL ACCOUNT (SHEET DB)</span></div>
+            <div class="auth-divider"><span>OR // PILOT ACCOUNT (NICKNAME / ANYMAIL)</span></div>
             <div class="auth-mode-tabs">
               <button type="button" id="authTabRegister" class="auth-mode-tab">REGISTER</button>
               <button type="button" id="authTabLogin" class="auth-mode-tab active">SIGN IN</button>
             </div>
             <form id="authEmailForm" class="auth-email-form" novalidate>
-              <input id="authEmailInput" class="pill-input" type="email" maxlength="100" placeholder="Your email (any provider)..." required>
+              <label id="authRegTypeBox" class="bv-reg-type-box" for="authUseAnymail" hidden>
+                <input id="authUseAnymail" class="bv-reg-type-checkbox" type="checkbox">
+                <span class="bv-reg-type-meta">
+                  <span class="bv-reg-type-title">Type of Registration:</span>
+                  <span class="bv-reg-type-choices">
+                    <span id="authRegOptNick" class="is-selected">Nickname</span>
+                    <span class="bv-reg-type-slash">/</span>
+                    <span id="authRegOptEmail">Anymail</span>
+                  </span>
+                </span>
+              </label>
               <input id="authEmailNickInput" class="pill-input" type="text" maxlength="30" placeholder="Unique driver nickname * (no @)" hidden>
+              <input id="authEmailInput" class="pill-input" type="text" maxlength="100" placeholder="In-game nickname or any email..." required>
               <input id="authPassInput" class="pill-input" type="password" minlength="6" maxlength="64" placeholder="Password..." required>
               <input id="authPassConfirmInput" class="pill-input" type="password" minlength="6" maxlength="64" placeholder="Repeat password..." hidden>
               <div id="authRegFieldsGroup" class="auth-reg-fields" hidden>
@@ -454,6 +465,10 @@
     const tabReg = document.getElementById('authTabRegister');
     const tabLogin = document.getElementById('authTabLogin');
     const authTitle = document.getElementById('authModalTitle');
+    const regTypeBox = document.getElementById('authRegTypeBox');
+    const useAnymailCb = document.getElementById('authUseAnymail');
+    const regOptNick = document.getElementById('authRegOptNick');
+    const regOptEmail = document.getElementById('authRegOptEmail');
     const emailForm = document.getElementById('authEmailForm');
     const emailInput = document.getElementById('authEmailInput');
     const emailNickInput = document.getElementById('authEmailNickInput');
@@ -489,6 +504,25 @@
       startGitHubSignInFlow();
     });
 
+    function syncAuthRegTypeFields() {
+      const isReg = authEmailMode === 'register';
+      const isAnymail = Boolean(useAnymailCb && useAnymailCb.checked);
+      if (regTypeBox) regTypeBox.hidden = !isReg;
+      if (regOptNick) regOptNick.classList.toggle('is-selected', !isAnymail);
+      if (regOptEmail) regOptEmail.classList.toggle('is-selected', isAnymail);
+      if (isReg) {
+        emailInput.type = 'email';
+        emailInput.hidden = !isAnymail;
+        emailInput.required = isAnymail;
+        emailInput.placeholder = 'Your email (any provider)...';
+      } else {
+        emailInput.type = 'text';
+        emailInput.hidden = false;
+        emailInput.required = true;
+        emailInput.placeholder = 'In-game nickname or any email...';
+      }
+    }
+
     function setAuthEmailMode(mode) {
       authEmailMode = mode === 'register' ? 'register' : 'login';
       const isReg = authEmailMode === 'register';
@@ -504,8 +538,10 @@
       if (carSelect) carSelect.required = isReg;
       passInput.placeholder = isReg ? 'Password (min 6 chars)...' : 'Password...';
       emailSubmitBtn.textContent = isReg ? 'REGISTER ACCOUNT >>>' : 'SIGN IN >>>';
+      syncAuthRegTypeFields();
       modalStatus.textContent = '';
     }
+    if (useAnymailCb) useAnymailCb.addEventListener('change', syncAuthRegTypeFields);
     authModal._setMode = setAuthEmailMode;
     tabReg.addEventListener('click', () => setAuthEmailMode('register'));
     tabLogin.addEventListener('click', () => setAuthEmailMode('login'));
@@ -513,7 +549,9 @@
 
     emailForm.addEventListener('submit', async e => {
       e.preventDefault();
-      const email = String(emailInput.value || '').trim().toLowerCase();
+      const rawId = String(emailInput.value || '').trim().toLowerCase();
+      const isAnymail = Boolean(useAnymailCb && useAnymailCb.checked);
+      const email = isAnymail ? rawId : '';
       const nick = String(emailNickInput.value || '').trim();
       const password = String(passInput.value || '');
       const passwordConfirm = String(passConfirmInput.value || '');
@@ -524,9 +562,16 @@
       const discordHandle = String(discordInput ? discordInput.value : '').trim();
       modalStatus.className = 'modal-status-msg';
 
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-        modalStatus.textContent = 'Enter a valid email address.';
-        return;
+      if (authEmailMode === 'login') {
+        if (!rawId) {
+          modalStatus.textContent = 'Enter your in-game nickname or email address.';
+          return;
+        }
+      } else {
+        if (isAnymail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+          modalStatus.textContent = 'Enter a valid email address or switch registration type to Nickname.';
+          return;
+        }
       }
       if (password.length < 6) {
         modalStatus.textContent = 'Password must have at least 6 characters.';
@@ -541,8 +586,8 @@
           modalStatus.textContent = 'Nickname must have at least 2 characters.';
           return;
         }
-        if (nick.indexOf('@') !== -1 || nick.toLowerCase() === email) {
-          modalStatus.textContent = 'Nickname must be different from your email (no @ allowed).';
+        if (nick.indexOf('@') !== -1 || (email && nick.toLowerCase() === email)) {
+          modalStatus.textContent = 'Nickname must be valid (no @ allowed).';
           return;
         }
         if (!countryName) {
@@ -564,6 +609,7 @@
         const payload = authEmailMode === 'register'
           ? {
               action: 'emailRegister',
+              registrationType: isAnymail ? 'anymail' : 'nickname',
               email: email,
               nickname: nick,
               password: password,
@@ -574,7 +620,8 @@
             }
           : {
               action: 'emailLogin',
-              email: email,
+              identifier: rawId,
+              email: rawId,
               password: password
             };
         const res = await apiPostAction(payload);
@@ -4372,6 +4419,7 @@ function renderMediaComingSoonPage(appEl, opts) {
     openRegisterModal: (pendingFn, customDesc) => openAuthModal(pendingFn, customDesc, { mode: 'register' }),
     openNicknameModal: openNicknameModal,
     apiPostAction: apiPostAction,
+    saveStoredSession: saveStoredSession,
     getVaultState: () => vaultState,
     getDisplayNick: getDisplayNick,
     resolveCountryCode: resolveCountryCode,

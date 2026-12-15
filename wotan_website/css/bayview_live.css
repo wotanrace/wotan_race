@@ -948,6 +948,14 @@
   display: block;
 }
 
+.bv-podium-name-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
 .bv-podium-name {
   font-family: var(--font-display);
   font-size: clamp(1.06rem, 1.8vw, 1.3rem);
@@ -1951,13 +1959,23 @@
     height: 15px;
   }
 
+  .bv-podium-name-row {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    max-width: 100%;
+    flex: 0 1 auto;
+  }
+
   .bv-podium-name {
     font-size: 0.72rem;
     line-height: 1.15;
     white-space: normal;
     overflow-wrap: anywhere;
     text-align: center;
-    width: 100%;
+    width: auto;
+    max-width: 100%;
   }
 
   .bv-podium-card.bv-rank-1 .bv-podium-name {
@@ -2413,6 +2431,194 @@
 .bv-claimed-edit-btn:hover {
   border-color: var(--red-glow);
   color: var(--white);
+}
+
+.bv-claim-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  padding-bottom: 10px;
+  border-bottom: 1px solid #222536;
+}
+
+.bv-claim-stepper[hidden] {
+  display: none !important;
+}
+
+.bv-claim-steps-pills {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bv-step-pill {
+  padding: 4px 9px;
+  border-radius: 999px;
+  background: #141621;
+  border: 1px solid #282b3d;
+  color: #8f96aa;
+  font-family: var(--font-display);
+  font-size: 0.54rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
+.bv-step-pill.is-active {
+  background: rgba(225, 6, 0, 0.16);
+  border-color: rgba(255, 59, 48, 0.7);
+  color: #ffffff;
+}
+
+.bv-claim-mode-link {
+  background: transparent;
+  border: 0;
+  padding: 2px 4px;
+  color: #93c5fd;
+  font-family: var(--font-display);
+  font-size: 0.56rem;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.bv-claim-mode-link:hover {
+  color: #ffffff;
+}
+
+.bv-claim-step-pane[hidden] {
+  display: none !important;
+}
+
+.bv-claim-auth-note {
+  margin: 0 0 10px;
+  padding: 9px 11px;
+  border-radius: 9px;
+  background: #11131c;
+  border: 1px solid #262a3c;
+  color: #cbd5e1;
+  font-size: 0.72rem;
+  line-height: 1.42;
+}
+
+.bv-reg-type-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: #0d1018;
+  border: 1px solid #2b3044;
+  cursor: pointer;
+  user-select: none;
+  margin-bottom: 4px;
+}
+
+.bv-reg-type-box:hover {
+  border-color: #4b5575;
+}
+
+.bv-reg-type-checkbox {
+  width: 16px;
+  height: 16px;
+  accent-color: #e10600;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+.bv-reg-type-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex: 1 1 auto;
+  font-family: var(--font-display);
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+
+.bv-reg-type-title {
+  color: #cbd5e1;
+}
+
+.bv-reg-type-choices {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #161926;
+  border: 1px solid #2a2f45;
+  color: #7b849b;
+}
+
+.bv-reg-type-choices .is-selected {
+  color: #ff6b72;
+  font-weight: 900;
+}
+
+.bv-reg-type-slash {
+  color: #52596f;
+}
+
+.bv-claim-login-preview {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 11px;
+  border-radius: 9px;
+  background: #12151f;
+  border: 1px dashed rgba(255, 255, 255, 0.16);
+  font-family: var(--font-display);
+  font-size: 0.6rem;
+  letter-spacing: 0.06em;
+  color: #94a3b8;
+}
+
+.bv-claim-login-preview strong {
+  color: #ffffff;
+  font-size: 0.72rem;
+}
+
+.bv-claim-login-preview[hidden] {
+  display: none !important;
+}
+
+.bv-claim-step2-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.bv-claim-back-btn {
+  padding: 11px 14px;
+  border-radius: 999px;
+  background: #161822;
+  border: 1px solid #303448;
+  color: #cbd5e1;
+  font-family: var(--font-display);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+.bv-claim-back-btn:hover {
+  border-color: #64748b;
+  color: #ffffff;
+}
+
+.bv-claim-step2-actions .submit-btn {
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 .bv-ban-banner {
@@ -3260,13 +3466,22 @@ html[data-samsung-mobile="true"] .bv-podium-card .bv-trophy-svg {
     width: 15px;
     height: 15px;
   }
+html[data-samsung-mobile="true"] .bv-podium-name-row {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    max-width: 100%;
+    flex: 0 1 auto;
+  }
 html[data-samsung-mobile="true"] .bv-podium-name {
     font-size: 0.72rem;
     line-height: 1.15;
     white-space: normal;
     overflow-wrap: anywhere;
     text-align: center;
-    width: 100%;
+    width: auto;
+    max-width: 100%;
   }
 html[data-samsung-mobile="true"] .bv-podium-card.bv-rank-1 .bv-podium-name {
     font-size: 0.78rem;

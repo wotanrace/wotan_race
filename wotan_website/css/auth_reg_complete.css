@@ -103,6 +103,67 @@
   text-align: center;
 }
 
+.bv-reg-type-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: #0d1018;
+  border: 1px solid #2b3044;
+  cursor: pointer;
+  user-select: none;
+}
+
+.bv-reg-type-box[hidden] {
+  display: none !important;
+}
+
+.bv-reg-type-checkbox {
+  width: 16px;
+  height: 16px;
+  accent-color: #e10600;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+.bv-reg-type-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex: 1 1 auto;
+  font-family: var(--font-display);
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+
+.bv-reg-type-title {
+  color: #cbd5e1;
+}
+
+.bv-reg-type-choices {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #161926;
+  border: 1px solid #2a2f45;
+  color: #7b849b;
+}
+
+.bv-reg-type-choices .is-selected {
+  color: #ff6b72;
+  font-weight: 900;
+}
+
+.bv-reg-type-slash {
+  color: #52596f;
+}
+
 @media (max-width: 640px) {
   body.mobile-nav-open .nav-links {
     padding-bottom: 92px;

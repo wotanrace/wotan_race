@@ -1528,6 +1528,48 @@ function doGet(e) {
       return jsonResponse(getDvdsConfig_(getVaultSpreadsheet()));
     }
 
+    if (action === 'discordRegistrationList') {
+      var requestedEvent = String(params.event || '').trim().toLowerCase();
+      var listEventKeys;
+      if (requestedEvent === 'global') {
+        listEventKeys = ['bayview', 'mw', 'league2027'];
+      } else if (requestedEvent === 'rockport') {
+        listEventKeys = ['mw'];
+      } else if (requestedEvent === 'khandestine' || requestedEvent === 'khandestine_league') {
+        listEventKeys = ['league2027'];
+      } else if (SHEETS_CONFIG[requestedEvent]) {
+        listEventKeys = [requestedEvent];
+      } else {
+        return jsonResponse({ ok: false, error: 'Unknown registration list: ' + (requestedEvent || '(empty)') });
+      }
+
+      var registrationLists = [];
+      for (var listIndex = 0; listIndex < listEventKeys.length; listIndex++) {
+        var listPayload = getEntriesPayload(listEventKeys[listIndex], Number(params.season || 0));
+        if (!listPayload || !listPayload.ok) {
+          return jsonResponse({ ok: false, error: listPayload && listPayload.error ? listPayload.error : 'Could not load registration list.' });
+        }
+        registrationLists.push({
+          event: listPayload.event,
+          eventName: listPayload.eventName,
+          season: listPayload.selectedSeason,
+          totalDrivers: listPayload.totalDrivers,
+          entries: listPayload.entries.map(function (entry) {
+            return {
+              nickname: entry.nickname,
+              nationality: entry.nationality,
+              primaryCar: entry.primaryCar,
+              backupCar: entry.backupCar,
+              discord: entry.discord,
+              bestUtc: entry.bestUtc,
+              typeReg: entry.typeReg
+            };
+          })
+        });
+      }
+      return jsonResponse({ ok: true, lists: registrationLists });
+    }
+
     var eventKey = String(params.event || 'bayview').trim();
     return jsonResponse(getEntriesPayload(eventKey, Number(params.season || 0)));
   } catch (err) {

@@ -129,15 +129,58 @@
       const carSel = document.getElementById('authCarSelect');
       const dIn = document.getElementById('authDiscordInput');
       const titleEl = document.getElementById('authModalTitle');
+      const emailIn = document.getElementById('authEmailInput');
+      const nickIn = document.getElementById('authEmailNickInput');
+      let regTypeBox = document.getElementById('authRegTypeBox');
+      if (!regTypeBox) {
+        regTypeBox = document.createElement('label');
+        regTypeBox.id = 'authRegTypeBox';
+        regTypeBox.className = 'bv-reg-type-box';
+        regTypeBox.setAttribute('for', 'authUseAnymail');
+        regTypeBox.hidden = true;
+        regTypeBox.innerHTML = `
+          <input id="authUseAnymail" class="bv-reg-type-checkbox" type="checkbox">
+          <span class="bv-reg-type-meta">
+            <span class="bv-reg-type-title">Type of Registration:</span>
+            <span class="bv-reg-type-choices">
+              <span id="authRegOptNick" class="is-selected">Nickname</span>
+              <span class="bv-reg-type-slash">/</span>
+              <span id="authRegOptEmail">Anymail</span>
+            </span>
+          </span>
+        `;
+        authForm.insertBefore(regTypeBox, authForm.firstChild);
+      }
+      const useAnymailCb = document.getElementById('authUseAnymail');
+      const regOptNick = document.getElementById('authRegOptNick');
+      const regOptEmail = document.getElementById('authRegOptEmail');
 
       const syncModeUi = () => {
         const isReg = Boolean(tabReg && tabReg.classList.contains('active'));
+        const isAnymail = Boolean(useAnymailCb && useAnymailCb.checked);
         group.hidden = !isReg;
+        if (regTypeBox) regTypeBox.hidden = !isReg;
+        if (regOptNick) regOptNick.classList.toggle('is-selected', !isAnymail);
+        if (regOptEmail) regOptEmail.classList.toggle('is-selected', isAnymail);
+        if (emailIn) {
+          if (isReg) {
+            emailIn.type = 'email';
+            emailIn.hidden = !isAnymail;
+            emailIn.required = isAnymail;
+            emailIn.placeholder = 'Your email (any provider)...';
+          } else {
+            emailIn.type = 'text';
+            emailIn.hidden = false;
+            emailIn.required = true;
+            emailIn.placeholder = 'In-game nickname or any email...';
+          }
+        }
         if (cSel) cSel.required = isReg;
         if (carSel) carSel.required = isReg;
         if (titleEl) titleEl.textContent = isReg ? '// PILOT REGISTRATION' : '// PILOT LOGIN';
       };
 
+      if (useAnymailCb) useAnymailCb.addEventListener('change', syncModeUi);
       if (tabReg) tabReg.addEventListener('click', () => setTimeout(syncModeUi, 0));
       if (tabLogin) tabLogin.addEventListener('click', () => setTimeout(syncModeUi, 0));
       syncModeUi();
@@ -168,8 +211,9 @@
         ev.preventDefault();
         ev.stopImmediatePropagation();
 
-        const email = String((document.getElementById('authEmailInput') || {}).value || '').trim().toLowerCase();
-        const nick = String((document.getElementById('authEmailNickInput') || {}).value || '').trim();
+        const isAnymail = Boolean(useAnymailCb && useAnymailCb.checked);
+        const email = isAnymail ? String((emailIn || {}).value || '').trim().toLowerCase() : '';
+        const nick = String((nickIn || {}).value || '').trim();
         const password = String((document.getElementById('authPassInput') || {}).value || '');
         const passwordConfirm = String((document.getElementById('authPassConfirmInput') || {}).value || '');
         const countryName = String((cSel && cSel.value) || '').trim();
@@ -180,11 +224,11 @@
         const btn = document.getElementById('authEmailSubmitBtn');
 
         if (status) status.className = 'modal-status-msg';
-        if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { if (status) status.textContent = 'Enter a valid email address.'; return; }
+        if (isAnymail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { if (status) status.textContent = 'Enter a valid email address or uncheck Anymail.'; return; }
         if (password.length < 6) { if (status) status.textContent = 'Password must have at least 6 characters.'; return; }
         if (password !== passwordConfirm) { if (status) status.textContent = 'Passwords do not match.'; return; }
         if (nick.length < 2) { if (status) status.textContent = 'Nickname must have at least 2 characters.'; return; }
-        if (nick.indexOf('@') !== -1 || nick.toLowerCase() === email) { if (status) status.textContent = 'Nickname must be different from your email (no @ allowed).'; return; }
+        if (nick.indexOf('@') !== -1 || (email && nick.toLowerCase() === email)) { if (status) status.textContent = 'Nickname must be valid (no @ allowed).'; return; }
         if (!countryName) { if (status) status.textContent = 'Select your Nationality / Country (required).'; return; }
         if (!car1) { if (status) status.textContent = 'Select your NFSU2 Primary Car (required).'; return; }
 
@@ -193,6 +237,7 @@
         try {
           const res = await apiPostAction({
             action: 'emailRegister',
+            registrationType: isAnymail ? 'anymail' : 'nickname',
             email,
             nickname: nick,
             password,

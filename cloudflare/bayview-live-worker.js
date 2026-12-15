@@ -744,8 +744,34 @@ export class BayviewLive extends DurableObject {
           finished_at INTEGER NOT NULL,
           payload TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS live_timer (
+          id TEXT PRIMARY KEY,
+          payload TEXT NOT NULL
+        );
       `);
     });
+  }
+
+  readCurrentTimer() {
+    try {
+      const rows = this.ctx.storage.sql.exec(
+        "SELECT payload FROM live_timer WHERE id = 'current'"
+      ).toArray();
+      if (!rows.length) {
+        return { active: false, endsAt: null, finishEndsAt: null, source: null, text: "", updatedAt: 0 };
+      }
+      const parsed = JSON.parse(rows[0].payload);
+      return {
+        active: Boolean(parsed && parsed.active),
+        endsAt: Number.isFinite(Number(parsed && parsed.endsAt)) && Number(parsed.endsAt) > 0 ? Number(parsed.endsAt) : null,
+        finishEndsAt: Number.isFinite(Number(parsed && parsed.finishEndsAt)) && Number(parsed.finishEndsAt) > 0 ? Number(parsed.finishEndsAt) : null,
+        source: parsed && parsed.source ? String(parsed.source).slice(0, 40) : null,
+        text: parsed && parsed.text ? String(parsed.text).slice(0, 120) : "",
+        updatedAt: Number.isFinite(Number(parsed && parsed.updatedAt)) ? Number(parsed.updatedAt) : 0,
+      };
+    } catch {
+      return { active: false, endsAt: null, finishEndsAt: null, source: null, text: "", updatedAt: 0 };
+    }
   }
 
   readCurrentBoard() {
@@ -799,6 +825,59 @@ export class BayviewLive extends DurableObject {
       );
     }
 
+    if (request.method === "GET" && url.pathname === "/timer") {
+      if (!origin) {
+        return Response.json({ ok: false, error: "Forbidden origin" }, { status: 403, headers: cors });
+      }
+      const sessionToken = request.headers.get("X-Wotan-Session") || "";
+      const valid = await verifySignedToken(sessionToken, this.getSigningSecret(), "pub");
+      if (!valid) {
+        return Response.json({ ok: false, error: "Invalid or expired session" }, { status: 403, headers: cors });
+      }
+      return Response.json(
+        { ok: true, timer: this.readCurrentTimer(), serverNow: Date.now() },
+        { headers: { ...cors, "Cache-Control": "no-store" } }
+      );
+    }
+
+    if (request.method === "POST" && url.pathname === "/timer") {
+      const authorized = await verifyBearerToken(request.headers.get("Authorization"), this.env.PUSH_TOKEN);
+      if (!authorized) {
+        return Response.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+      }
+      let raw;
+      try {
+        raw = await readJsonBody(request);
+      } catch {
+        return Response.json({ ok: false, error: "Invalid JSON body" }, { status: 400 });
+      }
+      const timer = {
+        active: Boolean(raw && raw.active),
+        endsAt: Number.isFinite(Number(raw && raw.endsAt)) && Number(raw.endsAt) > 0 ? Number(raw.endsAt) : null,
+        finishEndsAt: Number.isFinite(Number(raw && raw.finishEndsAt)) && Number(raw.finishEndsAt) > 0 ? Number(raw.finishEndsAt) : null,
+        source: raw && raw.source ? String(raw.source).slice(0, 40) : null,
+        text: raw && raw.text ? String(raw.text).slice(0, 120) : "",
+        updatedAt: Number.isFinite(Number(raw && raw.updatedAt)) ? Number(raw.updatedAt) : Date.now(),
+      };
+      this.ctx.storage.sql.exec(
+        "INSERT OR REPLACE INTO live_timer (id, payload) VALUES ('current', ?)",
+        JSON.stringify(timer)
+      );
+      const serverNow = Date.now();
+      const timerMsg = JSON.stringify({ type: "timer", timer, serverNow });
+      let notified = 0;
+      for (const ws of this.ctx.getWebSockets("pub")) {
+        try {
+          ws.send(timerMsg);
+          notified++;
+        } catch {
+          try { ws.close(1011, "Send failed"); } catch {}
+        }
+      }
+      console.log(JSON.stringify({ event: "bayview_timer_push", active: timer.active, endsAt: timer.endsAt, finishEndsAt: timer.finishEndsAt, notified }));
+      return Response.json({ ok: true, timer, serverNow, notified });
+    }
+
     if (request.method === "GET" && url.pathname === "/data") {
       if (!origin) {
         return Response.json({ ok: false, error: "Forbidden origin" }, { status: 403, headers: cors });
@@ -835,7 +914,8 @@ export class BayviewLive extends DurableObject {
       const [client, server] = Object.values(pair);
       this.ctx.acceptWebSocket(server, ["pub"]);
       const snapshot = this.readCurrentBoard();
-      server.send(JSON.stringify({ type: "snapshot", data: snapshot }));
+      const timer = this.readCurrentTimer();
+      server.send(JSON.stringify({ type: "snapshot", data: snapshot, timer, serverNow: Date.now() }));
       return new Response(null, { status: 101, webSocket: client });
     }
 
