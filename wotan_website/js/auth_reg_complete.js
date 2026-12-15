@@ -181,6 +181,14 @@
       };
 
       if (useAnymailCb) useAnymailCb.addEventListener('change', syncModeUi);
+      if (cSel) {
+        cSel.classList.toggle('is-placeholder', !cSel.value);
+        cSel.addEventListener('change', () => cSel.classList.toggle('is-placeholder', !cSel.value));
+      }
+      if (carSel) {
+        carSel.classList.toggle('is-placeholder', !carSel.value);
+        carSel.addEventListener('change', () => carSel.classList.toggle('is-placeholder', !carSel.value));
+      }
       if (tabReg) tabReg.addEventListener('click', () => setTimeout(syncModeUi, 0));
       if (tabLogin) tabLogin.addEventListener('click', () => setTimeout(syncModeUi, 0));
       syncModeUi();
@@ -293,9 +301,19 @@
       }
 
       const draft = window.__wotanPendingRegDraft || {};
-      if (draft.countryName) document.getElementById('nickModalCountry').value = draft.countryName;
-      if (draft.car1) document.getElementById('nickModalCar').value = draft.car1;
+      const nCSel = document.getElementById('nickModalCountry');
+      const nCarSel = document.getElementById('nickModalCar');
+      if (draft.countryName && nCSel) nCSel.value = draft.countryName;
+      if (draft.car1 && nCarSel) nCarSel.value = draft.car1;
       if (draft.discordHandle) document.getElementById('nickModalDiscord').value = draft.discordHandle;
+      if (nCSel) {
+        nCSel.classList.toggle('is-placeholder', !nCSel.value);
+        nCSel.addEventListener('change', () => nCSel.classList.toggle('is-placeholder', !nCSel.value));
+      }
+      if (nCarSel) {
+        nCarSel.classList.toggle('is-placeholder', !nCarSel.value);
+        nCarSel.addEventListener('change', () => nCarSel.classList.toggle('is-placeholder', !nCarSel.value));
+      }
 
       nickForm.addEventListener('submit', async ev => {
         ev.preventDefault();

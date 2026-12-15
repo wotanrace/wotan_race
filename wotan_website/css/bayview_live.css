@@ -633,9 +633,65 @@
 
 .bv-lw-runner-left {
   display: flex;
-  align-items: center;
-  gap: 9px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
   min-width: 0;
+  flex: 1 1 auto;
+}
+
+.bv-lw-runner-top {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  width: 100%;
+}
+
+.bv-runner-flag {
+  width: 18px;
+  height: 18px;
+  flex: 0 0 18px;
+  font-size: 0.52rem;
+}
+
+.bv-lw-runner-prof {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  padding-left: 2px;
+  font-family: var(--font-display);
+  font-size: 0.58rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #9aa3b8;
+  background: transparent;
+  border: 0;
+  text-align: left;
+  min-width: 0;
+}
+
+.bv-lw-runner-prof.is-unclaimed {
+  color: #fde68a;
+  opacity: 0.85;
+  cursor: pointer;
+  padding: 0 2px;
+}
+
+.bv-lw-runner-prof.is-unclaimed:hover {
+  text-decoration: underline;
+  opacity: 1;
+}
+
+.bv-lw-meta-card {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.bv-lw-meta-lbl {
+  color: var(--muted);
 }
 
 .bv-lw-runner-name {
@@ -872,6 +928,29 @@
   font-weight: 900;
   letter-spacing: 0.08em;
   text-transform: uppercase;
+}
+
+.bv-rank-flag-dot {
+  display: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  overflow: hidden;
+  align-items: center;
+  justify-content: center;
+  background: rgba(9, 10, 14, 0.45);
+  border: 1px solid rgba(0, 0, 0, 0.3);
+  font-size: 0.48rem;
+  line-height: 1;
+  color: #ffffff;
+  flex: 0 0 14px;
+}
+
+.bv-rank-flag-dot .bv-flag-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
 }
 
 .bv-rank-badge.bv-rank-1 {
@@ -1435,83 +1514,162 @@
   letter-spacing: 0.09em;
 }
 
-/* Mobile Ranking Cards */
+/* Mobile 1-Row Compact Ranking Table */
 .bv-mobile-cards {
   display: none;
   flex-direction: column;
-  gap: 10px;
-  padding: 12px;
+  gap: 0;
+  padding: 6px;
 }
 
-.bv-mobile-card {
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: var(--bg-panel);
-  border: 1px solid var(--border-subtle);
-  border-left: 3px solid #44475a;
-}
-
-.bv-mobile-card.bv-rank-1 {
-  background: linear-gradient(135deg, rgba(255, 215, 0, 0.07) 0%, #14151e 48%);
-  border-color: #2c2e3c;
-  border-left: 3px solid #ffd700;
-}
-
-.bv-mobile-card.bv-rank-2 {
-  background: linear-gradient(135deg, rgba(226, 232, 240, 0.06) 0%, #14151e 48%);
-  border-color: #2c2e3c;
-  border-left: 3px solid #cbd5e1;
-}
-
-.bv-mobile-card.bv-rank-3 {
-  background: linear-gradient(135deg, rgba(205, 127, 50, 0.07) 0%, #14151e 48%);
-  border-color: #2c2e3c;
-  border-left: 3px solid #cd7f32;
-}
-
-.bv-mobile-head {
+.bv-mob-rank-table {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-bottom: 8px;
+  flex-direction: column;
+  width: 100%;
+  border: 1px solid #222536;
+  border-radius: 10px;
+  overflow: hidden;
+  background: #0d0e14;
 }
 
-.bv-mobile-driver {
-  display: flex;
+.bv-mob-rank-thead,
+.bv-mob-rank-row {
+  display: grid;
+  grid-template-columns: 28px 18px minmax(0, 1.3fr) minmax(38px, 0.72fr) 26px 46px 46px 24px;
   align-items: center;
-  gap: 8px;
+  gap: 4px;
+  padding: 6px 6px;
   min-width: 0;
-  font-family: var(--font-display);
-  font-size: 0.9rem;
-  font-weight: 900;
 }
 
-.bv-mobile-driver-name {
+.bv-mob-rank-thead {
+  background: #141620;
+  border-bottom: 1px solid #25283a;
+  font-family: var(--font-display);
+  font-size: 0.48rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.bv-mob-rank-row {
+  border-bottom: 1px solid #1b1d2b;
+  font-size: 0.66rem;
+  min-height: 36px;
+}
+
+.bv-mob-rank-row:last-child {
+  border-bottom: 0;
+}
+
+.bv-mob-rank-row.bv-rank-1 {
+  background: linear-gradient(90deg, rgba(255, 215, 0, 0.09) 0%, transparent 55%);
+}
+
+.bv-mob-rank-row.bv-rank-2 {
+  background: linear-gradient(90deg, rgba(226, 232, 240, 0.07) 0%, transparent 55%);
+}
+
+.bv-mob-rank-row.bv-rank-3 {
+  background: linear-gradient(90deg, rgba(205, 127, 50, 0.08) 0%, transparent 55%);
+}
+
+.bv-mob-pos .bv-rank-badge {
+  padding: 2px 5px;
+  font-size: 0.5rem;
+  letter-spacing: 0.02em;
+}
+
+.bv-mob-nat {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bv-mob-nat .bv-flag-badge {
+  width: 15px;
+  height: 15px;
+}
+
+.bv-mob-unk-dot,
+.bv-mob-unk-car {
+  background: #171925;
+  border: 1px dashed rgba(255, 215, 0, 0.35);
+  color: #fde68a;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 0.5rem;
+  font-weight: 800;
+  cursor: pointer;
+  padding: 0;
+}
+
+.bv-mob-unk-dot {
+  width: 15px;
+  height: 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.bv-mob-unk-car {
+  padding: 1px 6px;
+}
+
+.bv-mob-driver {
+  font-family: var(--font-display);
+  font-size: 0.66rem;
+  font-weight: 800;
+  color: var(--white);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.bv-mob-car-col {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+
+.bv-mob-car {
+  font-family: var(--font-display);
+  font-size: 0.56rem;
+  font-weight: 700;
+  color: #9aa3b8;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 
-.bv-mobile-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 10px;
-  font-size: 0.78rem;
+.bv-mob-wins {
+  font-size: 0.64rem;
+  font-weight: 800;
+  color: var(--white);
+  text-align: center;
+}
+
+.bv-mob-time {
+  font-size: 0.6rem;
   color: var(--silver);
+  white-space: nowrap;
 }
 
-.bv-mobile-grid > span {
-  min-width: 0;
-}
-
-.bv-mobile-grid span strong {
-  display: block;
+.bv-mob-prize {
   font-size: 0.62rem;
-  text-transform: uppercase;
-  color: var(--muted);
-  letter-spacing: 0.05em;
-  margin-bottom: 2px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.bv-report-btn.is-mini {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* Race Grid & History */
@@ -1628,53 +1786,130 @@
 }
 
 .bv-race-item {
-  border-radius: 12px;
+  border-radius: 10px;
   border: 1px solid #2b2d3b;
   background: #101016;
   overflow: hidden;
 }
 
 .bv-race-head {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+}
+
+.bv-race-id-col {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 3px;
+  flex: 0 0 auto;
+  min-width: 66px;
+}
+
+.bv-race-clock {
+  font-size: 0.68rem;
+  color: var(--silver);
+}
+
+.bv-race-main {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.bv-race-primary-line {
   display: flex;
   align-items: center;
   gap: 8px;
-  padding-right: 12px;
+  flex-wrap: wrap;
+  min-width: 0;
 }
 
-.bv-race-trigger {
-  flex: 1 1 auto;
+.bv-race-winner {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-family: var(--font-display);
+  font-size: 0.86rem;
+  font-weight: 900;
+  color: var(--gold);
   min-width: 0;
-  width: 100%;
-  background: transparent;
-  border: 0;
-  color: inherit;
-  padding: 11px 10px 11px 14px;
+}
+
+.bv-race-winner .bv-flag-badge {
+  width: 15px;
+  height: 15px;
+}
+
+.bv-race-podium-line {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  text-align: left;
-  cursor: pointer;
-  transition: background 0.14s ease;
+  gap: 8px;
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.bv-race-podium-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-display);
+  font-size: 0.66rem;
+  font-weight: 700;
+  color: #cbd5e1;
+  min-width: 0;
+}
+
+.bv-race-podium-chip b {
+  font-weight: 900;
+}
+
+.bv-race-podium-chip.is-p2 b { color: #e2e8f0; }
+.bv-race-podium-chip.is-p3 b { color: #f6ad7b; }
+
+.bv-race-podium-chip .bv-flag-badge {
+  width: 13px;
+  height: 13px;
+}
+
+.bv-race-podium-chip em {
+  font-style: normal;
+  color: #7c859e;
+  font-size: 0.62rem;
 }
 
 .bv-race-head-actions {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   flex: 0 0 auto;
 }
 
-.bv-race-trigger:hover {
-  background: rgba(255, 255, 255, 0.03);
+.bv-race-expand-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 5px 10px;
+  min-height: 28px;
+  border-radius: 999px;
+  background: #171925;
+  border: 1px solid #2e3246;
+  color: var(--silver);
+  font-family: var(--font-display);
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  white-space: nowrap;
 }
 
-.bv-race-summary {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  min-width: 0;
+.bv-race-expand-btn:hover {
+  border-color: var(--silver);
+  color: var(--white);
 }
 
 .bv-race-num {
@@ -1684,27 +1919,13 @@
   color: var(--red-glow);
 }
 
-.bv-race-winner {
-  font-family: var(--font-display);
-  font-size: 0.86rem;
-  font-weight: 900;
-  color: var(--gold);
-}
-
 .bv-race-meta {
-  font-size: 0.78rem;
+  font-size: 0.76rem;
   color: var(--muted);
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   flex-wrap: wrap;
-}
-
-.bv-race-caret {
-  font-family: var(--font-display);
-  font-size: 0.7rem;
-  color: var(--silver);
-  flex: 0 0 auto;
 }
 
 /* Fresh Update Flash */
@@ -1824,9 +2045,40 @@
   .bv-lw-top-right {
     grid-column: 1 / -1;
     grid-row: 3;
-    justify-content: flex-start;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
     margin-left: 0;
-    gap: 6px 8px;
+    width: 100%;
+  }
+
+  .bv-lw-meta-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2px;
+    padding: 6px 8px;
+    border-radius: 9px;
+    background: #0d0d13;
+    border: 1px solid #242636;
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+  }
+
+  .bv-lw-meta-card .bv-lw-meta-lbl {
+    font-family: var(--font-display);
+    font-size: 0.5rem;
+    font-weight: 800;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+
+  .bv-lw-meta-card strong {
+    font-size: 0.74rem;
+    color: var(--white);
   }
 
   .bv-ban-banner {
@@ -1848,18 +2100,24 @@
     display: grid;
     grid-column: 1 / -1;
     grid-row: 7;
-    grid-template-columns: 1fr;
-    gap: 8px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+
+  .bv-lw-actions.bv-lw-mobile-actions .bv-replay-btn.is-compact,
+  .bv-lw-actions.bv-lw-mobile-actions .bv-lw-full-btn {
+    width: 100%;
+    min-height: 40px;
+    padding: 6px 8px;
+    font-size: 0.58rem;
+    letter-spacing: 0.05em;
+    justify-content: center;
   }
 
   .bv-lw-actions.bv-lw-mobile-actions .bv-replay-btn.is-compact {
-    width: 100%;
-    min-height: 46px;
-    font-size: 0.74rem;
-    letter-spacing: 0.09em;
     border-color: var(--red-glow);
     background: linear-gradient(135deg, #e10600 0%, #990400 100%);
-    box-shadow: 0 6px 20px rgba(225, 6, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    box-shadow: 0 4px 14px rgba(225, 6, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.16);
   }
 
   /* Keep F1 Podium 3-across (#2 left | #1 center taller | #3 right) on mobile */
@@ -1968,11 +2226,26 @@
     flex: 0 1 auto;
   }
 
+  .bv-podium-flag {
+    display: none;
+  }
+
+  .bv-rank-flag-dot {
+    display: inline-flex;
+  }
+
+  .bv-podium-card .bv-rank-badge {
+    gap: 4px;
+    padding: 2px 6px;
+    font-size: 0.5rem;
+  }
+
   .bv-podium-name {
-    font-size: 0.72rem;
+    font-size: clamp(0.6rem, 3vw, 0.72rem);
     line-height: 1.15;
-    white-space: normal;
-    overflow-wrap: anywhere;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     text-align: center;
     width: auto;
     max-width: 100%;
@@ -2114,16 +2387,45 @@
   }
 
   .bv-lw-actions {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
   .bv-race-head {
-    flex-wrap: wrap;
-    padding-bottom: 10px;
+    grid-template-columns: 52px minmax(0, 1fr) auto;
+    gap: 6px;
+    padding: 7px 8px;
   }
 
   .bv-race-head-actions {
-    padding-left: 14px;
+    padding-left: 0;
+    gap: 4px;
+  }
+
+  .bv-btn-lbl-full {
+    display: none;
+  }
+
+  .bv-race-head-actions .bv-replay-btn.is-sm,
+  .bv-race-expand-btn {
+    padding: 4px 7px;
+    min-height: 24px;
+    font-size: 0.52rem;
+  }
+
+  .bv-race-winner {
+    font-size: 0.72rem;
+  }
+
+  .bv-race-meta {
+    font-size: 0.62rem;
+  }
+
+  .bv-race-podium-line {
+    gap: 6px;
+  }
+
+  .bv-race-podium-chip {
+    font-size: 0.56rem;
   }
 
   .bv-player-right {
@@ -2971,14 +3273,116 @@
     text-align: center;
   }
 
-  .bv-header-controls {
+  .bv-ranking-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+    padding: 10px 10px;
+  }
+
+  .bv-ranking-title-group {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
     width: 100%;
-    justify-content: flex-start;
+    flex-wrap: nowrap;
+    font-size: 0.64rem;
+    padding-right: 34px;
+  }
+
+  .bv-ranking-title-group > span:first-child {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .bv-winners-pill {
+    padding: 2px 7px;
+    font-size: 0.5rem;
+    flex: 0 0 auto;
+  }
+
+  #bvRankingCollapseToggle {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+  }
+
+  .bv-ranking-header {
+    position: relative;
+  }
+
+  .bv-header-controls {
+    display: grid;
+    grid-template-columns: minmax(68px, 1fr) auto;
+    align-items: center;
+    gap: 5px;
+    width: 100%;
+    margin-left: 0;
   }
 
   .bv-header-search-wrap {
-    flex: 1 1 100%;
     width: 100%;
+    min-width: 0;
+  }
+
+  .bv-header-search {
+    min-height: 28px !important;
+    padding: 3px 9px !important;
+    font-size: 0.68rem !important;
+  }
+
+  .bv-sort-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    flex-wrap: nowrap;
+  }
+
+  .bv-header-controls .bv-sort-btn {
+    min-height: 26px;
+    padding: 2px 6px;
+    font-size: 0.48rem;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+  }
+
+  .bv-race-head {
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+    gap: 6px;
+    padding: 7px 8px;
+  }
+
+  .bv-race-id-col {
+    min-width: 48px;
+  }
+
+  .bv-race-head-actions {
+    gap: 4px;
+  }
+
+  .bv-btn-lbl-full {
+    display: none;
+  }
+
+  .bv-race-head-actions .bv-replay-btn.is-sm,
+  .bv-race-expand-btn {
+    padding: 4px 7px;
+    min-height: 24px;
+    font-size: 0.52rem;
+  }
+
+  .bv-race-winner {
+    font-size: 0.72rem;
+  }
+
+  .bv-race-meta {
+    font-size: 0.62rem;
+  }
+
+  .bv-race-podium-chip {
+    font-size: 0.56rem;
   }
 
   .bv-claim-popover {
@@ -3356,9 +3760,37 @@ html[data-samsung-mobile="true"] .bv-lw-claim-stack .bv-claim-profile-box.is-lw-
 html[data-samsung-mobile="true"] .bv-lw-top-right {
     grid-column: 1 / -1;
     grid-row: 3;
-    justify-content: flex-start;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
     margin-left: 0;
-    gap: 6px 8px;
+    width: 100%;
+  }
+html[data-samsung-mobile="true"] .bv-lw-meta-card {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 2px;
+    padding: 6px 8px;
+    border-radius: 9px;
+    background: #0d0d13;
+    border: 1px solid #242636;
+    min-width: 0;
+    width: 100%;
+    box-sizing: border-box;
+  }
+html[data-samsung-mobile="true"] .bv-lw-meta-card .bv-lw-meta-lbl {
+    font-family: var(--font-display);
+    font-size: 0.5rem;
+    font-weight: 800;
+    letter-spacing: 0.07em;
+    text-transform: uppercase;
+    color: var(--muted);
+  }
+html[data-samsung-mobile="true"] .bv-lw-meta-card strong {
+    font-size: 0.74rem;
+    color: var(--white);
   }
 html[data-samsung-mobile="true"] .bv-ban-banner {
     grid-column: 1 / -1;
@@ -3376,17 +3808,22 @@ html[data-samsung-mobile="true"] .bv-lw-actions.bv-lw-mobile-actions {
     display: grid;
     grid-column: 1 / -1;
     grid-row: 7;
-    grid-template-columns: 1fr;
-    gap: 8px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 7px;
+  }
+html[data-samsung-mobile="true"] .bv-lw-actions.bv-lw-mobile-actions .bv-replay-btn.is-compact,
+html[data-samsung-mobile="true"] .bv-lw-actions.bv-lw-mobile-actions .bv-lw-full-btn {
+    width: 100%;
+    min-height: 40px;
+    padding: 6px 8px;
+    font-size: 0.58rem;
+    letter-spacing: 0.05em;
+    justify-content: center;
   }
 html[data-samsung-mobile="true"] .bv-lw-actions.bv-lw-mobile-actions .bv-replay-btn.is-compact {
-    width: 100%;
-    min-height: 46px;
-    font-size: 0.74rem;
-    letter-spacing: 0.09em;
     border-color: var(--red-glow);
     background: linear-gradient(135deg, #e10600 0%, #990400 100%);
-    box-shadow: 0 6px 20px rgba(225, 6, 0, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    box-shadow: 0 4px 14px rgba(225, 6, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, 0.16);
   }
 html[data-samsung-mobile="true"] .bv-podium-grid {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1.14fr) minmax(0, 1fr);
@@ -3474,11 +3911,23 @@ html[data-samsung-mobile="true"] .bv-podium-name-row {
     max-width: 100%;
     flex: 0 1 auto;
   }
+html[data-samsung-mobile="true"] .bv-podium-flag {
+    display: none;
+  }
+html[data-samsung-mobile="true"] .bv-rank-flag-dot {
+    display: inline-flex;
+  }
+html[data-samsung-mobile="true"] .bv-podium-card .bv-rank-badge {
+    gap: 4px;
+    padding: 2px 6px;
+    font-size: 0.5rem;
+  }
 html[data-samsung-mobile="true"] .bv-podium-name {
-    font-size: 0.72rem;
+    font-size: clamp(0.6rem, 3vw, 0.72rem);
     line-height: 1.15;
-    white-space: normal;
-    overflow-wrap: anywhere;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     text-align: center;
     width: auto;
     max-width: 100%;
@@ -3600,13 +4049,96 @@ html[data-samsung-mobile="true"] .bv-top-meta-right {
     justify-content: center;
     text-align: center;
   }
-html[data-samsung-mobile="true"] .bv-header-controls {
+html[data-samsung-mobile="true"] .bv-ranking-header {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 7px;
+    padding: 10px 10px;
+    position: relative;
+  }
+html[data-samsung-mobile="true"] .bv-ranking-title-group {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
     width: 100%;
-    justify-content: flex-start;
+    flex-wrap: nowrap;
+    font-size: 0.64rem;
+    padding-right: 34px;
+  }
+html[data-samsung-mobile="true"] .bv-ranking-title-group > span:first-child {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+html[data-samsung-mobile="true"] .bv-winners-pill {
+    padding: 2px 7px;
+    font-size: 0.5rem;
+    flex: 0 0 auto;
+  }
+html[data-samsung-mobile="true"] #bvRankingCollapseToggle {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+  }
+html[data-samsung-mobile="true"] .bv-header-controls {
+    display: grid;
+    grid-template-columns: minmax(68px, 1fr) auto;
+    align-items: center;
+    gap: 5px;
+    width: 100%;
+    margin-left: 0;
   }
 html[data-samsung-mobile="true"] .bv-header-search-wrap {
-    flex: 1 1 100%;
     width: 100%;
+    min-width: 0;
+  }
+html[data-samsung-mobile="true"] .bv-header-search {
+    min-height: 28px !important;
+    padding: 3px 9px !important;
+    font-size: 0.68rem !important;
+  }
+html[data-samsung-mobile="true"] .bv-sort-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 3px;
+    flex-wrap: nowrap;
+  }
+html[data-samsung-mobile="true"] .bv-header-controls .bv-sort-btn {
+    min-height: 26px;
+    padding: 2px 6px;
+    font-size: 0.48rem;
+    letter-spacing: 0.03em;
+    white-space: nowrap;
+  }
+html[data-samsung-mobile="true"] .bv-race-head {
+    grid-template-columns: 48px minmax(0, 1fr) auto;
+    gap: 6px;
+    padding: 7px 8px;
+  }
+html[data-samsung-mobile="true"] .bv-race-id-col {
+    min-width: 48px;
+  }
+html[data-samsung-mobile="true"] .bv-race-head-actions {
+    gap: 4px;
+  }
+html[data-samsung-mobile="true"] .bv-btn-lbl-full {
+    display: none;
+  }
+html[data-samsung-mobile="true"] .bv-race-head-actions .bv-replay-btn.is-sm,
+html[data-samsung-mobile="true"] .bv-race-expand-btn {
+    padding: 4px 7px;
+    min-height: 24px;
+    font-size: 0.52rem;
+  }
+html[data-samsung-mobile="true"] .bv-race-winner {
+    font-size: 0.72rem;
+  }
+html[data-samsung-mobile="true"] .bv-race-meta {
+    font-size: 0.62rem;
+  }
+html[data-samsung-mobile="true"] .bv-race-podium-chip {
+    font-size: 0.56rem;
   }
 html[data-samsung-mobile="true"] .bv-claim-popover {
     left: 0;

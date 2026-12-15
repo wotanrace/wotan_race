@@ -90,6 +90,16 @@
   padding-right: 34px !important;
 }
 
+.pill-select.is-placeholder,
+.pill-select:has(option[value=""]:checked) {
+  color: #6b6b7e !important;
+  font-weight: 500 !important;
+}
+
+.auth-email-form[hidden] {
+  display: none !important;
+}
+
 .pill-select option {
   background: #101016;
   color: var(--white);

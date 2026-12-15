@@ -166,6 +166,59 @@
     return '#' + rank;
   }
 
+  const CAR_SHORT_MAP = {
+    'acura rsx type s': 'RSX-S',
+    'audi a3 3.2 quattro': 'Audi A3',
+    'audi tt 3.2 quattro': 'Audi TT',
+    'cadillac escalade': 'Escalade',
+    'ford focus zx3': 'Focus ZX3',
+    'ford mustang gt': 'Mustang GT',
+    'honda civic': 'Civic',
+    'honda civic si': 'Civic Si',
+    'hummer h2': 'Hummer H2',
+    'hyundai tiburon gt': 'Tiburon',
+    'infiniti g35': 'G35',
+    'lexus is300': 'IS300',
+    'lincoln navigator': 'Navigator',
+    'mazda mx-5 miata': 'Miata',
+    'mazda rx-7': 'RX-7',
+    'mazda rx-8': 'RX-8',
+    'mitsubishi 3000gt': '3000GT',
+    'mitsubishi eclipse': 'Eclipse',
+    'mitsubishi lancer evolution viii': 'Evo VIII',
+    'nissan 240sx': '240SX',
+    'nissan 350z': '350Z',
+    'nissan sentra se-r spec v': 'Sentra SE-R',
+    'nissan skyline gt-r': 'Skyline R34',
+    'peugeot 106': '106',
+    'peugeot 206': '206',
+    'pontiac gto': 'GTO',
+    'subaru impreza wrx sti': 'WRX STi',
+    'toyota celica': 'Celica',
+    'toyota corolla gts': 'Corolla GTS',
+    'toyota supra': 'Supra',
+    'vauxhall corsa 1.8 sri': 'Corsa',
+    'volkswagen golf gti': 'Golf GTI'
+  };
+
+  function minifyCarName(car) {
+    const raw = String(car || '').trim();
+    if (!raw) return '';
+    const mapped = CAR_SHORT_MAP[raw.toLowerCase()];
+    if (mapped) return mapped;
+    return raw.replace(/^(Acura|Audi|Cadillac|Ford|Honda|Hummer|Hyundai|Infiniti|Lexus|Lincoln|Mazda|Mitsubishi|Nissan|Peugeot|Pontiac|Subaru|Toyota|Vauxhall|Volkswagen)\s+/i, '').slice(0, 12);
+  }
+
+  function formatCompactMoney(val) {
+    const num = Number(val || 0);
+    if (!Number.isFinite(num) || num <= 0) return '$0';
+    if (num >= 1000) {
+      const k = num / 1000;
+      return '$' + (Number.isInteger(k) ? k : k.toFixed(1).replace(/\.0$/, '')) + 'K';
+    }
+    return '$' + Math.round(num);
+  }
+
   function parseRaceMs(timeStr) {
     const s = String(timeStr || '').trim();
     const m = s.match(/^(\d+):(\d+(?:\.\d+)?)$/);
@@ -786,83 +839,85 @@
                 </div>
                 <button type="button" id="bvClaimToggleLoginBtn" class="bv-claim-mode-link">Already registered? Sign In</button>
               </div>
-              <form id="bvClaimForm" class="auth-email-form" novalidate>
-                <div id="bvClaimStep1" class="bv-claim-step-pane">
-                  <div class="auth-field-wrap">
-                    <label class="auth-field-label" for="bvClaimNick"><span>IN-GAME NICKNAME</span><span class="auth-req-tag">* REQUIRED</span></label>
-                    <input id="bvClaimNick" class="pill-input" type="text" maxlength="30" placeholder="Exact NFSU2 nickname..." required>
+              <div class="reg-slider-viewport">
+                <form id="bvClaimForm" class="auth-email-form" novalidate>
+                  <div id="bvClaimStep1" class="reg-slide bv-claim-step-pane active">
+                    <div class="auth-field-wrap">
+                      <label class="auth-field-label" for="bvClaimNick"><span>IN-GAME NICKNAME</span><span class="auth-req-tag">* REQUIRED</span></label>
+                      <input id="bvClaimNick" class="pill-input" type="text" maxlength="30" placeholder="Exact NFSU2 nickname..." required>
+                    </div>
+                    <div class="auth-field-wrap">
+                      <label class="auth-field-label" for="bvClaimCountry"><span>NATIONALITY / COUNTRY</span><span class="auth-req-tag">* REQUIRED</span></label>
+                      <select id="bvClaimCountry" class="pill-input pill-select is-placeholder" required>${cOpts}</select>
+                    </div>
+                    <div class="auth-field-wrap">
+                      <label class="auth-field-label" for="bvClaimCar"><span>PRIMARY CAR (NFSU2)</span><span class="auth-req-tag">* REQUIRED</span></label>
+                      <select id="bvClaimCar" class="pill-input pill-select is-placeholder" required>${carOpts}</select>
+                    </div>
+                    <div class="auth-field-wrap">
+                      <label class="auth-field-label" for="bvClaimDiscord"><span>DISCORD HANDLE</span><span class="auth-opt-tag">OPTIONAL</span></label>
+                      <input id="bvClaimDiscord" class="pill-input" type="text" maxlength="60" placeholder="Discord username (optional)">
+                    </div>
+                    <div id="bvClaimStatus" class="modal-status-msg"></div>
+                    <button type="submit" id="bvClaimSubmitBtn" class="submit-btn">NEXT: STEP 2/2 (ACCOUNT PASSWORD) &gt;&gt;&gt;</button>
                   </div>
-                  <div class="auth-field-wrap">
-                    <label class="auth-field-label" for="bvClaimCountry"><span>NATIONALITY / COUNTRY</span><span class="auth-req-tag">* REQUIRED</span></label>
-                    <select id="bvClaimCountry" class="pill-input pill-select" required>${cOpts}</select>
-                  </div>
-                  <div class="auth-field-wrap">
-                    <label class="auth-field-label" for="bvClaimCar"><span>PRIMARY CAR (NFSU2)</span><span class="auth-req-tag">* REQUIRED</span></label>
-                    <select id="bvClaimCar" class="pill-input pill-select" required>${carOpts}</select>
-                  </div>
-                  <div class="auth-field-wrap">
-                    <label class="auth-field-label" for="bvClaimDiscord"><span>DISCORD HANDLE</span><span class="auth-opt-tag">OPTIONAL</span></label>
-                    <input id="bvClaimDiscord" class="pill-input" type="text" maxlength="60" placeholder="Discord username (optional)">
-                  </div>
-                  <div id="bvClaimStatus" class="modal-status-msg"></div>
-                  <button type="submit" id="bvClaimSubmitBtn" class="submit-btn">NEXT: STEP 2/2 (ACCOUNT PASSWORD) &gt;&gt;&gt;</button>
-                </div>
 
-                <div id="bvClaimStep2" class="bv-claim-step-pane" hidden>
-                  <p class="bv-claim-auth-note">
-                    Basic website account required to lock your driver profile. Your login is created using your <strong>in-game nickname</strong>, or switch to <strong>Anymail</strong> below to register with any email address and manage your data later.
-                  </p>
-                  <label class="bv-reg-type-box" for="bvClaimUseAnymail">
-                    <input id="bvClaimUseAnymail" class="bv-reg-type-checkbox" type="checkbox">
-                    <span class="bv-reg-type-meta">
-                      <span class="bv-reg-type-title">Type of Registration:</span>
-                      <span class="bv-reg-type-choices">
-                        <span id="bvRegOptNick" class="is-selected">Nickname</span>
-                        <span class="bv-reg-type-slash">/</span>
-                        <span id="bvRegOptEmail">Anymail</span>
+                  <div id="bvClaimStep2" class="reg-slide bv-claim-step-pane">
+                    <p class="bv-claim-auth-note">
+                      Basic website account required to lock your driver profile. Your login is created using your <strong>in-game nickname</strong>, or switch to <strong>Anymail</strong> below to register with any email address and manage your data later.
+                    </p>
+                    <label class="bv-reg-type-box" for="bvClaimUseAnymail">
+                      <input id="bvClaimUseAnymail" class="bv-reg-type-checkbox" type="checkbox">
+                      <span class="bv-reg-type-meta">
+                        <span class="bv-reg-type-title">Type of Registration:</span>
+                        <span class="bv-reg-type-choices">
+                          <span id="bvRegOptNick" class="is-selected">Nickname</span>
+                          <span class="bv-reg-type-slash">/</span>
+                          <span id="bvRegOptEmail">Anymail</span>
+                        </span>
                       </span>
-                    </span>
-                  </label>
-                  <div id="bvClaimNickPreviewWrap" class="bv-claim-login-preview">
-                    <span>WEBSITE LOGIN:</span>
-                    <strong id="bvClaimNickPreview">--</strong>
+                    </label>
+                    <div id="bvClaimNickPreviewWrap" class="bv-claim-login-preview">
+                      <span>WEBSITE LOGIN:</span>
+                      <strong id="bvClaimNickPreview">--</strong>
+                    </div>
+                    <div id="bvClaimEmailWrap" class="auth-field-wrap" hidden>
+                      <label class="auth-field-label" for="bvClaimEmail"><span>ANY EMAIL ADDRESS</span><span class="auth-req-tag">* REQUIRED</span></label>
+                      <input id="bvClaimEmail" class="pill-input" type="email" maxlength="100" placeholder="Any email address (Gmail, Outlook, Yahoo...)">
+                    </div>
+                    <div class="auth-field-wrap">
+                      <label class="auth-field-label" for="bvClaimPass"><span>CREATE PASSWORD</span><span class="auth-req-tag">* MIN 6 CHARS</span></label>
+                      <input id="bvClaimPass" class="pill-input" type="password" minlength="6" maxlength="64" placeholder="Create password...">
+                    </div>
+                    <div class="auth-field-wrap">
+                      <label class="auth-field-label" for="bvClaimPassConfirm"><span>CONFIRM PASSWORD</span><span class="auth-req-tag">* REQUIRED</span></label>
+                      <input id="bvClaimPassConfirm" class="pill-input" type="password" minlength="6" maxlength="64" placeholder="Repeat password...">
+                    </div>
+                    <div id="bvClaimStep2Status" class="modal-status-msg"></div>
+                    <div class="bv-claim-step2-actions">
+                      <button type="button" id="bvClaimBackBtn" class="bv-claim-back-btn">← BACK</button>
+                      <button type="button" id="bvClaimRegisterBtn" class="submit-btn">COMPLETE CLAIM &amp; REGISTER &gt;&gt;&gt;</button>
+                    </div>
                   </div>
-                  <div id="bvClaimEmailWrap" class="auth-field-wrap" hidden>
-                    <label class="auth-field-label" for="bvClaimEmail"><span>ANY EMAIL ADDRESS</span><span class="auth-req-tag">* REQUIRED</span></label>
-                    <input id="bvClaimEmail" class="pill-input" type="email" maxlength="100" placeholder="Any email address (Gmail, Outlook, Yahoo...)">
-                  </div>
-                  <div class="auth-field-wrap">
-                    <label class="auth-field-label" for="bvClaimPass"><span>CREATE PASSWORD</span><span class="auth-req-tag">* MIN 6 CHARS</span></label>
-                    <input id="bvClaimPass" class="pill-input" type="password" minlength="6" maxlength="64" placeholder="Create password...">
-                  </div>
-                  <div class="auth-field-wrap">
-                    <label class="auth-field-label" for="bvClaimPassConfirm"><span>CONFIRM PASSWORD</span><span class="auth-req-tag">* REQUIRED</span></label>
-                    <input id="bvClaimPassConfirm" class="pill-input" type="password" minlength="6" maxlength="64" placeholder="Repeat password...">
-                  </div>
-                  <div id="bvClaimStep2Status" class="modal-status-msg"></div>
-                  <div class="bv-claim-step2-actions">
-                    <button type="button" id="bvClaimBackBtn" class="bv-claim-back-btn">← BACK</button>
-                    <button type="button" id="bvClaimRegisterBtn" class="submit-btn">COMPLETE CLAIM &amp; REGISTER &gt;&gt;&gt;</button>
-                  </div>
-                </div>
-              </form>
+                </form>
 
-              <form id="bvClaimSignInPane" class="auth-email-form" novalidate hidden>
-                <p class="bv-claim-auth-note">Sign in with your <strong>in-game nickname</strong> or <strong>email</strong> to update your claimed driver profile.</p>
-                <div class="auth-field-wrap">
-                  <label class="auth-field-label" for="bvClaimLoginId"><span>NICKNAME OR ANY EMAIL</span><span class="auth-req-tag">* REQUIRED</span></label>
-                  <input id="bvClaimLoginId" class="pill-input" type="text" maxlength="100" placeholder="In-game nickname or email..." required>
-                </div>
-                <div class="auth-field-wrap">
-                  <label class="auth-field-label" for="bvClaimLoginPass"><span>PASSWORD</span><span class="auth-req-tag">* REQUIRED</span></label>
-                  <input id="bvClaimLoginPass" class="pill-input" type="password" minlength="6" maxlength="64" placeholder="Password..." required>
-                </div>
-                <div id="bvClaimLoginStatus" class="modal-status-msg"></div>
-                <div class="bv-claim-step2-actions">
-                  <button type="button" id="bvClaimToStep1Btn" class="bv-claim-back-btn">← STEP 1/2</button>
-                  <button type="submit" id="bvClaimSignInSubmitBtn" class="submit-btn">SIGN IN &amp; APPLY &gt;&gt;&gt;</button>
-                </div>
-              </form>
+                <form id="bvClaimSignInPane" class="reg-slide auth-email-form" novalidate>
+                  <p class="bv-claim-auth-note">Sign in with your <strong>in-game nickname</strong> or <strong>email</strong> to update your claimed driver profile.</p>
+                  <div class="auth-field-wrap">
+                    <label class="auth-field-label" for="bvClaimLoginId"><span>NICKNAME OR ANY EMAIL</span><span class="auth-req-tag">* REQUIRED</span></label>
+                    <input id="bvClaimLoginId" class="pill-input" type="text" maxlength="100" placeholder="In-game nickname or email..." required>
+                  </div>
+                  <div class="auth-field-wrap">
+                    <label class="auth-field-label" for="bvClaimLoginPass"><span>PASSWORD</span><span class="auth-req-tag">* REQUIRED</span></label>
+                    <input id="bvClaimLoginPass" class="pill-input" type="password" minlength="6" maxlength="64" placeholder="Password..." required>
+                  </div>
+                  <div id="bvClaimLoginStatus" class="modal-status-msg"></div>
+                  <div class="bv-claim-step2-actions">
+                    <button type="button" id="bvClaimToStep1Btn" class="bv-claim-back-btn">← STEP 1/2</button>
+                    <button type="submit" id="bvClaimSignInSubmitBtn" class="submit-btn">SIGN IN &amp; APPLY &gt;&gt;&gt;</button>
+                  </div>
+                </form>
+              </div>
             </div>
           </div>
         `;
@@ -885,6 +940,16 @@
         const nickPreviewWrap = document.getElementById('bvClaimNickPreviewWrap');
         const nickPreviewVal = document.getElementById('bvClaimNickPreview');
         const emailWrap = document.getElementById('bvClaimEmailWrap');
+        const countrySelectEl = document.getElementById('bvClaimCountry');
+        const carSelectEl = document.getElementById('bvClaimCar');
+
+        const syncSelectPlaceholders = () => {
+          if (countrySelectEl) countrySelectEl.classList.toggle('is-placeholder', !countrySelectEl.value);
+          if (carSelectEl) carSelectEl.classList.toggle('is-placeholder', !carSelectEl.value);
+        };
+        if (countrySelectEl) countrySelectEl.addEventListener('change', syncSelectPlaceholders);
+        if (carSelectEl) carSelectEl.addEventListener('change', syncSelectPlaceholders);
+        modal._syncSelectPlaceholders = syncSelectPlaceholders;
 
         const syncRegTypeUi = () => {
           const isAnymail = Boolean(useAnymailCb && useAnymailCb.checked);
@@ -897,30 +962,40 @@
         };
         if (useAnymailCb) useAnymailCb.addEventListener('change', syncRegTypeUi);
 
-        const setClaimView = viewName => {
+        const activateSlide = (targetEl, dirClass) => {
+          [step1Pane, step2Pane, signInPane].forEach(el => {
+            if (!el) return;
+            el.classList.remove('active', 'anim-next', 'anim-prev');
+          });
+          if (targetEl) {
+            void targetEl.offsetWidth;
+            targetEl.classList.add('active');
+            if (dirClass) targetEl.classList.add(dirClass);
+          }
+        };
+
+        const setClaimView = (viewName, dir) => {
           const vsNow = (window.WotanApp && window.WotanApp.getVaultState && window.WotanApp.getVaultState()) || {};
           const authedNow = Boolean(vsNow && vsNow.sessionToken && vsNow.user);
+          const prevView = modal.dataset.viewMode || 'step1';
+          const slideDir = dir || ((viewName === 'step2' || (prevView === 'step1' && viewName === 'signin')) ? 'anim-next' : (viewName === 'step1' && prevView !== 'step1' ? 'anim-prev' : ''));
           if (stepperEl) stepperEl.hidden = authedNow;
           if (viewName === 'signin' && !authedNow) {
             formEl.hidden = true;
-            signInPane.hidden = false;
+            activateSlide(signInPane, slideDir);
             if (pill1) pill1.classList.remove('is-active');
             if (pill2) pill2.classList.remove('is-active');
             if (toggleLoginBtn) toggleLoginBtn.textContent = '← New Claim (Step 1/2)';
           } else if (viewName === 'step2' && !authedNow) {
             formEl.hidden = false;
-            signInPane.hidden = true;
-            step1Pane.hidden = true;
-            step2Pane.hidden = false;
+            activateSlide(step2Pane, slideDir);
             if (pill1) pill1.classList.remove('is-active');
             if (pill2) pill2.classList.add('is-active');
             if (toggleLoginBtn) toggleLoginBtn.textContent = 'Already registered? Sign In';
             syncRegTypeUi();
           } else {
             formEl.hidden = false;
-            signInPane.hidden = true;
-            step1Pane.hidden = false;
-            step2Pane.hidden = true;
+            activateSlide(step1Pane, slideDir);
             if (pill1) pill1.classList.add('is-active');
             if (pill2) pill2.classList.remove('is-active');
             if (toggleLoginBtn) toggleLoginBtn.textContent = 'Already registered? Sign In';
@@ -941,8 +1016,8 @@
             setClaimView(modal.dataset.viewMode === 'signin' ? 'step1' : 'signin');
           });
         }
-        document.getElementById('bvClaimBackBtn').addEventListener('click', () => setClaimView('step1'));
-        document.getElementById('bvClaimToStep1Btn').addEventListener('click', () => setClaimView('step1'));
+        document.getElementById('bvClaimBackBtn').addEventListener('click', () => setClaimView('step1', 'anim-prev'));
+        document.getElementById('bvClaimToStep1Btn').addEventListener('click', () => setClaimView('step1', 'anim-prev'));
 
         const readStep1Values = () => {
           const nick = String(document.getElementById('bvClaimNick').value || '').trim();
@@ -1162,6 +1237,7 @@
       if (document.getElementById('bvClaimLoginStatus')) document.getElementById('bvClaimLoginStatus').textContent = '';
       if (modal._setClaimView) modal._setClaimView('step1');
       if (modal._syncRegTypeUi) modal._syncRegTypeUi();
+      if (modal._syncSelectPlaceholders) modal._syncSelectPlaceholders();
       modal.hidden = false;
     }
 
@@ -1405,6 +1481,35 @@
         ? `<div class="bv-ban-banner">⚠ ${esc(lastRace.banAlert.message || 'Banned player censored & disqualified — clean podium credited.')}</div>`
         : '';
 
+      const renderSpotlightRunner = (placeObj, posNum) => {
+        const rName = (placeObj && placeObj.name) || '--';
+        const rTime = (placeObj && placeObj.time) || '--';
+        const rProf = placeObj && placeObj.name ? getDriverProfile(placeObj.name) : null;
+        const rFlag = rProf && (rProf.nationality || rProf.countryCode)
+          ? renderFlagBadgeHtml(rProf.nationality, rProf.countryCode)
+          : '?';
+        const rNat = rProf && rProf.nationality ? rProf.nationality : 'Unknown';
+        const rCar = rProf && rProf.car ? rProf.car : 'Unknown';
+        const profSubHtml = (rProf && (rProf.nationality || rProf.car))
+          ? `<div class="bv-lw-runner-prof"><span>${esc(rNat)}</span><span class="bv-runner-sep">·</span><span>${esc(rCar)}</span></div>`
+          : (placeObj && placeObj.name
+              ? `<button type="button" class="bv-lw-runner-prof is-unclaimed" data-claim-hover="${esc(placeObj.name)}">${esc(rNat)} · ${esc(rCar)}</button>`
+              : `<div class="bv-lw-runner-prof"><span>--</span></div>`);
+        return `
+          <div class="bv-lw-runner-card r${posNum}">
+            <div class="bv-lw-runner-left">
+              <div class="bv-lw-runner-top">
+                <span class="bv-rank-badge bv-rank-${posNum}">#${posNum}</span>
+                <span class="bv-lw-runner-name">${esc(rName)}</span>
+                <span class="bv-flag-slot bv-runner-flag" title="${esc(rNat)}">${rFlag}</span>
+              </div>
+              ${profSubHtml}
+            </div>
+            <span class="bv-lw-runner-time">${esc(rTime)}</span>
+          </div>
+        `;
+      };
+
       lastWinnerMount.innerHTML = `
         <div class="bv-lw-inner">
           <div class="bv-lw-top-row">
@@ -1412,8 +1517,8 @@
               <span class="bv-lw-live-badge">★ LAST WINNER</span>
             </div>
             <div class="bv-lw-top-right">
-              <div class="bv-sync-meta">Finished: ${renderUtcTimeNode(raceMs, { seconds: true })}</div>
-              <span class="bv-lw-races-pill" title="Counted Race ID (#${esc(raceNum)})">RACE NUMBER <strong>#${esc(raceNum)}</strong></span>
+              <div class="bv-sync-meta bv-lw-meta-card"><span class="bv-lw-meta-lbl">Finished:</span>${renderUtcTimeNode(raceMs, { seconds: true })}</div>
+              <span class="bv-lw-races-pill bv-lw-meta-card" title="Counted Race ID (#${esc(raceNum)})"><span class="bv-lw-meta-lbl">RACE NUMBER</span><strong>#${esc(raceNum)}</strong></span>
               <div class="bv-lw-top-actions">
                 <button type="button" class="bv-replay-btn is-compact" data-replay-key="${esc(raceLookupKey)}">▶ VIEW REPLAY</button>
                 <button type="button" class="bv-lw-full-btn" data-bv-scroll-grid="true">VIEW FULL RACE TABLE ↓</button>
@@ -1447,20 +1552,8 @@
 
             <div class="bv-lw-right-col">
               <div class="bv-lw-runners-stack">
-                <div class="bv-lw-runner-card r2">
-                  <div class="bv-lw-runner-left">
-                    <span class="bv-rank-badge bv-rank-2">#2</span>
-                    <span class="bv-lw-runner-name">${esc((secondPlace && secondPlace.name) || '--')}</span>
-                  </div>
-                  <span class="bv-lw-runner-time">${esc((secondPlace && secondPlace.time) || '--')}</span>
-                </div>
-                <div class="bv-lw-runner-card r3">
-                  <div class="bv-lw-runner-left">
-                    <span class="bv-rank-badge bv-rank-3">#3</span>
-                    <span class="bv-lw-runner-name">${esc((thirdPlace && thirdPlace.name) || '--')}</span>
-                  </div>
-                  <span class="bv-lw-runner-time">${esc((thirdPlace && thirdPlace.time) || '--')}</span>
-                </div>
+                ${renderSpotlightRunner(secondPlace, 2)}
+                ${renderSpotlightRunner(thirdPlace, 3)}
               </div>
               <div class="bv-lw-actions bv-lw-mobile-actions">
                 <button type="button" class="bv-replay-btn is-compact" data-replay-key="${esc(raceLookupKey)}">▶ VIEW REPLAY</button>
@@ -1532,7 +1625,7 @@
               <article class="bv-podium-card ${rCls} ${state.freshFlash ? 'bv-is-fresh' : ''}">
                 <div class="bv-podium-inner">
                   <div class="bv-podium-top">
-                    <span class="bv-rank-badge ${rCls}">${esc(rankLabel(p.rank))}</span>
+                    <span class="bv-rank-badge ${rCls}">${esc(rankLabel(p.rank))}<span class="bv-rank-flag-dot" title="${esc((prof && prof.nationality) || 'Unknown nationality')}">${flagHtml}</span></span>
                     <span class="bv-wins-chip">${esc(p.wins)} WINS · ${esc(pct)}%</span>
                   </div>
                   <div class="bv-podium-driver-row">
@@ -1645,40 +1738,45 @@
 
       if (mobileCardsEl) {
         mobileCardsEl.innerHTML = pageRows.length
-          ? pageRows.map(p => {
-              const r = Number(p.rank || 0);
-              const rCls = rankClass(r);
-              const sharePct = totalRacesCount > 0 ? ((Number(p.wins || 0) / totalRacesCount) * 100).toFixed(1) + '%' : '--';
-              const prof = getDriverProfile(p.winner);
-              const flagHtml = prof ? renderFlagBadgeHtml(prof.nationality, prof.countryCode) : '';
-              const mobNatHtml = (prof && prof.nationality) ? esc(prof.nationality) : buildTableUnknownClaimHtml(p.winner);
-              const mobCarHtml = (prof && prof.car) ? esc(prof.car) : buildTableUnknownClaimHtml(p.winner);
-              const rIdStr = p.lastRaceId || (d.lastRace && d.lastRace.id) || '';
-              const rNum = p.lastRaceNumber || totalRacesCount || 1;
-              return `
-                <article class="bv-mobile-card ${rCls}">
-                  <div class="bv-mobile-head">
-                    <div class="bv-mobile-driver">
-                      <span class="bv-rank-badge ${rCls}">${esc('#' + r)}</span>
-                      <span class="bv-mobile-driver-name">${esc(p.winner)}</span>
-                      ${flagHtml}
-                    </div>
-                    <div style="display:inline-flex;align-items:center;gap:6px;">
-                      <span class="bv-wins-chip">${esc(p.wins)} WINS</span>
-                      <button type="button" class="bv-report-btn" data-report-driver="${esc(p.winner)}" data-report-race-id="${esc(rIdStr)}" data-report-race-num="${esc(rNum)}" aria-label="Report ${esc(p.winner)}">${reportIconSvg}</button>
-                    </div>
+          ? `<div class="bv-mob-rank-table">
+              <div class="bv-mob-rank-thead">
+                <span>#</span>
+                <span>NAT</span>
+                <span>DRIVER</span>
+                <span>CAR</span>
+                <span>W</span>
+                <span>BEST</span>
+                <span>BOUNTY</span>
+                <span></span>
+              </div>
+              ${pageRows.map(p => {
+                const r = Number(p.rank || 0);
+                const rCls = rankClass(r);
+                const prof = getDriverProfile(p.winner);
+                const flagDotHtml = prof && (prof.nationality || prof.countryCode)
+                  ? renderFlagBadgeHtml(prof.nationality, prof.countryCode)
+                  : `<button type="button" class="bv-mob-unk-dot" data-claim-hover="${esc(p.winner || '')}" title="Claim nationality &amp; car">?</button>`;
+                const shortCar = (prof && prof.car) ? minifyCarName(prof.car) : '';
+                const carCellHtml = shortCar
+                  ? `<span class="bv-mob-car" title="${esc(prof.car)}">${esc(shortCar)}</span>`
+                  : `<button type="button" class="bv-mob-unk-car" data-claim-hover="${esc(p.winner || '')}">?</button>`;
+                const compactPrize = formatCompactMoney(p.totalPrizeValue);
+                const rIdStr = p.lastRaceId || (d.lastRace && d.lastRace.id) || '';
+                const rNum = p.lastRaceNumber || totalRacesCount || 1;
+                return `
+                  <div class="bv-mob-rank-row ${rCls}">
+                    <span class="bv-mob-pos"><span class="bv-rank-badge ${badgeCls}">${esc('#' + r)}</span></span>
+                    <span class="bv-mob-nat">${flagDotHtml}</span>
+                    <span class="bv-mob-driver" title="${esc(p.winner)}">${esc(p.winner)}</span>
+                    <span class="bv-mob-car-col">${carCellHtml}</span>
+                    <span class="bv-mob-wins bv-mono">${esc(p.wins)}</span>
+                    <span class="bv-mob-time bv-mono">${esc(p.bestTime || '--')}</span>
+                    <span class="bv-mob-prize bv-prize" title="${esc(p.totalPrize || compactPrize)}">${esc(compactPrize)}</span>
+                    <span class="bv-mob-rep"><button type="button" class="bv-report-btn is-mini" data-report-driver="${esc(p.winner)}" data-report-race-id="${esc(rIdStr)}" data-report-race-num="${esc(rNum)}" aria-label="Report ${esc(p.winner)}">${reportIconSvg}</button></span>
                   </div>
-                  <div class="bv-mobile-grid">
-                    <span><strong>Nationality</strong>${mobNatHtml}</span>
-                    <span><strong>Car</strong>${mobCarHtml}</span>
-                    <span><strong>Best Time</strong>${esc(p.bestTime || '--')}</span>
-                    <span><strong>Total Bounty</strong><span class="bv-prize">${esc(p.totalPrize || formatMoney(p.totalPrizeValue))}</span></span>
-                    <span><strong>Last Win (UTC)</strong>${renderUtcTimeNode(p.lastAt, { seconds: false })}</span>
-                    <span><strong>Win Rate</strong>${esc(sharePct)}</span>
-                  </div>
-                </article>
-              `;
-            }).join('')
+                `;
+              }).join('')}
+            </div>`
           : '<div class="bv-empty">No drivers match this filter.</div>';
       }
 
@@ -1759,24 +1857,44 @@
               const isOpen = state.expandedRaces.has(rId);
               const num = race.raceNumber || Math.max(1, totalRacesCount - idx);
               const lookupKey = registerRaceLookup(race, num);
+              const rPlayers = Array.isArray(race.players) ? race.players : [];
+              const p2 = rPlayers.find(pl => String(pl.pos) === '2') || null;
+              const p3 = rPlayers.find(pl => String(pl.pos) === '3') || null;
+              const winProf = getDriverProfile(race.winner);
+              const winFlag = winProf && (winProf.nationality || winProf.countryCode)
+                ? renderFlagBadgeHtml(winProf.nationality, winProf.countryCode)
+                : '';
               const banBadge = (race.banAlert && race.banAlert.active)
                 ? ' <span class="bv-promoted-tag" style="background:rgba(245,158,11,.15);border-color:rgba(245,158,11,.45);color:#fde68a;">BAN DQ</span>'
                 : '';
               const raceBanBox = (isOpen && race.banAlert && race.banAlert.active)
                 ? `<div class="bv-ban-banner" style="margin:0 12px 8px;">⚠ ${esc(race.banAlert.message || 'Banned player censored & disqualified.')}</div>`
                 : '';
+              const renderMiniRunner = (pl, posNum) => {
+                if (!pl || !pl.name) return '';
+                const pf = getDriverProfile(pl.name);
+                const fl = pf && (pf.nationality || pf.countryCode) ? renderFlagBadgeHtml(pf.nationality, pf.countryCode) : '';
+                return `<span class="bv-race-podium-chip is-p${posNum}"><b>#${posNum}</b> ${esc(pl.name)}${fl}${pl.time ? ` <em>${esc(pl.time)}</em>` : ''}</span>`;
+              };
+              const podiumHtml = [renderMiniRunner(p2, 2), renderMiniRunner(p3, 3)].filter(Boolean).join('');
               return `
-                <div class="bv-race-item">
+                <div class="bv-race-item ${isOpen ? 'is-open' : ''}">
                   <div class="bv-race-head">
-                    <button type="button" class="bv-race-trigger" data-race-toggle="${esc(rId)}" aria-expanded="${isOpen ? 'true' : 'false'}">
-                      <div class="bv-race-summary">
-                        <span class="bv-race-num">#${esc(num)}</span>
-                        <span class="bv-race-winner">${esc(race.winner || '--')}${banBadge}</span>
-                        <span class="bv-race-meta">${esc(race.winnerTime || '--')} · ${esc(race.winnerPrize || '$0')} · ${esc(race.totalRows || (race.players ? race.players.length : 0))} drivers · ${renderUtcTimeNode(race.finishedAt || race.updatedAt, { seconds: false })}</span>
+                    <div class="bv-race-id-col">
+                      <span class="bv-race-num">#${esc(num)}</span>
+                      <span class="bv-race-clock">${renderUtcTimeNode(race.finishedAt || race.updatedAt, { seconds: false })}</span>
+                    </div>
+                    <div class="bv-race-main">
+                      <div class="bv-race-primary-line">
+                        <span class="bv-race-winner">${esc(race.winner || '--')}${winFlag}${banBadge}</span>
+                        <span class="bv-race-meta">${esc(race.winnerTime || '--')} · <span class="bv-prize">${esc(race.winnerPrize || '$0')}</span> · ${esc(race.totalRows || rPlayers.length)} drivers</span>
                       </div>
-                      <span class="bv-race-caret">${isOpen ? 'CLOSE ▲' : 'VIEW GRID ▼'}</span>
-                    </button>
-                    <button type="button" class="bv-replay-btn is-sm" data-replay-key="${esc(lookupKey)}">▶ VIEW REPLAY</button>
+                      ${podiumHtml ? `<div class="bv-race-podium-line">${podiumHtml}</div>` : ''}
+                    </div>
+                    <div class="bv-race-head-actions">
+                      <button type="button" class="bv-replay-btn is-sm" data-replay-key="${esc(lookupKey)}">▶ <span class="bv-btn-lbl-full">VIEW </span>REPLAY</button>
+                      <button type="button" class="bv-race-expand-btn" data-race-toggle="${esc(rId)}" aria-expanded="${isOpen ? 'true' : 'false'}">${isOpen ? '▲ CLOSE' : '▼ EXPAND'}</button>
+                    </div>
                   </div>
                   ${raceBanBox}
                   ${isOpen ? renderPlayersGrid(race.players, 20) : ''}
@@ -1787,7 +1905,7 @@
 
         historyListEl.querySelectorAll('[data-race-toggle]').forEach(btn => {
           btn.addEventListener('click', ev => {
-            if (ev.target && ev.target.closest && ev.target.closest('.bv-utc-time, .bv-tz-dot, [data-replay-key]')) return;
+            ev.stopPropagation();
             const id = btn.getAttribute('data-race-toggle');
             if (!id) return;
             if (state.expandedRaces.has(id)) state.expandedRaces.delete(id);
