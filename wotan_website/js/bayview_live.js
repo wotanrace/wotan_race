@@ -1874,7 +1874,7 @@
                 if (!pl || !pl.name) return '';
                 const pf = getDriverProfile(pl.name);
                 const fl = pf && (pf.nationality || pf.countryCode) ? renderFlagBadgeHtml(pf.nationality, pf.countryCode) : '';
-                return `<span class="bv-race-podium-chip is-p${posNum}"><b>#${posNum}</b> ${esc(pl.name)}${fl}${pl.time ? ` <em>${esc(pl.time)}</em>` : ''}</span>`;
+                return `<span class="bv-race-podium-chip is-p${posNum}"><b>#${posNum}</b><span class="bv-race-podium-name">${esc(pl.name)}</span>${fl}${pl.time ? `<em>${esc(pl.time)}</em>` : ''}</span>`;
               };
               const podiumHtml = [renderMiniRunner(p2, 2), renderMiniRunner(p3, 3)].filter(Boolean).join('');
               return `
@@ -1886,8 +1886,8 @@
                     </div>
                     <div class="bv-race-main">
                       <div class="bv-race-primary-line">
-                        <span class="bv-race-winner">${esc(race.winner || '--')}${winFlag}${banBadge}</span>
-                        <span class="bv-race-meta">${esc(race.winnerTime || '--')} · <span class="bv-prize">${esc(race.winnerPrize || '$0')}</span> · ${esc(race.totalRows || rPlayers.length)} drivers</span>
+                        <span class="bv-race-winner"><span class="bv-race-win-name">${esc(race.winner || '--')}</span>${winFlag}${banBadge}</span>
+                        <span class="bv-race-meta">${esc(race.winnerTime || '--')} · <span class="bv-prize">${esc(race.winnerPrize || '$0')}</span><span class="bv-race-drv-count"> · ${esc(race.totalRows || rPlayers.length)} drivers</span></span>
                       </div>
                       ${podiumHtml ? `<div class="bv-race-podium-line">${podiumHtml}</div>` : ''}
                     </div>
