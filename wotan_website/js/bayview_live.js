@@ -2,6 +2,7 @@
   const WORKER_BASE = 'https://wotan-bayview-live.wotanrace.workers.dev';
   const DISCORD_REPORT_URL = 'https://discord.com/channels/1568238397317718148/1582110813949264043';
   const PAGE_SIZE = 50;
+  const MOBILE_PODIUM_VERTICAL = false; // Toggle mobile Top 3 layout: false = horizontal stacked cards, true = F1 3-column vertical backup
   const CENSORED_LABEL = '\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588 [BANNED]';
 
   function getDiscordServerUrl() {
@@ -260,13 +261,17 @@
 
   function renderUtcTimeNode(value, opts) {
     const ms = toEpochMs(value);
-    if (!ms) return '<span class="bv-mono">-- UTC</span>';
+    if (!ms) return '<span class="bv-mono bv-lastwin-empty"><span>--</span><span class="bv-utc-tag">UTC</span></span>';
     const includeSeconds = Boolean(opts && opts.seconds);
+    const tabularClock = Boolean(opts && opts.tabularClock);
     const utcClock = formatSingleUtc(ms, includeSeconds);
+    const clockHtml = tabularClock
+      ? `<span class="bv-utc-clock bv-utc-clock-grid">${Array.from(utcClock).map(ch => `<span class="bv-clock-ch${ch === ':' ? ' is-sep' : ''}">${esc(ch)}</span>`).join('')}</span>`
+      : `<span>${esc(utcClock)}</span>`;
     return `
       <span class="bv-utc-wrap">
-        <span class="bv-utc-time" tabindex="0" role="button" data-ts="${esc(ms)}" data-secs="${includeSeconds ? '1' : '0'}" title="Tap or hover for world clocks">
-          <span>${esc(utcClock)}</span><span class="bv-utc-tag">UTC</span>
+        <span class="bv-utc-time${tabularClock ? ' is-tabular' : ''}" tabindex="0" role="button" data-ts="${esc(ms)}" data-secs="${includeSeconds ? '1' : '0'}" title="Tap or hover for world clocks">
+          ${clockHtml}<span class="bv-utc-tag">UTC</span>
         </span>
       </span>
     `;
@@ -584,10 +589,12 @@
 
       <section id="bvLastWinnerSpotlight" class="bv-last-winner-hero" aria-label="Last Race Winner"></section>
 
-      <div class="bv-sub-heading bv-sub-heading-framed">
-        <span>TOP 3 <span class="accent">//</span> OVERALL</span>
-      </div>
-      <div id="bvPodiumMount"></div>
+      <section id="bvTop3Card" class="hud-card bv-top3-card" aria-label="Top 3 Overall">
+        <div class="hud-card-header roster-card-header bv-centered-header">
+          <span>TOP 3 <span class="hud-header-accent">//</span> OVERALL</span>
+        </div>
+        <div id="bvPodiumMount" class="bv-top3-body"></div>
+      </section>
 
       <div class="bv-sections">
         <section id="bvRankingCard" class="hud-card" aria-label="Full Leaderboard">
@@ -599,7 +606,11 @@
               </button>
             </div>
             <div class="bv-header-controls">
-              <span id="bvTotalWinnersBadge" class="bv-winners-pill">WINNERS <strong>0</strong></span>
+              <div class="bv-stats-pills-group">
+                <span id="bvTotalWinnersBadge" class="bv-winners-pill bv-stat-pill" tabindex="0" data-stat-tip="winners">WINNERS <strong>0</strong></span>
+                <span id="bvTotalRacesBadge" class="bv-winners-pill bv-stat-pill" tabindex="0" data-stat-tip="races">RACES <strong>0</strong></span>
+                <span id="bvTotalPlayersBadge" class="bv-winners-pill bv-stat-pill" tabindex="0" data-stat-tip="players">PLAYERS <strong>0</strong></span>
+              </div>
               <div class="bv-header-search-wrap">
                 <input id="bvSearchInput" class="bv-search-input bv-header-search" type="search" placeholder="Search driver..." autocomplete="off">
               </div>
@@ -615,14 +626,15 @@
               <table class="bv-table">
                 <thead>
                   <tr>
-                    <th>POS</th>
+                    <th class="bv-th-pos">POS</th>
+                    <th class="bv-th-flag">FLAG</th>
                     <th>DRIVER</th>
                     <th>NATIONALITY</th>
                     <th>CAR</th>
                     <th>WINS</th>
                     <th>WIN %</th>
                     <th>BEST TIME</th>
-                    <th>LAST WIN (UTC)</th>
+                    <th class="bv-th-lastwin">LAST WIN (UTC)</th>
                     <th>TOTAL BOUNTY</th>
                     <th class="bv-report-th">REPORT</th>
                   </tr>
@@ -714,6 +726,8 @@
     const lastWinnerMount = document.getElementById('bvLastWinnerSpotlight');
     const podiumMount = document.getElementById('bvPodiumMount');
     const totalWinnersBadge = document.getElementById('bvTotalWinnersBadge');
+    const totalRacesBadge = document.getElementById('bvTotalRacesBadge');
+    const totalPlayersBadge = document.getElementById('bvTotalPlayersBadge');
     const rankingCard = document.getElementById('bvRankingCard');
     const rankingBody = document.getElementById('bvRankingBody');
     const rankingCollapseToggle = document.getElementById('bvRankingCollapseToggle');
@@ -795,6 +809,7 @@
             if (r && r.id) state.archiveById.set(String(r.id), r);
             if (r && r.raceNumber) state.archiveById.set('num-' + r.raceNumber, r);
           });
+          renderTelemetry();
           renderLastRaceAndHistory();
         }
       } catch (_) {}
@@ -1368,12 +1383,101 @@
       }
     }
 
+    function ensureStatTooltip() {
+      let el = document.getElementById('bvStatTooltip');
+      if (!el) {
+        el = document.createElement('div');
+        el.id = 'bvStatTooltip';
+        el.className = 'bv-tz-tooltip bv-stat-tooltip';
+        el.setAttribute('role', 'tooltip');
+        el.hidden = true;
+        document.body.appendChild(el);
+      }
+      return el;
+    }
+
+    function bindStatPillHover() {
+      const tip = ensureStatTooltip();
+      const show = target => {
+        const title = target && target.getAttribute('data-stat-title');
+        const detail = target && target.getAttribute('data-stat-detail');
+        if (!title || !detail) return;
+        tip.innerHTML = `<div class="bv-tz-title">${esc(title)}</div><div class="bv-stat-tip-body">${esc(detail)}</div>`;
+        tip.hidden = false;
+        const rect = target.getBoundingClientRect();
+        const tRect = tip.getBoundingClientRect();
+        const left = Math.max(10, Math.min(window.innerWidth - tRect.width - 10, rect.left + (rect.width / 2) - (tRect.width / 2)));
+        let top = rect.bottom + 8;
+        if (top + tRect.height > window.innerHeight - 10) top = Math.max(10, rect.top - tRect.height - 8);
+        tip.style.left = Math.round(left) + 'px';
+        tip.style.top = Math.round(top) + 'px';
+      };
+      const hide = () => { tip.hidden = true; };
+      [totalWinnersBadge, totalRacesBadge, totalPlayersBadge].forEach(pill => {
+        if (!pill || pill.dataset.statBound) return;
+        pill.dataset.statBound = '1';
+        pill.addEventListener('mouseenter', () => show(pill));
+        pill.addEventListener('mouseleave', hide);
+        pill.addEventListener('focus', () => show(pill));
+        pill.addEventListener('blur', hide);
+        pill.addEventListener('click', ev => {
+          ev.stopPropagation();
+          if (tip.hidden) show(pill);
+          else hide();
+        });
+      });
+      document.addEventListener('click', ev => {
+        if (!ev.target || !ev.target.closest || !ev.target.closest('[data-stat-tip]')) hide();
+      });
+    }
+    bindStatPillHover();
+
     function renderTelemetry() {
       updateStatusPillOnly();
       updateRaceTimers();
-      const d = state.data || { totalRaces: 0, uniqueWinners: 0 };
+      const d = state.data || { totalRaces: 0, uniqueWinners: 0, ranking: [], races: [] };
+      const rankingList = Array.isArray(d.ranking) ? d.ranking : [];
+      const winnersCount = Number(d.uniqueWinners || rankingList.length || 0);
+      const totalRacesCount = Number(d.totalRaces || 0);
+      const playerSet = new Set();
+      rankingList.forEach(p => {
+        const n = String(p && p.winner || '').trim();
+        if (n && n !== CENSORED_LABEL) playerSet.add(n.toLowerCase());
+      });
+      const collectFromRace = r => {
+        if (!r) return;
+        const w = String(r.winner || '').trim();
+        if (w && w !== CENSORED_LABEL && !r.censored) playerSet.add(w.toLowerCase());
+        (Array.isArray(r.players) ? r.players : []).forEach(pl => {
+          if (!pl || pl.banned || pl.censored) return;
+          const n = String(pl.name || '').trim();
+          if (n && n !== CENSORED_LABEL) playerSet.add(n.toLowerCase());
+        });
+      };
+      (d.races || []).forEach(collectFromRace);
+      (state.archiveRaces || []).forEach(collectFromRace);
+      if (d.lastRace) collectFromRace(d.lastRace);
+      const uniquePlayersCount = Math.max(winnersCount, playerSet.size, Number(d.uniquePlayers || 0));
+      const totalPoolVal = rankingList.reduce((acc, p) => acc + (Number(p && p.totalPrizeValue) || 0), 0);
+      const topDriver = rankingList[0];
+      const winPctShare = uniquePlayersCount > 0 ? Math.round((winnersCount / uniquePlayersCount) * 100) : 0;
+
       if (totalWinnersBadge) {
-        totalWinnersBadge.innerHTML = `WINNERS <strong>${esc(d.uniqueWinners || (d.ranking ? d.ranking.length : 0))}</strong>`;
+        totalWinnersBadge.innerHTML = `WINNERS <strong>${esc(winnersCount)}</strong>`;
+        totalWinnersBadge.setAttribute('data-stat-title', 'UNIQUE RACE WINNERS');
+        totalWinnersBadge.setAttribute('data-stat-detail', topDriver
+          ? `${winnersCount} distinct drivers have won a Bayview race (${winPctShare}% of tracked drivers). Leader: ${topDriver.winner} (${topDriver.wins} wins).`
+          : `${winnersCount} distinct drivers have won a Bayview Highway race.`);
+      }
+      if (totalRacesBadge) {
+        totalRacesBadge.innerHTML = `RACES <strong>${esc(totalRacesCount)}</strong>`;
+        totalRacesBadge.setAttribute('data-stat-title', 'SETTLED BAYVIEW RACES');
+        totalRacesBadge.setAttribute('data-stat-detail', `${totalRacesCount} completed Bayview Highway events counted. Total winner bounty distributed: ${formatMoney(totalPoolVal)}.`);
+      }
+      if (totalPlayersBadge) {
+        totalPlayersBadge.innerHTML = `PLAYERS <strong>${esc(uniquePlayersCount)}</strong>`;
+        totalPlayersBadge.setAttribute('data-stat-title', 'DISTINCT PARTICIPANTS');
+        totalPlayersBadge.setAttribute('data-stat-detail', `${uniquePlayersCount} unique drivers recorded across Bayview grids & podiums (${winnersCount} winners + ${Math.max(0, uniquePlayersCount - winnersCount)} challengers).`);
       }
     }
 
@@ -1675,7 +1779,7 @@
 
       const discordUrl = getDiscordServerUrl();
       podiumMount.innerHTML = top3.length
-        ? `<div class="bv-podium-grid">${top3.map(p => {
+        ? `<div class="bv-podium-grid ${MOBILE_PODIUM_VERTICAL ? 'is-mob-vertical' : 'is-mob-horizontal'}">${top3.map(p => {
             const rCls = rankClass(p.rank);
             const pct = totalRacesCount > 0 ? ((Number(p.wins || 0) / totalRacesCount) * 100).toFixed(0) : '0';
             const prof = getDriverProfile(p.winner);
@@ -1777,19 +1881,25 @@
               const widthPct = Math.max(8, Math.round((Number(p.wins || 0) / totalWinsMax) * 100));
               const sharePct = totalRacesCount > 0 ? ((Number(p.wins || 0) / totalRacesCount) * 100).toFixed(1) + '%' : '--';
               const prof = getDriverProfile(p.winner);
-              const flagHtml = prof ? renderFlagBadgeHtml(prof.nationality, prof.countryCode) : '';
+              const flagBadge = prof && (prof.nationality || prof.countryCode)
+                ? renderFlagBadgeHtml(prof.nationality, prof.countryCode)
+                : '';
+              const flagCellHtml = flagBadge
+                ? `<span class="bv-flag-sq" title="${esc(prof.nationality || 'Driver Flag')}">${flagBadge}</span>`
+                : `<button type="button" class="bv-flag-sq is-unk" data-claim-hover="${esc(p.winner || '')}" title="Claim nationality &amp; car">?</button>`;
               const natTdHtml = (prof && prof.nationality)
-                ? `<span class="bv-driver-cell-inner"><span>${esc(prof.nationality)}</span>${flagHtml}</span>`
+                ? `<span class="bv-table-nat-val" title="${esc(prof.nationality)}">${esc(prof.nationality)}</span>`
                 : buildTableUnknownClaimHtml(p.winner);
               const carTdHtml = (prof && prof.car)
-                ? `<span class="bv-table-car-val">${esc(prof.car)}</span>`
+                ? `<span class="bv-table-car-val" title="${esc(prof.car)}">${esc(prof.car)}</span>`
                 : buildTableUnknownClaimHtml(p.winner);
               const rIdStr = p.lastRaceId || (d.lastRace && d.lastRace.id) || '';
               const rNum = p.lastRaceNumber || totalRacesCount || 1;
               return `
                 <tr class="${rCls}">
-                  <td><span class="bv-rank-badge ${badgeCls}">${esc('#' + r)}</span></td>
-                  <td class="bv-driver-cell"><span class="bv-driver-cell-inner"><span>${esc(p.winner)}</span>${flagHtml}</span></td>
+                  <td class="bv-td-pos"><span class="bv-rank-badge ${badgeCls}">${esc('#' + r)}</span></td>
+                  <td class="bv-td-flag">${flagCellHtml}</td>
+                  <td class="bv-driver-cell"><span class="bv-driver-name-only" title="${esc(p.winner)}">${esc(p.winner)}</span></td>
                   <td class="bv-table-prof-td">${natTdHtml}</td>
                   <td class="bv-table-prof-td">${carTdHtml}</td>
                   <td>
@@ -1800,7 +1910,7 @@
                   </td>
                   <td class="bv-mono">${esc(sharePct)}</td>
                   <td class="bv-mono">${esc(p.bestTime || '--')}</td>
-                  <td class="bv-mono">${renderUtcTimeNode(p.lastAt, { seconds: false })}</td>
+                  <td class="bv-mono bv-td-lastwin">${renderUtcTimeNode(p.lastAt, { seconds: false, tabularClock: true })}</td>
                   <td class="bv-prize">${esc(p.totalPrize || formatMoney(p.totalPrizeValue))}</td>
                   <td class="bv-report-td">
                     <button type="button" class="bv-report-btn" data-report-driver="${esc(p.winner)}" data-report-race-id="${esc(rIdStr)}" data-report-race-num="${esc(rNum)}" title="Report ${esc(p.winner)}" aria-label="Report ${esc(p.winner)}">${reportIconSvg}</button>
@@ -1808,7 +1918,7 @@
                 </tr>
               `;
             }).join('')
-          : '<tr><td colspan="10" class="bv-empty">No drivers match this filter.</td></tr>';
+          : '<tr><td colspan="11" class="bv-empty">No drivers match this filter.</td></tr>';
       }
 
       if (mobileCardsEl) {
@@ -1996,7 +2106,8 @@
             if (!id) return;
             if (state.expandedRaces.has(id)) state.expandedRaces.delete(id);
             else state.expandedRaces.add(id);
-            renderLastRaceAndHistory();
+            renderTelemetry();
+          renderLastRaceAndHistory();
           });
         });
       }
