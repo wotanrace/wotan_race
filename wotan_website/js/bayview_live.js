@@ -33,7 +33,7 @@
     const code = resolveFlagCode(countryName, explicitCode);
     const label = esc(countryName || code.toUpperCase() || '?');
     if (code) {
-      return `<span class="flag-dot-wrap" title="${label}"><img class="flag-dot-img" src="https://flagcdn.com/w40/${esc(code)}.png" alt="${label}" loading="lazy" onerror="this.remove()"><span class="flag-dot-fallback">${esc(code.toUpperCase())}</span></span>`;
+      return `<span class="flag-dot-wrap" title="${label}"><img class="flag-dot-img" src="https://flagcdn.com/w40/${esc(code)}.png" alt="${label}" loading="lazy" onerror="var fb=this.nextElementSibling;if(fb)fb.style.display='inline-flex';this.remove();"><span class="flag-dot-fallback" style="display:none">${esc(code.toUpperCase())}</span></span>`;
     }
     return '';
   }
@@ -265,10 +265,9 @@
     const utcClock = formatSingleUtc(ms, includeSeconds);
     return `
       <span class="bv-utc-wrap">
-        <span class="bv-utc-time" tabindex="0" data-ts="${esc(ms)}" data-secs="${includeSeconds ? '1' : '0'}">
+        <span class="bv-utc-time" tabindex="0" role="button" data-ts="${esc(ms)}" data-secs="${includeSeconds ? '1' : '0'}" title="Tap or hover for world clocks">
           <span>${esc(utcClock)}</span><span class="bv-utc-tag">UTC</span>
         </span>
-        <button type="button" class="bv-tz-dot" data-ts="${esc(ms)}" data-secs="${includeSeconds ? '1' : '0'}" aria-label="Show full date and world clocks">i</button>
       </span>
     `;
   }
@@ -587,18 +586,20 @@
 
       <div class="bv-sub-heading bv-sub-heading-framed">
         <span>TOP 3 <span class="accent">//</span> OVERALL</span>
-        <span class="bv-sub-heading-note">TAP / HOVER (i) FOR FULL DATE &amp; WORLD CLOCKS</span>
       </div>
       <div id="bvPodiumMount"></div>
 
       <div class="bv-sections">
         <section id="bvRankingCard" class="hud-card" aria-label="Full Leaderboard">
           <div class="hud-card-header roster-card-header bv-ranking-header">
-            <div class="bv-ranking-title-group">
+            <div class="bv-ranking-title-row">
               <span>TOTAL RANKING <span class="hud-header-accent">//</span> BAYVIEW WINNERS</span>
-              <span id="bvTotalWinnersBadge" class="bv-winners-pill">WINNERS <strong>0</strong></span>
+              <button type="button" id="bvRankingCollapseToggle" class="roster-collapse-toggle bv-header-pin-right" aria-expanded="true" aria-controls="bvRankingBody" aria-label="Collapse Total Ranking">
+                <span class="roster-collapse-chevron" aria-hidden="true"><svg viewBox="0 0 16 16" focusable="false"><path d="M8 13V3m0 0L3.5 7.5M8 3l4.5 4.5"/></svg></span>
+              </button>
             </div>
             <div class="bv-header-controls">
+              <span id="bvTotalWinnersBadge" class="bv-winners-pill">WINNERS <strong>0</strong></span>
               <div class="bv-header-search-wrap">
                 <input id="bvSearchInput" class="bv-search-input bv-header-search" type="search" placeholder="Search driver..." autocomplete="off">
               </div>
@@ -607,9 +608,6 @@
                 <button type="button" class="bv-sort-btn" data-sort="recent">Most Recent</button>
                 <button type="button" class="bv-sort-btn" data-sort="bestTime">Best Time</button>
               </div>
-              <button type="button" id="bvRankingCollapseToggle" class="roster-collapse-toggle" aria-expanded="true" aria-controls="bvRankingBody" aria-label="Collapse Total Ranking">
-                <span class="roster-collapse-chevron" aria-hidden="true"><svg viewBox="0 0 16 16" focusable="false"><path d="M8 13V3m0 0L3.5 7.5M8 3l4.5 4.5"/></svg></span>
-              </button>
             </div>
           </div>
           <div id="bvRankingBody" class="bv-ranking-body">
@@ -648,14 +646,12 @@
         </section>
 
         <section id="bvHistoryCard" class="hud-card" aria-label="Race History">
-          <div class="hud-card-header roster-card-header bv-collapsible-header">
+          <div class="hud-card-header roster-card-header bv-collapsible-header bv-centered-header bv-history-header">
             <span>RECENT RACES <span class="hud-header-accent">//</span> FINISHED EVENTS</span>
-            <div class="bv-card-header-right">
-              <span id="bvHistoryCount" class="bv-sync-meta">--</span>
-              <button type="button" id="bvHistoryCollapseToggle" class="roster-collapse-toggle" aria-expanded="true" aria-controls="bvHistoryList" aria-label="Collapse Recent Races">
-                <span class="roster-collapse-chevron" aria-hidden="true"><svg viewBox="0 0 16 16" focusable="false"><path d="M8 13V3m0 0L3.5 7.5M8 3l4.5 4.5"/></svg></span>
-              </button>
-            </div>
+            <span id="bvHistoryCount" class="bv-sync-meta bv-history-sub">--</span>
+            <button type="button" id="bvHistoryCollapseToggle" class="roster-collapse-toggle bv-header-pin-right" aria-expanded="true" aria-controls="bvHistoryList" aria-label="Collapse Recent Races">
+              <span class="roster-collapse-chevron" aria-hidden="true"><svg viewBox="0 0 16 16" focusable="false"><path d="M8 13V3m0 0L3.5 7.5M8 3l4.5 4.5"/></svg></span>
+            </button>
           </div>
           <div id="bvHistoryList" class="bv-history-list bv-collapsible-body"></div>
         </section>
@@ -1500,21 +1496,21 @@
         const rNat = rProf && rProf.nationality ? rProf.nationality : 'Unknown';
         const rCar = rProf && rProf.car ? minifyCarName(rProf.car) : 'Unknown';
         const hasRunnerProf = Boolean(rProf && (rProf.nationality || rProf.car));
-        const makeSquareBox = (lbl, val, fullTitle, claimedFlag) => hasRunnerProf
-          ? `<div class="bv-runner-sq is-claimed" title="${esc(fullTitle)}"><span class="bv-runner-sq-lbl">${lbl}</span><span class="bv-runner-sq-val">${esc(val)}</span></div>`
+        const makeSquareBox = (lbl, val, fullTitle, extraCls) => hasRunnerProf
+          ? `<div class="bv-runner-sq is-claimed ${extraCls || ''}" title="${esc(fullTitle)}"><span class="bv-runner-sq-lbl">${lbl}</span><span class="bv-runner-sq-val">${esc(val)}</span></div>`
           : (placeObj && placeObj.name
-              ? `<button type="button" class="bv-runner-sq is-unclaimed" data-claim-hover="${esc(placeObj.name)}" title="Claim profile"><span class="bv-runner-sq-lbl">${lbl}</span><span class="bv-runner-sq-val is-unk">${esc(val)}</span></button>`
-              : `<div class="bv-runner-sq"><span class="bv-runner-sq-lbl">${lbl}</span><span class="bv-runner-sq-val">--</span></div>`);
+              ? `<button type="button" class="bv-runner-sq is-unclaimed ${extraCls || ''}" data-claim-hover="${esc(placeObj.name)}" title="Claim profile"><span class="bv-runner-sq-lbl">${lbl}</span><span class="bv-runner-sq-val is-unk">${esc(val)}</span></button>`
+              : `<div class="bv-runner-sq ${extraCls || ''}"><span class="bv-runner-sq-lbl">${lbl}</span><span class="bv-runner-sq-val">--</span></div>`);
         return `
           <div class="bv-lw-runner-card r${posNum}">
             <div class="bv-lw-runner-top">
               <span class="bv-rank-badge bv-rank-${posNum}">#${posNum}</span>
-              <span class="bv-lw-runner-name" title="${esc(rName)}">${esc(rName)}</span>
               <span class="bv-flag-slot bv-runner-flag" title="${esc(rNat)}">${rFlag}</span>
+              <span class="bv-lw-runner-name" title="${esc(rName)}">${esc(rName)}</span>
             </div>
             <div class="bv-lw-runner-squares">
-              ${makeSquareBox('NAT', rNat, rNat)}
-              ${makeSquareBox('CAR', rCar, (rProf && rProf.car) || rCar)}
+              ${makeSquareBox('NAT', rNat, rNat, 'is-nat-sq')}
+              ${makeSquareBox('CAR', rCar, (rProf && rProf.car) || rCar, 'is-car-sq')}
             </div>
             <span class="bv-lw-runner-time">${esc(rTime)}</span>
           </div>
@@ -1524,11 +1520,11 @@
       lastWinnerMount.innerHTML = `
         <div class="bv-lw-inner">
           <div class="bv-lw-top-row">
-            <div class="bv-lw-tag-group">
+            <div class="bv-lw-top-left-pair">
               <span class="bv-lw-live-badge">★ LAST WINNER</span>
+              <div class="bv-sync-meta bv-lw-meta-card bv-lw-finished-card"><span class="bv-lw-meta-lbl">Finished:</span>${renderUtcTimeNode(raceMs, { seconds: true })}</div>
             </div>
             <div class="bv-lw-top-right">
-              <div class="bv-sync-meta bv-lw-meta-card"><span class="bv-lw-meta-lbl">Finished:</span>${renderUtcTimeNode(raceMs, { seconds: true })}</div>
               <span class="bv-lw-races-pill bv-lw-meta-card" title="Counted Race ID (#${esc(raceNum)})"><span class="bv-lw-meta-lbl">RACE NUMBER</span><strong>#${esc(raceNum)}</strong></span>
               <div class="bv-lw-top-actions">
                 <button type="button" class="bv-replay-btn is-compact" data-replay-key="${esc(raceLookupKey)}">▶ VIEW REPLAY</button>
@@ -1541,8 +1537,8 @@
             <div class="bv-lw-left-col">
               <div class="bv-lw-header-split">
                 <div class="bv-lw-winner-row">
-                  <div id="bvLwWinnerName" class="bv-lw-name" title="${esc(lastRace.winner)}">${esc(lastRace.winner || '--')}</div>
                   <span class="bv-flag-slot" data-flag-slot="true" title="${esc((prof && prof.nationality) || 'Player flag')}">${flagHtml}</span>
+                  <div id="bvLwWinnerName" class="bv-lw-name" title="${esc(lastRace.winner)}">${esc(lastRace.winner || '--')}</div>
                 </div>
                 <div class="bv-lw-claim-stack">
                   ${natBoxHtml}
