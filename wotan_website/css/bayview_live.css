@@ -2063,6 +2063,7 @@
     background: #0d0d13;
     border: 1px solid #242636;
     min-width: 0;
+    min-height: 46px;
     width: 100%;
     box-sizing: border-box;
   }
@@ -2304,7 +2305,7 @@
   }
 
   .bv-claim-profile-box.is-podium .bv-claim-trigger {
-    padding: 4px 5px;
+    padding: 4px 18px 4px 5px;
     gap: 3px;
     flex-wrap: nowrap;
     border-radius: 7px;
@@ -2349,11 +2350,9 @@
     white-space: normal;
   }
 
+  .bv-podium-name-row .bv-podium-flag,
   .bv-podium-flag {
-    width: 18px;
-    height: 18px;
-    flex: 0 0 18px;
-    font-size: 0.5rem;
+    display: none !important;
   }
 
   .bv-telemetry-bar {
@@ -2391,14 +2390,36 @@
   }
 
   .bv-race-head {
-    grid-template-columns: 52px minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    align-items: center;
+    gap: 3px 6px;
+    padding: 6px 8px;
+  }
+
+  .bv-race-id-col {
+    grid-column: 1;
+    grid-row: 1;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
     gap: 6px;
-    padding: 7px 8px;
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  .bv-race-main {
+    grid-column: 1;
+    grid-row: 2;
+    gap: 2px;
   }
 
   .bv-race-head-actions {
+    grid-column: 2;
+    grid-row: 1 / span 2;
     padding-left: 0;
     gap: 4px;
+    align-self: center;
   }
 
   .bv-btn-lbl-full {
@@ -2412,20 +2433,37 @@
     font-size: 0.52rem;
   }
 
+  .bv-race-primary-line {
+    gap: 5px;
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+
   .bv-race-winner {
-    font-size: 0.72rem;
+    font-size: 0.7rem;
+    white-space: nowrap;
   }
 
   .bv-race-meta {
-    font-size: 0.62rem;
+    font-size: 0.58rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .bv-race-podium-line {
     gap: 6px;
+    flex-wrap: nowrap;
+    overflow: hidden;
   }
 
   .bv-race-podium-chip {
-    font-size: 0.56rem;
+    font-size: 0.54rem;
+    white-space: nowrap;
+  }
+
+  .bv-race-podium-chip em {
+    display: none;
   }
 
   .bv-player-right {
@@ -2728,6 +2766,22 @@
   font-size: 0.56rem;
   font-weight: 800;
   cursor: pointer;
+}
+
+.bv-podium-name-row .bv-podium-flag {
+  width: 24px;
+  height: 24px;
+  flex: 0 0 24px;
+}
+
+#bvClaimModal .reg-slide {
+  display: none !important;
+}
+
+#bvClaimModal .reg-slide.active {
+  display: flex !important;
+  flex-direction: column;
+  gap: 10px;
 }
 
 .bv-claimed-edit-btn:hover {
@@ -3349,17 +3403,35 @@
   }
 
   .bv-race-head {
-    grid-template-columns: 48px minmax(0, 1fr) auto;
-    gap: 6px;
-    padding: 7px 8px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    align-items: center;
+    gap: 3px 6px;
+    padding: 6px 8px;
   }
 
   .bv-race-id-col {
-    min-width: 48px;
+    grid-column: 1;
+    grid-row: 1;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    white-space: nowrap;
+  }
+
+  .bv-race-main {
+    grid-column: 1;
+    grid-row: 2;
+    gap: 2px;
   }
 
   .bv-race-head-actions {
+    grid-column: 2;
+    grid-row: 1 / span 2;
     gap: 4px;
+    align-self: center;
   }
 
   .bv-btn-lbl-full {
@@ -3373,16 +3445,37 @@
     font-size: 0.52rem;
   }
 
+  .bv-race-primary-line {
+    gap: 5px;
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
+
   .bv-race-winner {
-    font-size: 0.72rem;
+    font-size: 0.7rem;
+    white-space: nowrap;
   }
 
   .bv-race-meta {
-    font-size: 0.62rem;
+    font-size: 0.58rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .bv-race-podium-line {
+    gap: 6px;
+    flex-wrap: nowrap;
+    overflow: hidden;
   }
 
   .bv-race-podium-chip {
-    font-size: 0.56rem;
+    font-size: 0.54rem;
+    white-space: nowrap;
+  }
+
+  .bv-race-podium-chip em {
+    display: none;
   }
 
   .bv-claim-popover {
@@ -3777,6 +3870,7 @@ html[data-samsung-mobile="true"] .bv-lw-meta-card {
     background: #0d0d13;
     border: 1px solid #242636;
     min-width: 0;
+    min-height: 46px;
     width: 100%;
     box-sizing: border-box;
   }
@@ -3976,7 +4070,7 @@ html[data-samsung-mobile="true"] .bv-podium-profile-strip {
     justify-content: center;
   }
 html[data-samsung-mobile="true"] .bv-claim-profile-box.is-podium .bv-claim-trigger {
-    padding: 4px 5px;
+    padding: 4px 18px 4px 5px;
     gap: 3px;
     flex-wrap: nowrap;
     border-radius: 7px;
@@ -4014,11 +4108,9 @@ html[data-samsung-mobile="true"] .bv-podium-card .bv-claim-popover {
 html[data-samsung-mobile="true"] .bv-podium-card .bv-metric-label {
     white-space: normal;
   }
+html[data-samsung-mobile="true"] .bv-podium-name-row .bv-podium-flag,
 html[data-samsung-mobile="true"] .bv-podium-flag {
-    width: 18px;
-    height: 18px;
-    flex: 0 0 18px;
-    font-size: 0.5rem;
+    display: none !important;
   }
 html[data-samsung-mobile="true"] .bv-telemetry-bar {
     flex-direction: column;
@@ -4112,15 +4204,32 @@ html[data-samsung-mobile="true"] .bv-header-controls .bv-sort-btn {
     white-space: nowrap;
   }
 html[data-samsung-mobile="true"] .bv-race-head {
-    grid-template-columns: 48px minmax(0, 1fr) auto;
-    gap: 6px;
-    padding: 7px 8px;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    align-items: center;
+    gap: 3px 6px;
+    padding: 6px 8px;
   }
 html[data-samsung-mobile="true"] .bv-race-id-col {
-    min-width: 48px;
+    grid-column: 1;
+    grid-row: 1;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+    white-space: nowrap;
+  }
+html[data-samsung-mobile="true"] .bv-race-main {
+    grid-column: 1;
+    grid-row: 2;
+    gap: 2px;
   }
 html[data-samsung-mobile="true"] .bv-race-head-actions {
+    grid-column: 2;
+    grid-row: 1 / span 2;
     gap: 4px;
+    align-self: center;
   }
 html[data-samsung-mobile="true"] .bv-btn-lbl-full {
     display: none;
@@ -4131,14 +4240,32 @@ html[data-samsung-mobile="true"] .bv-race-expand-btn {
     min-height: 24px;
     font-size: 0.52rem;
   }
+html[data-samsung-mobile="true"] .bv-race-primary-line {
+    gap: 5px;
+    flex-wrap: nowrap;
+    overflow: hidden;
+  }
 html[data-samsung-mobile="true"] .bv-race-winner {
-    font-size: 0.72rem;
+    font-size: 0.7rem;
+    white-space: nowrap;
   }
 html[data-samsung-mobile="true"] .bv-race-meta {
-    font-size: 0.62rem;
+    font-size: 0.58rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+html[data-samsung-mobile="true"] .bv-race-podium-line {
+    gap: 6px;
+    flex-wrap: nowrap;
+    overflow: hidden;
   }
 html[data-samsung-mobile="true"] .bv-race-podium-chip {
-    font-size: 0.56rem;
+    font-size: 0.54rem;
+    white-space: nowrap;
+  }
+html[data-samsung-mobile="true"] .bv-race-podium-chip em {
+    display: none;
   }
 html[data-samsung-mobile="true"] .bv-claim-popover {
     left: 0;
