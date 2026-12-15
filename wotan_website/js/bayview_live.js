@@ -381,7 +381,7 @@
     window.addEventListener('scroll', hideTip, { passive: true });
   }
 
-  function renderPlayersGrid(players, limit) {
+  function renderPlayersGrid(players, limit, profileLookup) {
     const slice = Array.isArray(players) ? (limit ? players.slice(0, limit) : players) : [];
     if (!slice.length) return '<div class="bv-empty">No race grid data yet.</div>';
     return `<div class="bv-players-grid">${slice.map(pl => {
@@ -393,7 +393,7 @@
       const dispName = isDq ? CENSORED_LABEL : (pl.name || '--');
       const dispPos = isDq ? 'DQ' : (pl.pos || '–');
       const promoHtml = pl.promotedFromBan ? '<span class="bv-promoted-tag">PROMOTED</span>' : '';
-      const pProf = (!isDq && pl.name) ? getDriverProfile(pl.name) : null;
+      const pProf = (!isDq && pl.name && typeof profileLookup === 'function') ? profileLookup(pl.name) : null;
       const pFlagHtml = pProf && (pProf.nationality || pProf.countryCode)
         ? `<span class="bv-player-flag" title="${esc(pProf.nationality || '')}">${renderFlagBadgeHtml(pProf.nationality, pProf.countryCode)}</span>`
         : '';
@@ -1853,7 +1853,7 @@
                 <span class="bv-sync-meta">${esc(lastRace.totalRows || (lastRace.players ? lastRace.players.length : 0))} drivers</span>
               </div>
             </div>
-            ${renderPlayersGrid(lastRace.players, 0)}
+            ${renderPlayersGrid(lastRace.players, 0, getDriverProfile)}
           `
           : '<div class="bv-empty">No race grid data yet.</div>';
       }
@@ -1919,7 +1919,7 @@
                   </div>
                   ${raceBanBox}
                   ${expandedSummaryHtml}
-                  ${isOpen ? renderPlayersGrid(race.players, 20) : ''}
+                  ${isOpen ? renderPlayersGrid(race.players, 20, getDriverProfile) : ''}
                 </div>
               `;
             }).join('')
