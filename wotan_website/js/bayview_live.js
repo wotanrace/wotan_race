@@ -662,6 +662,27 @@
   function wireDashboardLogic(appEl) {
     ensureTzTooltipDelegation();
 
+    const PROFILES_CACHE_KEY = 'wotan_bv_driver_profiles_v1';
+    const localClaimOverrides = {};
+    function loadProfilesCache() {
+      try {
+        const raw = localStorage.getItem(PROFILES_CACHE_KEY);
+        if (!raw) return {};
+        const parsed = JSON.parse(raw);
+        return parsed && typeof parsed === 'object' ? parsed : {};
+      } catch (_) {
+        return {};
+      }
+    }
+    function saveProfilesCache(profiles) {
+      try {
+        if (profiles && typeof profiles === 'object' && Object.keys(profiles).length) {
+          localStorage.setItem(PROFILES_CACHE_KEY, JSON.stringify(profiles));
+        }
+      } catch (_) {}
+    }
+
+    const initialCachedProfiles = loadProfilesCache();
     const state = {
       data: null,
       revSeen: -1,
@@ -677,8 +698,8 @@
       freshFlash: false,
       timer: null,
       serverClockOffsetMs: 0,
-      profiles: {},
-      profilesLoaded: false,
+      profiles: initialCachedProfiles,
+      profilesLoaded: Object.keys(initialCachedProfiles).length > 0,
       archiveRaces: [],
       archiveById: new Map()
     };
@@ -715,20 +736,49 @@
       return k && state.profiles ? (state.profiles[k] || null) : null;
     }
 
-    async function fetchClaimedProfiles() {
+    function rerenderProfileViews() {
+      renderLastWinnerSpotlight();
+      renderPodium();
+      renderRankingViews();
+      if (state.data) renderLastRaceAndHistory();
+    }
+
+    function mergeProfiles(incoming, saveToDisk) {
+      if (!incoming || typeof incoming !== 'object' || !Object.keys(incoming).length) return;
+      state.profiles = Object.assign({}, state.profiles || {}, incoming, localClaimOverrides);
+      state.profilesLoaded = true;
+      if (saveToDisk) saveProfilesCache(state.profiles);
+      rerenderProfileViews();
+    }
+
+    async function fetchClaimedProfiles(forceFresh) {
+      const depthPrefix = document.body.dataset.depth === '1' ? '../' : (document.body.dataset.depth === '2' ? '../../' : './');
+      const staticTask = (async () => {
+        try {
+          const url = depthPrefix + 'data/driver_profiles.json' + (forceFresh ? ('?_=' + Date.now()) : '');
+          const res = await fetch(url, { cache: forceFresh ? 'no-store' : 'default' });
+          if (!res.ok) return;
+          const json = await res.json();
+          if (json && json.profiles && typeof json.profiles === 'object') {
+            mergeProfiles(json.profiles, true);
+          }
+        } catch (_) {}
+      })();
+
       const apiUrl = getAppsScriptUrl();
-      if (!apiUrl) return;
-      try {
-        const res = await fetch(apiUrl + '?action=driverProfiles&_=' + Date.now(), { cache: 'no-store' });
-        const json = await res.json();
-        if (json && json.ok && json.profiles && typeof json.profiles === 'object') {
-          state.profiles = json.profiles;
-          state.profilesLoaded = true;
-          renderLastWinnerSpotlight();
-          renderPodium();
-          renderRankingViews();
-        }
-      } catch (_) {}
+      const liveTask = (async () => {
+        if (!apiUrl) return;
+        try {
+          const url = apiUrl + '?action=driverProfiles' + (forceFresh ? ('&_=' + Date.now()) : '');
+          const res = await fetch(url, { cache: 'no-store' });
+          const json = await res.json();
+          if (json && json.ok && json.profiles && typeof json.profiles === 'object') {
+            mergeProfiles(json.profiles, true);
+          }
+        } catch (_) {}
+      })();
+
+      await Promise.all([staticTask, liveTask]);
     }
 
     async function fetchArchiveFallback() {
@@ -1055,13 +1105,15 @@
 
         const applyClaimedLocal = (nick, profObj) => {
           if (profObj && nick) {
-            state.profiles[nick.toLowerCase()] = profObj;
-            renderLastWinnerSpotlight();
-            renderPodium();
-            renderRankingViews();
+            const k = String(nick).trim().toLowerCase();
+            localClaimOverrides[k] = profObj;
+            state.profiles[k] = profObj;
+            state.profilesLoaded = true;
+            saveProfilesCache(state.profiles);
+            rerenderProfileViews();
           }
           modal.hidden = true;
-          fetchClaimedProfiles();
+          fetchClaimedProfiles(true);
         };
 
         formEl.addEventListener('submit', async ev => {
