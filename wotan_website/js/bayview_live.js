@@ -1395,15 +1395,28 @@
 
     function fitSpotlightDriverName() {
       const nameEl = document.getElementById('bvLwWinnerName');
-      if (!nameEl) return;
-      nameEl.style.fontSize = '';
       const isMobile = window.innerWidth <= 720 || document.documentElement.dataset.samsungMobile === 'true';
-      let sizePx = isMobile ? 26 : 32;
-      const minPx = isMobile ? 14 : 15;
-      nameEl.style.fontSize = sizePx + 'px';
-      while (sizePx > minPx && nameEl.scrollWidth > nameEl.clientWidth + 1) {
-        sizePx -= 1;
+      if (nameEl) {
+        nameEl.style.fontSize = '';
+        let sizePx = isMobile ? 26 : 32;
+        const minPx = isMobile ? 13 : 14;
         nameEl.style.fontSize = sizePx + 'px';
+        while (sizePx > minPx && nameEl.scrollWidth > nameEl.clientWidth + 1) {
+          sizePx -= 1;
+          nameEl.style.fontSize = sizePx + 'px';
+        }
+      }
+      if (lastWinnerMount) {
+        lastWinnerMount.querySelectorAll('.bv-lw-info-val, .bv-runner-sq-val, .bv-lw-runner-name').forEach(el => {
+          el.style.fontSize = '';
+          const defaultSize = parseFloat(window.getComputedStyle(el).fontSize) || 11;
+          let cur = defaultSize;
+          const minSize = el.classList.contains('bv-lw-runner-name') ? 9 : 8.5;
+          while (cur > minSize && el.scrollWidth > el.clientWidth + 1) {
+            cur -= 0.5;
+            el.style.fontSize = cur + 'px';
+          }
+        });
       }
     }
 
@@ -1517,6 +1530,8 @@
         `;
       };
 
+      const lwTrophyWatermark = '<svg class="bv-lw-rank1-trophy" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4h10v5a5 5 0 0 1-10 0V4Z" fill="rgba(255,215,0,0.22)" stroke="rgba(255,215,0,0.48)" stroke-width="1.5" stroke-linejoin="round"/><path d="M7 5.5H4.5A1.5 1.5 0 0 0 3 7v1.2A3.8 3.8 0 0 0 6.8 12H7M17 5.5h2.5A1.5 1.5 0 0 1 21 7v1.2A3.8 3.8 0 0 1 17.2 12H17" fill="none" stroke="rgba(255,215,0,0.42)" stroke-width="1.5" stroke-linecap="round"/><path d="M12 14v4M8.5 20h7M10 18h4" fill="none" stroke="rgba(255,215,0,0.42)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
       lastWinnerMount.innerHTML = `
         <div class="bv-lw-inner">
           <div class="bv-lw-top-row">
@@ -1537,6 +1552,7 @@
             <div class="bv-lw-left-col">
               <div class="bv-lw-header-split">
                 <div class="bv-lw-winner-row">
+                  <span class="bv-lw-rank1-sq" aria-label="#1 Winner">${lwTrophyWatermark}<span class="bv-lw-rank1-num">#1</span></span>
                   <span class="bv-flag-slot" data-flag-slot="true" title="${esc((prof && prof.nationality) || 'Player flag')}">${flagHtml}</span>
                   <div id="bvLwWinnerName" class="bv-lw-name" title="${esc(lastRace.winner)}">${esc(lastRace.winner || '--')}</div>
                 </div>
@@ -2114,7 +2130,7 @@
         subEl.innerHTML = `
           <div id="bvHeroTimerFrame" class="bv-hero-timer-frame" aria-live="polite">
             <span id="bvNextRacePill" class="bv-hero-timer-slot is-idle" title="Time until next Bayview Highway race starts (live)">
-              <span class="bv-hero-timer-lbl">NEXT RACE</span>
+              <span class="bv-hero-timer-lbl">STATUS :</span>
               <strong id="bvNextRaceVal" class="bv-hero-timer-val">STANDBY</strong>
             </span>
             <span class="bv-hero-timer-sep" aria-hidden="true">|</span>
@@ -2158,7 +2174,7 @@
               <div class="hero-sub portal-page-tagline bv-hero-timer-sub">
                 <div id="bvHeroTimerFrame" class="bv-hero-timer-frame" aria-live="polite">
                   <span id="bvNextRacePill" class="bv-hero-timer-slot is-idle">
-                    <span class="bv-hero-timer-lbl">NEXT RACE</span>
+                    <span class="bv-hero-timer-lbl">STATUS :</span>
                     <strong id="bvNextRaceVal" class="bv-hero-timer-val">STANDBY</strong>
                   </span>
                   <span class="bv-hero-timer-sep" aria-hidden="true">|</span>

@@ -399,35 +399,66 @@
 }
 
 .bv-lw-top-right {
-  display: flex;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: stretch;
-  justify-content: flex-end;
   gap: 7px;
-  flex-wrap: nowrap;
   min-width: 0;
+  width: 100%;
 }
 
 .bv-lw-top-actions {
-  display: inline-flex;
-  align-items: stretch;
-  gap: 6px;
-  flex: 0 0 auto;
+  display: contents;
 }
 
-.bv-lw-top-actions .bv-replay-btn.is-compact {
-  min-height: 30px;
-  padding: 4px 10px;
-  font-size: 0.56rem;
+.bv-lw-top-right .bv-lw-races-pill,
+.bv-lw-top-right .bv-replay-btn.is-compact,
+.bv-lw-top-right .bv-lw-full-btn {
+  width: 100%;
+  min-width: 0;
+  min-height: 32px;
+  padding: 4px 8px;
+  font-size: 0.55rem;
   border-radius: 8px;
-}
-
-.bv-lw-top-actions .bv-lw-full-btn {
-  width: auto;
-  min-height: 30px;
-  padding: 4px 10px;
-  font-size: 0.56rem;
+  justify-content: center;
+  text-align: center;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  box-sizing: border-box;
+}
+
+.bv-lw-rank1-sq {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 36px;
   border-radius: 8px;
+  background: linear-gradient(145deg, rgba(255, 215, 0, 0.16) 0%, rgba(161, 98, 7, 0.22) 100%);
+  border: 1.5px solid rgba(255, 215, 0, 0.62);
+  box-shadow: 0 0 12px rgba(255, 215, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.bv-lw-rank1-trophy {
+  position: absolute;
+  width: 28px;
+  height: 28px;
+  opacity: 0.52;
+  pointer-events: none;
+}
+
+.bv-lw-rank1-num {
+  position: relative;
+  z-index: 1;
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 900;
+  color: #ffe680;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
 }
 
 .bv-lw-live-badge {
@@ -478,7 +509,7 @@
 
 .bv-lw-header-split {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(190px, 0.9fr);
+  grid-template-columns: minmax(0, 1fr) minmax(225px, 0.96fr);
   gap: 10px;
   align-items: center;
   min-width: 0;
@@ -487,7 +518,7 @@
 .bv-lw-winner-row {
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 8px;
   min-width: 0;
 }
 
@@ -503,9 +534,9 @@
   width: 100%;
   box-sizing: border-box;
   display: grid;
-  grid-template-columns: 74px minmax(0, 1fr) auto;
+  grid-template-columns: 94px minmax(0, 1fr) auto;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   padding: 5px 9px;
   border-radius: 8px;
   background: #101119;
@@ -637,9 +668,9 @@
 
 .bv-lw-runner-card {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto auto;
+  grid-template-columns: minmax(110px, 0.82fr) minmax(220px, 1.48fr) 52px;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   padding: 8px 12px;
   border-radius: 10px;
   background: #0d0d13;
@@ -647,6 +678,17 @@
   min-width: 0;
   height: 100%;
   box-sizing: border-box;
+}
+
+.bv-lw-runner-card .bv-rank-badge {
+  border-radius: 6px !important;
+  padding: 4px 8px;
+  min-width: 28px;
+  justify-content: center;
+}
+
+.bv-lw-runner-time {
+  text-align: right;
 }
 
 .bv-lw-runner-card.r2 {
@@ -673,9 +715,10 @@
 
 .bv-lw-runner-squares {
   display: grid;
-  grid-template-columns: repeat(2, minmax(76px, 98px));
-  gap: 5px;
-  flex: 0 0 auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  width: 100%;
+  min-width: 0;
 }
 
 .bv-runner-sq {
@@ -683,8 +726,8 @@
   flex-direction: column;
   align-items: flex-start;
   justify-content: center;
-  gap: 1px;
-  padding: 3px 7px;
+  gap: 2px;
+  padding: 5px 9px;
   border-radius: 7px;
   background: #10151d;
   border: 1px solid rgba(56, 189, 248, 0.28);
@@ -700,7 +743,7 @@
 }
 
 .bv-runner-sq-lbl {
-  font-size: 0.44rem;
+  font-size: 0.5rem;
   font-weight: 800;
   letter-spacing: 0.06em;
   color: var(--muted);
@@ -708,7 +751,7 @@
 }
 
 .bv-runner-sq-val {
-  font-size: 0.56rem;
+  font-size: 0.66rem;
   font-weight: 800;
   color: var(--white);
   white-space: nowrap;
@@ -2262,6 +2305,23 @@
     grid-column: 1;
     grid-row: 1;
     min-width: 0;
+    gap: 5px;
+  }
+
+  .bv-lw-rank1-sq {
+    width: 26px;
+    height: 26px;
+    flex: 0 0 26px;
+    border-radius: 6px;
+  }
+
+  .bv-lw-rank1-trophy {
+    width: 20px;
+    height: 20px;
+  }
+
+  .bv-lw-rank1-num {
+    font-size: 0.62rem;
   }
 
   .bv-lw-live-badge {
@@ -4217,6 +4277,20 @@ html[data-samsung-mobile="true"] .bv-lw-winner-row {
     grid-column: 1;
     grid-row: 1;
     min-width: 0;
+    gap: 5px;
+  }
+html[data-samsung-mobile="true"] .bv-lw-rank1-sq {
+    width: 26px;
+    height: 26px;
+    flex: 0 0 26px;
+    border-radius: 6px;
+  }
+html[data-samsung-mobile="true"] .bv-lw-rank1-trophy {
+    width: 20px;
+    height: 20px;
+  }
+html[data-samsung-mobile="true"] .bv-lw-rank1-num {
+    font-size: 0.62rem;
   }
 html[data-samsung-mobile="true"] .bv-lw-live-badge {
     grid-column: 2;
