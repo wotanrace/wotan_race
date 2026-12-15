@@ -364,8 +364,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: 8px;
+  flex-wrap: nowrap;
   padding-bottom: 10px;
   border-bottom: 1px solid #1e1e28;
 }
@@ -373,56 +373,67 @@
 .bv-lw-tag-group {
   display: flex;
   align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: 8px;
+  flex-wrap: nowrap;
+  min-width: 0;
 }
 
 .bv-lw-top-right {
   display: inline-flex;
   align-items: center;
   justify-content: flex-end;
-  gap: 10px;
-  flex-wrap: wrap;
+  gap: 7px;
+  flex-wrap: nowrap;
   margin-left: auto;
+  flex: 0 0 auto;
 }
 
 .bv-lw-top-actions {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
+}
+
+.bv-lw-top-actions .bv-replay-btn.is-compact {
+  min-height: 30px;
+  padding: 4px 9px;
+  font-size: 0.56rem;
 }
 
 .bv-lw-top-actions .bv-lw-full-btn {
   width: auto;
+  min-height: 30px;
+  padding: 4px 10px;
+  font-size: 0.56rem;
   white-space: nowrap;
-}
-
-.bv-lw-mobile-actions {
-  display: none;
 }
 
 .bv-lw-live-badge {
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 4px 11px;
+  padding: 4px 10px;
   border-radius: 999px;
   background: #17140b;
   border: 1px solid rgba(255, 215, 0, 0.55);
   color: #ffe680;
   font-family: var(--font-display);
-  font-size: 0.66rem;
+  font-size: 0.62rem;
   font-weight: 900;
   letter-spacing: 0.08em;
+  white-space: nowrap;
 }
 
 .bv-lw-track {
   font-family: var(--font-display);
-  font-size: 0.72rem;
+  font-size: 0.62rem;
   font-weight: 800;
-  letter-spacing: 0.07em;
+  letter-spacing: 0.05em;
   color: var(--silver);
   text-transform: uppercase;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .bv-lw-main {
@@ -594,7 +605,9 @@
 .bv-lw-runners-stack {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  justify-content: center;
+  gap: 10px;
+  height: 100%;
 }
 
 .bv-lw-runner-card {
@@ -648,6 +661,10 @@
   grid-template-columns: auto 1fr;
   gap: 8px;
   align-items: stretch;
+}
+
+.bv-lw-actions.bv-lw-mobile-actions {
+  display: none;
 }
 
 .bv-replay-btn {
@@ -1285,16 +1302,16 @@
 .bv-table {
   width: 100%;
   border-collapse: collapse;
-  min-width: 720px;
+  min-width: 680px;
 }
 
 .bv-table th {
-  padding: 12px 14px;
+  padding: 10px 7px;
   text-align: left;
   font-family: var(--font-display);
-  font-size: 0.68rem;
+  font-size: 0.6rem;
   font-weight: 800;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.06em;
   color: var(--red-glow);
   background: var(--bg-panel);
   border-bottom: 2px solid var(--red);
@@ -1307,11 +1324,26 @@
 }
 
 .bv-table td {
-  padding: 12px 14px;
-  font-size: 0.88rem;
+  padding: 10px 7px;
+  font-size: 0.78rem;
   color: var(--white);
   border-bottom: 1px solid #232533;
   white-space: nowrap;
+}
+
+.bv-table-prof-td {
+  max-width: 112px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bv-table-car-val {
+  display: block;
+  max-width: 104px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.74rem;
+  color: var(--silver);
 }
 
 .bv-table tr:nth-child(even) td {
@@ -1360,7 +1392,7 @@
 
 .bv-win-bar-track {
   display: block;
-  width: 72px;
+  width: 44px;
   height: 7px;
   border-radius: 999px;
   background: #1b1b25;
@@ -1760,6 +1792,24 @@
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 7px;
+  }
+
+  .bv-lw-claim-stack .bv-lw-info-box,
+  .bv-lw-claim-stack .bv-claim-profile-box.is-lw-row .bv-claim-trigger {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 5px 8px;
+    position: relative;
+  }
+
+  .bv-lw-claim-stack .bv-claim-profile-box.is-lw-row .bv-claim-info-dot {
+    position: absolute;
+    top: 5px;
+    right: 6px;
+    width: 14px;
+    height: 14px;
+    font-size: 0.5rem;
   }
 
   .bv-lw-top-right {
@@ -3078,6 +3128,22 @@ html[data-samsung-mobile="true"] .bv-lw-claim-stack {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 7px;
+  }
+html[data-samsung-mobile="true"] .bv-lw-claim-stack .bv-lw-info-box,
+html[data-samsung-mobile="true"] .bv-lw-claim-stack .bv-claim-profile-box.is-lw-row .bv-claim-trigger {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    padding: 5px 8px;
+    position: relative;
+  }
+html[data-samsung-mobile="true"] .bv-lw-claim-stack .bv-claim-profile-box.is-lw-row .bv-claim-info-dot {
+    position: absolute;
+    top: 5px;
+    right: 6px;
+    width: 14px;
+    height: 14px;
+    font-size: 0.5rem;
   }
 html[data-samsung-mobile="true"] .bv-lw-top-right {
     grid-column: 1 / -1;
