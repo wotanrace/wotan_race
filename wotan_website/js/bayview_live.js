@@ -1765,7 +1765,7 @@
                 const rNum = p.lastRaceNumber || totalRacesCount || 1;
                 return `
                   <div class="bv-mob-rank-row ${rCls}">
-                    <span class="bv-mob-pos"><span class="bv-rank-badge ${badgeCls}">${esc('#' + r)}</span></span>
+                    <span class="bv-mob-pos"><span class="bv-rank-badge ${rCls}">${esc('#' + r)}</span></span>
                     <span class="bv-mob-nat">${flagDotHtml}</span>
                     <span class="bv-mob-driver" title="${esc(p.winner)}">${esc(p.winner)}</span>
                     <span class="bv-mob-car-col">${carCellHtml}</span>
