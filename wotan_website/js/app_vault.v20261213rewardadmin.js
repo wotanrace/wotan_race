@@ -3203,6 +3203,7 @@
           ${renderFooter(root)}
         </div>
       `;
+      renderHeaderAuthSlot();
       Promise.resolve(fetchLeagueData()).then(data => {
         const leagueRows = Array.isArray(data && data.standings) ? data.standings : [];
         const peakRows = Array.isArray(data && data.peakStandings) ? data.peakStandings : [];

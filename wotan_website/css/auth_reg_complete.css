@@ -130,3 +130,29 @@
     line-height: 1;
   }
 }
+
+html[data-samsung-mobile="true"] body.mobile-nav-open .nav-links {
+  padding-bottom: 92px;
+}
+html[data-samsung-mobile="true"] body.mobile-nav-open .nav-auth-slot {
+  display: flex !important;
+  position: fixed !important;
+  z-index: 10002 !important;
+  left: 24px;
+  right: 24px;
+  bottom: 22px;
+  justify-content: center;
+  gap: 8px;
+}
+html[data-samsung-mobile="true"] body.mobile-nav-open .nav-auth-slot .nav-login-btn {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 0;
+  width: 100%;
+  max-width: 240px;
+  min-height: 48px;
+  padding: 0 14px;
+  font-size: 0.8rem;
+  line-height: 1;
+}

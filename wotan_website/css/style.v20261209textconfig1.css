@@ -228,28 +228,44 @@ input {
   color: #f3b5b5;
 }
 
-/* Header Visible LOGIN / Pilot Profile Slot */
+/* Header Visible LOGIN / REGISTER / Pilot Profile Slot */
 .nav-auth-slot {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   flex: 0 0 auto;
 }
 
 .nav-login-btn {
-  padding: 6px 12px;
+  padding: 6px 10px;
   border-radius: 999px;
   border: 1.5px solid var(--red-glow);
   background: linear-gradient(135deg, #e10600 0%, #9b0400 100%);
   color: var(--white);
   font-family: var(--font-display);
-  font-size: 0.61rem;
+  font-size: 0.59rem;
   font-weight: 900;
-  letter-spacing: 0.08em;
+  letter-spacing: 0.07em;
   cursor: pointer;
   white-space: nowrap;
   box-shadow: 0 0 12px rgba(225, 6, 0, 0.35);
-  transition: transform 0.14s ease, box-shadow 0.14s ease;
+  transition: transform 0.14s ease, box-shadow 0.14s ease, border-color 0.14s ease;
+}
+
+.nav-login-ghost-btn {
+  background: linear-gradient(135deg, #1b0b0f 0%, #10080b 100%);
+  border-color: var(--red);
+  box-shadow: 0 0 10px rgba(225, 6, 0, 0.22);
+}
+
+.nav-login-ghost-btn:hover {
+  background: linear-gradient(135deg, #2c0d14 0%, #16090d 100%);
+  border-color: var(--red-glow);
+}
+
+.nav-register-btn {
+  background: linear-gradient(135deg, #e10600 0%, #9b0400 100%);
+  border-color: var(--red-glow);
 }
 
 .nav-login-btn:hover {
@@ -3946,7 +3962,10 @@ input {
 
 .wotan-modal {
   width: 100%;
-  max-width: 470px;
+  max-width: 480px;
+  max-height: min(92vh, 760px);
+  display: flex;
+  flex-direction: column;
   background: var(--bg-card);
   border: 2px solid var(--red);
   border-radius: 16px;
@@ -3989,6 +4008,7 @@ input {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  overflow-y: auto;
 }
 
 .auth-modal-desc {
@@ -4088,6 +4108,70 @@ input {
   min-height: 40px;
   padding: 8px 14px;
   font-size: 0.86rem;
+}
+
+.auth-reg-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.auth-reg-fields[hidden] {
+  display: none !important;
+}
+
+.auth-field-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.auth-field-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-display);
+  font-size: 0.57rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--silver);
+  padding: 0 4px;
+}
+
+.auth-req-tag {
+  color: #ff6b72;
+  font-weight: 900;
+}
+
+.auth-opt-tag {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.pill-select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: #0b0b0f;
+  color: var(--white);
+  cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, var(--silver) 50%), linear-gradient(135deg, var(--silver) 50%, transparent 50%);
+  background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  padding-right: 34px !important;
+}
+
+.pill-select option {
+  background: #101016;
+  color: var(--white);
+}
+
+.auth-oauth-hint {
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: var(--muted);
+  margin: -2px 0 0;
+  text-align: center;
 }
 
 .modal-status-msg {
@@ -4571,8 +4655,9 @@ input {
     right:24px;
     bottom:22px;
     justify-content:center;
+    gap:8px;
   }
-  body.mobile-nav-open .nav-auth-slot .nav-login-btn { width:100%; max-width:320px; min-height:48px; font-size:.82rem; }
+  body.mobile-nav-open .nav-auth-slot .nav-login-btn { flex:1 1 0; width:100%; max-width:240px; min-height:48px; font-size:.8rem; }
   body.mobile-nav-open .nav-auth-slot .nav-profile-dot { display:none; }
 }
 
@@ -5975,3 +6060,246 @@ input {
 .admin-home-hero-preview[data-home-hero-preview-mode="mobile"] .home-hero-smoke { opacity:.56; }
 .admin-home-hero-preview[data-home-hero-preview-mode="mobile"] .home-smoke-emitter { top:80%; width:95%; height:84%; }
 .admin-home-hero-preview[data-home-hero-preview-mode="mobile"] .home-falling-card:nth-child(n+5) { display:none; }
+
+/* =========================================================================
+   SAMSUNG INTERNET MOBILE FORCED LAYOUT (defeats Desktop Site 980px mode)
+   ========================================================================= */
+html[data-samsung-mobile="true"],
+html[data-samsung-mobile="true"] body {
+  max-width: 100%;
+  overflow-x: clip;
+}
+html[data-samsung-mobile="true"] .page-shell {
+  padding: 8px 10px 26px;
+  max-width: 100%;
+  min-width: 0;
+}
+html[data-samsung-mobile="true"] .top-nav,
+html[data-samsung-mobile="true"] .nav-links,
+html[data-samsung-mobile="true"] .site-footer {
+  max-width: 100%;
+  min-width: 0;
+}
+html[data-samsung-mobile="true"] .top-nav {
+  position: relative;
+  justify-content: space-between;
+  min-height: 48px;
+  padding: 8px 12px;
+  gap: 8px;
+  flex-wrap: nowrap;
+}
+html[data-samsung-mobile="true"] .nav-language-control {
+  display: inline-flex;
+  order: 0;
+  position: relative;
+  z-index: 2;
+  align-items: center;
+  gap: 5px;
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  background: var(--bg-panel);
+  color: var(--silver);
+  font-family: var(--font-display);
+  font-size: .62rem;
+  font-weight: 800;
+  letter-spacing: .04em;
+  white-space: nowrap;
+}
+html[data-samsung-mobile="true"] .nav-brand {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 1;
+  order: 1;
+  transform: translate(-50%, -50%);
+  font-size: .78rem;
+}
+html[data-samsung-mobile="true"] body.mobile-nav-open .nav-brand { z-index: 10002; }
+html[data-samsung-mobile="true"] .nav-brand .nav-dot,
+html[data-samsung-mobile="true"] .nav-auth-slot {
+  display: none !important;
+}
+html[data-samsung-mobile="true"] .nav-mobile-toggle {
+  display: grid !important;
+  place-items: center !important;
+  align-self: center;
+  position: relative;
+  z-index: 2;
+  order: 2;
+  margin-left: auto;
+  width: 40px !important;
+  height: 40px !important;
+  padding: 0 !important;
+  border: 1px solid var(--red);
+  border-radius: 9px;
+  background: var(--bg-panel);
+  color: var(--white);
+  cursor: pointer;
+}
+html[data-samsung-mobile="true"] .nav-links {
+  display: none;
+}
+html[data-samsung-mobile="true"] body.mobile-nav-open {
+  overflow: hidden;
+}
+html[data-samsung-mobile="true"] body.mobile-nav-open .nav-links {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 12px;
+  padding: 72px 24px 92px;
+  background: rgba(7, 7, 10, .98);
+  overflow-y: auto;
+}
+html[data-samsung-mobile="true"] body.mobile-nav-open .nav-links .nav-pill {
+  display: flex;
+  width: 100%;
+  min-height: 50px;
+  align-items: center;
+  justify-content: center;
+  font-size: .9rem;
+}
+html[data-samsung-mobile="true"] .nav-mobile-close {
+  display: grid !important;
+  place-items: center !important;
+  position: absolute;
+  top: 18px;
+  right: 20px;
+  width: 44px;
+  height: 44px;
+  padding: 0 !important;
+  border: 1px solid var(--red);
+  border-radius: 50%;
+  background: var(--bg-panel);
+  color: var(--white);
+  font-size: 2rem;
+  line-height: 1 !important;
+  cursor: pointer;
+}
+html[data-samsung-mobile="true"] body.mobile-nav-open .hero-card .hero-copy {
+  z-index: 100 !important;
+}
+html[data-samsung-mobile="true"] .hero-card .hero-inner {
+  min-height: 216px;
+  padding: 0;
+}
+html[data-samsung-mobile="true"] .hero-card .hero-logo-wrap {
+  display: none !important;
+}
+html[data-samsung-mobile="true"] .home-hero-card .hero-copy {
+  width: 100%;
+  padding: 12px;
+  align-items: center;
+  text-align: center;
+}
+html[data-samsung-mobile="true"] .home-hero-card .hero-sub.home-hero-sub-justified {
+  font-size: .78rem;
+}
+html[data-samsung-mobile="true"] .home-hero-card .home-falling-card:nth-child(n+5) {
+  display: none;
+}
+html[data-samsung-mobile="true"] .home-hero-card .home-hero-smoke { opacity: .56; }
+html[data-samsung-mobile="true"] .home-hero-card .home-smoke-emitter { top: 80%; width: 95%; height: 84%; }
+html[data-samsung-mobile="true"] .home-hero-wheel-neon { top: 56%; width: clamp(95px, 27.2vw, 177px); height: 2px; }
+html[data-samsung-mobile="true"] .home-hero-wheel-neon-left { left: var(--home-neon-mobile-left-start, 14%); width: calc(var(--home-neon-mobile-left-end, 35%) - var(--home-neon-mobile-left-start, 14%)); }
+html[data-samsung-mobile="true"] .home-hero-wheel-neon-right { left: var(--home-neon-mobile-right-start, 65%); width: calc(var(--home-neon-mobile-right-end, 86%) - var(--home-neon-mobile-right-start, 65%)); }
+html[data-samsung-mobile="true"] .upcoming-events-heading {
+  min-height: 36px;
+  gap: 6px;
+  margin: 10px 0 9px;
+  padding-inline: 10px;
+  font-size: clamp(.52rem, 2.55vw, .72rem);
+  letter-spacing: .025em;
+}
+html[data-samsung-mobile="true"] .portal-carousel { display: block; }
+html[data-samsung-mobile="true"] .portal-carousel-arrow { display: none; }
+html[data-samsung-mobile="true"] .portal-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-flow: row;
+  grid-template-rows: auto;
+  overflow: visible;
+  gap: 9px;
+}
+html[data-samsung-mobile="true"] .portal-grid > .portal-goat-pair {
+  position: relative;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-row: auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+}
+html[data-samsung-mobile="true"] .portal-grid > .portal-league-pair {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-row: auto;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 9px;
+  min-width: 0;
+}
+html[data-samsung-mobile="true"] .portal-grid .portal-card-bayview,
+html[data-samsung-mobile="true"] .portal-grid .portal-card-rockport,
+html[data-samsung-mobile="true"] .portal-grid .portal-card-league:not(.portal-card-peak),
+html[data-samsung-mobile="true"] .portal-grid .portal-card-peak {
+  grid-column: auto;
+  grid-row: auto;
+}
+html[data-samsung-mobile="true"] .portal-card-art { height: 112px; }
+html[data-samsung-mobile="true"] .portal-card-body { padding: 10px 7px; }
+html[data-samsung-mobile="true"] .portal-title-mobile-break { display: initial; }
+html[data-samsung-mobile="true"] .portal-card-logo-goat { display: none; }
+html[data-samsung-mobile="true"] .portal-goat-seal {
+  display: block !important;
+  top: 20%;
+  width: 78px !important;
+  height: 78px !important;
+}
+html[data-samsung-mobile="true"] .portal-grid .portal-card-title,
+html[data-samsung-mobile="true"] .portal-grid .portal-card-prize {
+  width: calc(100% - 12px);
+  margin-left: auto !important;
+  margin-right: auto !important;
+  text-align: center !important;
+  white-space: normal !important;
+  letter-spacing: .02em !important;
+  word-spacing: normal !important;
+}
+html[data-samsung-mobile="true"] .portal-grid .portal-card-title { font-size: .68rem; }
+html[data-samsung-mobile="true"] .portal-grid .portal-card-prize { display: block !important; font-size: clamp(.72rem, 3.4vw, .88rem) !important; line-height: 1.2; }
+html[data-samsung-mobile="true"] .portal-card-btn { font-size: .62rem; padding: 8px 4px; }
+html[data-samsung-mobile="true"] .portal-hub-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+html[data-samsung-mobile="true"] .hub-tile { min-width: 0; padding: 10px 6px; gap: 5px; }
+html[data-samsung-mobile="true"] .hub-tile-sub-desktop { display: none; }
+html[data-samsung-mobile="true"] .hub-tile-sub-mobile { display: block; line-height: 1.05; text-align: center; }
+html[data-samsung-mobile="true"] .goat-cup-choices {
+  position: relative;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+html[data-samsung-mobile="true"] .goat-cup-banner { min-height: 158px; padding: 14px 8px; }
+html[data-samsung-mobile="true"] .league-current-standings,
+html[data-samsung-mobile="true"] .peak-squad-layout,
+html[data-samsung-mobile="true"] .cockpit-grid,
+html[data-samsung-mobile="true"] .media-grid,
+html[data-samsung-mobile="true"] .bvtv-grid {
+  grid-template-columns: 1fr;
+}
+html[data-samsung-mobile="true"] .socials-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+html[data-samsung-mobile="true"] .site-footer { padding: 9px 6px; gap: 7px; }
+html[data-samsung-mobile="true"] .footer-brand { font-size: .63rem; line-height: 1.15; width: 100%; text-align: center; }
+html[data-samsung-mobile="true"] .footer-socials { display: flex; flex-wrap: nowrap; width: 100%; gap: 3px; }
+html[data-samsung-mobile="true"] .footer-social-link { flex: 1 1 0; min-width: 0; gap: 2px; padding: 5px 0; overflow: hidden; justify-content: center; }
+html[data-samsung-mobile="true"] .footer-social-link svg { width: 10px; height: 10px; flex: 0 0 10px; }
+html[data-samsung-mobile="true"] .footer-social-link span { font-size: 7px !important; line-height: 1; }
+html[data-samsung-mobile="true"] .media-carousel { display: grid; grid-template-columns: 34px minmax(0, 1fr) 34px; gap: 6px; width: 100%; }
+html[data-samsung-mobile="true"] .media-carousel-track .media-card,
+html[data-samsung-mobile="true"] .mag-gallery-track .mag-card-live { flex-basis: 100% !important; width: 100% !important; }
+html[data-samsung-mobile="true"] .roster-header-desktop-stats { display: none !important; }
+html[data-samsung-mobile="true"] .roster-header-title .roster-driver-count-badge { display: inline-flex; }
+

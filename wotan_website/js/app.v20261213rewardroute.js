@@ -1,15 +1,41 @@
 (function () {
   const userAgent = navigator.userAgent || '';
-  const samsungInternet = /SamsungBrowser/i.test(userAgent) && /Android/i.test(userAgent) && (navigator.maxTouchPoints || 0) > 0;
-  if (samsungInternet) {
-    const screenWidth = window.screen && window.screen.width || window.innerWidth || 390;
-    const screenHeight = window.screen && window.screen.height || window.innerHeight || 800;
-    const shortSide = Math.min(screenWidth, screenHeight);
-    if (shortSide <= 900) {
-      document.documentElement.dataset.samsungMobile = 'true';
-      const viewport = document.querySelector('meta[name="viewport"]');
-      if (viewport && window.innerWidth > 640) viewport.setAttribute('content', `width=${Math.min(shortSide, 540)}, initial-scale=1.0`);
+  const isTouchCapable = (navigator.maxTouchPoints || 0) > 0 || 'ontouchstart' in window || (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches);
+  const screenWidth = (window.screen && window.screen.width) || window.innerWidth || 390;
+  const screenHeight = (window.screen && window.screen.height) || window.innerHeight || 800;
+  const shortSide = Math.min(screenWidth, screenHeight);
+  const samsungInternet = /SamsungBrowser/i.test(userAgent)
+    && !/SmartTV|Tizen/i.test(userAgent)
+    && ((isTouchCapable && (shortSide <= 900 || (window.devicePixelRatio || 1) >= 2)) || /Android|Mobile/i.test(userAgent));
+  function syncSamsungMobileViewport() {
+    if (!samsungInternet) return;
+    document.documentElement.dataset.samsungMobile = 'true';
+    document.documentElement.classList.add('samsung-mobile-force');
+    let viewport = document.querySelector('meta[name="viewport"]');
+    if (!viewport && document.head) {
+      viewport = document.createElement('meta');
+      viewport.setAttribute('name', 'viewport');
+      document.head.appendChild(viewport);
     }
+    if (viewport) {
+      viewport.setAttribute('content', 'width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover');
+    }
+    const targetMobileW = Math.max(360, Math.min(430, shortSide > 0 && shortSide <= 540 ? shortSide : 390));
+    if (window.innerWidth > 640) {
+      document.documentElement.style.zoom = (window.innerWidth / targetMobileW).toFixed(4);
+    } else {
+      document.documentElement.style.zoom = '';
+    }
+  }
+  if (samsungInternet) {
+    syncSamsungMobileViewport();
+    window.addEventListener('DOMContentLoaded', syncSamsungMobileViewport);
+    window.addEventListener('resize', syncSamsungMobileViewport, { passive: true });
+    window.addEventListener('orientationchange', syncSamsungMobileViewport, { passive: true });
+    window.addEventListener('pageshow', syncSamsungMobileViewport, { passive: true });
+  }
+  function isSamsungForcedMobile() {
+    return document.documentElement.dataset.samsungMobile === 'true';
   }
   const cfg = window.WOTAN_CONFIG;
   if (!cfg) return;
@@ -246,12 +272,22 @@
       if (toggle) toggle.setAttribute('aria-expanded', 'false');
     };
     if (!user) {
-      slot.innerHTML = `<button type="button" id="navLoginBtn" class="nav-login-btn">LOGIN</button>`;
+      slot.innerHTML = `
+        <button type="button" id="navLoginBtn" class="nav-login-btn nav-login-ghost-btn">LOGIN</button>
+        <button type="button" id="navRegisterBtn" class="nav-login-btn nav-register-btn">REGISTER</button>
+      `;
       const loginBtn = document.getElementById('navLoginBtn');
+      const regBtn = document.getElementById('navRegisterBtn');
       if (loginBtn) {
         loginBtn.addEventListener('click', () => {
           closeMobileMenu();
-          openAuthModal(null, 'Sign in with Google Drive or GitHub to unlock your Pilot Vault, comments, likes, and Ghost Shop.');
+          openAuthModal(null, 'Sign in or switch to Register with Nationality, Car, and optional Discord.', { mode: 'login' });
+        });
+      }
+      if (regBtn) {
+        regBtn.addEventListener('click', () => {
+          closeMobileMenu();
+          openAuthModal(null, 'Create your Wotan Race Pilot account. Nationality & Car are required (Discord is optional).', { mode: 'register' });
         });
       }
       return;
@@ -282,13 +318,34 @@
     }
   }
 
+  function buildAuthCountryOptionsHtml() {
+    const list = Array.isArray(cfg.COUNTRIES) ? cfg.COUNTRIES : [];
+    return ['<option value="">Select nationality / country * (required)</option>'].concat(
+      list.map(c => {
+        const name = typeof c === 'string' ? c : String((c && c.name) || '');
+        if (!name) return '';
+        const code = typeof c === 'object' && c && c.code ? String(c.code).toLowerCase() : resolveCountryCode(name);
+        return `<option value="${escapeHtml(name)}" data-code="${escapeHtml(code)}">${escapeHtml(name)}</option>`;
+      })
+    ).join('');
+  }
+
+  function buildAuthCarOptionsHtml() {
+    const list = Array.isArray(cfg.CARS) ? cfg.CARS : [];
+    return ['<option value="">Select NFSU2 primary car * (required)</option>'].concat(
+      list.map(car => `<option value="${escapeHtml(car)}">${escapeHtml(car)}</option>`)
+    ).join('');
+  }
+
   function ensureAuthModals() {
     if (document.getElementById('wotanAuthModal')) return;
+    const countryOptsHtml = buildAuthCountryOptionsHtml();
+    const carOptsHtml = buildAuthCarOptionsHtml();
     const html = `
       <div id="wotanAuthModal" class="wotan-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
         <div class="wotan-modal">
           <div class="wotan-modal-head">
-            <span id="authModalTitle">// LOGIN</span>
+            <span id="authModalTitle">// PILOT LOGIN &amp; REGISTER</span>
             <button type="button" id="authModalClose" class="wotan-modal-close" aria-label="Close">✕</button>
           </div>
           <div class="wotan-modal-body">
@@ -302,6 +359,7 @@
                 <span>CONTINUE WITH GITHUB</span>
               </button>
             </div>
+            <p class="auth-oauth-hint">New Google/GitHub pilots complete Nickname, Nationality &amp; Car right after sign-in (Discord optional).</p>
             <div class="auth-divider"><span>OR // EMAIL ACCOUNT (SHEET DB)</span></div>
             <div class="auth-mode-tabs">
               <button type="button" id="authTabRegister" class="auth-mode-tab">REGISTER</button>
@@ -309,9 +367,23 @@
             </div>
             <form id="authEmailForm" class="auth-email-form" novalidate>
               <input id="authEmailInput" class="pill-input" type="email" maxlength="100" placeholder="Your email (any provider)..." required>
-              <input id="authEmailNickInput" class="pill-input" type="text" maxlength="30" placeholder="Unique driver nickname (no @)..." hidden>
+              <input id="authEmailNickInput" class="pill-input" type="text" maxlength="30" placeholder="Unique driver nickname * (no @)" hidden>
               <input id="authPassInput" class="pill-input" type="password" minlength="6" maxlength="64" placeholder="Password..." required>
               <input id="authPassConfirmInput" class="pill-input" type="password" minlength="6" maxlength="64" placeholder="Repeat password..." hidden>
+              <div id="authRegFieldsGroup" class="auth-reg-fields" hidden>
+                <div class="auth-field-wrap">
+                  <label class="auth-field-label" for="authCountrySelect"><span>NATIONALITY / COUNTRY</span><span class="auth-req-tag">* REQUIRED</span></label>
+                  <select id="authCountrySelect" class="pill-input pill-select">${countryOptsHtml}</select>
+                </div>
+                <div class="auth-field-wrap">
+                  <label class="auth-field-label" for="authCarSelect"><span>PRIMARY CAR (NFSU2)</span><span class="auth-req-tag">* REQUIRED</span></label>
+                  <select id="authCarSelect" class="pill-input pill-select">${carOptsHtml}</select>
+                </div>
+                <div class="auth-field-wrap">
+                  <label class="auth-field-label" for="authDiscordInput"><span>DISCORD HANDLE</span><span class="auth-opt-tag">OPTIONAL</span></label>
+                  <input id="authDiscordInput" class="pill-input" type="text" maxlength="60" placeholder="Discord username (optional, e.g. @driver)">
+                </div>
+              </div>
               <button type="submit" id="authEmailSubmitBtn" class="submit-btn">SIGN IN &gt;&gt;&gt;</button>
             </form>
             <div id="authModalStatus" class="modal-status-msg info"></div>
@@ -322,14 +394,29 @@
       <div id="wotanNickModal" class="wotan-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="nickModalTitle">
         <div class="wotan-modal">
           <div class="wotan-modal-head">
-            <span id="nickModalTitle">// DEFINE UNIQUE PILOT NICKNAME</span>
+            <span id="nickModalTitle">// COMPLETE PILOT REGISTRATION</span>
             <button type="button" id="nickModalClose" class="wotan-modal-close" aria-label="Close">✕</button>
           </div>
           <form id="nickModalForm" class="wotan-modal-body" novalidate>
-            <p class="auth-modal-desc">First login setup: choose a unique driver callsign strictly different from your email address (no @ symbols).</p>
-            <input id="nickModalInput" class="pill-input" type="text" maxlength="30" placeholder="Enter your street callsign..." required>
+            <p class="auth-modal-desc">Set your unique driver nickname, Nationality &amp; Primary Car to appear on Live Scoreboard (Discord is optional).</p>
+            <div class="auth-field-wrap">
+              <label class="auth-field-label" for="nickModalInput"><span>DRIVER NICKNAME</span><span class="auth-req-tag">* REQUIRED</span></label>
+              <input id="nickModalInput" class="pill-input" type="text" maxlength="30" placeholder="Enter your street callsign (no @)..." required>
+            </div>
+            <div class="auth-field-wrap">
+              <label class="auth-field-label" for="nickModalCountry"><span>NATIONALITY / COUNTRY</span><span class="auth-req-tag">* REQUIRED</span></label>
+              <select id="nickModalCountry" class="pill-input pill-select" required>${countryOptsHtml}</select>
+            </div>
+            <div class="auth-field-wrap">
+              <label class="auth-field-label" for="nickModalCar"><span>PRIMARY CAR (NFSU2)</span><span class="auth-req-tag">* REQUIRED</span></label>
+              <select id="nickModalCar" class="pill-input pill-select" required>${carOptsHtml}</select>
+            </div>
+            <div class="auth-field-wrap">
+              <label class="auth-field-label" for="nickModalDiscord"><span>DISCORD HANDLE</span><span class="auth-opt-tag">OPTIONAL</span></label>
+              <input id="nickModalDiscord" class="pill-input" type="text" maxlength="60" placeholder="Discord username (optional)">
+            </div>
             <div id="nickModalStatus" class="modal-status-msg"></div>
-            <button type="submit" id="nickSaveBtn" class="submit-btn">SAVE PILOT NICKNAME &gt;&gt;&gt;</button>
+            <button type="submit" id="nickSaveBtn" class="submit-btn">COMPLETE REGISTRATION &gt;&gt;&gt;</button>
           </form>
         </div>
       </div>
@@ -357,39 +444,69 @@
 
     nickClose.addEventListener('click', () => {
       if (vaultState.user && vaultState.user.needsNickname) {
-        document.getElementById('nickModalStatus').textContent = 'You must choose a pilot nickname before posting or claiming items. Click EXIT in the header to sign out.';
+        document.getElementById('nickModalStatus').textContent = 'Complete your nickname, nationality, and car before continuing. Click LOGOUT in the header to sign out.';
         return;
       }
       nickModal.classList.remove('open');
     });
 
-    googleBtn.addEventListener('click', startGoogleSignInFlow);
-    githubBtn.addEventListener('click', startGitHubSignInFlow);
-
     let authEmailMode = 'login';
     const tabReg = document.getElementById('authTabRegister');
     const tabLogin = document.getElementById('authTabLogin');
+    const authTitle = document.getElementById('authModalTitle');
     const emailForm = document.getElementById('authEmailForm');
     const emailInput = document.getElementById('authEmailInput');
     const emailNickInput = document.getElementById('authEmailNickInput');
     const passInput = document.getElementById('authPassInput');
     const passConfirmInput = document.getElementById('authPassConfirmInput');
+    const regFieldsGroup = document.getElementById('authRegFieldsGroup');
+    const countrySelect = document.getElementById('authCountrySelect');
+    const carSelect = document.getElementById('authCarSelect');
+    const discordInput = document.getElementById('authDiscordInput');
     const emailSubmitBtn = document.getElementById('authEmailSubmitBtn');
     const modalStatus = document.getElementById('authModalStatus');
 
+    function capturePendingDraft() {
+      const cName = String(countrySelect && countrySelect.value || '').trim();
+      const cOpt = countrySelect && countrySelect.selectedOptions ? countrySelect.selectedOptions[0] : null;
+      const cCode = (cOpt && cOpt.getAttribute('data-code')) || (cName ? resolveCountryCode(cName) : '');
+      const carVal = String(carSelect && carSelect.value || '').trim();
+      const discVal = String(discordInput && discordInput.value || '').trim();
+      const nickVal = String(emailNickInput && emailNickInput.value || '').trim();
+      if (cName || carVal || discVal || nickVal) {
+        vaultState.pendingRegDraft = { nickname: nickVal, countryName: cName, countryCode: cCode, car1: carVal, discordHandle: discVal };
+      }
+    }
+
+    googleBtn.addEventListener('click', () => {
+      vaultState.pendingAuthIntent = authEmailMode;
+      capturePendingDraft();
+      startGoogleSignInFlow();
+    });
+    githubBtn.addEventListener('click', () => {
+      vaultState.pendingAuthIntent = authEmailMode;
+      capturePendingDraft();
+      startGitHubSignInFlow();
+    });
+
     function setAuthEmailMode(mode) {
-      authEmailMode = mode;
-      const isReg = mode === 'register';
+      authEmailMode = mode === 'register' ? 'register' : 'login';
+      const isReg = authEmailMode === 'register';
       tabReg.classList.toggle('active', isReg);
       tabLogin.classList.toggle('active', !isReg);
+      if (authTitle) authTitle.textContent = isReg ? '// PILOT REGISTRATION' : '// PILOT LOGIN';
       emailNickInput.hidden = !isReg;
       passConfirmInput.hidden = !isReg;
+      if (regFieldsGroup) regFieldsGroup.hidden = !isReg;
       emailNickInput.required = isReg;
       passConfirmInput.required = isReg;
+      if (countrySelect) countrySelect.required = isReg;
+      if (carSelect) carSelect.required = isReg;
       passInput.placeholder = isReg ? 'Password (min 6 chars)...' : 'Password...';
       emailSubmitBtn.textContent = isReg ? 'REGISTER ACCOUNT >>>' : 'SIGN IN >>>';
       modalStatus.textContent = '';
     }
+    authModal._setMode = setAuthEmailMode;
     tabReg.addEventListener('click', () => setAuthEmailMode('register'));
     tabLogin.addEventListener('click', () => setAuthEmailMode('login'));
     setAuthEmailMode('login');
@@ -400,6 +517,11 @@
       const nick = String(emailNickInput.value || '').trim();
       const password = String(passInput.value || '');
       const passwordConfirm = String(passConfirmInput.value || '');
+      const countryName = String(countrySelect ? countrySelect.value : '').trim();
+      const cOpt = countrySelect && countrySelect.selectedOptions ? countrySelect.selectedOptions[0] : null;
+      const countryCode = (cOpt && cOpt.getAttribute('data-code')) || (countryName ? resolveCountryCode(countryName) : '');
+      const car1 = String(carSelect ? carSelect.value : '').trim();
+      const discordHandle = String(discordInput ? discordInput.value : '').trim();
       modalStatus.className = 'modal-status-msg';
 
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
@@ -423,6 +545,14 @@
           modalStatus.textContent = 'Nickname must be different from your email (no @ allowed).';
           return;
         }
+        if (!countryName) {
+          modalStatus.textContent = 'Select your Nationality / Country (required).';
+          return;
+        }
+        if (!car1) {
+          modalStatus.textContent = 'Select your NFSU2 Primary Car (required).';
+          return;
+        }
       }
 
       emailSubmitBtn.disabled = true;
@@ -431,12 +561,23 @@
       modalStatus.textContent = 'Connecting to Pilot Vault Sheet Database...';
 
       try {
-        const res = await apiPostAction({
-          action: authEmailMode === 'register' ? 'emailRegister' : 'emailLogin',
-          email: email,
-          nickname: nick,
-          password: password
-        });
+        const payload = authEmailMode === 'register'
+          ? {
+              action: 'emailRegister',
+              email: email,
+              nickname: nick,
+              password: password,
+              countryName: countryName,
+              countryCode: countryCode,
+              car1: car1,
+              discordHandle: discordHandle
+            }
+          : {
+              action: 'emailLogin',
+              email: email,
+              password: password
+            };
+        const res = await apiPostAction(payload);
         completeAuthResult(res);
       } catch (err) {
         modalStatus.className = 'modal-status-msg';
@@ -450,9 +591,17 @@
     nickForm.addEventListener('submit', async e => {
       e.preventDefault();
       const input = document.getElementById('nickModalInput');
+      const countryEl = document.getElementById('nickModalCountry');
+      const carEl = document.getElementById('nickModalCar');
+      const discordEl = document.getElementById('nickModalDiscord');
       const status = document.getElementById('nickModalStatus');
       const btn = document.getElementById('nickSaveBtn');
       const nick = String(input.value || '').trim();
+      const countryName = String(countryEl ? countryEl.value : '').trim();
+      const cOpt = countryEl && countryEl.selectedOptions ? countryEl.selectedOptions[0] : null;
+      const countryCode = (cOpt && cOpt.getAttribute('data-code')) || (countryName ? resolveCountryCode(countryName) : '');
+      const car1 = String(carEl ? carEl.value : '').trim();
+      const discordHandle = String(discordEl ? discordEl.value : '').trim();
       const email = (vaultState.user && vaultState.user.email) ? vaultState.user.email.toLowerCase() : '';
 
       if (nick.length < 2) {
@@ -463,6 +612,14 @@
         status.textContent = 'Nickname must be different from your email (no @ allowed).';
         return;
       }
+      if (!countryName) {
+        status.textContent = 'Select your Nationality / Country (required).';
+        return;
+      }
+      if (!car1) {
+        status.textContent = 'Select your NFSU2 Primary Car (required).';
+        return;
+      }
 
       btn.disabled = true;
       btn.textContent = 'SAVING...';
@@ -471,21 +628,28 @@
         const res = await apiPostAction({
           action: 'setNickname',
           sessionToken: vaultState.sessionToken,
-          nickname: nick
+          nickname: nick,
+          countryName: countryName,
+          countryCode: countryCode,
+          car1: car1,
+          discordHandle: discordHandle,
+          requireProfileFields: true
         });
         if (!res || !res.ok || !res.user) {
-          status.textContent = (res && res.error) || 'Failed to save nickname.';
+          status.textContent = (res && res.error) || 'Failed to save pilot registration.';
           return;
         }
+        vaultState.pendingRegDraft = null;
+        vaultState.pendingAuthIntent = null;
         saveStoredSession(vaultState.sessionToken, res.user);
         nickModal.classList.remove('open');
         input.value = '';
         await runPendingAuthAction();
       } catch (err) {
-        status.textContent = 'Network error saving nickname.';
+        status.textContent = 'Network error saving registration.';
       } finally {
         btn.disabled = false;
-        btn.textContent = 'SAVE PILOT NICKNAME >>>';
+        btn.textContent = 'COMPLETE REGISTRATION >>>';
       }
     });
   }
@@ -652,13 +816,23 @@
     launchOAuthPopup(authUrl, secret, 'GitHub');
   }
 
-  function openAuthModal(pendingFn, customDesc) {
+  function openAuthModal(pendingFn, customDesc, options) {
     ensureAuthModals();
     vaultState.pendingAction = typeof pendingFn === 'function' ? pendingFn : null;
     const modal = document.getElementById('wotanAuthModal');
     const desc = document.getElementById('authModalDesc');
     const status = document.getElementById('authModalStatus');
-    if (desc && customDesc) desc.textContent = customDesc;
+    const targetMode = options && options.mode === 'register' ? 'register' : 'login';
+    if (modal && typeof modal._setMode === 'function') modal._setMode(targetMode);
+    if (desc) {
+      if (customDesc) {
+        desc.textContent = customDesc;
+        desc.hidden = false;
+      } else {
+        desc.textContent = '';
+        desc.hidden = true;
+      }
+    }
     if (status) {
       status.className = 'modal-status-msg info';
       status.textContent = '';
@@ -673,13 +847,29 @@
     }
     const modal = document.getElementById('wotanNickModal');
     const input = document.getElementById('nickModalInput');
+    const countryEl = document.getElementById('nickModalCountry');
+    const carEl = document.getElementById('nickModalCar');
+    const discordEl = document.getElementById('nickModalDiscord');
     const status = document.getElementById('nickModalStatus');
+    const draft = vaultState.pendingRegDraft || {};
+    const u = vaultState.user || {};
+    const isFirstSetup = Boolean(u.needsNickname);
+    const av = u.avatarConfig || {};
     if (status) status.textContent = '';
     if (input) {
-      input.value = (vaultState.user && vaultState.user.nickname && vaultState.user.nickname.indexOf('@') === -1)
-        ? vaultState.user.nickname
-        : '';
+      input.value = (u.nickname && u.nickname.indexOf('@') === -1)
+        ? u.nickname
+        : (draft.nickname || '');
       setTimeout(() => input.focus(), 60);
+    }
+    if (countryEl) {
+      countryEl.value = draft.countryName || (!isFirstSetup && av.countryName ? av.countryName : '');
+    }
+    if (carEl) {
+      carEl.value = draft.car1 || (!isFirstSetup && av.car1 ? av.car1 : '');
+    }
+    if (discordEl) {
+      discordEl.value = draft.discordHandle || av.discordHandle || '';
     }
     modal.classList.add('open');
   }
@@ -769,7 +959,7 @@
     `;
     const goatCupLinkHtml = renderItemHtml({
       key: 'goat-cup',
-      label: 'GOAT CUP',
+      label: 'GOAT',
       href: linkBase + 'goat_cup/'
     });
     const itemsAfterCup = [
@@ -3038,7 +3228,7 @@ function renderMediaComingSoonPage(appEl, opts) {
     const eventCardQuery = window.matchMedia('(max-width: 640px)');
     const collapsibleCards = Array.from(document.querySelectorAll('.mobile-collapsible-card'));
     function syncEventCardCollapse() {
-      const mobile = eventCardQuery.matches;
+      const mobile = eventCardQuery.matches || isSamsungForcedMobile();
       collapsibleCards.forEach(card => {
         const toggle = card.querySelector('.mobile-collapse-toggle');
         const collapsed = mobile;
@@ -3105,7 +3295,7 @@ function renderMediaComingSoonPage(appEl, opts) {
     if (rosterSection && rosterCollapseToggle) {
       const rosterViewportQuery = window.matchMedia('(max-width: 640px)');
       const syncRosterCollapse = () => {
-        const collapsed = rosterViewportQuery.matches;
+        const collapsed = rosterViewportQuery.matches || isSamsungForcedMobile();
         rosterSection.classList.toggle('is-collapsed', collapsed);
         rosterCollapseToggle.setAttribute('aria-expanded', String(!collapsed));
         rosterCollapseToggle.setAttribute('aria-label', (collapsed ? 'Expand ' : 'Collapse ') + 'Registered Drivers');
@@ -4089,7 +4279,7 @@ function renderMediaComingSoonPage(appEl, opts) {
     const syncPeakFrameCollapse = () => {
       peakFrames.forEach(frame => {
         const toggle = frame.querySelector('.mobile-collapse-toggle');
-        const collapsed = peakViewport.matches;
+        const collapsed = peakViewport.matches || isSamsungForcedMobile();
         frame.classList.toggle('mobile-collapsed', collapsed);
         if (toggle) {
           toggle.setAttribute('aria-expanded', String(!collapsed));
@@ -4177,6 +4367,17 @@ function renderMediaComingSoonPage(appEl, opts) {
     };
   }
 
+  window.WotanApp = {
+    openAuthModal: openAuthModal,
+    openRegisterModal: (pendingFn, customDesc) => openAuthModal(pendingFn, customDesc, { mode: 'register' }),
+    openNicknameModal: openNicknameModal,
+    apiPostAction: apiPostAction,
+    getVaultState: () => vaultState,
+    getDisplayNick: getDisplayNick,
+    resolveCountryCode: resolveCountryCode,
+    renderFlagDot: renderFlagDot
+  };
+
   let vaultScriptPromise = null;
   function ensureVaultModule() {
     if (window.WotanVaultPages && typeof window.WotanVaultPages.renderRegAuthSlide === 'function') {
@@ -4186,7 +4387,7 @@ function renderMediaComingSoonPage(appEl, opts) {
     vaultScriptPromise = new Promise((resolve, reject) => {
       const root = getRootPrefix();
       const s = document.createElement('script');
-      s.src = root + 'js/app_vault.js?v=20261213registerfeedback1';
+      s.src = root + 'js/app_vault.js?v=20261215mob1';
       s.onload = () => {
         if (window.WotanVaultPages && typeof window.WotanVaultPages.renderRegAuthSlide === 'function') resolve(window.WotanVaultPages);
         else {
@@ -4213,6 +4414,7 @@ function renderMediaComingSoonPage(appEl, opts) {
           applyHomeHeroConfigToPage(cachedRig.homepageHero || window.WotanHomeHeroConfig);
           applyPageHeaderAssetsToPage(cachedRig);
         }
+        renderHeaderAuthSlot();
         return true;
       }
       return false;

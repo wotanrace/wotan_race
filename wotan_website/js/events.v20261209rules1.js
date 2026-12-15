@@ -975,9 +975,10 @@ window.WOTAN_CONFIG = {
       bvLink.setAttribute('data-nav-key', 'bayview-live');
       bvLink.href = base + 'bayview_live/';
       bvLink.textContent = 'BAYVIEW';
-      const goatPill = Array.from(linksWrap.querySelectorAll('.nav-pill')).find(el =>
-        /goat_cup/i.test(el.getAttribute('href') || '') || el.textContent.trim().toUpperCase() === 'GOAT CUP'
-      );
+      const goatPill = Array.from(linksWrap.querySelectorAll('.nav-pill')).find(el => {
+        const txt = el.textContent.trim().toUpperCase();
+        return /goat_cup/i.test(el.getAttribute('href') || '') || txt === 'GOAT' || txt === 'GOAT CUP';
+      });
       if (goatPill && goatPill.parentNode === linksWrap) {
         linksWrap.insertBefore(bvLink, goatPill);
       } else {

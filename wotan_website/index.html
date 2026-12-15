@@ -2,7 +2,20 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
+  <script>
+    (function () {
+      var ua = navigator.userAgent || '';
+      var touch = (navigator.maxTouchPoints || 0) > 0 || 'ontouchstart' in window;
+      var sw = (window.screen && window.screen.width) || window.innerWidth || 390;
+      var sh = (window.screen && window.screen.height) || window.innerHeight || 800;
+      var ss = Math.min(sw, sh);
+      if (/SamsungBrowser/i.test(ua) && !/SmartTV|Tizen/i.test(ua) && ((touch && (ss <= 900 || (window.devicePixelRatio || 1) >= 2)) || /Android|Mobile/i.test(ua))) {
+        document.documentElement.dataset.samsungMobile = 'true';
+        document.documentElement.classList.add('samsung-mobile-force');
+      }
+    })();
+  </script>
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
   <title>Wotan Race // Clandestine Street Series 2027</title>
   <meta name="theme-color" content="#E10600">
@@ -13,13 +26,13 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&family=Orbitron:wght@700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="css/style.v20261209textconfig1.css?v=20261214live8">
-  <link rel="stylesheet" href="css/auth_reg_complete.css?v=20261214reg2">
+  <link rel="stylesheet" href="css/style.v20261209textconfig1.css?v=20261215mob1">
+  <link rel="stylesheet" href="css/auth_reg_complete.css?v=20261215mob1">
 </head>
 <body data-page="home" data-depth="0">
   <div id="app"></div>
-  <script src="js/events.v20261209rules1.js?v=20261214nav1"></script>
-  <script src="js/app.v20261213rewardroute.js?v=20261214live8"></script>
+  <script src="js/events.v20261209rules1.js?v=20261215goat1"></script>
+  <script src="js/app.v20261213rewardroute.js?v=20261215mob1"></script>
   <script src="js/auth_reg_complete.js?v=20261214reg2"></script>
 </body>
 </html>
