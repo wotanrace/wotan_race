@@ -1837,6 +1837,7 @@
   }
 
   .bv-lw-actions.bv-lw-mobile-actions {
+    display: grid;
     grid-column: 1 / -1;
     grid-row: 7;
     grid-template-columns: 1fr;
@@ -3166,6 +3167,7 @@ html[data-samsung-mobile="true"] .bv-lw-runners-stack {
     grid-row: 6;
   }
 html[data-samsung-mobile="true"] .bv-lw-actions.bv-lw-mobile-actions {
+    display: grid;
     grid-column: 1 / -1;
     grid-row: 7;
     grid-template-columns: 1fr;
