@@ -393,14 +393,26 @@
       const dispName = isDq ? CENSORED_LABEL : (pl.name || '--');
       const dispPos = isDq ? 'DQ' : (pl.pos || '–');
       const promoHtml = pl.promotedFromBan ? '<span class="bv-promoted-tag">PROMOTED</span>' : '';
+      const pProf = (!isDq && pl.name) ? getDriverProfile(pl.name) : null;
+      const pFlagHtml = pProf && (pProf.nationality || pProf.countryCode)
+        ? `<span class="bv-player-flag" title="${esc(pProf.nationality || '')}">${renderFlagBadgeHtml(pProf.nationality, pProf.countryCode)}</span>`
+        : '';
+      const pCarMini = (pProf && pProf.car) ? minifyCarName(pProf.car) : '';
+      const pCarHtml = pCarMini ? `<span class="bv-player-car" title="${esc(pProf.car)}">${esc(pCarMini)}</span>` : '';
       return `
         <div class="bv-player-row ${pCls} ${goneCls} ${dqCls}">
           <div class="bv-player-left">
             <span class="bv-pos-pill">${esc(dispPos)}</span>
-            <span class="bv-player-name">${esc(dispName)}${pl.mine ? ' (BOT)' : ''}${promoHtml}</span>
+            <div class="bv-player-ident">
+              <div class="bv-player-name-line">
+                <span class="bv-player-name" title="${esc(dispName)}">${esc(dispName)}${pl.mine ? ' (BOT)' : ''}${promoHtml}</span>
+                ${pFlagHtml}
+              </div>
+              ${pCarHtml}
+            </div>
           </div>
           <div class="bv-player-right">
-            <span class="bv-player-time">${esc(isDq ? 'DQ · BANNED' : (pl.time || ''))}</span>
+            <span class="bv-player-time">${esc(isDq ? 'DQ' : (pl.time || ''))}</span>
             ${!isDq && pl.pay ? `<span class="bv-player-pay">${esc(pl.pay)}</span>` : ''}
           </div>
         </div>
@@ -626,14 +638,11 @@
         </section>
 
         <section id="bvLastRaceCard" class="hud-card" aria-label="Latest Race Grid">
-          <div class="hud-card-header roster-card-header bv-collapsible-header">
+          <div class="hud-card-header roster-card-header bv-collapsible-header bv-centered-header">
             <span id="bvLastRaceTitle">LATEST RACE GRID <span class="hud-header-accent">//</span> BAYVIEW HIGHWAY</span>
-            <div class="bv-card-header-right">
-              <span id="bvLastRaceStamp" class="bv-sync-meta">--</span>
-              <button type="button" id="bvLastRaceCollapseToggle" class="roster-collapse-toggle" aria-expanded="true" aria-controls="bvLastRaceBody" aria-label="Collapse Latest Race Grid">
-                <span class="roster-collapse-chevron" aria-hidden="true"><svg viewBox="0 0 16 16" focusable="false"><path d="M8 13V3m0 0L3.5 7.5M8 3l4.5 4.5"/></svg></span>
-              </button>
-            </div>
+            <button type="button" id="bvLastRaceCollapseToggle" class="roster-collapse-toggle bv-header-pin-right" aria-expanded="true" aria-controls="bvLastRaceBody" aria-label="Collapse Latest Race Grid">
+              <span class="roster-collapse-chevron" aria-hidden="true"><svg viewBox="0 0 16 16" focusable="false"><path d="M8 13V3m0 0L3.5 7.5M8 3l4.5 4.5"/></svg></span>
+            </button>
           </div>
           <div id="bvLastRaceBody" class="bv-collapsible-body"></div>
         </section>
@@ -1489,21 +1498,23 @@
           ? renderFlagBadgeHtml(rProf.nationality, rProf.countryCode)
           : '?';
         const rNat = rProf && rProf.nationality ? rProf.nationality : 'Unknown';
-        const rCar = rProf && rProf.car ? rProf.car : 'Unknown';
-        const profSubHtml = (rProf && (rProf.nationality || rProf.car))
-          ? `<div class="bv-lw-runner-prof"><span>${esc(rNat)}</span><span class="bv-runner-sep">·</span><span>${esc(rCar)}</span></div>`
+        const rCar = rProf && rProf.car ? minifyCarName(rProf.car) : 'Unknown';
+        const hasRunnerProf = Boolean(rProf && (rProf.nationality || rProf.car));
+        const makeSquareBox = (lbl, val, fullTitle, claimedFlag) => hasRunnerProf
+          ? `<div class="bv-runner-sq is-claimed" title="${esc(fullTitle)}"><span class="bv-runner-sq-lbl">${lbl}</span><span class="bv-runner-sq-val">${esc(val)}</span></div>`
           : (placeObj && placeObj.name
-              ? `<button type="button" class="bv-lw-runner-prof is-unclaimed" data-claim-hover="${esc(placeObj.name)}">${esc(rNat)} · ${esc(rCar)}</button>`
-              : `<div class="bv-lw-runner-prof"><span>--</span></div>`);
+              ? `<button type="button" class="bv-runner-sq is-unclaimed" data-claim-hover="${esc(placeObj.name)}" title="Claim profile"><span class="bv-runner-sq-lbl">${lbl}</span><span class="bv-runner-sq-val is-unk">${esc(val)}</span></button>`
+              : `<div class="bv-runner-sq"><span class="bv-runner-sq-lbl">${lbl}</span><span class="bv-runner-sq-val">--</span></div>`);
         return `
           <div class="bv-lw-runner-card r${posNum}">
-            <div class="bv-lw-runner-left">
-              <div class="bv-lw-runner-top">
-                <span class="bv-rank-badge bv-rank-${posNum}">#${posNum}</span>
-                <span class="bv-lw-runner-name">${esc(rName)}</span>
-                <span class="bv-flag-slot bv-runner-flag" title="${esc(rNat)}">${rFlag}</span>
-              </div>
-              ${profSubHtml}
+            <div class="bv-lw-runner-top">
+              <span class="bv-rank-badge bv-rank-${posNum}">#${posNum}</span>
+              <span class="bv-lw-runner-name" title="${esc(rName)}">${esc(rName)}</span>
+              <span class="bv-flag-slot bv-runner-flag" title="${esc(rNat)}">${rFlag}</span>
+            </div>
+            <div class="bv-lw-runner-squares">
+              ${makeSquareBox('NAT', rNat, rNat)}
+              ${makeSquareBox('CAR', rCar, (rProf && rProf.car) || rCar)}
             </div>
             <span class="bv-lw-runner-time">${esc(rTime)}</span>
           </div>
@@ -1741,10 +1752,10 @@
           ? `<div class="bv-mob-rank-table">
               <div class="bv-mob-rank-thead">
                 <span>#</span>
-                <span>NAT</span>
+                <span>FLG</span>
                 <span>DRIVER</span>
                 <span>CAR</span>
-                <span>W</span>
+                <span>WINS</span>
                 <span>BEST</span>
                 <span>BOUNTY</span>
                 <span></span>
@@ -1831,14 +1842,15 @@
             ${lastBanHtml}
             <div class="bv-last-meta">
               <div class="bv-last-winner-call">
+                <span class="bv-last-race-id">RACE #${esc(lastNum)}</span>
+                <button type="button" class="bv-replay-btn is-sm" data-replay-key="${esc(lastKey)}">▶ VIEW REPLAY</button>
                 <span class="bv-rank-badge bv-rank-1">WINNER</span>
                 <span class="bv-race-winner">${esc(lastRace.winner || '--')}</span>
                 <span class="bv-mono">${esc(lastRace.winnerTime || '--')}</span>
-                <span class="bv-prize">${esc(lastRace.winnerPrize || '$0')}</span>
+                <span class="bv-prize bv-last-meta-prize">${esc(lastRace.winnerPrize || '$0')}</span>
               </div>
               <div class="bv-race-head-actions">
-                <button type="button" class="bv-replay-btn is-sm" data-replay-key="${esc(lastKey)}">▶ VIEW REPLAY</button>
-                <span class="bv-sync-meta">${esc(lastRace.totalRows || (lastRace.players ? lastRace.players.length : 0))} drivers on grid</span>
+                <span class="bv-sync-meta">${esc(lastRace.totalRows || (lastRace.players ? lastRace.players.length : 0))} drivers</span>
               </div>
             </div>
             ${renderPlayersGrid(lastRace.players, 0)}
@@ -1877,12 +1889,21 @@
                 return `<span class="bv-race-podium-chip is-p${posNum}"><b>#${posNum}</b><span class="bv-race-podium-name">${esc(pl.name)}</span>${fl}${pl.time ? `<em>${esc(pl.time)}</em>` : ''}</span>`;
               };
               const podiumHtml = [renderMiniRunner(p2, 2), renderMiniRunner(p3, 3)].filter(Boolean).join('');
+              const expandedSummaryHtml = isOpen
+                ? `<div class="bv-race-expanded-meta">
+                    <span class="bv-mono">${esc(race.winnerTime || '--')}</span>
+                    <span class="bv-prize">${esc(race.winnerPrize || '$0')}</span>
+                    <span>${esc(race.totalRows || rPlayers.length)} drivers</span>
+                    ${podiumHtml}
+                  </div>`
+                : '';
               return `
                 <div class="bv-race-item ${isOpen ? 'is-open' : ''}">
                   <div class="bv-race-head">
                     <div class="bv-race-id-col">
                       <span class="bv-race-num">#${esc(num)}</span>
                       <span class="bv-race-clock">${renderUtcTimeNode(race.finishedAt || race.updatedAt, { seconds: false })}</span>
+                      <span class="bv-race-mob-winner">${esc(race.winner || '--')}</span>
                     </div>
                     <div class="bv-race-main">
                       <div class="bv-race-primary-line">
@@ -1897,6 +1918,7 @@
                     </div>
                   </div>
                   ${raceBanBox}
+                  ${expandedSummaryHtml}
                   ${isOpen ? renderPlayersGrid(race.players, 20) : ''}
                 </div>
               `;

@@ -478,16 +478,17 @@
 .bv-claim-profile-box.is-lw-row .bv-claim-trigger {
   width: 100%;
   box-sizing: border-box;
-  display: flex;
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 6px;
+  gap: 8px;
   padding: 5px 9px;
   border-radius: 8px;
   background: #101119;
   border: 1px dashed rgba(255, 215, 0, 0.34);
   font-family: var(--font-display);
   min-width: 0;
+  text-align: left;
 }
 
 .bv-lw-info-box.is-claimed {
@@ -612,11 +613,11 @@
 }
 
 .bv-lw-runner-card {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) auto auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 9px 12px;
+  gap: 8px;
+  padding: 8px 11px;
   border-radius: 10px;
   background: #0d0d13;
   border: 1px solid #242532;
@@ -631,21 +632,11 @@
   border-left: 3px solid #cd7f32;
 }
 
-.bv-lw-runner-left {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 3px;
-  min-width: 0;
-  flex: 1 1 auto;
-}
-
 .bv-lw-runner-top {
   display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 6px;
   min-width: 0;
-  width: 100%;
 }
 
 .bv-runner-flag {
@@ -655,28 +646,55 @@
   font-size: 0.52rem;
 }
 
-.bv-lw-runner-prof {
-  display: inline-flex;
-  align-items: center;
+.bv-lw-runner-squares {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(76px, 98px));
   gap: 5px;
-  flex-wrap: wrap;
-  padding-left: 2px;
+  flex: 0 0 auto;
+}
+
+.bv-runner-sq {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 1px;
+  padding: 3px 7px;
+  border-radius: 7px;
+  background: #10151d;
+  border: 1px solid rgba(56, 189, 248, 0.28);
   font-family: var(--font-display);
-  font-size: 0.58rem;
-  font-weight: 700;
-  letter-spacing: 0.04em;
-  color: #9aa3b8;
-  background: transparent;
-  border: 0;
   text-align: left;
   min-width: 0;
 }
 
-.bv-lw-runner-prof.is-unclaimed {
-  color: #fde68a;
-  opacity: 0.85;
+.bv-runner-sq.is-unclaimed {
+  background: #101119;
+  border: 1px dashed rgba(255, 215, 0, 0.32);
   cursor: pointer;
-  padding: 0 2px;
+}
+
+.bv-runner-sq-lbl {
+  font-size: 0.44rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  text-transform: uppercase;
+}
+
+.bv-runner-sq-val {
+  font-size: 0.56rem;
+  font-weight: 800;
+  color: var(--white);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.bv-runner-sq-val.is-unk {
+  color: var(--silver);
+  opacity: 0.85;
 }
 
 .bv-lw-runner-prof.is-unclaimed:hover {
@@ -797,23 +815,26 @@
   margin: 4px 0 14px;
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 10px;
   flex-wrap: wrap;
   font-family: var(--font-display);
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   font-weight: 900;
   letter-spacing: 0.09em;
   color: var(--silver);
   text-transform: uppercase;
+  text-align: center;
 }
 
 .bv-sub-heading.bv-sub-heading-framed {
-  padding: 10px 14px;
+  padding: 9px 14px;
   border-radius: 12px;
   background: linear-gradient(180deg, rgba(20, 20, 27, 0.96), rgba(11, 12, 17, 0.98));
   border: 1px solid var(--border-subtle);
   border-bottom: 2px solid var(--red);
+  flex-direction: column;
+  gap: 3px;
 }
 
 .bv-sub-heading-note {
@@ -1219,6 +1240,34 @@
   margin: 0 0 10px;
 }
 
+@media (max-width: 1120px) {
+  .bv-podium-top {
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .bv-podium-metrics {
+    grid-template-columns: 1fr !important;
+    gap: 5px;
+  }
+
+  .bv-podium-metrics .bv-metric:not(:last-child) {
+    border-right: 0;
+    padding-right: 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+    padding-bottom: 4px;
+  }
+
+  .bv-podium-profile-grid {
+    grid-template-columns: 1fr !important;
+  }
+
+  .bv-podium-profile-grid .bv-claim-profile-box.is-podium .bv-claim-trigger {
+    padding: 5px 22px 5px 8px !important;
+  }
+}
+
 @media (min-width: 721px) and (max-width: 1360px) {
   .bv-podium-card .bv-metric-val {
     font-size: 0.74rem;
@@ -1579,28 +1628,55 @@
 .bv-mob-rank-thead,
 .bv-mob-rank-row {
   display: grid;
-  grid-template-columns: 28px 18px minmax(0, 1.3fr) minmax(38px, 0.72fr) 26px 46px 46px 24px;
-  align-items: center;
-  gap: 4px;
-  padding: 6px 6px;
+  grid-template-columns: 26px 24px minmax(0, 1.18fr) minmax(44px, 0.72fr) 32px 46px 42px 22px;
+  align-items: stretch;
+  gap: 0;
+  padding: 0;
   min-width: 0;
+}
+
+.bv-mob-rank-thead > span,
+.bv-mob-rank-row > span {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  padding: 5px 4px;
+}
+
+.bv-mob-rank-thead > span:not(:last-child),
+.bv-mob-rank-row > span:not(:last-child) {
+  border-right: 1px solid #23273b;
+}
+
+.bv-mob-rank-thead > span:nth-child(1),
+.bv-mob-rank-thead > span:nth-child(2),
+.bv-mob-rank-thead > span:nth-child(5),
+.bv-mob-rank-thead > span:nth-child(6),
+.bv-mob-rank-thead > span:nth-child(7),
+.bv-mob-rank-row > span:nth-child(1),
+.bv-mob-rank-row > span:nth-child(2),
+.bv-mob-rank-row > span:nth-child(5),
+.bv-mob-rank-row > span:nth-child(6),
+.bv-mob-rank-row > span:nth-child(7),
+.bv-mob-rank-row > span:nth-child(8) {
+  justify-content: center;
 }
 
 .bv-mob-rank-thead {
   background: #141620;
   border-bottom: 1px solid #25283a;
   font-family: var(--font-display);
-  font-size: 0.48rem;
+  font-size: 0.44rem;
   font-weight: 800;
-  letter-spacing: 0.05em;
+  letter-spacing: 0.04em;
   color: var(--muted);
   text-transform: uppercase;
 }
 
 .bv-mob-rank-row {
   border-bottom: 1px solid #1b1d2b;
-  font-size: 0.66rem;
-  min-height: 36px;
+  font-size: 0.62rem;
+  min-height: 32px;
 }
 
 .bv-mob-rank-row:last-child {
@@ -1663,13 +1739,15 @@
 
 .bv-mob-driver {
   font-family: var(--font-display);
-  font-size: 0.66rem;
-  font-weight: 800;
+  font-size: 0.56rem;
+  font-weight: 700;
   color: var(--white);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
   min-width: 0;
+  display: block !important;
+  line-height: 22px;
 }
 
 .bv-mob-car-col {
@@ -1680,7 +1758,7 @@
 
 .bv-mob-car {
   font-family: var(--font-display);
-  font-size: 0.56rem;
+  font-size: 0.5rem;
   font-weight: 700;
   color: #9aa3b8;
   white-space: nowrap;
@@ -1689,20 +1767,20 @@
 }
 
 .bv-mob-wins {
-  font-size: 0.64rem;
+  font-size: 0.58rem;
   font-weight: 800;
   color: var(--white);
   text-align: center;
 }
 
 .bv-mob-time {
-  font-size: 0.6rem;
+  font-size: 0.54rem;
   color: var(--silver);
   white-space: nowrap;
 }
 
 .bv-mob-prize {
-  font-size: 0.62rem;
+  font-size: 0.55rem;
   font-weight: 800;
   white-space: nowrap;
 }
@@ -1735,23 +1813,86 @@
   flex-wrap: wrap;
 }
 
+.bv-centered-header {
+  justify-content: center !important;
+  position: relative;
+  text-align: center;
+  padding: 12px 44px;
+}
+
+.bv-header-pin-right {
+  position: absolute;
+  right: 12px;
+  top: 50%;
+  transform: translateY(-50%);
+}
+
+.bv-last-race-id {
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #171925;
+  border: 1px solid #303448;
+  font-family: var(--font-display);
+  font-size: 0.62rem;
+  font-weight: 900;
+  color: var(--white);
+  letter-spacing: 0.06em;
+}
+
 .bv-players-grid {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px 14px;
-  padding: 14px 16px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px 8px;
+  padding: 10px 12px;
 }
 
 .bv-player-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
-  padding: 8px 11px;
-  border-radius: 10px;
+  gap: 5px;
+  padding: 6px 8px;
+  border-radius: 8px;
   background: #111118;
   border: 1px solid #282a38;
   min-width: 0;
+}
+
+.bv-player-ident {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  gap: 1px;
+}
+
+.bv-player-name-line {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+}
+
+.bv-player-flag {
+  display: inline-flex;
+  width: 13px;
+  height: 13px;
+  flex: 0 0 13px;
+}
+
+.bv-player-flag .flag-dot-wrap {
+  width: 13px !important;
+  height: 13px !important;
+  min-width: 13px !important;
+}
+
+.bv-player-car {
+  font-family: var(--font-display);
+  font-size: 0.54rem;
+  font-weight: 700;
+  color: #8f98ad;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .bv-player-row.bv-rank-1 {
@@ -1956,6 +2097,14 @@
   color: var(--white);
 }
 
+.bv-race-mob-winner {
+  display: none;
+}
+
+.bv-race-expanded-meta {
+  display: none;
+}
+
 .bv-race-num {
   font-family: var(--font-display);
   font-size: 0.7rem;
@@ -1996,7 +2145,9 @@
   }
 
   .bv-players-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+    padding: 8px;
   }
 }
 
@@ -2139,6 +2290,71 @@
   .bv-lw-runners-stack {
     grid-column: 1 / -1;
     grid-row: 6;
+  }
+
+  .bv-lw-runner-card {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    gap: 5px 8px;
+    padding: 7px 9px;
+  }
+
+  .bv-lw-runner-top {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .bv-lw-runner-time {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .bv-lw-runner-squares {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+
+  .bv-players-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    padding: 7px;
+  }
+
+  .bv-player-row {
+    padding: 4px 5px;
+    gap: 3px;
+    border-radius: 6px;
+  }
+
+  .bv-player-left {
+    gap: 4px;
+  }
+
+  .bv-pos-pill {
+    min-width: 17px;
+    height: 17px;
+    padding: 0 3px;
+    font-size: 0.52rem;
+  }
+
+  .bv-player-name {
+    font-size: 0.56rem;
+  }
+
+  .bv-player-car {
+    font-size: 0.48rem;
+  }
+
+  .bv-player-right {
+    font-size: 0.52rem;
+    gap: 0;
+  }
+
+  .bv-player-pay,
+  .bv-last-meta-prize {
+    display: none !important;
   }
 
   .bv-lw-actions.bv-lw-mobile-actions {
@@ -2445,10 +2661,10 @@
 
   .bv-race-head {
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: auto auto;
+    grid-template-rows: auto;
     align-items: center;
-    gap: 2px 6px;
-    padding: 5px 7px;
+    gap: 6px;
+    padding: 6px 8px;
   }
 
   .bv-race-id-col {
@@ -2457,23 +2673,57 @@
     display: flex;
     flex-direction: row;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
     min-width: 0;
     white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .bv-race-num {
+    color: var(--white) !important;
+    font-size: 0.64rem;
+    flex: 0 0 auto;
+  }
+
+  .bv-race-clock {
+    flex: 0 0 auto;
+  }
+
+  .bv-race-mob-winner {
+    display: inline-block;
+    font-family: var(--font-display);
+    font-size: 0.66rem;
+    font-weight: 900;
+    color: var(--gold);
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .bv-race-main {
-    grid-column: 1;
-    grid-row: 2;
-    gap: 2px;
+    display: none !important;
   }
 
   .bv-race-head-actions {
     grid-column: 2;
-    grid-row: 1 / span 2;
+    grid-row: 1;
     padding-left: 0;
     gap: 4px;
     align-self: center;
+  }
+
+  .bv-race-expanded-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding: 6px 8px;
+    background: rgba(255, 255, 255, 0.02);
+    border-top: 1px solid #222536;
+    border-bottom: 1px solid #222536;
+    font-size: 0.6rem;
+    color: var(--silver);
   }
 
   .bv-btn-lbl-full {
@@ -2485,47 +2735,6 @@
     padding: 3px 6px;
     min-height: 22px;
     font-size: 0.5rem;
-  }
-
-  .bv-race-drv-count {
-    display: none;
-  }
-
-  .bv-race-primary-line {
-    gap: 5px;
-    flex-wrap: nowrap;
-    min-width: 0;
-    overflow: hidden;
-  }
-
-  .bv-race-winner {
-    font-size: 0.68rem;
-    flex: 0 1 auto;
-    min-width: 0;
-    overflow: hidden;
-  }
-
-  .bv-race-meta {
-    font-size: 0.56rem;
-    flex: 0 0 auto;
-    white-space: nowrap;
-  }
-
-  .bv-race-podium-line {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 5px;
-    overflow: hidden;
-  }
-
-  .bv-race-podium-chip {
-    font-size: 0.52rem;
-    min-width: 0;
-    overflow: hidden;
-  }
-
-  .bv-race-podium-chip em {
-    display: none;
   }
 
   .bv-player-right {
@@ -3466,10 +3675,10 @@
 
   .bv-race-head {
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: auto auto;
+    grid-template-rows: auto;
     align-items: center;
-    gap: 2px 6px;
-    padding: 5px 7px;
+    gap: 6px;
+    padding: 6px 8px;
   }
 
   .bv-race-id-col {
@@ -3478,22 +3687,56 @@
     display: flex;
     flex-direction: row;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
     min-width: 0;
     white-space: nowrap;
+    overflow: hidden;
+  }
+
+  .bv-race-num {
+    color: var(--white) !important;
+    font-size: 0.64rem;
+    flex: 0 0 auto;
+  }
+
+  .bv-race-clock {
+    flex: 0 0 auto;
+  }
+
+  .bv-race-mob-winner {
+    display: inline-block;
+    font-family: var(--font-display);
+    font-size: 0.66rem;
+    font-weight: 900;
+    color: var(--gold);
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .bv-race-main {
-    grid-column: 1;
-    grid-row: 2;
-    gap: 2px;
+    display: none !important;
   }
 
   .bv-race-head-actions {
     grid-column: 2;
-    grid-row: 1 / span 2;
+    grid-row: 1;
     gap: 4px;
     align-self: center;
+  }
+
+  .bv-race-expanded-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding: 6px 8px;
+    background: rgba(255, 255, 255, 0.02);
+    border-top: 1px solid #222536;
+    border-bottom: 1px solid #222536;
+    font-size: 0.6rem;
+    color: var(--silver);
   }
 
   .bv-btn-lbl-full {
@@ -3505,47 +3748,6 @@
     padding: 3px 6px;
     min-height: 22px;
     font-size: 0.5rem;
-  }
-
-  .bv-race-drv-count {
-    display: none;
-  }
-
-  .bv-race-primary-line {
-    gap: 5px;
-    flex-wrap: nowrap;
-    min-width: 0;
-    overflow: hidden;
-  }
-
-  .bv-race-winner {
-    font-size: 0.68rem;
-    flex: 0 1 auto;
-    min-width: 0;
-    overflow: hidden;
-  }
-
-  .bv-race-meta {
-    font-size: 0.56rem;
-    flex: 0 0 auto;
-    white-space: nowrap;
-  }
-
-  .bv-race-podium-line {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 5px;
-    overflow: hidden;
-  }
-
-  .bv-race-podium-chip {
-    font-size: 0.52rem;
-    min-width: 0;
-    overflow: hidden;
-  }
-
-  .bv-race-podium-chip em {
-    display: none;
   }
 
   .bv-claim-popover {
@@ -3968,6 +4170,59 @@ html[data-samsung-mobile="true"] .bv-lw-runners-stack {
     grid-column: 1 / -1;
     grid-row: 6;
   }
+html[data-samsung-mobile="true"] .bv-lw-runner-card {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    gap: 5px 8px;
+    padding: 7px 9px;
+  }
+html[data-samsung-mobile="true"] .bv-lw-runner-top {
+    grid-column: 1;
+    grid-row: 1;
+  }
+html[data-samsung-mobile="true"] .bv-lw-runner-time {
+    grid-column: 2;
+    grid-row: 1;
+  }
+html[data-samsung-mobile="true"] .bv-lw-runner-squares {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    width: 100%;
+  }
+html[data-samsung-mobile="true"] .bv-players-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 4px;
+    padding: 7px;
+  }
+html[data-samsung-mobile="true"] .bv-player-row {
+    padding: 4px 5px;
+    gap: 3px;
+    border-radius: 6px;
+  }
+html[data-samsung-mobile="true"] .bv-player-left {
+    gap: 4px;
+  }
+html[data-samsung-mobile="true"] .bv-pos-pill {
+    min-width: 17px;
+    height: 17px;
+    padding: 0 3px;
+    font-size: 0.52rem;
+  }
+html[data-samsung-mobile="true"] .bv-player-name {
+    font-size: 0.56rem;
+  }
+html[data-samsung-mobile="true"] .bv-player-car {
+    font-size: 0.48rem;
+  }
+html[data-samsung-mobile="true"] .bv-player-right {
+    font-size: 0.52rem;
+    gap: 0;
+  }
+html[data-samsung-mobile="true"] .bv-player-pay,
+html[data-samsung-mobile="true"] .bv-last-meta-prize {
+    display: none !important;
+  }
 html[data-samsung-mobile="true"] .bv-lw-actions.bv-lw-mobile-actions {
     display: grid;
     grid-column: 1 / -1;
@@ -4284,10 +4539,10 @@ html[data-samsung-mobile="true"] .bv-header-controls .bv-sort-btn {
   }
 html[data-samsung-mobile="true"] .bv-race-head {
     grid-template-columns: minmax(0, 1fr) auto;
-    grid-template-rows: auto auto;
+    grid-template-rows: auto;
     align-items: center;
-    gap: 2px 6px;
-    padding: 5px 7px;
+    gap: 6px;
+    padding: 6px 8px;
   }
 html[data-samsung-mobile="true"] .bv-race-id-col {
     grid-column: 1;
@@ -4295,20 +4550,50 @@ html[data-samsung-mobile="true"] .bv-race-id-col {
     display: flex;
     flex-direction: row;
     align-items: center;
-    gap: 6px;
+    gap: 5px;
     min-width: 0;
     white-space: nowrap;
+    overflow: hidden;
+  }
+html[data-samsung-mobile="true"] .bv-race-num {
+    color: var(--white) !important;
+    font-size: 0.64rem;
+    flex: 0 0 auto;
+  }
+html[data-samsung-mobile="true"] .bv-race-clock {
+    flex: 0 0 auto;
+  }
+html[data-samsung-mobile="true"] .bv-race-mob-winner {
+    display: inline-block;
+    font-family: var(--font-display);
+    font-size: 0.66rem;
+    font-weight: 900;
+    color: var(--gold);
+    min-width: 0;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 html[data-samsung-mobile="true"] .bv-race-main {
-    grid-column: 1;
-    grid-row: 2;
-    gap: 2px;
+    display: none !important;
   }
 html[data-samsung-mobile="true"] .bv-race-head-actions {
     grid-column: 2;
-    grid-row: 1 / span 2;
+    grid-row: 1;
     gap: 4px;
     align-self: center;
+  }
+html[data-samsung-mobile="true"] .bv-race-expanded-meta {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    padding: 6px 8px;
+    background: rgba(255, 255, 255, 0.02);
+    border-top: 1px solid #222536;
+    border-bottom: 1px solid #222536;
+    font-size: 0.6rem;
+    color: var(--silver);
   }
 html[data-samsung-mobile="true"] .bv-btn-lbl-full {
     display: none;
@@ -4318,40 +4603,6 @@ html[data-samsung-mobile="true"] .bv-race-expand-btn {
     padding: 3px 6px;
     min-height: 22px;
     font-size: 0.5rem;
-  }
-html[data-samsung-mobile="true"] .bv-race-drv-count {
-    display: none;
-  }
-html[data-samsung-mobile="true"] .bv-race-primary-line {
-    gap: 5px;
-    flex-wrap: nowrap;
-    min-width: 0;
-    overflow: hidden;
-  }
-html[data-samsung-mobile="true"] .bv-race-winner {
-    font-size: 0.68rem;
-    flex: 0 1 auto;
-    min-width: 0;
-    overflow: hidden;
-  }
-html[data-samsung-mobile="true"] .bv-race-meta {
-    font-size: 0.56rem;
-    flex: 0 0 auto;
-    white-space: nowrap;
-  }
-html[data-samsung-mobile="true"] .bv-race-podium-line {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 5px;
-    overflow: hidden;
-  }
-html[data-samsung-mobile="true"] .bv-race-podium-chip {
-    font-size: 0.52rem;
-    min-width: 0;
-    overflow: hidden;
-  }
-html[data-samsung-mobile="true"] .bv-race-podium-chip em {
-    display: none;
   }
 html[data-samsung-mobile="true"] .bv-claim-popover {
     left: 0;
