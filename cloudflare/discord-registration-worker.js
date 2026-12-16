@@ -517,9 +517,11 @@ function findMatchingSiteProfile(member, profileIndex) {
   return null;
 }
 
-async function ensureCleanGuildRole(guildId, roleName, allRoles, headers) {
+async function ensureCleanGuildRole(guildId, roleName, allRoles, headers, budget) {
   let role = allRoles.find((r) => r.name === roleName);
   if (!role) {
+    if (budget && budget.left <= 0) return null;
+    if (budget) budget.left--;
     const createRes = await fetch(`https://discord.com/api/v10/guilds/${guildId}/roles`, {
       method: "POST",
       headers,
@@ -528,20 +530,29 @@ async function ensureCleanGuildRole(guildId, roleName, allRoles, headers) {
     if (!createRes.ok) return null;
     role = await createRes.json();
     allRoles.push(role);
+    if (!budget || budget.left > 2) {
+      await protectRegistrationRoleFromCarl(guildId, role.id, headers).catch(() => {});
+      if (budget) budget.left -= 3;
+    }
   }
-  await protectRegistrationRoleFromCarl(guildId, role.id, headers).catch(() => {});
   return role;
 }
 
-async function flushLegacyPrefixedCountryRoles(guildId, allRoles, allMembers, headers) {
+async function flushLegacyPrefixedCountryRoles(guildId, allRoles, allMembers, headers, budget) {
   let renamedCount = 0;
   let mergedDeletedCount = 0;
+  let remainingLegacy = 0;
   const legacyRoles = allRoles.filter((r) => isLegacyPrefixedCountryRole(r.name));
   for (const legacyRole of legacyRoles) {
+    if (budget.left <= 4) {
+      remainingLegacy++;
+      continue;
+    }
     const cleanName = canonicalCountryName(legacyRole.name);
     if (!cleanName) continue;
     const existingClean = allRoles.find((r) => r.name === cleanName && String(r.id) !== String(legacyRole.id));
     if (!existingClean) {
+      budget.left--;
       const patchRes = await fetch(`https://discord.com/api/v10/guilds/${guildId}/roles/${legacyRole.id}`, {
         method: "PATCH",
         headers,
@@ -553,19 +564,31 @@ async function flushLegacyPrefixedCountryRoles(guildId, allRoles, allMembers, he
       }
       continue;
     }
+    let blockedByBudget = false;
     if (Array.isArray(allMembers)) {
       for (const m of allMembers) {
         const mRoles = new Set((m.roles || []).map(String));
         if (!mRoles.has(String(legacyRole.id))) continue;
-        if (!mRoles.has(String(existingClean.id))) {
-          const putRes = await fetch(
-            `https://discord.com/api/v10/guilds/${guildId}/members/${m.user.id}/roles/${existingClean.id}`,
-            { method: "PUT", headers }
-          );
-          if (putRes.ok) m.roles = [...mRoles, String(existingClean.id)];
+        if (budget.left <= 3) {
+          blockedByBudget = true;
+          break;
         }
+        mRoles.delete(String(legacyRole.id));
+        mRoles.add(String(existingClean.id));
+        budget.left--;
+        const patchMem = await fetch(`https://discord.com/api/v10/guilds/${guildId}/members/${m.user.id}`, {
+          method: "PATCH",
+          headers,
+          body: JSON.stringify({ roles: Array.from(mRoles) })
+        });
+        if (patchMem.ok) m.roles = Array.from(mRoles);
       }
     }
+    if (blockedByBudget || budget.left <= 2) {
+      remainingLegacy++;
+      continue;
+    }
+    budget.left--;
     const delRes = await fetch(`https://discord.com/api/v10/guilds/${guildId}/roles/${legacyRole.id}`, {
       method: "DELETE",
       headers
@@ -576,13 +599,14 @@ async function flushLegacyPrefixedCountryRoles(guildId, allRoles, allMembers, he
       mergedDeletedCount++;
     }
   }
-  return { renamedCount, mergedDeletedCount };
+  return { renamedCount, mergedDeletedCount, remainingLegacy };
 }
 
-async function applySiteProfileRolesToMember(guildId, member, siteProfile, allRoles, headers) {
+async function applySiteProfileRolesToMember(guildId, member, siteProfile, allRoles, headers, budget) {
   if (!member?.user?.id || !siteProfile) return { updated: false, applied: [] };
   const userId = String(member.user.id);
   const memberRoleIds = new Set((member.roles || []).map(String));
+  let rolesChanged = false;
   const applied = [];
 
   const targetNick = String(siteProfile.nickname || "").trim();
@@ -592,17 +616,15 @@ async function applySiteProfileRolesToMember(guildId, member, siteProfile, allRo
     if (!hasTag) {
       for (const oldR of allRoles) {
         if (memberRoleIds.has(String(oldR.id)) && oldR.name.startsWith(GAMETAG_PREFIX) && oldR.name !== tagRoleName) {
-          await fetch(`https://discord.com/api/v10/guilds/${guildId}/members/${userId}/roles/${oldR.id}`, { method: "DELETE", headers });
           memberRoleIds.delete(String(oldR.id));
+          rolesChanged = true;
         }
       }
-      const tagRole = await ensureCleanGuildRole(guildId, tagRoleName, allRoles, headers);
+      const tagRole = await ensureCleanGuildRole(guildId, tagRoleName, allRoles, headers, budget);
       if (tagRole) {
-        const putTag = await fetch(`https://discord.com/api/v10/guilds/${guildId}/members/${userId}/roles/${tagRole.id}`, { method: "PUT", headers });
-        if (putTag.ok) {
-          memberRoleIds.add(String(tagRole.id));
-          applied.push(tagRoleName);
-        }
+        memberRoleIds.add(String(tagRole.id));
+        rolesChanged = true;
+        applied.push(tagRoleName);
       }
     }
   }
@@ -613,17 +635,15 @@ async function applySiteProfileRolesToMember(guildId, member, siteProfile, allRo
     if (!hasCleanCountry) {
       for (const oldR of allRoles) {
         if (memberRoleIds.has(String(oldR.id)) && COUNTRY_NAME_SET.has(countryNameFromRole(oldR.name)) && oldR.name !== cleanCountry) {
-          await fetch(`https://discord.com/api/v10/guilds/${guildId}/members/${userId}/roles/${oldR.id}`, { method: "DELETE", headers });
           memberRoleIds.delete(String(oldR.id));
+          rolesChanged = true;
         }
       }
-      const cRole = await ensureCleanGuildRole(guildId, cleanCountry, allRoles, headers);
+      const cRole = await ensureCleanGuildRole(guildId, cleanCountry, allRoles, headers, budget);
       if (cRole) {
-        const putC = await fetch(`https://discord.com/api/v10/guilds/${guildId}/members/${userId}/roles/${cRole.id}`, { method: "PUT", headers });
-        if (putC.ok) {
-          memberRoleIds.add(String(cRole.id));
-          applied.push(cleanCountry);
-        }
+        memberRoleIds.add(String(cRole.id));
+        rolesChanged = true;
+        applied.push(cleanCountry);
       }
     }
   }
@@ -632,26 +652,36 @@ async function applySiteProfileRolesToMember(guildId, member, siteProfile, allRo
   if (targetCar) {
     const matchedCarRole = allRoles.find((r) => r.name.toLowerCase().includes(targetCar) || (CAR_KEYWORDS.some((kw) => targetCar.includes(kw) && r.name.toLowerCase().includes(kw))));
     if (matchedCarRole && !memberRoleIds.has(String(matchedCarRole.id))) {
-      const putCar = await fetch(`https://discord.com/api/v10/guilds/${guildId}/members/${userId}/roles/${matchedCarRole.id}`, { method: "PUT", headers });
-      if (putCar.ok) {
-        memberRoleIds.add(String(matchedCarRole.id));
-        applied.push(matchedCarRole.name);
-      }
+      memberRoleIds.add(String(matchedCarRole.id));
+      rolesChanged = true;
+      applied.push(matchedCarRole.name);
     }
   }
 
+  if (!rolesChanged || (budget && budget.left <= 0)) {
+    return { updated: false, applied: [] };
+  }
+  if (budget) budget.left--;
+  const patchRes = await fetch(`https://discord.com/api/v10/guilds/${guildId}/members/${userId}`, {
+    method: "PATCH",
+    headers,
+    body: JSON.stringify({ roles: Array.from(memberRoleIds) })
+  });
+  if (!patchRes.ok) return { updated: false, applied: [] };
   member.roles = Array.from(memberRoleIds);
   return { updated: applied.length > 0, applied };
 }
 
 async function autoUpdateAllDiscordRolesFromSite(guildId, headers) {
+  // Reserve headroom below Cloudflare Workers' 50-subrequest limit (4 fixed reads + 1 final webhook = 5)
+  const budget = { left: 36 };
   const [allRoles, profileIndex] = await Promise.all([
     fetchDiscordJson(`https://discord.com/api/v10/guilds/${guildId}/roles`, headers),
     fetchSiteDriverProfilesMap(),
   ]);
   const allMembers = [];
   let after = "";
-  for (let page = 0; page < 50; page++) {
+  for (let page = 0; page < 10; page++) {
     const url = `https://discord.com/api/v10/guilds/${guildId}/members?limit=1000${after ? `&after=${encodeURIComponent(after)}` : ""}`;
     const members = await fetchDiscordJson(url, headers);
     if (!Array.isArray(members) || members.length === 0) break;
@@ -661,16 +691,21 @@ async function autoUpdateAllDiscordRolesFromSite(guildId, headers) {
     if (!after) break;
   }
 
-  const flushRes = await flushLegacyPrefixedCountryRoles(guildId, allRoles, allMembers, headers);
+  const flushRes = await flushLegacyPrefixedCountryRoles(guildId, allRoles, allMembers, headers, budget);
   let matchedCount = 0;
   let updatedCount = 0;
+  let deferredMembers = 0;
   const updatedSample = [];
   for (const member of allMembers) {
     if (member.user?.bot) continue;
     const siteProf = findMatchingSiteProfile(member, profileIndex);
     if (!siteProf) continue;
     matchedCount++;
-    const res = await applySiteProfileRolesToMember(guildId, member, siteProf, allRoles, headers);
+    if (budget.left <= 2) {
+      deferredMembers++;
+      continue;
+    }
+    const res = await applySiteProfileRolesToMember(guildId, member, siteProf, allRoles, headers, budget);
     if (res.updated) {
       updatedCount++;
       if (updatedSample.length < 10) updatedSample.push(`${siteProf.nickname} (${res.applied.join(", ")})`);
@@ -684,6 +719,7 @@ async function autoUpdateAllDiscordRolesFromSite(guildId, headers) {
     updatedSample,
     renamedCountryRoles: flushRes.renamedCount,
     deletedDuplicateCountryRoles: flushRes.mergedDeletedCount,
+    remainingWork: flushRes.remainingLegacy + deferredMembers,
   };
 }
 
@@ -1293,6 +1329,9 @@ export default {
             if (res.updatedSample.length > 0) {
               lines.push(`• **Updated sample:** ${res.updatedSample.join(" | ")}`);
             }
+            if (res.remainingWork > 0) {
+              lines.push(`• ⏭️ **${res.remainingWork} item(s) remaining** (Cloudflare subrequest cap) — run \`/auto_update_roles\` once more to finish!`);
+            }
             await editDeferredInteraction(appId, interactionToken, { "Content-Type": "application/json" }, lines.join("\n"));
           } catch (error) {
             console.error("Admin /auto_update_roles failed:", error);
@@ -1380,6 +1419,9 @@ export default {
             ];
             if (res.updatedSample.length > 0) {
               lines.push(`• **Updated sample:** ${res.updatedSample.join(" | ")}`);
+            }
+            if (res.remainingWork > 0) {
+              lines.push(`• ⏭️ **${res.remainingWork} item(s) remaining** (Cloudflare subrequest cap) — run \`/auto_update_roles\` once more to finish!`);
             }
             await editDeferredInteraction(appId, interactionToken, { "Content-Type": "application/json" }, lines.join("\n"));
           } catch (error) {
