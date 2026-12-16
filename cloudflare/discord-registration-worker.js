@@ -264,6 +264,11 @@ async function protectRegistrationRoleFromCarl(guildId, roleId, headers) {
 }
 
 const APPS_SCRIPT_SYNC_URL = "https://script.google.com/macros/s/AKfycbz_0RRAwsRq3jG3UlBWY3poXK7LUMGs9nHGmEaozK_zJtQ6xe5ByP2-VlBMI7mhOho7Yw/exec";
+const resetPasswordCommandRegistration = new Map();
+
+function registrationHmacSecret(env) {
+  return String(env?.DISCORD_SYNC_HMAC_SECRET || env?.DISCORD_TOKEN || "").trim();
+}
 
 async function signRegistrationPayload(payloadRaw, secret) {
   secret = String(secret || "").trim();
@@ -292,7 +297,7 @@ async function pushCompletedRegistration(member, status, env) {
     utcs: status.utcs || [],
     completedAt: new Date().toISOString()
   });
-  const signature = await signRegistrationPayload(payloadRaw, env.DISCORD_SYNC_HMAC_SECRET);
+  const signature = await signRegistrationPayload(payloadRaw, registrationHmacSecret(env));
   const response = await fetch(APPS_SCRIPT_SYNC_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -323,7 +328,7 @@ function evaluateMemberProfile(member, allRoles) {
 }
 
 async function pushDriverProfileToSite(member, status, env) {
-  if (!env.DISCORD_SYNC_HMAC_SECRET) {
+  if (!registrationHmacSecret(env)) {
     throw new Error("Missing DISCORD_SYNC_HMAC_SECRET Worker secret.");
   }
   const discordId = String(member?.user?.id || "").trim();
@@ -339,7 +344,7 @@ async function pushDriverProfileToSite(member, status, env) {
     car1: (status.cars && status.cars[0]) || "",
     car2: (status.cars && status.cars[1]) || ""
   });
-  const signature = await signRegistrationPayload(payloadRaw, env.DISCORD_SYNC_HMAC_SECRET);
+  const signature = await signRegistrationPayload(payloadRaw, registrationHmacSecret(env));
   const response = await fetch(APPS_SCRIPT_SYNC_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -356,7 +361,7 @@ async function pushDriverProfileToSite(member, status, env) {
 }
 
 async function syncDiscordDriverProfileToSite(guildId, userId, headers, env) {
-  if (!guildId || !userId || !env.DISCORD_SYNC_HMAC_SECRET) return;
+  if (!guildId || !userId || !registrationHmacSecret(env)) return;
   const [rolesRes, memberRes] = await Promise.all([
     fetch(`https://discord.com/api/v10/guilds/${guildId}/roles`, { headers, cache: "no-store" }),
     fetch(`https://discord.com/api/v10/guilds/${guildId}/members/${userId}`, { headers, cache: "no-store" })
@@ -389,7 +394,7 @@ async function fetchDiscordJson(url, headers) {
 
 async function pushCompletedRoster(registrations, env) {
   const payloadRaw = JSON.stringify({ registrations });
-  const signature = await signRegistrationPayload(payloadRaw, env.DISCORD_SYNC_HMAC_SECRET);
+  const signature = await signRegistrationPayload(payloadRaw, registrationHmacSecret(env));
   const response = await fetch(APPS_SCRIPT_SYNC_URL, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
@@ -461,6 +466,62 @@ async function ensureAutoUpdateCommandRegistered(appId, guildId, headers) {
       })
     });
   } catch (_) {}
+}
+
+async function ensureResetPasswordCommandRegistered(appId, guildId, headers) {
+  if (!appId || !guildId) return;
+  const cacheKey = `${appId}:${guildId}`;
+  if (resetPasswordCommandRegistration.get(cacheKey) > Date.now()) return;
+  try {
+    const url = `https://discord.com/api/v10/applications/${appId}/guilds/${guildId}/commands`;
+    const listRes = await fetch(url, { headers, cache: "no-store" });
+    if (!listRes.ok) throw new Error(`Discord command list failed (${listRes.status}).`);
+    const commands = await listRes.json();
+    const command = {
+      name: "reset_password",
+      description: "Generate a one-time password reset code for a player",
+      dm_permission: false,
+      options: [{ type: 3, name: "nickname", description: "Exact player nickname", required: true }]
+    };
+    const existing = commands.find((item) => item.name === command.name);
+    const saveRes = existing
+      ? await fetch(`${url}/${existing.id}`, { method: "PATCH", headers, body: JSON.stringify(command) })
+      : await fetch(url, { method: "POST", headers, body: JSON.stringify(command) });
+    if (!saveRes.ok) throw new Error(`Discord command registration failed (${saveRes.status}).`);
+    resetPasswordCommandRegistration.set(cacheKey, Date.now() + 6 * 60 * 60 * 1000);
+  } catch (error) {
+    console.error("/reset_password command registration failed:", error.message || error);
+  }
+}
+
+async function memberHasLineupRole(guildId, memberRoleIds, headers) {
+  if (!guildId || !memberRoleIds?.size) return false;
+  const rolesRes = await fetch(`https://discord.com/api/v10/guilds/${guildId}/roles`, { headers, cache: "no-store" });
+  if (!rolesRes.ok) return false;
+  const roles = await rolesRes.json();
+  return roles.some((role) => memberRoleIds.has(String(role.id)) && String(role.name || "").trim().toLowerCase() === "lineup");
+}
+
+async function requestPlayerPasswordResetCode(nickname, discordUserId, env) {
+  const payloadRaw = JSON.stringify({
+    action: "reset_password",
+    nickname,
+    discordUserId,
+    issuedAt: Date.now(),
+    nonce: crypto.randomUUID()
+  });
+  const signature = await signRegistrationPayload(payloadRaw, registrationHmacSecret(env));
+  const response = await fetch(APPS_SCRIPT_SYNC_URL, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ action: "discordGeneratePlayerClaimCode", payload: payloadRaw, signature }),
+    redirect: "follow"
+  });
+  const text = await response.text();
+  let result;
+  try { result = JSON.parse(text); } catch { result = { ok: false, error: text.slice(0, 400) }; }
+  if (!response.ok || !result.ok || !result.code) throw new Error(result.error || `Apps Script request failed (${response.status}).`);
+  return result;
 }
 
 function canRunAdminSync(member) {
@@ -866,6 +927,39 @@ export default {
         Authorization: `Bot ${env.DISCORD_TOKEN}`,
         "Content-Type": "application/json"
       };
+      if (body.application_id && guildId) {
+        ctx.waitUntil(ensureResetPasswordCommandRegistered(body.application_id, guildId, headers));
+      }
+
+      if (cmd === "reset_password") {
+        const nickname = String(body.data.options?.find((option) => option.name === "nickname")?.value || "").trim().slice(0, 60);
+        const appId = body.application_id;
+        const interactionToken = body.token;
+        if (!appId || !interactionToken || !userId || !guildId || nickname.length < 2) {
+          return Response.json({ type: 4, data: { content: "Enter the player's exact nickname and run this inside the server.", flags: 64 } });
+        }
+        ctx.waitUntil((async () => {
+          try {
+            const authorized = canRunAdminSync(body.member) || await memberHasLineupRole(guildId, memberRoleIds, headers);
+            if (!authorized) {
+              await editDeferredInteraction(appId, interactionToken, { "Content-Type": "application/json" }, "❌ This command is restricted to server administrators and members with the LineUp role.");
+              return;
+            }
+            const result = await requestPlayerPasswordResetCode(nickname, userId, env);
+            const expiry = new Date(result.expiresAt).toLocaleString("en-GB", { timeZone: "America/Sao_Paulo" });
+            await editDeferredInteraction(
+              appId,
+              interactionToken,
+              { "Content-Type": "application/json" },
+              `🔐 One-time password reset code for **${result.nickname}**:\n\`${result.code}\`\nUse this exact code on the website within one hour (expires ${expiry} BRT).`
+            );
+          } catch (error) {
+            console.error("/reset_password failed:", error.message || error);
+            await editDeferredInteraction(appId, interactionToken, { "Content-Type": "application/json" }, `❌ Could not generate the reset code. ${error.message || error}`);
+          }
+        })());
+        return Response.json({ type: 5, data: { flags: 64 } });
+      }
 
       // =========================================================
       // COMMAND: /nacionalidade or /nationality (clean country names, zero flag/code prefix)
@@ -1547,3 +1641,4 @@ export default {
     return new Response("Unknown command", { status: 400 });
   }
 };
+
