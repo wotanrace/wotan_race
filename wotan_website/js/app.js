@@ -148,45 +148,25 @@
     return id ? ('https://www.youtube.com/embed/' + encodeURIComponent(id) + '?rel=0') : '';
   }
 
-  async function apiPostAction(payload, options) {
+  async function apiPostAction(payload) {
     const apiUrl = getApiUrl();
     if (!apiUrl) {
       return { ok: false, error: 'APPS_SCRIPT_URL not configured in js/events.js.' };
     }
-    const timeoutMs = Number(options && options.timeoutMs) || 30000;
-    const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), timeoutMs);
-    try {
-      const res = await fetch(apiUrl, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify(payload),
-        signal: controller.signal
-      });
-      const result = await res.json();
-      if (!res.ok && (!result || !result.error)) {
-        throw new Error('Registration service returned HTTP ' + res.status + '.');
-      }
-      return result;
-    } catch (err) {
-      if (controller.signal.aborted) {
-        throw new Error('The registration service did not respond within 30 seconds. Check whether the account was created before trying again.');
-      }
-      throw err;
-    } finally {
-      window.clearTimeout(timeoutId);
-    }
+    const res = await fetch(apiUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    return res.json();
   }
 
   async function syncVaultFromServer() {
     const apiUrl = getApiUrl();
     if (!apiUrl) return null;
-    const heroRevisionAtFetch = Number(window.WotanHomeHeroConfigRevision || 0);
-    const rigRevisionAtFetch = Number(window.WotanParallaxRigRevision || 0);
     try {
-      const query = new URLSearchParams({ action:'vault', _:String(Date.now()) });
-      if (vaultState.sessionToken) query.set('session', vaultState.sessionToken);
-      const res = await fetch(apiUrl + '?' + query.toString(), { cache:'no-store' });
+      const qs = '?action=vault' + (vaultState.sessionToken ? ('&session=' + encodeURIComponent(vaultState.sessionToken)) : '');
+      const res = await fetch(apiUrl + qs);
       const data = await res.json();
       if (data && data.ok) {
         if (Array.isArray(data.shopItems) && data.shopItems.length) {
@@ -195,15 +175,8 @@
         if (data.googleClientId) vaultState.googleClientId = data.googleClientId;
         if (data.githubClientId) vaultState.githubClientId = data.githubClientId;
         if (data.hasGeminiKey !== undefined) vaultState.hasGeminiKey = Boolean(data.hasGeminiKey);
-        if (data.parallaxRig && Number(window.WotanParallaxRigRevision || 0) === rigRevisionAtFetch) {
-          cacheParallaxRigConfig(data.parallaxRig);
-          applyPageHeaderAssetsToPage(data.parallaxRig);
-          if (data.parallaxRig.homepageHero && Number(window.WotanHomeHeroConfigRevision || 0) === heroRevisionAtFetch) {
-            window.WotanHomeHeroConfig = data.parallaxRig.homepageHero;
-            cacheHomeHeroConfig(window.WotanHomeHeroConfig);
-            applyHomeHeroConfigToPage(window.WotanHomeHeroConfig);
-          }
-          if (window.WotanParallaxStudio) window.WotanParallaxStudio.setRigConfig(data.parallaxRig);
+        if (data.parallaxRig && window.WotanParallaxStudio) {
+          window.WotanParallaxStudio.setRigConfig(data.parallaxRig);
         }
         if (vaultState.sessionToken && !data.user) {
           saveStoredSession('', null);
@@ -308,11 +281,19 @@
               <button type="button" id="authTabLogin" class="auth-mode-tab active">SIGN IN</button>
             </div>
             <form id="authEmailForm" class="auth-email-form" novalidate>
-              <input id="authEmailInput" class="pill-input" type="email" maxlength="100" placeholder="Your email (any provider)..." required>
+              <input id="authEmailInput" class="pill-input" type="text" maxlength="100" placeholder="Email or player nickname..." required>
               <input id="authEmailNickInput" class="pill-input" type="text" maxlength="30" placeholder="Unique driver nickname (no @)..." hidden>
               <input id="authPassInput" class="pill-input" type="password" minlength="6" maxlength="64" placeholder="Password..." required>
               <input id="authPassConfirmInput" class="pill-input" type="password" minlength="6" maxlength="64" placeholder="Repeat password..." hidden>
               <button type="submit" id="authEmailSubmitBtn" class="submit-btn">SIGN IN &gt;&gt;&gt;</button>
+            </form>
+            <button type="button" id="authClaimToggle" class="auth-provider-btn" style="margin-top:10px;">CLAIM PLAYER ACCOUNT WITH CODE</button>
+            <form id="authClaimForm" class="auth-email-form" novalidate hidden>
+              <input id="authClaimNick" class="pill-input" type="text" maxlength="60" placeholder="Player nickname..." required>
+              <input id="authClaimCode" class="pill-input" type="text" maxlength="80" placeholder="One-time code from admin..." required>
+              <input id="authClaimPass" class="pill-input" type="password" minlength="8" maxlength="64" placeholder="New password (min 8 chars)..." required>
+              <input id="authClaimPassConfirm" class="pill-input" type="password" minlength="8" maxlength="64" placeholder="Repeat new password..." required>
+              <button type="submit" id="authClaimSubmit" class="submit-btn">CLAIM PLAYER ACCOUNT &gt;&gt;&gt;</button>
             </form>
             <div id="authModalStatus" class="modal-status-msg info"></div>
           </div>
@@ -376,6 +357,8 @@
     const passConfirmInput = document.getElementById('authPassConfirmInput');
     const emailSubmitBtn = document.getElementById('authEmailSubmitBtn');
     const modalStatus = document.getElementById('authModalStatus');
+    const claimToggle = document.getElementById('authClaimToggle');
+    const claimForm = document.getElementById('authClaimForm');
 
     function setAuthEmailMode(mode) {
       authEmailMode = mode;
@@ -386,6 +369,8 @@
       passConfirmInput.hidden = !isReg;
       emailNickInput.required = isReg;
       passConfirmInput.required = isReg;
+      emailInput.type = isReg ? 'email' : 'text';
+      emailInput.placeholder = isReg ? 'Your email (any provider)...' : 'Email or player nickname...';
       passInput.placeholder = isReg ? 'Password (min 6 chars)...' : 'Password...';
       emailSubmitBtn.textContent = isReg ? 'REGISTER ACCOUNT >>>' : 'SIGN IN >>>';
       modalStatus.textContent = '';
@@ -394,15 +379,52 @@
     tabLogin.addEventListener('click', () => setAuthEmailMode('login'));
     setAuthEmailMode('login');
 
+    claimToggle.addEventListener('click', () => {
+      claimForm.hidden = !claimForm.hidden;
+      claimToggle.textContent = claimForm.hidden ? 'CLAIM PLAYER ACCOUNT WITH CODE' : 'BACK TO SIGN IN';
+      emailForm.style.display = claimForm.hidden ? '' : 'none';
+      document.querySelectorAll('#wotanAuthModal .auth-provider-stack, #wotanAuthModal .auth-divider, #wotanAuthModal .auth-mode-tabs').forEach(el => {
+        el.style.display = claimForm.hidden ? '' : 'none';
+      });
+      modalStatus.textContent = '';
+    });
+
+    claimForm.addEventListener('submit', async e => {
+      e.preventDefault();
+      const nickname = String(document.getElementById('authClaimNick').value || '').trim();
+      const code = String(document.getElementById('authClaimCode').value || '').trim();
+      const password = String(document.getElementById('authClaimPass').value || '');
+      const confirm = String(document.getElementById('authClaimPassConfirm').value || '');
+      const btn = document.getElementById('authClaimSubmit');
+      if (password.length < 8 || password !== confirm) {
+        modalStatus.textContent = password !== confirm ? 'Passwords do not match.' : 'Password must have at least 8 characters.';
+        return;
+      }
+      btn.disabled = true;
+      btn.textContent = 'CLAIMING...';
+      modalStatus.className = 'modal-status-msg info';
+      modalStatus.textContent = 'Verifying player nickname and one-time code...';
+      try {
+        const res = await apiPostAction({ action: 'redeemPlayerClaimCode', nickname, code, password });
+        completeAuthResult(res);
+      } catch (err) {
+        modalStatus.className = 'modal-status-msg';
+        modalStatus.textContent = 'Network error communicating with Pilot Vault.';
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'CLAIM PLAYER ACCOUNT >>>';
+      }
+    });
+
     emailForm.addEventListener('submit', async e => {
       e.preventDefault();
-      const email = String(emailInput.value || '').trim().toLowerCase();
+      const email = String(emailInput.value || '').trim();
       const nick = String(emailNickInput.value || '').trim();
       const password = String(passInput.value || '');
       const passwordConfirm = String(passConfirmInput.value || '');
       modalStatus.className = 'modal-status-msg';
 
-      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      if (authEmailMode === 'register' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
         modalStatus.textContent = 'Enter a valid email address.';
         return;
       }
@@ -773,7 +795,7 @@
       href: linkBase + 'goat_cup/'
     });
     const itemsAfterCup = [
-      { key: 'league2027', label: '2027 LEAGUE', href: linkBase + '2027-league/' },
+      { key: 'league2027', label: 'KHANDESTINE LEAGUE', href: linkBase + 'register/race/khandestine/' },
       { key: 'dvds', label: 'DVD', href: linkBase + 'dvds/' },
       { key: 'magazines', label: 'MAG', href: linkBase + 'magazines/' },
       { key: 'bvtv', label: 'LIVE', href: linkBase + 'bvtv/', live: true },
@@ -1067,408 +1089,18 @@
   }
 
   function schedulePortalCardJustify() {
-    const resetAndAlign = () => {
-      const cards = document.querySelectorAll('.portal-grid .portal-card');
-      cards.forEach(card => {
-        const title = card.querySelector('.portal-card-title');
-        const prize = card.querySelector('.portal-card-prize');
-        [title,prize].filter(Boolean).forEach(line => {
-          line.style.letterSpacing = '';
-          line.style.wordSpacing = '';
-          line.style.fontSize = '';
-        });
-        if (prize) prize.querySelectorAll('.portal-prize-value,.portal-prize-rewards').forEach(line => { line.style.letterSpacing = ''; });
-      });
-      if (window.innerWidth <= 640) return;
-      requestAnimationFrame(() => {
-        const measure = element => {
-          const range = document.createRange();
-          range.selectNodeContents(element);
-          const rect = range.getBoundingClientRect();
-          return rect.width;
-        };
-        cards.forEach(card => {
-          const title = card.querySelector('.portal-card-title');
-          const prize = card.querySelector('.portal-card-prize');
-          if (!title || !prize) return;
-          const titleWidth = measure(title);
-          prize.querySelectorAll('.portal-prize-value,.portal-prize-rewards').forEach(line => {
-            const text = String(line.textContent || '').trim();
-            const characterCount = Array.from(text).length;
-            if (characterCount < 2 || !titleWidth) return;
-            line.style.letterSpacing = '0px';
-            const naturalWidth = measure(line);
-            const spacing = Math.max(0,(titleWidth-naturalWidth)/(characterCount-1));
-            line.style.letterSpacing = `${spacing.toFixed(2)}px`;
-          });
-        });
-      });
-    };
-    resetAndAlign();
-    if (!window.__portalCardJustifyResizeBound) {
-      window.addEventListener('resize',resetAndAlign,{ passive:true });
-      window.__portalCardJustifyResizeBound = true;
-    }
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(resetAndAlign);
-  }
-  const DEFAULT_HOME_HERO_CONFIG = {
-    logoLayers: {
-      desktop: { serpent:{x:0,y:0,z:0,scale:1,zIndex:10}, cards:{x:0,y:-15,z:-2,scale:1,zIndex:20}, skull:{x:0,y:18,z:3,scale:0.62,zIndex:30}, wordmark:{x:0,y:-18,z:6,scale:0.86,zIndex:40} },
-      mobile: { serpent:{x:0,y:0,z:0,scale:1,zIndex:10}, cards:{x:0,y:-15,z:-2,scale:1,zIndex:20}, skull:{x:0,y:18,z:3,scale:0.62,zIndex:30}, wordmark:{x:0,y:-18,z:6,scale:0.86,zIndex:40} }
-    },
-    flags: { leftAngle: 60, rightAngle: -60, leftScale: 0.71, rightScale: 0.73, leftX: 15, leftY: -12.9, leftZ:73.9, rightX: -19.3, rightY: 23.1, rightZ:41.2, leftPerspective: 8, rightPerspective: -8 },
-    mobileCanvas: { flags:{ leftAngle:60, rightAngle:-60, leftScale:0.71, rightScale:0.73, leftX:15, leftY:-12.9, leftZ:73.9, rightX:-19.3, rightY:23.1, rightZ:41.2, leftPerspective:8, rightPerspective:-8 }, hummers:{ leftX:0,leftY:0,leftZ:0,leftScale:1,rightX:0,rightY:0,rightZ:0,rightScale:1 }, neon:{ z:0,scale:1,thickness:2 } },
-    parallax: { mouseX: 100, mouseY: 100, gyroX: 100, gyroY: 100, scroll: 100, smoothing: 9, wallpaper:100, hummers:100, smoke:100, logo:100 },
-    neon: { desktop: { leftStartX:29,leftStartY:61,leftEndX:43,leftEndY:61,rightStartX:57,rightStartY:61,rightEndX:71,rightEndY:61 }, mobile: { leftStartX:14,leftStartY:56,leftEndX:35,leftEndY:56,rightStartX:65,rightStartY:56,rightEndX:86,rightEndY:56 } }
-  };
-  const HOME_HERO_CACHE_KEY = 'wotan_home_hero_config_v3';
-  const PARALLAX_RIG_CACHE_KEY = 'wotan_parallax_rig_config_v1';
-  window.WotanHomeHeroConfigRevision = Number(window.WotanHomeHeroConfigRevision || 0);
-  window.WotanParallaxRigRevision = Number(window.WotanParallaxRigRevision || 0);
-  function cacheParallaxRigConfig(config) {
-    if (!config || typeof config !== 'object') return;
-    window.WotanParallaxRigRevision += 1;
-    window.WotanParallaxRigConfig = config;
-    try { localStorage.setItem(PARALLAX_RIG_CACHE_KEY, JSON.stringify(config)); } catch (e) {}
-  }
-  window.WotanCacheParallaxRigConfig = cacheParallaxRigConfig;
-  try {
-    const cachedRig = localStorage.getItem(PARALLAX_RIG_CACHE_KEY);
-    if (cachedRig) window.WotanParallaxRigConfig = JSON.parse(cachedRig);
-  } catch (e) {}
-  function cacheHomeHeroConfig(config) {
-    window.WotanHomeHeroConfigRevision += 1;
-    try { localStorage.setItem(HOME_HERO_CACHE_KEY, JSON.stringify(config || DEFAULT_HOME_HERO_CONFIG)); } catch (e) {}
-  }
-  try {
-    const cachedHomeHero = localStorage.getItem(HOME_HERO_CACHE_KEY);
-    window.WotanHomeHeroConfig = cachedHomeHero ? JSON.parse(cachedHomeHero) : DEFAULT_HOME_HERO_CONFIG;
-  } catch (e) {
-    window.WotanHomeHeroConfig = DEFAULT_HOME_HERO_CONFIG;
-  }
-  window.WotanCacheHomeHeroConfig = cacheHomeHeroConfig;
-  function getHomeHeroCanvasDevice(hero) {
-    if (hero && (hero.dataset.homeHeroPreviewMode === 'mobile' || hero.dataset.homeHeroPreviewMode === 'desktop')) {
-      return hero.dataset.homeHeroPreviewMode;
-    }
-    const renderedWidth = hero ? hero.getBoundingClientRect().width : 0;
-    return (renderedWidth || window.innerWidth) <= 640 ? 'mobile' : 'desktop';
-  }
-  function applyHomeHeroEffects(hero, incoming) {
-    if (!hero) return;
-    const base = DEFAULT_HOME_HERO_CONFIG;
-    const config = incoming && typeof incoming === 'object' ? incoming : base;
-    const device = getHomeHeroCanvasDevice(hero);
-    const mobileCanvas = Object.assign({},base.mobileCanvas,config.mobileCanvas || {});
-    mobileCanvas.flags = Object.assign({},base.mobileCanvas.flags,mobileCanvas.flags || {});
-    mobileCanvas.hummers = Object.assign({},base.mobileCanvas.hummers,mobileCanvas.hummers || {});
-    mobileCanvas.neon = Object.assign({},base.mobileCanvas.neon,mobileCanvas.neon || {});
-    const flags = Object.assign({}, base.flags, config.flags || {}, device === 'mobile' ? mobileCanvas.flags : {});
-    const logoLayers = Object.fromEntries(['desktop','mobile'].map(canvas => [canvas,Object.fromEntries(['serpent','cards','skull','wordmark'].map(part => [part,Object.assign({},base.logoLayers[canvas][part],config.logoLayers && config.logoLayers[canvas] && config.logoLayers[canvas][part] || {})]))]));
-    ['serpent','cards','skull','wordmark'].forEach(part => {
-      const mobileScale = Number(logoLayers.mobile[part].scale);
-      const mobileDefaultScale = Number(base.logoLayers.mobile[part].scale);
-      const desktopScale = Number(logoLayers.desktop[part].scale);
-      const desktopDefaultScale = Number(base.logoLayers.desktop[part].scale);
-      if (mobileScale === mobileDefaultScale && desktopScale !== desktopDefaultScale) logoLayers.mobile[part].scale = desktopScale;
-    });
-    const neon = {};
-    ['desktop','mobile'].forEach(device => {
-      const incoming = config.neon && config.neon[device] || {};
-      const fallback = base.neon[device];
-      neon[device] = Object.assign({},fallback,incoming,{
-        leftStartX:incoming.leftStartX ?? incoming.leftStart ?? fallback.leftStartX,
-        leftEndX:incoming.leftEndX ?? incoming.leftEnd ?? fallback.leftEndX,
-        rightStartX:incoming.rightStartX ?? incoming.rightStart ?? fallback.rightStartX,
-        rightEndX:incoming.rightEndX ?? incoming.rightEnd ?? fallback.rightEndX
-      });
-    });
-    const inner = hero.classList.contains('home-hero-card') ? (hero.querySelector('.hero-inner') || hero) : hero;
-    const box = inner.getBoundingClientRect();
-    const frameX = value => `${(Number(value) || 0) * box.width / 100}px`;
-    const frameY = value => `${(Number(value) || 0) * box.height / 100}px`;
-    const frameZ = value => `${(Number(value) || 0) * Math.min(box.width,box.height) / 100}px`;
-    const hummers = hero.querySelector('.home-hero-hummers');
-    const logo = hero.querySelector('.home-hero-logo-master') || hero.querySelector('.hero-logo-wrap');
-    const logoLayerParts = hero.querySelectorAll('.home-hero-logo-layer');
-    const leftHummer = hero.querySelector('.home-hero-hummer-left');
-    const rightHummer = hero.querySelector('.home-hero-hummer-right');
-    if (hummers && logo && leftHummer && rightHummer && box.width > 0) {
-      const logoSide = Math.min(device === 'mobile' ? 160 : 200,box.width * (device === 'mobile' ? .36 : .44),box.height * .9);
-      logo.style.width = `${logoSide}px`;
-      logo.style.height = `${logoSide}px`;
-      const logoHalf = logoSide / 2;
-      const wheelGap = 10;
-      const desiredWidth = Math.min(320,box.width * .36);
-      const hummerWidth = Math.max(0,Math.min(desiredWidth,(box.width / 2 - logoHalf - wheelGap - 8) / .818));
-      leftHummer.style.width = `${hummerWidth}px`;
-      rightHummer.style.width = `${hummerWidth}px`;
-      const leftWidth = hummerWidth;
-      const rightWidth = hummerWidth;
-      const actualWheelGap = wheelGap + hummerWidth * .09;
-      const center = hummers.clientWidth / 2;
-      leftHummer.style.left = `${center - logoHalf - actualWheelGap - leftWidth * .819}px`;
-      leftHummer.style.right = 'auto';
-      rightHummer.style.left = `${center + logoHalf + actualWheelGap - rightWidth * .181}px`;
-      rightHummer.style.right = 'auto';
-      const mobileHummers = device === 'mobile' ? mobileCanvas.hummers : {};
-      ['left','right'].forEach(side => {
-        hero.style.setProperty(`--home-hummer-${side}-x`,frameX(mobileHummers[`${side}X`]));
-        hero.style.setProperty(`--home-hummer-${side}-y`,frameY(mobileHummers[`${side}Y`]));
-        hero.style.setProperty(`--home-hummer-${side}-z`,frameZ(mobileHummers[`${side}Z`]));
-        const scale = Number(mobileHummers[`${side}Scale`]);
-        hero.style.setProperty(`--home-hummer-${side}-scale`,String(Number.isFinite(scale) ? Math.max(.2,Math.min(2.5,scale)) : 1));
-      });
-      const flag = hero.querySelector('.home-hero-flag-left');
-      const flagWidth = flag ? (flag.offsetWidth || 0) : 0;
-      const flagScale = Math.max(.2,Math.min(1.5,Number(flags.leftScale) || base.flags.leftScale));
-      hero.style.setProperty('--home-flag-anchor-offset',`${logoHalf + flagWidth * .08 * flagScale}px`);
-    }
-    logoLayerParts.forEach(layer => {
-      const part = layer.dataset.logoPart;
-      const settings = logoLayers[device] && logoLayers[device][part];
-      if (!settings) return;
-      hero.style.setProperty(`--home-logo-${part}-x`,frameX(settings.x));
-      hero.style.setProperty(`--home-logo-${part}-y`,frameY(settings.y));
-      hero.style.setProperty(`--home-logo-${part}-z`,frameZ(settings.z));
-      const scale = Number(settings.scale);
-      hero.style.setProperty(`--home-logo-${part}-scale`,String(Number.isFinite(scale) ? scale : 1));
-      layer.style.zIndex = String(Number.isFinite(Number(settings.zIndex)) ? Number(settings.zIndex) : Number(base.logoLayers[device][part].zIndex));
-    });
-    const vars = {
-      '--home-flag-left-angle': `${Number(flags.leftAngle) || 0}deg`,
-      '--home-flag-right-angle': `${Number(flags.rightAngle) || 0}deg`,
-      '--home-flag-left-scale': String(Math.max(0.2, Math.min(1.5, Number(flags.leftScale) || base.flags.leftScale))),
-      '--home-flag-right-scale': String(Math.max(0.2, Math.min(1.5, Number(flags.rightScale) || base.flags.rightScale))),
-      '--home-flag-left-x': frameX(flags.leftX),
-      '--home-flag-left-y': frameY(flags.leftY),
-      '--home-flag-left-z': frameZ(flags.leftZ),
-      '--home-flag-right-x': frameX(flags.rightX),
-      '--home-flag-right-y': frameY(flags.rightY),
-      '--home-flag-right-z': frameZ(flags.rightZ),
-      '--home-flag-left-perspective': `${Number(flags.leftPerspective) || 0}deg`,
-      '--home-flag-right-perspective': `${Number(flags.rightPerspective) || 0}deg`
-    };
-    Object.keys(vars).forEach(key => hero.style.setProperty(key, vars[key]));
-    const points = neon[device];
-    const mobileNeon = device === 'mobile' ? mobileCanvas.neon : {};
-    const neonLengthScale = Number.isFinite(Number(mobileNeon.scale)) ? Math.max(.2,Math.min(3,Number(mobileNeon.scale))) : 1;
-    const neonThickness = Number.isFinite(Number(mobileNeon.thickness)) ? Math.max(1,Math.min(12,Number(mobileNeon.thickness))) : 2;
-    [['left','leftStart','leftEnd'],['right','rightStart','rightEnd']].forEach(([side,start,end]) => {
-      const element = hero.querySelector(`.home-hero-wheel-neon-${side}`);
-      if (!element) return;
-      const number = (key, fallback) => Math.max(0,Math.min(100,Number.isFinite(Number(points[key])) ? Number(points[key]) : fallback));
-      const x1 = number(`${start}X`,base.neon[device][`${start}X`]);
-      const y1 = number(`${start}Y`,base.neon[device][`${start}Y`]);
-      const x2 = number(`${end}X`,base.neon[device][`${end}X`]);
-      const y2 = number(`${end}Y`,base.neon[device][`${end}Y`]);
-      const dx = (x2-x1)*box.width/100;
-      const dy = (y2-y1)*box.height/100;
-      const segmentScale = device === 'mobile' ? neonLengthScale : 1;
-      element.style.left = `${x1 + (x2-x1)*(1-segmentScale)/2}%`;
-      element.style.top = `${y1 + (y2-y1)*(1-segmentScale)/2}%`;
-      element.style.width = `${Math.hypot(dx,dy) * segmentScale}px`;
-      element.style.height = `${device === 'mobile' ? neonThickness : 2}px`;
-      element.style.transform = `translate3d(var(--parallax-x,0px),var(--parallax-y,0px),0) translateY(-50%) rotate(${Math.atan2(dy,dx)}rad) translateZ(${device === 'mobile' ? frameZ(mobileNeon.z) : '0px'})`;
-      element.style.transformOrigin = 'left center';
-    });
-    if (!hero.__homeHeroNeonResizeObserver && window.ResizeObserver) {
-      hero.__homeHeroNeonResizeObserver = new ResizeObserver(() => applyHomeHeroEffects(hero,hero.__homeHeroConfig || incoming));
-      hero.__homeHeroNeonResizeObserver.observe(inner);
-      if (inner !== hero) hero.__homeHeroNeonResizeObserver.observe(hero);
-      if (logo) hero.__homeHeroNeonResizeObserver.observe(logo);
-      if (leftHummer) hero.__homeHeroNeonResizeObserver.observe(leftHummer);
-      if (rightHummer) hero.__homeHeroNeonResizeObserver.observe(rightHummer);
-      hero.querySelectorAll('.home-hero-flag').forEach(flag => hero.__homeHeroNeonResizeObserver.observe(flag));
-    }
-    if (!hero.__homeHeroDeviceQueryBound) {
-      const refreshDeviceLayout = () => applyHomeHeroEffects(hero,hero.__homeHeroConfig || incoming);
-      window.addEventListener('resize',refreshDeviceLayout,{ passive:true });
-      hero.__homeHeroDeviceQueryBound = true;
-    }
-    hero.__homeHeroConfig = config;
-  }
-  window.WotanApplyHomeHeroEffects = applyHomeHeroEffects;
-  function mergeHomeHeroConfig(baseConfig, overrideConfig) {
-    const isPlainObject = value => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
-    const base = isPlainObject(baseConfig) ? baseConfig : {};
-    const override = isPlainObject(overrideConfig) ? overrideConfig : {};
-    const merged = Object.assign({},base);
-    Object.entries(override).forEach(([key,value]) => {
-      merged[key] = isPlainObject(value) && isPlainObject(base[key])
-        ? mergeHomeHeroConfig(base[key],value)
-        : value;
-    });
-    return merged;
-  }
-  window.WotanMergeHomeHeroConfig = mergeHomeHeroConfig;
-  function applyHomeHeroConfigToPage(config) {
-    const pageKey = getPageHeaderKey();
-    const rig = window.WotanParallaxRigConfig || {};
-    const baseConfig = config || DEFAULT_HOME_HERO_CONFIG;
-    document.querySelectorAll('.home-hero-card, .hero-card:not(.home-hero-card)').forEach(hero => {
-      const targetPageKey = hero.classList.contains('admin-home-hero-preview') ? (window.WotanAdminHomeHeroPage || pageKey) : pageKey;
-      const pageConfig = rig.pageHeroes && rig.pageHeroes[targetPageKey];
-      const activeConfig = targetPageKey === 'home' ? baseConfig : mergeHomeHeroConfig(baseConfig,pageConfig || {});
-      if (!hero.classList.contains('home-hero-card') && !hero.querySelector('.home-hero-logo-master')) {
-        ensureSharedHomeHeroComposition(hero);
-      }
-      applyHomeHeroEffects(hero,activeConfig);
+    document.querySelectorAll('.portal-grid .portal-card-title, .portal-grid .portal-card-prize').forEach(line => {
+      line.style.letterSpacing = '';
+      line.style.wordSpacing = '';
+      line.style.fontSize = '';
     });
   }
-
-  function getPageHeaderKey() {
-    const body = document.body;
-    const page = body && body.dataset.page || '';
-    if (page === 'event') return `event-${body.dataset.event || 'bayview'}`;
-    return page;
-  }
-  window.WotanGetPageHeaderKey = getPageHeaderKey;
-
-  function applyPageHeaderCopy(hero, config) {
-    if (!hero || !config || typeof config !== 'object') return;
-    const copy = hero.querySelector('.hero-copy');
-    if (!copy) return;
-    const applyTextPosition = (node,prefix,defaultY) => {
-      if (!node) return;
-      const coordinate = (key,fallback) => {
-        const raw = config[key];
-        const value = raw === undefined || raw === null || raw === '' ? fallback : Number(raw);
-        return Number.isFinite(value) ? Math.max(0,Math.min(100,value)) : fallback;
-      };
-      node.dataset.headerCopyPositioned = 'true';
-      node.style.setProperty('--header-copy-x', `${coordinate(prefix+'X',50)}%`);
-      node.style.setProperty('--header-copy-y', `${coordinate(prefix+'Y',defaultY)}%`);
-    };
-    if (['upperText','upperEnabled','upperX','upperY'].some(key => Object.prototype.hasOwnProperty.call(config,key))) {
-      let badge = copy.querySelector('.hero-badge');
-      if (!badge && config.upperEnabled && String(config.upperText || '').trim()) {
-        badge = document.createElement('div');
-        badge.className = 'hero-badge portal-page-custom-upper';
-        badge.innerHTML = '<span class="dot" aria-hidden="true"></span><span></span>';
-        copy.prepend(badge);
-      }
-      if (badge) {
-        let label = badge.querySelector('span:not(.dot)');
-        if (!label) { label = document.createElement('span'); badge.appendChild(label); }
-        label.textContent = String(config.upperText || '');
-        badge.hidden = config.upperEnabled === false || !String(config.upperText || '').trim();
-      }
-      applyTextPosition(badge,'upper',10);
-    }
-    if (['lowerText','lowerEnabled','lowerX','lowerY'].some(key => Object.prototype.hasOwnProperty.call(config,key))) {
-      let tagline = copy.querySelector('.hero-sub');
-      if (!tagline && config.lowerEnabled && String(config.lowerText || '').trim()) {
-        tagline = document.createElement('p');
-        tagline.className = 'hero-sub portal-page-tagline';
-        copy.appendChild(tagline);
-      }
-      if (tagline) {
-        tagline.textContent = String(config.lowerText || '');
-        tagline.hidden = config.lowerEnabled === false || !String(config.lowerText || '').trim();
-      }
-      applyTextPosition(tagline,'lower',92);
-    }
-  }
-  window.WotanApplyPageHeaderCopy = applyPageHeaderCopy;
-
-  async function applyPageHeaderAssetsToPage(rig = window.WotanParallaxRigConfig) {
-    const pageKey = getPageHeaderKey();
-    const pageHeaders = rig && rig.pageHeaders || {};
-    const pageHeaderCopy = pageHeaders[pageKey] || pageHeaders[document.body && document.body.dataset.page] || null;
-    const headerConfig = pageKey === 'home'
-      ? (pageHeaderCopy || pageHeaders.home || null)
-      : Object.assign({},pageHeaders.home || {},pageHeaderCopy || {});
-    const hero = document.querySelector('.hero-card');
-    if (!hero) return;
-    ensureSharedHomeHeroComposition(hero);
-    if (pageHeaderCopy && ['upperText','upperEnabled','upperX','upperY','lowerText','lowerEnabled','lowerX','lowerY'].some(key => Object.prototype.hasOwnProperty.call(pageHeaderCopy,key))) {
-      applyPageHeaderCopy(hero,pageHeaderCopy);
-    }
-    if (!headerConfig) return;
-    const apiUrl = getApiUrl();
-    const assetKeys = ['wallpaper','smoke','hummer','flag','serpent','cards','skull','wordmark'];
-    const mediaKeys = assetKeys.map(key => headerConfig[key]).filter(value => typeof value === 'string' && value.startsWith('media:')).map(value => value.slice(6));
-    let media = {};
-    if (apiUrl && mediaKeys.length) {
-      try {
-        const url = apiUrl + '?action=magazineMedia&keys=' + encodeURIComponent(mediaKeys.join(',')) + '&_=' + Date.now();
-        const response = await fetch(url, { cache:'no-store' });
-        const result = await response.json();
-        if (result && result.ok && result.media) media = result.media;
-      } catch (_) {}
-    }
-    const resolveAsset = value => typeof value === 'string' && value.startsWith('media:') ? (media[value.slice(6)] || '') : value;
-    Object.entries(headerConfig).filter(([layer]) => assetKeys.includes(layer)).forEach(([layer, rawValue]) => {
-      const value = resolveAsset(rawValue);
-      if (!value) return;
-      if (layer === 'wallpaper') hero.querySelectorAll('.home-hero-wallpaper,.hero-bg-art').forEach(node => { node.style.backgroundImage = `url("${value}")`; });
-      else if (layer === 'smoke') hero.querySelectorAll('.home-smoke-emitter').forEach(node => { node.src = value; });
-      else if (layer === 'hummer') hero.querySelectorAll('.home-hero-hummer').forEach(node => { node.src = value; });
-      else if (layer === 'flag') hero.querySelectorAll('.home-hero-flag').forEach(node => { node.src = value; });
-      else {
-        const selector = { serpent:'[data-logo-part="serpent"]', cards:'.home-hero-logo-cards-image', skull:'[data-logo-part="skull"]', wordmark:'[data-logo-part="wordmark"]' }[layer];
-        if (selector) hero.querySelectorAll(selector).forEach(node => { node.src = value; });
-      }
-    });
-  }
-
-  function renderHomeHeroFrame(root, options = {}) {
-    const preview = Boolean(options.preview);
-    const classes = `hero-card home-hero-card${preview ? ' admin-home-hero-preview' : ''}`;
-    const mode = options.mode === 'mobile' ? 'mobile' : 'desktop';
-    const previewAttributes = preview ? ` data-home-hero-preview-mode="${mode}"` : '';
-    const overlayMarkup = options.overlayMarkup || '';
-    return `
-      <header class="${classes}"${previewAttributes}>
-        <div class="hero-bg-art home-hero-wallpaper" style="background-image:url('${root}assets/background_homepage_wotan_race.v20261209sharedhero.png')"></div>
-        <div class="hero-inner">
-          <div class="home-hero-wheel-neon home-hero-wheel-neon-left" aria-hidden="true"></div>
-          <div class="home-hero-wheel-neon home-hero-wheel-neon-right" aria-hidden="true"></div>
-          <div class="home-hero-hummers" aria-hidden="true">
-            <img class="home-hero-hummer home-hero-hummer-left" src="${root}assets/wotan_hummer.png" alt="">
-            <img class="home-hero-hummer home-hero-hummer-right" src="${root}assets/wotan_hummer.png" alt="">
-          </div>
-          <div class="home-hero-smoke" aria-hidden="true">
-            <img class="home-smoke-emitter home-smoke-emitter-left" src="${root}assets/smoke_wotan_race.v20261209sharedhero.png" fetchpriority="high" decoding="async" alt="">
-            <img class="home-smoke-emitter home-smoke-emitter-right" src="${root}assets/smoke_wotan_race.v20261209sharedhero.png" fetchpriority="high" decoding="async" alt="">
-          </div>
-          <div class="home-card-particles" aria-hidden="true">
-            <span class="home-falling-card" style="--card-left:9%;--fall-delay:-2s;--fall-time:9.4s;--spin-time:3.4s;--card-drift:26px"><span class="home-card-spin"><img class="home-card-face" src="${root}assets/wotan_card_front.png?v=20261208heroadminxyz3" alt=""><img class="home-card-back" src="${root}assets/wotan_card_back.png?v=20261208heroadminxyz3" alt=""></span></span>
-            <span class="home-falling-card" style="--card-left:24%;--fall-delay:-7s;--fall-time:11s;--spin-time:4.1s;--card-drift:-18px"><span class="home-card-spin"><img class="home-card-face" src="${root}assets/wotan_card_front.png?v=20261208heroadminxyz3" alt=""><img class="home-card-back" src="${root}assets/wotan_card_back.png?v=20261208heroadminxyz3" alt=""></span></span>
-            <span class="home-falling-card" style="--card-left:41%;--fall-delay:-4.5s;--fall-time:10.2s;--spin-time:3.8s;--card-drift:20px"><span class="home-card-spin"><img class="home-card-face" src="${root}assets/wotan_card_front.png?v=20261208heroadminxyz3" alt=""><img class="home-card-back" src="${root}assets/wotan_card_back.png?v=20261208heroadminxyz3" alt=""></span></span>
-            <span class="home-falling-card" style="--card-left:61%;--fall-delay:-9s;--fall-time:12s;--spin-time:4.4s;--card-drift:-24px"><span class="home-card-spin"><img class="home-card-face" src="${root}assets/wotan_card_front.png?v=20261208heroadminxyz3" alt=""><img class="home-card-back" src="${root}assets/wotan_card_back.png?v=20261208heroadminxyz3" alt=""></span></span>
-            <span class="home-falling-card" style="--card-left:78%;--fall-delay:-5.8s;--fall-time:9.8s;--spin-time:3.7s;--card-drift:16px"><span class="home-card-spin"><img class="home-card-face" src="${root}assets/wotan_card_front.png?v=20261208heroadminxyz3" alt=""><img class="home-card-back" src="${root}assets/wotan_card_back.png?v=20261208heroadminxyz3" alt=""></span></span>
-            <span class="home-falling-card" style="--card-left:91%;--fall-delay:-1.2s;--fall-time:11.4s;--spin-time:4.2s;--card-drift:-20px"><span class="home-card-spin"><img class="home-card-face" src="${root}assets/wotan_card_front.png?v=20261208heroadminxyz3" alt=""><img class="home-card-back" src="${root}assets/wotan_card_back.png?v=20261208heroadminxyz3" alt=""></span></span>
-          </div>
-          <div class="home-hero-flags" aria-hidden="true">
-            <img class="home-hero-flag home-hero-flag-left" src="${root}assets/wotan_race_flag.png?v=20261208heroadminxyz3" alt="">
-            <img class="home-hero-flag home-hero-flag-right" src="${root}assets/wotan_race_flag.png?v=20261208heroadminxyz3" alt="">
-          </div>
-          <div class="hero-logo-wrap">
-            <div class="home-hero-logo-stack" role="img" aria-label="Wotan Race logo">
-              <img class="home-hero-logo-layer home-hero-logo-serpent" data-logo-part="serpent" src="${root}assets/serpent_wotan_race.v20261209cachefix.webp" fetchpriority="high" decoding="async" alt="">
-              <div class="home-hero-logo-layer home-hero-logo-cards" data-logo-part="cards"><img class="home-hero-logo-cards-image" src="${root}assets/wotan_race_cards.webp?v=20261209layeredlogo2" alt=""></div>
-              <img class="home-hero-logo-layer home-hero-logo-skull" data-logo-part="skull" src="${root}assets/skull_wotan_race.webp?v=20261209layeredlogo2" alt="">
-              <img class="home-hero-logo-layer home-hero-logo-wordmark" data-logo-part="wordmark" src="${root}assets/logo_wotan_png.webp?v=20261209layeredlogo2" alt="">
-            </div>
-          </div>
-          ${overlayMarkup}
-          <div class="hero-copy">
-            <p class="hero-sub home-hero-sub-justified">Racing hearts. Roaring engines.</p>
-          </div>
-        </div>
-      </header>`;
-  }
-  window.WotanRenderHomeHeroFrame = renderHomeHeroFrame;
-
   function renderHome(appEl) {
     const root = getRootPrefix();
     const eventEntries = Object.entries(cfg.EVENTS);
     const renderPortalCard = ([eventKey, ev]) => {
       const cardArt = eventKey === 'bayview' ? 'assets/WOTAN_RACE_BAYVIEW.jpg?v=20261208bayview6' : ev.headerArt;
       const cardTitle = eventKey === 'league2027' ? 'KHANDESTINE LEAGUE 2027' : ev.name;
-      const cardTitleMarkup = eventKey === 'league2027' ? 'KHANDESTINE<br class="portal-title-mobile-break"> LEAGUE 2027' : escapeHtml(cardTitle).replace(/ \/\/ /g, ' <span class="portal-title-slash">//</span> ');
       const logo = `<div class="portal-card-logo ${eventKey === 'league2027' ? '' : 'portal-card-logo-goat'}"><img src="${root}${ev.logo}" alt="${escapeHtml(ev.name)} Logo"></div>`;
       return `
         <a class="portal-card ${eventKey === 'league2027' ? 'portal-card-league' : 'portal-card-goat'}${eventKey === 'bayview' ? ' portal-card-bayview' : eventKey === 'mw' ? ' portal-card-rockport' : ''}" href="${root}${ev.route || (ev.slug + '/')}">
@@ -1476,31 +1108,39 @@
             <span class="portal-format-tag">${escapeHtml(ev.formatLabel)}</span>${logo}
           </div>
           <div class="portal-card-body">
-            <h2 class="portal-card-title">${cardTitleMarkup}</h2>
+            <h2 class="portal-card-title">${escapeHtml(cardTitle).replace(/ \/\/ /g, ' <span class="portal-title-slash">//</span> ')}</h2>
             <p class="portal-card-prize">${renderPrizeHeadline(ev)}</p>
             <span class="portal-card-btn">OPEN REGISTRATION &gt;&gt;&gt;</span>
           </div>
         </a>
       `;
     };
-    const goatEntries = eventEntries.filter(([eventKey]) => eventKey === 'bayview' || eventKey === 'mw' || eventKey === 'rockport');
+    const goatEntries = eventEntries.filter(([eventKey]) => eventKey !== 'league2027');
     const leagueEntries = eventEntries.filter(([eventKey]) => eventKey === 'league2027');
     const sealLogo = (goatEntries.find(([eventKey]) => eventKey === 'bayview') || goatEntries[0])?.[1]?.logo;
-    const peakArt = leagueEntries[0]?.[1]?.headerArt || 'assets/header_league2027.jpg';
-    const peakCard = `<a class="portal-card portal-card-league portal-card-peak" href="${root}peak-squad/"><div class="portal-card-art" style="background-image:url('${root}${peakArt}')"><span class="portal-format-tag">POINTS</span></div><div class="portal-card-body"><h2 class="portal-card-title">PEAK SQUAD<br class="portal-title-mobile-break"> LEAGUE 2027</h2><p class="portal-card-prize">KHANDESTINE<br>CREW POINTS</p><span class="portal-card-btn">OPEN REGISTRATION &gt;&gt;&gt;</span></div></a>`;
-    const cards = `${goatEntries.length ? `<div class="portal-goat-pair">${goatEntries.map(renderPortalCard).join('')}<span class="portal-goat-seal" aria-hidden="true"><img src="${root}${sealLogo}" alt=""></span></div>` : ''}<div class="portal-league-pair">${leagueEntries.map(renderPortalCard).join('')}${peakCard}</div>`;
+    const cards = `${goatEntries.length ? `<div class="portal-goat-pair">${goatEntries.map(renderPortalCard).join('')}<span class="portal-goat-seal" aria-hidden="true"><img src="${root}${sealLogo}" alt=""></span></div>` : ''}${leagueEntries.map(renderPortalCard).join('')}`;
 
     appEl.innerHTML = `
       <div class="page-shell">
         ${renderNav('home', root)}
-        ${renderHomeHeroFrame(root)}
+        <header class="hero-card home-hero-card">
+          <div class="hero-bg-art" style="background-image:none;background-color:#000"></div>
+          <div class="hero-inner">
+            <div class="home-hero-hummers" aria-hidden="true">
+              <img class="home-hero-hummer home-hero-hummer-left" src="${root}assets/wotan_hummer.png" alt="">
+              <img class="home-hero-hummer home-hero-hummer-right" src="${root}assets/wotan_hummer.png" alt="">
+            </div>
+            <div class="hero-logo-wrap">
+              <img src="${root}assets/wotan_race_logo.png" alt="Wotan Race Logo">
+            </div>
+            <div class="hero-copy">
+              <p class="hero-sub home-hero-sub-justified">Hear the racing hearts. Roaring engines.</p>
+            </div>
+          </div>
+        </header>
         <div class="checkered-strip" aria-hidden="true"></div>
         <div class="upcoming-events-heading"><span>UPCOMING EVENTS</span><span class="upcoming-events-slash" aria-hidden="true">//</span><span>CLANDESTINE STREET SERIES</span></div>
-        <section class="portal-carousel" aria-label="Upcoming events">
-          <button type="button" class="portal-carousel-arrow portal-carousel-prev" aria-label="Previous events"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m10 3-5 5 5 5"/></svg></button>
-          <section class="portal-grid">${cards}</section>
-          <button type="button" class="portal-carousel-arrow portal-carousel-next" aria-label="Next events"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="m6 3 5 5-5 5"/></svg></button>
-        </section>
+        <section class="portal-grid">${cards}</section>
         <section class="portal-hub-strip" aria-label="Series Sections">
           <a class="hub-tile" href="${root}dvds/">
             <span class="hub-tile-icon" aria-hidden="true">
@@ -1534,254 +1174,8 @@
         ${renderFooter(root)}
       </div>
     `;
-    const portalGrid = appEl.querySelector('.portal-grid');
-    applyHomeHeroEffects(appEl.querySelector('.home-hero-card'), window.WotanHomeHeroConfig);
-    initHomeHeroParallax(appEl.querySelector('.home-hero-card'));
-    const scrollPortalCarousel = direction => {
-      if (!portalGrid) return;
-      const maxScroll = Math.max(0, portalGrid.scrollWidth - portalGrid.clientWidth);
-      const currentScroll = portalGrid.scrollLeft;
-      const edgeTolerance = Math.max(8, portalGrid.clientWidth * 0.02);
-      if (direction > 0 && maxScroll - currentScroll <= edgeTolerance) {
-        portalGrid.scrollTo({ left: 0, behavior: 'smooth' });
-        return;
-      }
-      if (direction < 0 && currentScroll <= edgeTolerance) {
-        portalGrid.scrollTo({ left: maxScroll, behavior: 'smooth' });
-        return;
-      }
-      portalGrid.scrollBy({ left: direction * portalGrid.clientWidth, behavior: 'smooth' });
-    };
-    appEl.querySelector('.portal-carousel-prev')?.addEventListener('click', () => scrollPortalCarousel(-1));
-    appEl.querySelector('.portal-carousel-next')?.addEventListener('click', () => scrollPortalCarousel(1));
-    if (portalGrid) {
-      let dragStartX = 0;
-      let dragStartScroll = 0;
-      let pointerId = null;
-      let didDrag = false;
-      let suppressDragClick = false;
-      portalGrid.addEventListener('wheel', ev => {
-        const maxScroll = Math.max(0, portalGrid.scrollWidth - portalGrid.clientWidth);
-        if (!maxScroll) return;
-        const horizontalDelta = ev.deltaX || (ev.shiftKey ? ev.deltaY : 0);
-        if (horizontalDelta > 0 && portalGrid.scrollLeft >= maxScroll - 2) portalGrid.scrollLeft = 0;
-        else if (horizontalDelta < 0 && portalGrid.scrollLeft <= 2) portalGrid.scrollLeft = maxScroll;
-      }, { passive:true });
-      portalGrid.addEventListener('pointerdown', ev => {
-        if (ev.button !== 0 || ev.target.closest('.portal-card-btn')) return;
-        pointerId = ev.pointerId;
-        dragStartX = ev.clientX;
-        dragStartScroll = portalGrid.scrollLeft;
-        didDrag = false;
-        portalGrid.setPointerCapture(pointerId);
-      });
-      portalGrid.addEventListener('pointermove', ev => {
-        if (pointerId !== ev.pointerId) return;
-        const delta = ev.clientX - dragStartX;
-        if (Math.abs(delta) > 5) {
-          didDrag = true;
-          portalGrid.classList.add('is-dragging');
-        }
-        if (didDrag) {
-          const maxScroll = Math.max(0, portalGrid.scrollWidth - portalGrid.clientWidth);
-          const nextScroll = dragStartScroll - delta;
-          if (maxScroll > 0 && nextScroll > maxScroll) portalGrid.scrollLeft = nextScroll - maxScroll;
-          else if (maxScroll > 0 && nextScroll < 0) portalGrid.scrollLeft = maxScroll + nextScroll;
-          else portalGrid.scrollLeft = nextScroll;
-        }
-      });
-      const endDrag = ev => {
-        if (pointerId !== ev.pointerId) return;
-        if (portalGrid.hasPointerCapture(pointerId)) portalGrid.releasePointerCapture(pointerId);
-        if (didDrag) {
-          suppressDragClick = true;
-          setTimeout(() => { suppressDragClick = false; }, 0);
-        }
-        portalGrid.classList.remove('is-dragging');
-        pointerId = null;
-      };
-      portalGrid.addEventListener('pointerup', endDrag);
-      portalGrid.addEventListener('pointercancel', endDrag);
-      portalGrid.addEventListener('click', ev => {
-        if (!suppressDragClick) return;
-        ev.preventDefault();
-        ev.stopPropagation();
-        suppressDragClick = false;
-      }, true);
-      portalGrid.addEventListener('dragstart', ev => ev.preventDefault());
-    }
     schedulePortalCardJustify();
     renderHeaderAuthSlot();
-  }
-
-  function ensureSharedHomeHeroComposition(hero) {
-    if (!hero || hero.classList.contains('home-hero-card') || hero.querySelector('.home-hero-logo-master')) return;
-    const root = getRootPrefix();
-    const wallpaper = hero.querySelector('.hero-bg-art');
-    if (wallpaper) {
-      wallpaper.classList.add('home-hero-wallpaper');
-      wallpaper.style.backgroundImage = `url("${root}assets/background_homepage_wotan_race.v20261209sharedhero.png")`;
-    }
-    // Replace the page-specific single mark with the same independently
-    // positioned Home logo layers while keeping its tag and title intact.
-    hero.querySelectorAll('.hero-inner .hero-logo-wrap').forEach(logo => logo.remove());
-    hero.querySelectorAll('.home-hero-flags').forEach(flags => flags.remove());
-    hero.insertAdjacentHTML('beforeend', `
-      <div class="home-hero-hummers shared-home-hero-hummers" aria-hidden="true">
-        <img class="home-hero-hummer home-hero-hummer-left" src="${root}assets/wotan_hummer.png" alt="">
-        <img class="home-hero-hummer home-hero-hummer-right" src="${root}assets/wotan_hummer.png" alt="">
-      </div>
-      <div class="home-hero-smoke shared-home-hero-smoke" aria-hidden="true">
-        <img class="home-smoke-emitter home-smoke-emitter-left" src="${root}assets/smoke_wotan_race.v20261209sharedhero.png" fetchpriority="high" decoding="async" alt="">
-        <img class="home-smoke-emitter home-smoke-emitter-right" src="${root}assets/smoke_wotan_race.v20261209sharedhero.png" fetchpriority="high" decoding="async" alt="">
-      </div>
-      <div class="home-card-particles shared-home-card-particles" aria-hidden="true">
-        <span class="home-falling-card" style="--card-left:12%;--fall-delay:-2s;--fall-time:10s;--spin-time:3.6s;--card-drift:22px"><span class="home-card-spin"><img class="home-card-face" src="${root}assets/wotan_card_front.png" alt=""><img class="home-card-back" src="${root}assets/wotan_card_back.png" alt=""></span></span>
-        <span class="home-falling-card" style="--card-left:37%;--fall-delay:-6s;--fall-time:11s;--spin-time:4s;--card-drift:-18px"><span class="home-card-spin"><img class="home-card-face" src="${root}assets/wotan_card_front.png" alt=""><img class="home-card-back" src="${root}assets/wotan_card_back.png" alt=""></span></span>
-        <span class="home-falling-card" style="--card-left:68%;--fall-delay:-4s;--fall-time:10.5s;--spin-time:3.8s;--card-drift:18px"><span class="home-card-spin"><img class="home-card-face" src="${root}assets/wotan_card_front.png" alt=""><img class="home-card-back" src="${root}assets/wotan_card_back.png" alt=""></span></span>
-        <span class="home-falling-card" style="--card-left:89%;--fall-delay:-8s;--fall-time:12s;--spin-time:4.2s;--card-drift:-20px"><span class="home-card-spin"><img class="home-card-face" src="${root}assets/wotan_card_front.png" alt=""><img class="home-card-back" src="${root}assets/wotan_card_back.png" alt=""></span></span>
-      </div>
-      <div class="home-hero-flags shared-home-hero-flags" aria-hidden="true">
-        <img class="home-hero-flag home-hero-flag-left" src="${root}assets/wotan_race_flag.png" alt="">
-        <img class="home-hero-flag home-hero-flag-right" src="${root}assets/wotan_race_flag.png" alt="">
-      </div>
-      <div class="home-hero-wheel-neon home-hero-wheel-neon-left shared-home-hero-wheel-neon" aria-hidden="true"></div>
-      <div class="home-hero-wheel-neon home-hero-wheel-neon-right shared-home-hero-wheel-neon" aria-hidden="true"></div>
-      <div class="hero-logo-wrap home-hero-logo-master shared-home-hero-logo">
-        <div class="home-hero-logo-stack" role="img" aria-label="Wotan Race logo">
-          <img class="home-hero-logo-layer home-hero-logo-serpent" data-logo-part="serpent" src="${root}assets/serpent_wotan_race.v20261209cachefix.webp" fetchpriority="high" decoding="async" alt="">
-          <div class="home-hero-logo-layer home-hero-logo-cards" data-logo-part="cards"><img class="home-hero-logo-cards-image" src="${root}assets/wotan_race_cards.webp" alt=""></div>
-          <img class="home-hero-logo-layer home-hero-logo-skull" data-logo-part="skull" src="${root}assets/skull_wotan_race.webp" alt="">
-          <img class="home-hero-logo-layer home-hero-logo-wordmark" data-logo-part="wordmark" src="${root}assets/logo_wotan_png.webp" alt="">
-        </div>
-      </div>`);
-    hero.classList.add('home-hero-card','shared-home-hero-page');
-    const pageKey = getPageHeaderKey();
-    const rig = window.WotanParallaxRigConfig || {};
-    const pageConfig = rig.pageHeroes && rig.pageHeroes[pageKey];
-    const homeConfig = window.WotanHomeHeroConfig || DEFAULT_HOME_HERO_CONFIG;
-    applyHomeHeroEffects(hero,pageKey === 'home' ? homeConfig : mergeHomeHeroConfig(homeConfig,pageConfig || {}));
-    initHomeHeroParallax(hero);
-    hero.querySelectorAll('.home-hero-flag').forEach(flag => {
-      if (!flag.complete) flag.addEventListener('load',() => applyHomeHeroEffects(hero,hero.__homeHeroConfig || window.WotanHomeHeroConfig),{ once:true });
-    });
-  }
-
-  function initHomeHeroParallax(hero) {
-    if (!hero || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    if (hero.__homeHeroParallaxBound) return;
-    hero.__homeHeroParallaxBound = true;
-    const wallpaper = hero.querySelector('.home-hero-wallpaper') || hero.querySelector('.hero-bg-art');
-    const logoLayer = hero.querySelector('.home-hero-logo-master') || hero.querySelector('.hero-logo-wrap');
-    const layers = [
-      [wallpaper, 3, 2, 'wallpaper'],
-      ['.home-hero-hummer-left', 2, -2],
-      ['.home-hero-hummer-right', 2, -2],
-      ['.home-hero-smoke', -10, -4],
-      ['.home-hero-wheel-neon-left', 1, 1, 'hummers'],
-      ['.home-hero-wheel-neon-right', 1, 1, 'hummers'],
-      ['.home-hero-flags', 1, 1, 'logo'],
-      [logoLayer, 2, -2, 'logo']
-    ].map(([selectorOrElement, xScale, yScale, explicitGroup]) => ({ element: typeof selectorOrElement === 'string' ? hero.querySelector(selectorOrElement) : selectorOrElement, xScale, yScale, group: explicitGroup || (typeof selectorOrElement === 'string' && selectorOrElement.includes('hummer') ? 'hummers' : typeof selectorOrElement === 'string' && selectorOrElement.includes('smoke') ? 'smoke' : 'logo') })).filter(layer => layer.element);
-    const clamp = value => Math.max(-1, Math.min(1, value));
-    let targetX = 0;
-    let targetY = 0;
-    let currentX = 0;
-    let currentY = 0;
-    let frameId = 0;
-    let motionMode = 'mouse';
-    const paint = () => {
-      frameId = 0;
-      const settings = Object.assign({ mouseX:100, mouseY:100, gyroX:100, gyroY:100, scroll:100, smoothing:9, wallpaper:100, hummers:100, smoke:100, logo:100 }, window.WotanHomeHeroConfig && window.WotanHomeHeroConfig.parallax || {});
-      const smoothing = Math.max(0.02, Math.min(0.3, (Number(settings.smoothing) || 9) / 100));
-      const gainX = motionMode === 'gyro' ? (Number(settings.gyroX) || 0) / 100 : motionMode === 'scroll' ? 0 : (Number(settings.mouseX) || 0) / 100;
-      const gainY = motionMode === 'gyro' ? (Number(settings.gyroY) || 0) / 100 : motionMode === 'scroll' ? (Number(settings.scroll) || 0) / 100 : (Number(settings.mouseY) || 0) / 100;
-      currentX += (targetX - currentX) * smoothing;
-      currentY += (targetY - currentY) * smoothing;
-      layers.forEach(({ element, xScale, yScale, group }) => {
-        const layerGain = (Number(settings[group]) || 0) / 100;
-        element.style.setProperty('--parallax-x', `${(currentX * xScale * gainX * layerGain).toFixed(2)}px`);
-        element.style.setProperty('--parallax-y', `${(currentY * yScale * gainY * layerGain).toFixed(2)}px`);
-      });
-      const logoGain = (Number(settings.logo) || 0) / 100;
-      const logoMotionX = currentX * gainX * logoGain;
-      const logoMotionY = currentY * gainY * logoGain;
-      const skull = hero.querySelector('.home-hero-logo-skull');
-      const wordmark = hero.querySelector('.home-hero-logo-wordmark');
-      if (skull) {
-        skull.style.setProperty('--home-logo-skull-parallax-x', `${(-logoMotionX * 3).toFixed(2)}px`);
-        skull.style.setProperty('--home-logo-skull-parallax-y', `${(logoMotionY * 2.2).toFixed(2)}px`);
-        skull.style.setProperty('--home-logo-skull-rotate-x', `${(logoMotionY * -4).toFixed(2)}deg`);
-        skull.style.setProperty('--home-logo-skull-rotate-y', `${(logoMotionX * 5).toFixed(2)}deg`);
-      }
-      if (wordmark) {
-        wordmark.style.setProperty('--home-logo-wordmark-parallax-x', `${(logoMotionX * 4).toFixed(2)}px`);
-        wordmark.style.setProperty('--home-logo-wordmark-parallax-y', `${(logoMotionY * -2.8).toFixed(2)}px`);
-        wordmark.style.setProperty('--home-logo-wordmark-rotate-x', `${(logoMotionY * 3).toFixed(2)}deg`);
-        wordmark.style.setProperty('--home-logo-wordmark-rotate-y', `${(logoMotionX * -4).toFixed(2)}deg`);
-      }
-      if (Math.abs(targetX - currentX) > 0.02 || Math.abs(targetY - currentY) > 0.02) frameId = requestAnimationFrame(paint);
-    };
-    const moveTo = (x, y, mode) => {
-      if (mode) motionMode = mode;
-      targetX = clamp(x);
-      targetY = clamp(y);
-      if (!frameId) frameId = requestAnimationFrame(paint);
-    };
-    const pointerQuery = window.matchMedia('(hover: hover) and (pointer: fine)');
-    if (pointerQuery.matches) {
-      let pointerX = 0;
-      let pointerY = 0;
-      let scrollY = 0;
-      const updateDesktopMotion = () => moveTo(pointerX, clamp(pointerY + scrollY), 'mouse');
-      const updateDesktopScroll = () => {
-        const bounds = hero.getBoundingClientRect();
-        const distance = window.innerHeight * 0.55 || 1;
-        scrollY = clamp((window.innerHeight * 0.35 - bounds.top) / distance) * 0.14;
-        updateDesktopMotion();
-      };
-      hero.addEventListener('pointermove', event => {
-        const bounds = hero.getBoundingClientRect();
-        pointerX = ((event.clientX - bounds.left) / bounds.width - 0.5) * 2;
-        pointerY = ((event.clientY - bounds.top) / bounds.height - 0.5) * 2;
-        updateDesktopMotion();
-      });
-      hero.addEventListener('pointerleave', () => { pointerX = 0; pointerY = 0; updateDesktopMotion(); });
-      window.addEventListener('scroll', updateDesktopScroll, { passive: true });
-      updateDesktopScroll();
-      return;
-    }
-
-    let orientationDetected = false;
-    let permissionRequested = false;
-    let fallbackTimer = 0;
-    const onOrientation = event => {
-      if (!Number.isFinite(event.gamma) || !Number.isFinite(event.beta)) return;
-      orientationDetected = true;
-      window.clearTimeout(fallbackTimer);
-      moveTo(event.gamma / 45, (event.beta - 35) / 65, 'gyro');
-    };
-    const useScrollFallback = () => {
-      if (orientationDetected) return;
-      const bounds = hero.getBoundingClientRect();
-      const distance = window.innerHeight * 0.55 || 1;
-      moveTo(0, clamp((window.innerHeight * 0.35 - bounds.top) / distance), 'scroll');
-    };
-    const startOrientation = async () => {
-      if (permissionRequested) return;
-      permissionRequested = true;
-      if (typeof DeviceOrientationEvent === 'undefined') return;
-      if (typeof DeviceOrientationEvent.requestPermission === 'function') {
-        try {
-          if (await DeviceOrientationEvent.requestPermission() !== 'granted') return;
-        } catch (_) { return; }
-      }
-      window.addEventListener('deviceorientation', onOrientation, { passive: true });
-      fallbackTimer = window.setTimeout(useScrollFallback, 1400);
-    };
-    hero.addEventListener('touchstart', startOrientation, { passive: true, once: true });
-    window.addEventListener('scroll', useScrollFallback, { passive: true });
-    useScrollFallback();
   }
 
   function openMediaEditionModal(item, opts, root, onStatsUpdate) {
@@ -1849,16 +1243,15 @@
 
   function renderMediaShowcasePage(appEl, opts) {
     const root = getRootPrefix();
-    const renderMediaCards = items => (items || []).map(item => {
+    const cards = (opts.items || []).map(item => {
       const locked = Boolean(opts.lockAll) || /coming soon/i.test(String(item.status || ''));
-      const statusLabel = opts.lockAll ? 'COMING SOON' : String(item.comingSoonText || item.status || 'COMING SOON');
+      const statusLabel = opts.lockAll ? 'COMING SOON' : String(item.status || 'COMING SOON');
       const cardRole = locked ? 'aria-disabled="true"' : 'tabindex="0" role="button"';
       const cardLabel = locked ? (opts.kindLabel + ' ' + item.edition + ' — Coming soon') : ('Open ' + opts.kindLabel + ' ' + item.edition);
-      const coverSrc = /^(?:https?:|data:)/i.test(String(item.cover || '')) ? item.cover : (root + String(item.cover || ''));
       return `
       <article class="media-card media-card-coming ${locked ? 'media-card-locked' : ''}" ${cardRole} data-edition-id="${escapeHtml(item.id)}" aria-label="${escapeHtml(cardLabel)}">
         <div class="media-cover-wrap">
-          <img src="${escapeHtml(coverSrc)}" data-cover-media-key="${escapeHtml(item.coverMediaKey || '')}" alt="${escapeHtml(item.alt || (opts.kindLabel + ' ' + item.edition))}">
+          <img src="${root}${item.cover}" alt="${escapeHtml(item.alt || (opts.kindLabel + ' ' + item.edition))}">
           <div class="media-coming-overlay" aria-hidden="true">
             <span class="media-coming-stamp">${escapeHtml(statusLabel)}</span>
             <span class="media-coming-code">${escapeHtml(opts.kindLabel)} // ${escapeHtml(item.edition)}</span>
@@ -1873,33 +1266,29 @@
         </div>
         <div class="media-edition-footer">
           <span class="media-edition-stats" data-stats-for="${escapeHtml(item.id)}">♥ 0 • 0 COMMENTS</span>
-          <span class="media-edition-open">${escapeHtml(item.ctaText || (locked ? 'COMING SOON' : 'OPEN EDITION >>>'))}</span>
+          <span class="media-edition-open">${locked ? 'COMING SOON' : 'OPEN EDITION &gt;&gt;&gt;'}</span>
         </div>
       </article>
     `; }).join('');
-    const cards = renderMediaCards(opts.items || []);
 
     appEl.innerHTML = `
       <div class="page-shell compact-viewport">
         ${renderNav(opts.navKey, root)}
-        <header class="hero-card portal-page-hero">
+        <header class="hero-card">
           <div class="hero-bg-art" style="background-image:url('${root}${opts.headerArt}')"></div>
           <div class="hero-inner">
-            <div class="home-hero-flags" aria-hidden="true">
-              <img class="home-hero-flag home-hero-flag-left" src="${root}assets/wotan_race_flag.png?v=20261208heroadminxyz3" alt="">
-              <img class="home-hero-flag home-hero-flag-right" src="${root}assets/wotan_race_flag.png?v=20261208heroadminxyz3" alt="">
-            </div>
             <div class="hero-logo-wrap">
               <img src="${root}${opts.logo}" alt="${escapeHtml(opts.logoAlt)}">
             </div>
             <div class="hero-copy">
               <div class="hero-badge"><span class="dot"></span><span>${escapeHtml(opts.badge)}</span></div>
-              <p class="hero-sub portal-page-tagline">${escapeHtml(opts.kicker || '')}</p>
+              <h1 class="hero-title">${opts.titleHtml}</h1>
+              <div class="hero-kicker">${escapeHtml(opts.kicker || '')}</div>
+              <p class="hero-sub">${escapeHtml(opts.subtitle)}</p>
             </div>
           </div>
         </header>
         <div class="checkered-strip" aria-hidden="true"></div>
-        <div class="upcoming-events-heading"><span>${opts.headingHtml}</span></div>
         <div class="media-carousel">
           <button type="button" class="media-carousel-arrow" data-media-scroll="prev" aria-label="Previous editions">‹</button>
           <section class="media-grid media-carousel-track" aria-label="${escapeHtml(opts.kindLabel)} editions">${cards}</section>
@@ -1949,47 +1338,26 @@
 
     const apiUrl = getApiUrl();
     if (opts.navKey === 'dvds' && apiUrl) {
-      fetch(apiUrl + '?action=dvdsConfig&_=' + Date.now(), { cache:'no-store' })
+      fetch(apiUrl + '?action=dvdsConfig')
         .then(r => r.json())
         .then(data => {
           if (data && data.ok && Array.isArray(data.dvds)) {
-            const remoteItems = data.dvds.map(remote => {
+            data.dvds.forEach(remote => {
               if (!remote || !remote.id) return;
-              const existingItem = itemsById[remote.id] || {};
-              const merged = { ...existingItem, ...remote, ...(opts.lockAll ? { status:'COMING SOON' } : {}) };
-              const remoteCover = String(remote.cover || '').trim();
-              const remoteCoverMediaKey = String(remote.coverMediaKey || '').trim();
-              if (remoteCover || remoteCoverMediaKey) {
-                merged.cover = remoteCover || String(existingItem.cover || '').trim();
-                merged.coverMediaKey = remoteCoverMediaKey;
-              } else {
-                merged.cover = String(existingItem.cover || '').trim();
-                merged.coverMediaKey = String(existingItem.coverMediaKey || '').trim();
+              const existingItem = itemsById[remote.id];
+              if (existingItem) {
+                if (remote.youtubeUrl) existingItem.youtubeUrl = remote.youtubeUrl;
+                if (remote.status) existingItem.status = opts.lockAll ? 'COMING SOON' : remote.status;
+                if (remote.title) existingItem.title = remote.title;
+                const cardEl = document.querySelector('.media-card[data-edition-id="' + remote.id + '"]');
+                if (cardEl) {
+                  const stamp = cardEl.querySelector('.media-coming-stamp');
+                  const pill = cardEl.querySelector('.media-coming-pill');
+                  if (stamp && remote.status) stamp.textContent = opts.lockAll ? 'COMING SOON' : remote.status;
+                  if (pill && remote.status) pill.textContent = opts.lockAll ? 'COMING SOON' : remote.status;
+                }
               }
-              itemsById[remote.id] = merged;
-              return merged;
             });
-            const validRemoteItems = remoteItems.filter(Boolean);
-            if (opts.navKey === 'dvds') {
-              const track = appEl.querySelector('.media-carousel-track');
-              if (track) {
-                track.innerHTML = renderMediaCards(validRemoteItems);
-                bindMediaCardClicks();
-              }
-              const currentTargets = validRemoteItems.map(item => item.id).filter(Boolean);
-              if (currentTargets.length) fetch(apiUrl + '?action=communityStats&targets=' + encodeURIComponent(currentTargets.join(',')), { cache:'no-store' })
-                .then(response => response.json())
-                .then(statsData => { if (statsData && statsData.ok && statsData.stats) Object.keys(statsData.stats).forEach(id => applyCardStats(id, statsData.stats[id])); })
-                .catch(() => {});
-            }
-            const mediaKeys = data.dvds.map(item => item && item.coverMediaKey).filter(Boolean);
-            if (mediaKeys.length) fetch(apiUrl + '?action=magazineMedia&keys=' + encodeURIComponent(mediaKeys.join(',')) + '&_=' + Date.now(), { cache:'no-store' }).then(response => response.json()).then(mediaData => {
-              if (!mediaData || !mediaData.ok || !mediaData.media) return;
-              Object.entries(mediaData.media).forEach(([key, dataUrl]) => {
-                if (typeof dataUrl !== 'string' || !/^data:image\//i.test(dataUrl)) return;
-                document.querySelectorAll('.media-cover-wrap img[data-cover-media-key="' + key + '"]').forEach(image => { image.src = dataUrl; });
-              });
-            }).catch(() => {});
           }
         })
         .catch(() => {});
@@ -2023,10 +1391,6 @@ function renderMediaComingSoonPage(appEl, opts) {
         <header class="hero-card">
           <div class="hero-bg-art" style="background-image:url('${root}${opts.headerArt}')"></div>
           <div class="hero-inner">
-            <div class="home-hero-flags" aria-hidden="true">
-              <img class="home-hero-flag home-hero-flag-left" src="${root}assets/wotan_race_flag.png?v=20261208heroadminxyz3" alt="">
-              <img class="home-hero-flag home-hero-flag-right" src="${root}assets/wotan_race_flag.png?v=20261208heroadminxyz3" alt="">
-            </div>
             <div class="hero-logo-wrap">
               <img src="${root}${opts.logo}" alt="${escapeHtml(opts.logoAlt)}">
             </div>
@@ -2054,6 +1418,7 @@ function renderMediaComingSoonPage(appEl, opts) {
       function renderDvdsPage(appEl) {
     renderMediaShowcasePage(appEl, {
       navKey: 'dvds',
+      lockAll: true,
       kindLabel: 'DVD',
       kindLabelPlural: 'DVDs',
       items: cfg.DVDS || [],
@@ -2062,7 +1427,6 @@ function renderMediaComingSoonPage(appEl, opts) {
       logoAlt: 'Wotan Race DVDs',
       badge: 'CHAMPIONSHIP COLLECTION // @wotan_race',
       titleHtml: 'DVD <span class="accent">COVERS</span>',
-      headingHtml: 'DVD <span class="accent">COVERS</span>',
       kicker: 'BAYVIEW STREET RECORDS',
       subtitle: ''
     });
@@ -2091,7 +1455,6 @@ function renderMediaComingSoonPage(appEl, opts) {
       logoAlt: 'Wotan Race Magazines',
       badge: 'PRINT // STREET ZINE // WOTANRACE.ORG',
       titleHtml: 'STREET <span class="accent">MAGAZINES</span>',
-      headingHtml: 'STREET <span class="accent">MAGAZINES</span>',
       kicker: 'The Infamous Book of the Streets',
       subtitle: ''
     });
@@ -2129,29 +1492,24 @@ function renderMediaComingSoonPage(appEl, opts) {
     appEl.innerHTML = `
       <div class="page-shell compact-viewport">
         ${renderNav('socials', root)}
-        <header class="hero-card socials-hero-card portal-page-hero">
+        <header class="hero-card socials-hero-card">
           <div class="hero-bg-art" style="background-image:url('${root}assets/header_league2027.jpg')"></div>
           <div class="hero-inner">
-            <div class="home-hero-flags" aria-hidden="true">
-              <img class="home-hero-flag home-hero-flag-left" src="${root}assets/wotan_race_flag.png?v=20261208heroadminxyz3" alt="">
-              <img class="home-hero-flag home-hero-flag-right" src="${root}assets/wotan_race_flag.png?v=20261208heroadminxyz3" alt="">
-            </div>
             <div class="hero-logo-wrap">
               <img src="${root}assets/logo_league2027.jpg" alt="Wotan Race Socials">
             </div>
             <div class="hero-copy">
               <div class="hero-badge"><span class="dot"></span><span>OFFICIAL LINKS // @wotan_race</span></div>
-              <p class="hero-sub portal-page-tagline">Clandestine Social Links</p>
+              <h1 class="hero-title socials-hero-title">WOTAN RACE <span class="accent">// SOCIALS</span></h1>
+              <p class="hero-sub">Clandestine Social Links</p>
             </div>
           </div>
         </header>
         <div class="checkered-strip" aria-hidden="true"></div>
-        <div class="upcoming-events-heading"><span>WOTAN RACE</span><span class="upcoming-events-slash" aria-hidden="true">//</span><span>SOCIALS</span></div>
-        <section class="socials-grid portal-page-content">${cards}</section>
+        <section class="socials-grid">${cards}</section>
         ${renderFooter(root)}
       </div>
     `;
-    renderHeaderAuthSlot();
   }
 
   function renderSuggestionsPage(appEl) {
@@ -2160,23 +1518,20 @@ function renderMediaComingSoonPage(appEl, opts) {
     appEl.innerHTML = `
       <div class="page-shell compact-viewport">
         ${renderNav('suggestions', root)}
-        <header class="hero-card portal-page-hero">
+        <header class="hero-card">
           <div class="hero-bg-art" style="background-image:url('${root}assets/header_league2027.jpg')"></div>
           <div class="hero-inner">
-            <div class="home-hero-flags" aria-hidden="true">
-              <img class="home-hero-flag home-hero-flag-left" src="${root}assets/wotan_race_flag.png?v=20261208heroadminxyz3" alt="">
-              <img class="home-hero-flag home-hero-flag-right" src="${root}assets/wotan_race_flag.png?v=20261208heroadminxyz3" alt="">
-            </div>
             <div class="hero-logo-wrap"><img src="${root}assets/logo_league2027.jpg" alt="Wotan Race"></div>
             <div class="hero-copy">
               <div class="hero-badge"><span class="dot"></span><span>COMMUNITY FEEDBACK // WOTAN RACE</span></div>
-              <div class="portal-page-tagline portal-page-tagline-stack"><span>YOUR IDEA CAN SHAPE THE NEXT EDITION</span><span>Send your suggestion to the Wotan Race team.</span></div>
+              <h1 class="hero-title">RACE <span class="accent">SUGGESTIONS</span></h1>
+              <div class="hero-kicker">YOUR IDEA CAN SHAPE THE NEXT EDITION</div>
+              <p class="hero-sub">Send your suggestion to the Wotan Race team.</p>
             </div>
           </div>
         </header>
         <div class="checkered-strip" aria-hidden="true"></div>
-        <div class="upcoming-events-heading"><span>RACE</span><span class="upcoming-events-slash" aria-hidden="true">//</span><span>SUGGESTIONS</span></div>
-        <section class="hud-card suggestion-card portal-page-content">
+        <section class="hud-card suggestion-card">
           <div class="hud-card-header"><span class="hud-header-accent">COMMUNITY //</span> SUGGESTION BOX</div>
           <div class="hud-card-body">
             ${signedIn ? `
@@ -2412,7 +1767,7 @@ function renderMediaComingSoonPage(appEl, opts) {
       <div class="wotan-modal wotan-rules-modal">
         <div class="wotan-modal-head">
           <span id="rulesModalTitle">${escapeHtml(ev.name)} // FULL RULES</span>
-          <button type="button" class="wotan-modal-close" aria-label="Close rules">X</button>
+          <button type="button" class="wotan-modal-close" aria-label="Close rules">CLOSE ✕</button>
         </div>
         <div class="rules-modal-scroll">
           ${ev.fullRulesHtml || `<p>${escapeHtml(ev.rulesPreview || ev.trackNote || '')}</p>`}
@@ -2500,20 +1855,20 @@ function renderMediaComingSoonPage(appEl, opts) {
     const smooth=(points,closed,steps)=>{const out=[],n=points.length,count=closed?n:n-1;for(let i=0;i<count;i++){const p0=closed?points[(i-1+n)%n]:points[Math.max(0,i-1)],p1=points[i],p2=closed?points[(i+1)%n]:points[i+1],p3=closed?points[(i+2)%n]:points[Math.min(n-1,i+2)];for(let j=0;j<steps;j++){const t=j/steps,t2=t*t,t3=t2*t;out.push([.5*(2*p1[0]+(-p0[0]+p2[0])*t+(2*p0[0]-5*p1[0]+4*p2[0]-p3[0])*t2+(-p0[0]+3*p1[0]-3*p2[0]+p3[0])*t3),.5*(2*p1[1]+(-p0[1]+p2[1])*t+(2*p0[1]-5*p1[1]+4*p2[1]-p3[1])*t2+(-p0[1]+3*p1[1]-3*p2[1]+p3[1])*t3)]);}}if(!closed)out.push(points[n-1]);return out;};
     const loop=smooth(anchors,true,24),branch=smooth(innerBranch,false,16),project=(p,w,h)=>[10+((p[0]-.232)/(.778-.232))*(w-20),9+((p[1]-.210)/(.818-.210))*(h-18)];
     const trace=(pts,w,h,closed)=>{ctx.beginPath();pts.forEach((p,i)=>{const [x,y]=project(p,w,h);if(!i)ctx.moveTo(x,y);else ctx.lineTo(x,y);});if(closed)ctx.closePath();};
-    const racers=['#ff7900','#ff7900','#ff7900','#48ff00'];
-    const gridOffsets=[-.022,-.012,0,.028],laneOffsets=[-1.5,1.5,-1.5,1.5];
+    const racers=['#f5f5f5','#e10600','#ff9b22','#55d9ff'];
+    const gridOffsets=[0,0,-.012,-.012],laneOffsets=[-1.5,1.5,-1.5,1.5];
     let raceStartedAt=null;
-    const drawTriangle=(x,y,angle,color)=>{ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.shadowColor=color;ctx.shadowBlur=9;ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(7,0);ctx.lineTo(-5,-4.5);ctx.lineTo(-5,4.5);ctx.closePath();ctx.fill();ctx.restore();};
+    const drawCar=(x,y,angle,color)=>{ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.shadowColor=color;ctx.shadowBlur=5;ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(4.6,0);ctx.lineTo(2.2,-1.8);ctx.lineTo(-2.8,-1.55);ctx.lineTo(-4,-.8);ctx.lineTo(-4,.8);ctx.lineTo(-2.8,1.55);ctx.lineTo(2.2,1.8);ctx.closePath();ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#151821';ctx.beginPath();ctx.moveTo(1.5,-1.15);ctx.lineTo(-1.8,-1);ctx.lineTo(-2.6,0);ctx.lineTo(-1.8,1);ctx.lineTo(1.5,1.15);ctx.closePath();ctx.fill();ctx.fillStyle='#fff6d4';ctx.fillRect(3.1,-1.1,1,.7);ctx.fillRect(3.1,.4,1,.7);ctx.restore();};
     const draw=now=>{const rect=canvas.getBoundingClientRect(),w=rect.width,h=rect.height;if(!w||!h){requestAnimationFrame(draw);return;}const dpr=Math.min(window.devicePixelRatio||1,2),cw=Math.round(w*dpr),ch=Math.round(h*dpr);if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);ctx.fillStyle='#09090d';ctx.fillRect(0,0,w,h);
       if(raceStartedAt===null)raceStartedAt=now;
       ctx.strokeStyle='rgba(150,155,175,.045)';ctx.lineWidth=1;for(let x=20;x<w;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}for(let y=20;y<h;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
       ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='rgba(86,91,112,.23)';ctx.lineWidth=1.4;streets.forEach(s=>{trace(smooth(s,false,12),w,h,false);ctx.stroke();});
       trace(loop,w,h,true);ctx.shadowColor='rgba(230,25,56,.72)';ctx.shadowBlur=12;ctx.strokeStyle='rgba(230,25,56,.65)';ctx.lineWidth=8;ctx.stroke();ctx.shadowBlur=0;trace(loop,w,h,true);ctx.strokeStyle='#d5d5df';ctx.lineWidth=5;ctx.stroke();trace(loop,w,h,true);ctx.strokeStyle='#181821';ctx.lineWidth=2.6;ctx.stroke();trace(loop,w,h,true);ctx.setLineDash([3,5]);ctx.strokeStyle='rgba(255,255,255,.18)';ctx.lineWidth=.7;ctx.stroke();ctx.setLineDash([]);
       // Keep the closed inner branch joined to the main loop and its dotted racing line at the start.
-      ctx.save();ctx.globalAlpha=.30;trace(branch,w,h,false);ctx.shadowColor='rgba(230,25,56,.72)';ctx.shadowBlur=8;ctx.strokeStyle='rgba(230,25,56,.68)';ctx.lineWidth=7;ctx.stroke();ctx.shadowBlur=0;trace(branch,w,h,false);ctx.strokeStyle='#b8b8c2';ctx.lineWidth=4.6;ctx.stroke();trace(branch,w,h,false);ctx.strokeStyle='#181821';ctx.lineWidth=2.5;ctx.stroke();trace(branch,w,h,false);ctx.setLineDash([2,3]);ctx.lineDashOffset=-(now*.014);ctx.strokeStyle='rgba(220,220,230,.78)';ctx.lineWidth=1.15;ctx.stroke();ctx.setLineDash([]);ctx.lineDashOffset=0;ctx.restore();
+      trace(branch,w,h,false);ctx.shadowColor='rgba(230,25,56,.72)';ctx.shadowBlur=8;ctx.strokeStyle='rgba(230,25,56,.68)';ctx.lineWidth=7;ctx.stroke();ctx.shadowBlur=0;trace(branch,w,h,false);ctx.strokeStyle='#b8b8c2';ctx.lineWidth=4.6;ctx.stroke();trace(branch,w,h,false);ctx.strokeStyle='#181821';ctx.lineWidth=2.5;ctx.stroke();trace(branch,w,h,false);ctx.setLineDash([2,3]);ctx.lineDashOffset=-(now*.014);ctx.strokeStyle='rgba(220,220,230,.78)';ctx.lineWidth=1.15;ctx.stroke();ctx.setLineDash([]);ctx.lineDashOffset=0;
       const [sx,sy]=project(anchors[0],w,h),cell=4,cols=8;for(let c=0;c<cols;c++)for(let r=0;r<2;r++){ctx.fillStyle=(c+r)%2?'#14141a':'#f3efe6';ctx.fillRect(sx-cols*cell/2+c*cell,sy-cell+r*cell,cell,cell);}
       const lapMs=30000,gridMs=2100,finishMs=4300,cycleMs=gridMs+lapMs+finishMs,cycleElapsed=(now-raceStartedAt)%cycleMs,launched=cycleElapsed>=gridMs,raceElapsed=Math.max(0,cycleElapsed-gridMs);
-      for(let i=0;i<racers.length;i++){const duration=lapMs*(i===3?.98:1.01+i*.008);let progress;if(!launched)progress=gridOffsets[i];else progress=gridOffsets[i]+Math.min(1,raceElapsed/duration);progress=((progress%1)+1)%1;const p=progress*loop.length,idx=Math.floor(p)%loop.length,next=loop[(idx+1)%loop.length],[x,y]=project(loop[idx],w,h),[nx,ny]=project(next,w,h),angle=Math.atan2(ny-y,nx-x),lane=laneOffsets[i];drawTriangle(x+Math.sin(angle)*lane,y-Math.cos(angle)*lane,angle,racers[i]);}
+      for(let i=0;i<racers.length;i++){const duration=lapMs*(.982+i*.012);let progress;if(!launched)progress=gridOffsets[i];else progress=gridOffsets[i]+Math.min(1,raceElapsed/duration);progress=((progress%1)+1)%1;const p=progress*loop.length,idx=Math.floor(p)%loop.length,next=loop[(idx+1)%loop.length],[x,y]=project(loop[idx],w,h),[nx,ny]=project(next,w,h),angle=Math.atan2(ny-y,nx-x),lane=laneOffsets[i];drawCar(x+Math.sin(angle)*lane,y-Math.cos(angle)*lane,angle,racers[i]);}
       requestAnimationFrame(draw);};requestAnimationFrame(draw);
   }
   function initRockportMiniTrack(canvas) {
@@ -2544,10 +1899,9 @@ function renderMediaComingSoonPage(appEl, opts) {
       return out;
     };
     const main = smooth(route, true, 10), inner = smooth(campus, true, 10), streetPaths = roads.map(road => smooth(road, false, 6));
-    const racers = ['#ff7900','#ff7900','#ff7900','#48ff00'];
-    const gridOffsets = [-.022,-.012,0,.028];
+    const racers = ['#f5f5f5','#e10600','#ffba45','#55d9ff'];
     const trace = (points, project, closed) => { ctx.beginPath(); points.forEach((point,i) => { const [x,y] = project(point); if (i === 0) ctx.moveTo(x,y); else ctx.lineTo(x,y); }); if (closed) ctx.closePath(); };
-    const drawTriangle = (x,y,angle,color) => { ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.shadowColor=color;ctx.shadowBlur=9;ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(7,0);ctx.lineTo(-5,-4.5);ctx.lineTo(-5,4.5);ctx.closePath();ctx.fill();ctx.restore(); };
+    const drawCar = (x,y,angle,color) => { ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.shadowColor=color;ctx.shadowBlur=5;ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(5,0);ctx.lineTo(2,-2);ctx.lineTo(-3,-1.6);ctx.lineTo(-4,-.8);ctx.lineTo(-4,.8);ctx.lineTo(-3,1.6);ctx.lineTo(2,2);ctx.closePath();ctx.fill();ctx.shadowBlur=0;ctx.fillStyle='#151821';ctx.fillRect(-2,-1,3,2);ctx.restore(); };
     let startedAt = null;
     const draw = now => {
       const rect=canvas.getBoundingClientRect(),w=rect.width,h=rect.height;
@@ -2565,7 +1919,7 @@ function renderMediaComingSoonPage(appEl, opts) {
       const [sx,sy]=project(route[0]),heading=Math.atan2(route[1][1]-route[0][1],route[1][0]-route[0][0]),cell=4,cols=8;
       ctx.save();ctx.translate(sx,sy);ctx.rotate(heading+Math.PI/2);for(let c=0;c<cols;c++)for(let r=0;r<2;r++){ctx.fillStyle=(c+r)%2?'#14141a':'#f3efe6';ctx.fillRect(-cols*cell/2+c*cell,-cell+r*cell,cell,cell);}ctx.restore();
       const launch=2100,lapMs=30000,cycle=launch+lapMs+4200,elapsed=(now-startedAt)%cycle,launched=elapsed>=launch,raceElapsed=Math.max(0,elapsed-launch);
-      for(let i=0;i<racers.length;i++){const duration=lapMs*(i===3?.98:1.01+i*.008);let progress=gridOffsets[i]+(launched?raceElapsed/duration:0);progress=((progress%1)+1)%1;const pos=progress*main.length,index=Math.floor(pos)%main.length,next=main[(index+1)%main.length],[x,y]=project(main[index]),[nx,ny]=project(next);drawTriangle(x,y,Math.atan2(ny-y,nx-x),racers[i]);}
+      for(let i=0;i<racers.length;i++){let progress=launched?raceElapsed/(lapMs*(.985+i*.012)):i*.003;progress=((progress%1)+1)%1;const pos=progress*main.length,index=Math.floor(pos)%main.length,next=main[(index+1)%main.length],[x,y]=project(main[index]),[nx,ny]=project(next);drawCar(x,y,Math.atan2(ny-y,nx-x),racers[i]);}
       requestAnimationFrame(draw);
     };
     requestAnimationFrame(draw);
@@ -2580,19 +1934,11 @@ function renderMediaComingSoonPage(appEl, opts) {
     const goatRoute = eventKey === 'bayview' ? 'register/goat/bayview/' : (eventKey === 'mw' || eventKey === 'rockport' ? 'register/goat/rockport/' : '');
     const competitionHref = linkBase + (goatRoute || ev.route || ('register/race/' + eventKey + '/'));
     const initialSeason = getClientCurrentSeason(ev);
-    const rosterLocationTag = eventKey === 'bayview' ? 'BAYVIEW' : (eventKey === 'mw' || eventKey === 'rockport' ? 'ROCKPORT' : '');
+    const rosterLocationTag = eventKey === 'bayview' ? 'BAYVIEW' : ((ev.trackSpecs || []).find(item => item.title === 'LOCATION')?.sub || '');
     const rosterDateTag = (ev.trackSpecs || []).find(item => item.title === 'DATE')?.sub || '';
     const isGoatCupEvent = eventKey === 'bayview' || eventKey === 'mw' || eventKey === 'rockport';
     const eventHeroArt = isGoatCupEvent ? 'assets/goat_cup_test_bg.png' : ev.headerArt;
     const isLeagueEvent = eventKey === 'league2027' || eventKey === 'khandestine';
-    const isCrewLeague = eventKey === 'league2027' || eventKey === 'khandestine';
-    const leagueDivision = new URLSearchParams(window.location.search).get('division') === 'peak' ? 'peak' : 'khandestine';
-    const activeRulesConfig = leagueDivision === 'peak' ? Object.assign({}, ev, { fullRulesHtml: `
-      <div class="rules-doc">
-        <div class="rules-doc-hero"><h3>PEAK SQUAD</h3><p class="rules-doc-ban-alert"><strong>ATTENTION:</strong> Toyota Corolla GT-S (AE86) is banned.</p><p class="rules-doc-sub">KHANDESTINE LEAGUE • SQUAD POINTS</p></div>
-        <section class="rules-doc-sec"><h4>CREW PLATOONS</h4><p>Each platoon contains ten registered crew members: five starters and five reserves. When a crew registers more than ten members, an additional platoon is formed, following the same 5 starter / 5 reserve structure.</p></section>
-        <section class="rules-doc-sec"><h4>STAGE SCORING</h4><p>Peak Squad runs within the Khandestine stages and uses the same circuits and lap counts. For each stage, the crew’s three highest-scoring driver results are added to its Peak Squad total.</p><p>Driver points follow the Khandestine Formula 1 scale: 25, 18, 15, 12, 10, 8, 6, 4, 2 and 1 for positions one through ten. Crew standings accumulate those three results across the season.</p></section>
-      </div>` }) : ev;
     const eventHeroImpact = isLeagueEvent ? 'Only one Khan, above all, annual season.' : 'A new GOAT rises every month.';
     const eventTitleHeading = isLeagueEvent
       ? '<span>KHANDESTINE LEAGUE</span>'
@@ -2611,15 +1957,11 @@ function renderMediaComingSoonPage(appEl, opts) {
         <header class="hero-card event-registration-hero">
           <div class="hero-bg-art" style="background-image:url('${root}${eventHeroArt}')"></div>
           <div class="hero-inner">
-            <div class="home-hero-flags" aria-hidden="true">
-              <img class="home-hero-flag home-hero-flag-left" src="${root}assets/wotan_race_flag.png?v=20261208heroadminxyz3" alt="">
-              <img class="home-hero-flag home-hero-flag-right" src="${root}assets/wotan_race_flag.png?v=20261208heroadminxyz3" alt="">
-            </div>
             <div class="hero-logo-wrap">
               <img src="${root}${ev.logo}" alt="${escapeHtml(ev.name)}">
             </div>
             <div class="hero-copy">
-              <div class="hero-badge"><span class="dot"></span><span id="regHeroBadgeText">${escapeHtml(isGoatCupEvent ? `WOTAN_RACE ${rosterLocationTag || 'BAYVIEW'} • SEASON ${initialSeason}` : ev.seasonBadge + ' • SEASON ' + initialSeason)}</span></div>
+              <div class="hero-badge"><span class="dot"></span><span id="regHeroBadgeText">${escapeHtml(ev.seasonBadge)} • SEASON ${initialSeason}</span></div>
               <p class="hero-sub event-registration-impact">${escapeHtml(eventHeroImpact)}</p>
             </div>
           </div>
@@ -2654,7 +1996,7 @@ function renderMediaComingSoonPage(appEl, opts) {
           <section id="regWizardCard" class="hud-card reg-wizard-card mobile-collapsible-card" aria-label="Registration Form">
             <div class="hud-card-header reg-card-header mobile-collapsible-header">
               <span><span class="hud-header-accent">02 //</span> REGISTRATION</span>
-              <span id="regStepBadge" class="reg-step-badge">STEP 1 / ${isCrewLeague ? '3' : '2'}</span>
+              <span id="regStepBadge" class="reg-step-badge">STEP 1 / 2</span>
               <button type="button" class="mobile-collapse-toggle" aria-expanded="false" aria-label="Expand Registration"><svg class="mobile-collapse-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
             </div>
             <div class="hud-card-body reg-card-body">
@@ -2735,44 +2077,11 @@ function renderMediaComingSoonPage(appEl, opts) {
                     <div id="regSlide1Banner" class="reg-inline-status" role="status" aria-live="polite"></div>
 
                     <div class="reg-form-actions card-action-row">
-                      <button id="submitBtn" class="submit-btn reg-submit-inside" type="submit">${isCrewLeague ? 'CONTINUE' : 'REGISTER'} &gt;&gt;&gt;</button>
+                      <button id="submitBtn" class="submit-btn reg-submit-inside" type="submit">REGISTER &gt;&gt;&gt;</button>
                     </div>
                   </form>
                 </div>
-                <div id="regSlide2" class="reg-slide reg-slide-2 ${isCrewLeague ? 'crew-step-slide' : ''}" aria-live="polite">${isCrewLeague ? `
-                  <div class="crew-registration-step">
-                    <h3>PEAK SQUAD // CREW LEAGUE</h3>
-                    <p class="crew-intro">Season Points Based with Khandestine Runs</p>
-                    <p>Do you have a crew?</p>
-                    <div class="crew-mode-options" role="group" aria-label="Crew membership choice">
-                      <button type="button" class="crew-mode-btn" data-crew-belong="yes">YES</button>
-                      <button type="button" class="crew-mode-btn" data-crew-belong="no">NO — REGISTER INDIVIDUALLY</button>
-                    </div>
-                    <div class="crew-listed-step" hidden>
-                      <p>Is your crew already listed?</p>
-                      <div class="crew-mode-options" role="group" aria-label="Crew list choice">
-                        <button type="button" class="crew-mode-btn" data-crew-listed="yes">YES — SELECT CREW</button>
-                        <button type="button" class="crew-mode-btn" data-crew-listed="no">NO — CREATE NEW CREW</button>
-                      </div>
-                    </div>
-                    <div class="crew-existing-fields" hidden>
-                      <label for="crewSelect">AVAILABLE CREWS</label>
-                      <select id="crewSelect" class="pill-input"><option value="">Loading crews...</option></select>
-                    </div>
-                    <div class="crew-create-fields" hidden>
-                      <label for="crewNameInput">NEW CREW</label>
-                      <input id="crewNameInput" class="pill-input" type="text" maxlength="4" pattern="[A-Za-z]{1,4}" placeholder="4 LETTERS">
-                    </div>
-                    <div class="crew-roster-note">PEAK SQUAD: 5 STARTERS + 5 RESERVES PER PLATOON</div>
-                    <div class="crew-preview-separator" aria-hidden="true"></div>
-                    <div class="crew-name-preview" id="crewNamePreviewWrap" hidden><strong id="crewNamePreview">[CREW] - NAME</strong></div>
-                    <div id="crewStepStatus" class="reg-inline-status" role="status" aria-live="polite"></div>
-                    <div class="crew-step-actions">
-                      <button type="button" class="nav-pill" data-crew-back>BACK</button>
-                      <button type="button" class="submit-btn" data-crew-continue>CONTINUE &gt;&gt;&gt;</button>
-                    </div>
-                  </div>` : ''}</div>
-                ${isCrewLeague ? '<div id="regSlide3" class="reg-slide reg-slide-3" aria-live="polite"></div>' : ''}
+                <div id="regSlide2" class="reg-slide reg-slide-2" aria-live="polite"></div>
               </div>
             </div>
           </section>
@@ -2836,10 +2145,10 @@ function renderMediaComingSoonPage(appEl, opts) {
                     <th><span class="roster-desktop-label">NICKNAME</span><span class="roster-mobile-label">@NICK</span></th>
                     <th class="flag-col"><span class="roster-desktop-label">FLAG</span><span class="roster-mobile-label roster-flag-label">.</span></th>
                     <th>COUNTRY</th>
-                    <th>CAR 1</th>
-                    <th>DISCORD</th>
-                    <th>BACKUP</th>
-                    <th>BEST UTC</th>
+                    <th class="roster-car-col">CAR 1</th>
+                    <th class="roster-backup-col">BACKUP</th>
+                    <th class="roster-discord-col">DISCORD</th>
+                    <th class="roster-utc-col">BEST UTC</th>
                     <th class="roster-details-col">DETAILS</th>
                   </tr>
                 </thead>
@@ -2890,10 +2199,10 @@ function renderMediaComingSoonPage(appEl, opts) {
 
     const rulesModalBtn = document.getElementById('openRulesModalBtn');
     if (rulesModalBtn) {
-      rulesModalBtn.addEventListener('click', () => openRulesModal(activeRulesConfig, competitionHref));
+      rulesModalBtn.addEventListener('click', () => openRulesModal(ev, competitionHref));
     }
     if (new URLSearchParams(window.location.search).get('rules') === '1') {
-      openRulesModal(activeRulesConfig, competitionHref);
+      openRulesModal(ev, competitionHref);
     }
 
     function prefillNicknameFromSession() {
@@ -3051,7 +2360,7 @@ function renderMediaComingSoonPage(appEl, opts) {
       }
       if (payload && Number(payload.currentSeason) >= 1) activeSeasonState = Number(payload.currentSeason);
       if (payload && Number(payload.selectedSeason) >= 1) selectedSeasonState = Number(payload.selectedSeason);
-      if (heroBadgeText) heroBadgeText.textContent = isGoatCupEvent ? `WOTAN_RACE ${rosterLocationTag} • SEASON ${activeSeasonState}` : ev.seasonBadge + ' • SEASON ' + activeSeasonState;
+      if (heroBadgeText) heroBadgeText.textContent = ev.seasonBadge + ' • SEASON ' + activeSeasonState;
       if (heroSeasonSub) heroSeasonSub.textContent = eventKey === 'league2027' ? '' : 'Registration & Historic - Season ' + selectedSeasonState;
       if (rosterSeasonHeading) rosterSeasonHeading.textContent = 'REGISTERED DRIVERS';
       if (rosterSeasonTag) rosterSeasonTag.textContent = 'SEASON: ' + selectedSeasonState;
@@ -3102,28 +2411,40 @@ function renderMediaComingSoonPage(appEl, opts) {
         pilotsMap[k] = item;
         return px && px.buildPilotAvatarBadgeHtml ? px.buildPilotAvatarBadgeHtml(item, k) : '';
       };
+      const compactRosterText = (value, maxLength = 7) => {
+        const text = String(value || '');
+        const chars = Array.from(text);
+        return chars.length > maxLength ? chars.slice(0, maxLength).join('') + '…' : text;
+      };
+      const rosterUtcHour = value => {
+        const text = String(value || '');
+        const match = text.match(/^\s*(\d{1,2})/);
+        return match ? match[1].padStart(2, '0') : text;
+      };
 
       rosterBody.innerHTML = entries.map((item, idx) => {
         const nickname = String(item.nickname || '');
         const nationality = String(item.nationality || '');
-        const cleanMobileNickname = nickname.replace(/^@/, '');
-        const mobileNickname = '@' + Array.from(cleanMobileNickname).slice(0, 4).join('');
+        const shownNickname = compactRosterText(nickname, 8);
         const mobileNationality = Array.from(nationality).slice(0, 5).join('');
+        const backupCar = String(item.backupCar || '');
+        const discord = String(item.discord || '');
+        const bestUtc = String(item.bestUtc || '');
         return `
         <tr>
-          <td><div class="roster-nick-wrap">${badgeFor(item, idx)}<strong class="roster-desktop-label">${escapeHtml(nickname)}</strong><strong class="roster-mobile-label" title="${escapeHtml(nickname)}">${escapeHtml(mobileNickname)}</strong></div></td>
+          <td><div class="roster-nick-wrap">${badgeFor(item, idx)}<strong class="roster-nickname" title="${escapeHtml(nickname)}">${escapeHtml(shownNickname)}</strong></div></td>
           <td class="flag-cell">${renderFlagDot(nationality)}</td>
           <td><span class="roster-desktop-label">${escapeHtml(nationality)}</span><span class="roster-mobile-label" title="${escapeHtml(nationality)}">${escapeHtml(mobileNationality)}</span></td>
-          <td>${escapeHtml(item.primaryCar)}</td>
-          <td>${escapeHtml(item.discord)}</td>
-          <td>${escapeHtml(item.backupCar)}</td>
-          <td>${escapeHtml(item.bestUtc)}</td>
+          <td class="roster-nowrap" title="${escapeHtml(item.primaryCar || '')}">${escapeHtml(item.primaryCar || '')}</td>
+          <td class="roster-nowrap" title="${escapeHtml(backupCar)}">${escapeHtml(compactRosterText(backupCar))}</td>
+          <td class="roster-nowrap" title="${escapeHtml(discord)}">${escapeHtml(compactRosterText(discord))}</td>
+          <td class="roster-nowrap" title="${escapeHtml(bestUtc)}">${escapeHtml(rosterUtcHour(bestUtc))}</td>
           <td class="roster-details-cell"><details class="roster-driver-details">
             <summary>+ DETAILS</summary>
             <div class="roster-driver-details-content">
-              <span><strong>DISCORD</strong>${escapeHtml(item.discord)}</span>
-              <span><strong>BACKUP</strong>${escapeHtml(item.backupCar)}</span>
-              <span><strong>BEST UTC</strong>${escapeHtml(item.bestUtc)}</span>
+              <span><strong>BACKUP</strong><span title="${escapeHtml(backupCar)}">${escapeHtml(compactRosterText(backupCar))}</span></span>
+              <span><strong>DISCORD</strong><span title="${escapeHtml(discord)}">${escapeHtml(compactRosterText(discord))}</span></span>
+              <span><strong>BEST UTC</strong><span title="${escapeHtml(bestUtc)}">${escapeHtml(rosterUtcHour(bestUtc))}</span></span>
             </div>
           </details></td>
         </tr>`;
@@ -3163,52 +2484,8 @@ function renderMediaComingSoonPage(appEl, opts) {
     const regStepBadge = document.getElementById('regStepBadge');
     const regSlide1 = document.getElementById('regSlide1');
     const regSlide2 = document.getElementById('regSlide2');
-    const regSlide3 = document.getElementById('regSlide3');
     const regSlide1Banner = document.getElementById('regSlide1Banner');
-    const pendingRegistrationStorageKey = 'wotan_pending_registration_' + eventKey;
     let pendingEntry = null;
-    try {
-      const savedEntry = JSON.parse(sessionStorage.getItem(pendingRegistrationStorageKey) || 'null');
-      if (savedEntry && savedEntry.event === eventKey) pendingEntry = savedEntry;
-    } catch (err) {}
-
-    function persistPendingEntry(entry) {
-      pendingEntry = entry;
-      try { sessionStorage.setItem(pendingRegistrationStorageKey, JSON.stringify(entry)); } catch (err) {}
-    }
-
-    function clearPendingEntry() {
-      pendingEntry = null;
-      try { sessionStorage.removeItem(pendingRegistrationStorageKey); } catch (err) {}
-    }
-
-    async function showPendingRegistrationAuth() {
-      if (!pendingEntry || isCrewLeague) return false;
-      await ensureVaultModule();
-      window.WotanVaultPages.renderRegAuthSlide(regSlide2, {
-        pendingEntry,
-        onBack: () => showRegStep(1, 'prev'),
-        onFinalize: async ({ linkAccount, sessionToken, setStatus: authStatus }) => pendingEntry
-          ? finalizeEntrySubmission(pendingEntry, { linkAccount, sessionToken, setStatus: authStatus })
-          : false,
-        onOAuth: (provider, authStatus) => {
-          const finishAfterOAuth = async () => {
-            if (!pendingEntry) return;
-            authStatus('info', 'Account connected! Saving your registration...');
-            await finalizeEntrySubmission(pendingEntry, {
-              linkAccount: true,
-              sessionToken: vaultState.sessionToken,
-              setStatus: authStatus
-            });
-          };
-          openAuthModal(finishAfterOAuth, 'Sign in to finish your registration.');
-          if (provider === 'google') startGoogleSignInFlow();
-          else startGitHubSignInFlow();
-        }
-      }, getVaultPageCtx());
-      showRegStep(2, 'next');
-      return true;
-    }
 
     function setSlide1Banner(type, msg) {
       if (!regSlide1Banner) return;
@@ -3218,12 +2495,13 @@ function renderMediaComingSoonPage(appEl, opts) {
 
     function showRegStep(stepNum, dir) {
       if (!regWizardCard || !regSlide1 || !regSlide2) return;
-      [regSlide1, regSlide2, regSlide3].filter(Boolean).forEach(slide => slide.classList.remove('active', 'anim-next', 'anim-prev'));
-      regWizardCard.classList.toggle('is-step-2', stepNum >= 2);
-      const target = isCrewLeague ? (stepNum === 1 ? regSlide1 : stepNum === 2 ? regSlide2 : regSlide3) : (stepNum === 1 ? regSlide1 : regSlide2);
-      if (!target) return;
+      const isStep2 = stepNum === 2;
+      regWizardCard.classList.toggle('is-step-2', isStep2);
+      regSlide1.classList.remove('active', 'anim-next', 'anim-prev');
+      regSlide2.classList.remove('active', 'anim-next', 'anim-prev');
+      const target = isStep2 ? regSlide2 : regSlide1;
       target.classList.add('active', dir === 'prev' ? 'anim-prev' : 'anim-next');
-      if (regStepBadge) regStepBadge.textContent = 'STEP ' + stepNum + ' / ' + (isCrewLeague ? '3' : '2');
+      if (regStepBadge) regStepBadge.textContent = isStep2 ? 'STEP 2 / 2' : 'STEP 1 / 2';
     }
 
     async function finalizeEntrySubmission(entryObj, opts) {
@@ -3237,7 +2515,10 @@ function renderMediaComingSoonPage(appEl, opts) {
       const tokenToSend = cfgOpts.linkAccount ? (cfgOpts.sessionToken || vaultState.sessionToken || '') : '';
       const useAccount = Boolean(cfgOpts.linkAccount && tokenToSend);
       try {
-        const data = await apiPostAction({
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
             event: entryObj.event,
             nickname: entryObj.nickname,
             discord: entryObj.discord,
@@ -3247,10 +2528,11 @@ function renderMediaComingSoonPage(appEl, opts) {
             primaryCarTint: entryObj.primaryCarTint,
             backupCarTint: entryObj.backupCarTint,
             bestUtc: entryObj.bestUtc,
-            crewId: entryObj.crewId || '',
             sessionToken: tokenToSend,
             linkAccount: useAccount
-          }, { timeoutMs: 30000 });
+          })
+        });
+        const data = await res.json();
         if (!data || !data.ok) {
           reportStatus('error', (data && data.error) || 'Registration failed.');
           return false;
@@ -3275,13 +2557,13 @@ function renderMediaComingSoonPage(appEl, opts) {
         ddPrimary.reset('Select car...');
         ddBackup.reset('Select backup...');
         ddUtc.reset('Select UTC...');
-        clearPendingEntry();
+        pendingEntry = null;
         setSlide1Banner('', '');
         showRegStep(1, 'prev');
         setStatus('success', 'Registration confirmed for ' + ev.name + ' (Season ' + activeSeasonState + ').');
         return true;
       } catch (err) {
-        reportStatus('error', err && err.message ? err.message : 'Network error while saving registration. Please try again.');
+        reportStatus('error', 'Network error while saving registration. Please try again.');
         return false;
       }
     }
@@ -3320,13 +2602,6 @@ function renderMediaComingSoonPage(appEl, opts) {
         backupCarTint: state.backupCarTint,
         bestUtc: state.bestUtc
       };
-      persistPendingEntry(entryObj);
-
-      if (isCrewLeague) {
-        setSlide1Banner('', '');
-        showRegStep(2, 'next');
-        return;
-      }
 
       const isSignedPilot = Boolean(vaultState.user && vaultState.sessionToken && !vaultState.user.needsNickname);
       if (isSignedPilot) {
@@ -3346,12 +2621,42 @@ function renderMediaComingSoonPage(appEl, opts) {
         return;
       }
 
-      persistPendingEntry(entryObj);
+      pendingEntry = entryObj;
       setSlide1Banner('', '');
       submitBtn.disabled = true;
       submitBtn.textContent = 'LOADING...';
       try {
-        await showPendingRegistrationAuth();
+        await ensureVaultModule();
+        window.WotanVaultPages.renderRegAuthSlide(regSlide2, {
+          pendingEntry: pendingEntry,
+          onBack: () => {
+            setSlide1Banner('', '');
+            showRegStep(1, 'prev');
+          },
+          onFinalize: async ({ linkAccount, sessionToken, setStatus: s2SetStatus }) => {
+            if (!pendingEntry) return false;
+            return finalizeEntrySubmission(pendingEntry, {
+              linkAccount: linkAccount,
+              sessionToken: sessionToken,
+              setStatus: s2SetStatus
+            });
+          },
+          onOAuth: (provider, s2SetStatus) => {
+            const afterOAuth = async () => {
+              if (!pendingEntry) return;
+              s2SetStatus('info', 'Account connected! Saving your registration...');
+              await finalizeEntrySubmission(pendingEntry, {
+                linkAccount: true,
+                sessionToken: vaultState.sessionToken,
+                setStatus: s2SetStatus
+              });
+            };
+            openAuthModal(afterOAuth, 'Sign in to finish your registration.');
+            if (provider === 'google') startGoogleSignInFlow();
+            else startGitHubSignInFlow();
+          }
+        }, getVaultPageCtx());
+        showRegStep(2, 'next');
       } catch (err) {
         setSlide1Banner('error', 'Could not load sign-in options. Try again.');
       } finally {
@@ -3360,150 +2665,8 @@ function renderMediaComingSoonPage(appEl, opts) {
       }
     });
 
-    if (isCrewLeague) {
-      const crewSelect = document.getElementById('crewSelect');
-      const crewNameInput = document.getElementById('crewNameInput');
-      const crewStatus = document.getElementById('crewStepStatus');
-      const setCrewStatus = (type, message) => {
-        if (!crewStatus) return;
-        crewStatus.className = 'reg-inline-status' + (message ? ' show ' + type : '');
-        crewStatus.textContent = message || '';
-      };
-      let hasCrew = null;
-      let crewIsListed = null;
-      let crewsCache = [];
-      const loadCrews = async () => {
-        const apiUrl = getApiUrl();
-        if (!apiUrl || !crewSelect) return;
-        try {
-          const response = await fetch(apiUrl + '?action=crews&event=league2027');
-          const payload = await response.json();
-          crewsCache = payload && Array.isArray(payload.crews) ? payload.crews : [];
-          crewSelect.innerHTML = '<option value="">Select a crew...</option>' + crewsCache.map(crew => `<option value="${escapeHtml(crew.crewId)}">${escapeHtml(crew.name)}</option>`).join('');
-        } catch (err) {
-          crewSelect.innerHTML = '<option value="">Crew list unavailable</option>';
-        }
-      };
-      loadCrews();
-      const belongOptions = document.querySelectorAll('[data-crew-belong]');
-      const listedStep = document.querySelector('.crew-listed-step');
-      const existingFields = document.querySelector('.crew-existing-fields');
-      const createFields = document.querySelector('.crew-create-fields');
-      const listedOptions = document.querySelectorAll('[data-crew-listed]');
-      const crewNamePreviewWrap = document.getElementById('crewNamePreviewWrap');
-      const crewNamePreview = document.getElementById('crewNamePreview');
-      const nicknameInput = document.getElementById('fNickname');
-      const updateCrewNamePreview = () => {
-        const chosenCrew = crewSelect && crewsCache.find(item => item.crewId === crewSelect.value);
-        const crewName = chosenCrew ? chosenCrew.name : (crewNameInput && crewNameInput.value ? crewNameInput.value : 'CREW');
-        if (crewNamePreview) crewNamePreview.textContent = `[${crewName}] - ${(nicknameInput && nicknameInput.value.trim()) || 'NAME'}`;
-        if (crewNamePreviewWrap) crewNamePreviewWrap.hidden = !(hasCrew && crewIsListed !== null);
-      };
-      nicknameInput?.addEventListener('input', updateCrewNamePreview);
-      crewSelect?.addEventListener('change', updateCrewNamePreview);
-      crewNameInput?.addEventListener('input', () => {
-        crewNameInput.value = crewNameInput.value.replace(/[^a-z]/gi, '').slice(0, 4).toUpperCase();
-        updateCrewNamePreview();
-      });
-      belongOptions.forEach(button => button.addEventListener('click', () => {
-        hasCrew = button.dataset.crewBelong === 'yes';
-        belongOptions.forEach(item => item.classList.toggle('active', item === button));
-        listedStep.hidden = !hasCrew;
-        if (!hasCrew) {
-          crewIsListed = null;
-          listedOptions.forEach(item => item.classList.remove('active'));
-          existingFields.hidden = true;
-          createFields.hidden = true;
-        }
-        updateCrewNamePreview();
-        setCrewStatus('', '');
-      }));
-      listedOptions.forEach(button => button.addEventListener('click', () => {
-        crewIsListed = button.dataset.crewListed === 'yes';
-        listedOptions.forEach(item => item.classList.toggle('active', item === button));
-        existingFields.hidden = !crewIsListed;
-        createFields.hidden = crewIsListed;
-        updateCrewNamePreview();
-        setCrewStatus('', '');
-      }));
-      document.querySelector('[data-crew-back]')?.addEventListener('click', () => showRegStep(1, 'prev'));
-      document.querySelector('[data-crew-continue]')?.addEventListener('click', async event => {
-        const button = event.currentTarget;
-        if (!pendingEntry) { showRegStep(1, 'prev'); return; }
-        button.disabled = true;
-        try {
-          if (hasCrew === null) { setCrewStatus('error', 'Choose YES or NO to continue.'); return; }
-          let crew = null;
-          if (hasCrew && crewIsListed === null) { setCrewStatus('error', 'Choose whether your crew is already listed.'); return; }
-          if (hasCrew && crewIsListed) {
-            crew = crewsCache.find(item => item.crewId === crewSelect.value);
-            if (!crew) { setCrewStatus('error', 'Select an available crew.'); return; }
-          } else if (hasCrew && !crewIsListed) {
-            const name = String(crewNameInput.value || '').trim().toUpperCase();
-            if (!/^[A-Z]{1,4}$/.test(name)) { setCrewStatus('error', 'Crew names use up to 4 letters.'); return; }
-            const response = await fetch(getApiUrl(), { method:'POST', headers:{'Content-Type':'text/plain;charset=utf-8'}, body:JSON.stringify({ action:'createCrew', event:'league2027', name }) });
-            const payload = await response.json();
-            if (!payload || !payload.ok || !payload.crew) { setCrewStatus('error', payload && payload.error || 'Could not create this crew.'); return; }
-            crew = payload.crew;
-            updateCrewNamePreview();
-            crewsCache = payload.crews || crewsCache.concat(crew);
-            crewSelect.innerHTML = '<option value="">Select a crew...</option>' + crewsCache.map(item => `<option value="${escapeHtml(item.crewId)}">${escapeHtml(item.name)}</option>`).join('');
-            crewSelect.value = crew.crewId;
-          }
-          pendingEntry.crewId = crew ? crew.crewId : '';
-          pendingEntry.crewName = crew ? crew.name : '';
-          persistPendingEntry(pendingEntry);
-          const signed = Boolean(vaultState.user && vaultState.sessionToken && !vaultState.user.needsNickname);
-          if (signed) {
-            setCrewStatus('info', 'Saving registration...');
-            await finalizeEntrySubmission(pendingEntry, { linkAccount:true, sessionToken:vaultState.sessionToken, setStatus:(t,m)=>{setCrewStatus(t,m);setStatus(t,m);} });
-            return;
-          }
-          await ensureVaultModule();
-          window.WotanVaultPages.renderRegAuthSlide(regSlide3, {
-            pendingEntry,
-            onBack: () => showRegStep(2, 'prev'),
-            onFinalize: async ({ linkAccount, sessionToken, setStatus: authStatus }) => pendingEntry ? finalizeEntrySubmission(pendingEntry, { linkAccount, sessionToken, setStatus: authStatus }) : false,
-            onOAuth: (provider, authStatus) => {
-              const afterOAuth = async () => {
-                if (!pendingEntry) return;
-                authStatus('info', 'Account connected! Saving your registration...');
-                await finalizeEntrySubmission(pendingEntry, { linkAccount:true, sessionToken:vaultState.sessionToken, setStatus:authStatus });
-              };
-              openAuthModal(afterOAuth, 'Sign in to finish your registration.');
-              if (provider === 'google') startGoogleSignInFlow(); else startGitHubSignInFlow();
-            }
-          }, getVaultPageCtx());
-          showRegStep(3, 'next');
-        } catch (err) {
-          setCrewStatus('error', 'Could not continue registration. Try again.');
-        } finally {
-          button.disabled = false;
-        }
-      });
-    }
-
     const urlSeasonParam = Number(new URLSearchParams(window.location.search).get('season') || 0);
     loadLiveRoster(urlSeasonParam >= 1 ? urlSeasonParam : 0);
-    if (pendingEntry && !isCrewLeague) {
-      setSlide1Banner('info', 'Recovered your pending registration. Sign in or finish creating the account to save it.');
-      const resumeWithSavedSession = Boolean(vaultState.user && vaultState.sessionToken && !vaultState.user.needsNickname);
-      if (resumeWithSavedSession) {
-        finalizeEntrySubmission(pendingEntry, {
-          linkAccount: true,
-          sessionToken: vaultState.sessionToken,
-          setStatus: (type, message) => { setSlide1Banner(type, message); setStatus(type, message); }
-        }).then(done => {
-          if (!done && pendingEntry) showPendingRegistrationAuth().catch(() => {
-            setSlide1Banner('error', 'Your pending registration is saved in this tab. Sign in again to finish it.');
-          });
-        });
-      } else {
-        showPendingRegistrationAuth().catch(() => {
-          setSlide1Banner('error', 'Your pending registration is saved in this tab. Sign in to finish it.');
-        });
-      }
-    }
   }
 
   async function fetchLeagueData() {
@@ -3577,10 +2740,6 @@ function renderMediaComingSoonPage(appEl, opts) {
         <header class="hero-card">
           <div class="hero-bg-art" style="background-image:url('${root}${(ev && ev.headerArt) || 'assets/header_league2027.jpg'}')"></div>
           <div class="hero-inner">
-            <div class="home-hero-flags" aria-hidden="true">
-              <img class="home-hero-flag home-hero-flag-left" src="${root}assets/wotan_race_flag.png?v=20261208heroadminxyz3" alt="">
-              <img class="home-hero-flag home-hero-flag-right" src="${root}assets/wotan_race_flag.png?v=20261208heroadminxyz3" alt="">
-            </div>
             <div class="hero-logo-wrap">
               <img src="${root}${(ev && ev.logo) || 'assets/logo_league2027.jpg'}" alt="Khandestine League Logo">
             </div>
@@ -3589,7 +2748,6 @@ function renderMediaComingSoonPage(appEl, opts) {
               <h1 class="hero-title">LEAGUE <span class="accent">STANDINGS</span></h1>
               <div class="hero-kicker">POINTS FORMAT • NO CLAN WITHOUT A KHAN — CLAN-DESTINED FOR ONE CROWN</div>
               <p class="hero-sub">Season prize: <span class="prize-cash-white">$50 USD CASH</span> + DVD + MAG. Track every Khan race round, participant count, and driver point total.</p>
-              <p class="hero-sub standings-winner-date">WINNERS WILL BE ANNOUNCED: 12/12/2027</p>
             </div>
           </div>
         </header>
@@ -3898,126 +3056,6 @@ function renderMediaComingSoonPage(appEl, opts) {
     mountCommunityWidget('khandestine-standings');
   }
 
-  function renderPeakSquadPage(appEl) {
-    const ev = cfg.EVENTS && cfg.EVENTS.league2027;
-    const root = getRootPrefix();
-    const linkBase = window.location.protocol.startsWith('http') ? '/' : root;
-    const art = (ev && ev.headerArt) || 'assets/header_league2027.jpg';
-    const logo = (ev && ev.logo) || 'assets/logo_khan.svg';
-    appEl.innerHTML = `
-      <div class="page-shell">
-        ${renderNav('league2027', root)}
-        <header class="hero-card peak-squad-hero-card">
-          <div class="hero-bg-art" style="background-image:url('${root}${art}')"></div>
-          <div class="hero-inner">
-            <div class="hero-logo-wrap"><img src="${root}${logo}" alt="Peak Squad"></div>
-            <div class="hero-copy">
-              <div class="hero-badge"><span class="dot"></span><span>PEAK SQUAD // CREW LEAGUE</span></div>
-              <h1 class="hero-title">PEAK <span class="accent">SQUAD</span></h1>
-              <p class="hero-sub">Season Points Based with Khandestine Runs</p>
-            </div>
-          </div>
-        </header>
-        <div class="checkered-strip" aria-hidden="true"></div>
-        <div class="peak-squad-layout">
-          <section class="hud-card peak-squad-panel mobile-collapsible-card mobile-collapsed" aria-label="Peak Squad Format">
-            <div class="hud-card-header mobile-collapsible-header"><span><span class="hud-header-accent">03 //</span> PEAK SQUAD FORMAT</span><button type="button" class="mobile-collapse-toggle" aria-expanded="false" aria-controls="peakSquadFormatBody" aria-label="Expand Peak Squad Format"><svg class="mobile-collapse-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
-            <div class="hud-card-body" id="peakSquadFormatBody">
-              <p class="peak-squad-format-copy">Each platoon has 10 crew members: 5 starters and 5 reserves. A crew adds another platoon for each additional 10 members. Peak Squad uses the same Khandestine runs. The three highest driver scores from each crew count toward its stage total.</p>
-              <div class="card-action-row peak-squad-actions">
-                <button type="button" id="peakSquadRulesBtn" class="submit-btn reg-submit-inside">READ FULL RULES &gt;&gt;&gt;</button>
-                <a class="submit-btn card-action-link" href="${linkBase}register/race/khandestine/?division=peak">OPEN REGISTRATION &gt;&gt;&gt;</a>
-              </div>
-            </div>
-          </section>
-          <section class="hud-card peak-squad-panel mobile-collapsible-card mobile-collapsed" aria-label="Peak Squad Information">
-            <div class="hud-card-header mobile-collapsible-header"><span>PEAK SQUAD INFORMATION</span><button type="button" class="mobile-collapse-toggle" aria-expanded="false" aria-controls="peakSquadInfoBody" aria-label="Expand Peak Squad Information"><svg class="mobile-collapse-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
-            <div class="hud-card-body peak-squad-info-body" id="peakSquadInfoBody">
-              <section class="stats-strip" aria-label="Peak Squad Standings">
-                <div class="stat-pill"><span class="stat-label">CREWS</span><span class="stat-val" id="peakCrewCount">0</span></div>
-                <div class="stat-pill"><span class="stat-label">PLATOONS</span><span class="stat-val" id="peakPlatoonCount">0</span></div>
-                <div class="stat-pill"><span class="stat-label">CREW RACERS</span><span class="stat-val" id="peakMemberCount">0</span></div>
-                <div class="stat-pill"><span class="stat-label">ROUNDS SCORED</span><span class="stat-val" id="peakRoundsCount">0</span></div>
-              </section>
-            </div>
-          </section>
-        </div>
-        <div class="peak-squad-tables">
-          <section class="hud-card peak-squad-panel peak-squad-wide mobile-collapsible-card mobile-collapsed" aria-label="Peak Squad Crew Standings">
-            <div class="hud-card-header mobile-collapsible-header"><span><span class="hud-header-accent">01 //</span> PEAK SQUAD CREW STANDINGS</span><button type="button" class="mobile-collapse-toggle" aria-expanded="false" aria-controls="peakSquadTableBody" aria-label="Expand Peak Squad Crew Standings"><svg class="mobile-collapse-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
-            <div class="hud-card-body" id="peakSquadTableBody"><div class="roster-table-wrap peak-squad-table-wrap">
-              <table class="roster-table standings-table"><thead><tr><th>POS</th><th>CREW</th><th>PLATOONS</th><th>MEMBERS</th><th>ROUNDS</th><th>PEAK POINTS</th></tr></thead>
-              <tbody id="peakSquadRows"><tr><td colspan="6" class="roster-empty">Loading Peak Squad standings...</td></tr></tbody></table>
-            </div></div>
-          </section>
-          <section class="hud-card peak-squad-panel peak-squad-wide mobile-collapsible-card mobile-collapsed" aria-label="Peak Squad Past Winners">
-            <div class="hud-card-header mobile-collapsible-header"><span><span class="hud-header-accent">02 //</span> PEAK SQUAD PAST WINNERS</span><button type="button" class="mobile-collapse-toggle" aria-expanded="false" aria-controls="peakWinnerTableBody" aria-label="Expand Peak Squad Past Winners"><svg class="mobile-collapse-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button></div>
-            <div class="hud-card-body" id="peakWinnerTableBody"><div class="roster-table-wrap peak-squad-table-wrap">
-              <table class="roster-table standings-table"><thead><tr><th>SEASON</th><th>CREW</th><th>WINNER</th><th>DATE</th></tr></thead>
-              <tbody id="peakWinnerRows"><tr><td colspan="4" class="roster-empty">Loading Peak Squad winners...</td></tr></tbody></table>
-            </div></div>
-          </section>
-        </div>
-        ${renderFooter(root)}
-      </div>
-    `;
-    renderHeaderAuthSlot();
-    const peakViewport = window.matchMedia('(max-width: 760px)');
-    const peakFrames = Array.from(appEl.querySelectorAll('.peak-squad-panel'));
-    const syncPeakFrameCollapse = () => {
-      peakFrames.forEach(frame => {
-        const toggle = frame.querySelector('.mobile-collapse-toggle');
-        const collapsed = peakViewport.matches;
-        frame.classList.toggle('mobile-collapsed', collapsed);
-        if (toggle) {
-          toggle.setAttribute('aria-expanded', String(!collapsed));
-          toggle.setAttribute('aria-label', (collapsed ? 'Expand ' : 'Collapse ') + (frame.getAttribute('aria-label') || 'section'));
-        }
-      });
-    };
-    peakFrames.forEach(frame => {
-      const toggle = frame.querySelector('.mobile-collapse-toggle');
-      if (!toggle) return;
-      toggle.addEventListener('click', () => {
-        const expanded = frame.classList.toggle('mobile-collapsed') === false;
-        toggle.setAttribute('aria-expanded', String(expanded));
-        toggle.setAttribute('aria-label', (expanded ? 'Collapse ' : 'Expand ') + (frame.getAttribute('aria-label') || 'section'));
-      });
-    });
-    syncPeakFrameCollapse();
-    peakViewport.addEventListener('change', syncPeakFrameCollapse);
-    const peakRulesButton = document.getElementById('peakSquadRulesBtn');
-    if (peakRulesButton) {
-      const peakRulesConfig = Object.assign({}, ev, { fullRulesHtml: `
-        <div class="rules-doc">
-          <div class="rules-doc-hero"><h3>PEAK SQUAD</h3><p class="rules-doc-ban-alert"><strong>ATTENTION:</strong> Toyota Corolla GT-S (AE86) is banned.</p><p class="rules-doc-sub">KHANDESTINE LEAGUE • SQUAD POINTS</p></div>
-          <section class="rules-doc-sec"><h4>CREW PLATOONS</h4><p>Each platoon contains ten registered crew members: five starters and five reserves. When a crew registers more than ten members, an additional platoon is formed, following the same 5 starter / 5 reserve structure.</p></section>
-          <section class="rules-doc-sec"><h4>STAGE SCORING</h4><p>Peak Squad runs within the Khandestine stages and uses the same circuits and lap counts. For each stage, the crew’s three highest-scoring driver results are added to its Peak Squad total.</p><p>Driver points follow the Khandestine Formula 1 scale: 25, 18, 15, 12, 10, 8, 6, 4, 2 and 1 for positions one through ten. Crew standings accumulate those three results across the season.</p></section>
-        </div>` });
-      peakRulesButton.addEventListener('click', () => openRulesModal(peakRulesConfig, linkBase + 'peak-squad/'));
-    }
-    const tbody = document.getElementById('peakSquadRows');
-    const winnersBody = document.getElementById('peakWinnerRows');
-    const formatPeakWinnerDate = value => {
-      const date = value ? new Date(value) : null;
-      return date && !Number.isNaN(date.getTime()) ? date.toLocaleDateString('en-GB', { day:'2-digit', month:'2-digit', year:'numeric', timeZone:'UTC' }) : '—';
-    };
-    fetchLeagueData().then(data => {
-      if (!document.body.contains(tbody)) return;
-      const crews = Array.isArray(data.peakStandings) ? data.peakStandings : [];
-      document.getElementById('peakCrewCount').textContent = crews.length;
-      document.getElementById('peakPlatoonCount').textContent = crews.reduce((n, crew) => n + Number(crew.platoons || 0), 0);
-      document.getElementById('peakMemberCount').textContent = crews.reduce((n, crew) => n + Number(crew.memberCount || 0), 0);
-      document.getElementById('peakRoundsCount').textContent = crews.reduce((n, crew) => n + Number(crew.roundsScored || 0), 0);
-      tbody.innerHTML = crews.length ? crews.map((crew, index) => `<tr><td>${index + 1}</td><td><strong>${escapeHtml(crew.crewName || '—')}</strong></td><td>${Number(crew.platoons || 0)}</td><td>${Number(crew.memberCount || 0)}</td><td>${Number(crew.roundsScored || 0)}</td><td><strong>${Number(crew.totalPoints || 0)}</strong></td></tr>`).join('') : '<tr><td colspan="6" class="roster-empty">No Peak Squad results recorded yet.</td></tr>';
-    });
-    fetchInfamousBook('peak-squad').then(data => {
-      if (!document.body.contains(winnersBody)) return;
-      const entries = data && Array.isArray(data.entries) ? data.entries : [];
-      winnersBody.innerHTML = entries.length ? entries.map(entry => `<tr><td>${escapeHtml(entry.season || ('Season ' + Number(entry.chapterNum || 1)))}</td><td><strong>${escapeHtml(entry.crewName || entry.teamName || '—')}</strong></td><td>${escapeHtml(entry.driverNick || entry.title || '—')}</td><td>${escapeHtml(formatPeakWinnerDate(entry.updatedAt || ''))}</td></tr>`).join('') : '<tr><td colspan="4" class="roster-empty">No Peak Squad winners recorded yet.</td></tr>';
-    }).catch(() => { if (winnersBody) winnersBody.innerHTML = '<tr><td colspan="4" class="roster-empty">Peak Squad winners are unavailable.</td></tr>'; });
-  }
-
   function getVaultPageCtx() {
     return {
       cfg: cfg,
@@ -4064,14 +3102,8 @@ function renderMediaComingSoonPage(appEl, opts) {
     vaultScriptPromise = new Promise((resolve, reject) => {
       const root = getRootPrefix();
       const s = document.createElement('script');
-      s.src = root + 'js/app_vault.js?v=20261209vaultfix2';
-      s.onload = () => {
-        if (window.WotanVaultPages && typeof window.WotanVaultPages.renderRegAuthSlide === 'function') resolve(window.WotanVaultPages);
-        else {
-          vaultScriptPromise = null;
-          reject(new Error('Pilot Vault script loaded without exporting WotanVaultPages.'));
-        }
-      };
+      s.src = root + 'js/app_vault.js?v=20261208mobilefix12';
+      s.onload = () => resolve(window.WotanVaultPages);
       s.onerror = () => {
         vaultScriptPromise = null;
         reject(new Error('Failed to load Pilot Vault module.'));
@@ -4085,7 +3117,6 @@ function renderMediaComingSoonPage(appEl, opts) {
     const invoke = () => {
       if (window.WotanVaultPages && typeof window.WotanVaultPages[fnName] === 'function') {
         window.WotanVaultPages[fnName](appEl, getVaultPageCtx(), extraArg);
-        appEl.querySelectorAll('.hero-card:not(.home-hero-card)').forEach(ensureSharedHomeHeroComposition);
         return true;
       }
       return false;
@@ -4106,28 +3137,6 @@ function renderMediaComingSoonPage(appEl, opts) {
       window.history.replaceState(null, '', window.location.pathname.replace(/index\.html$/i, '') + window.location.search + window.location.hash);
     }
     window.addEventListener('storage', ev => {
-      if (ev.key === PARALLAX_RIG_CACHE_KEY && ev.newValue) {
-        try {
-          const rig = JSON.parse(ev.newValue);
-          window.WotanParallaxRigRevision += 1;
-          window.WotanParallaxRigConfig = rig;
-          if (window.WotanParallaxStudio) window.WotanParallaxStudio.setRigConfig(rig);
-          applyPageHeaderAssetsToPage(rig);
-          if (rig.homepageHero) {
-            window.WotanHomeHeroConfig = rig.homepageHero;
-            window.WotanHomeHeroConfigRevision += 1;
-            cacheHomeHeroConfig(rig.homepageHero);
-            applyHomeHeroConfigToPage(rig.homepageHero);
-          }
-        } catch (_) {}
-      }
-      if (ev.key === HOME_HERO_CACHE_KEY && ev.newValue) {
-        try {
-          window.WotanHomeHeroConfig = JSON.parse(ev.newValue);
-          window.WotanHomeHeroConfigRevision += 1;
-          applyHomeHeroConfigToPage(window.WotanHomeHeroConfig);
-        } catch (_) {}
-      }
       if (ev.key === SESSION_KEY) {
         loadStoredSession();
         notifyAuthChange();
@@ -4142,21 +3151,12 @@ function renderMediaComingSoonPage(appEl, opts) {
     loadStoredSession();
     const appEl = document.getElementById('app');
     if (!appEl) return;
-    if (window.WotanParallaxRigConfig && window.WotanParallaxStudio) {
-      window.WotanParallaxStudio.setRigConfig(window.WotanParallaxRigConfig);
-    }
     const pageType = document.body.dataset.page || 'event';
     if (pageType === 'home') renderHome(appEl);
     else if (pageType === 'goat-cup') mountVaultPage('renderGoatCupPage', appEl);
-    else if (pageType === 'league-2027') mountVaultPage('renderLeague2027Page', appEl);
-    else if (pageType === 'peak-squad') renderPeakSquadPage(appEl);
     else if (pageType === 'past-winners-bayview' || pageType === 'infamous-bayview') renderPastWinnersPage(appEl, 'bayview');
     else if (pageType === 'past-winners-rockport' || pageType === 'infamous-rockport') renderPastWinnersPage(appEl, 'rockport');
     else if (pageType === 'past-winners-khandestine') renderPastWinnersPage(appEl, 'khandestine');
-    else if (pageType === 'standings' && new URLSearchParams(window.location.search).get('division') === 'peak') {
-      const pageRoot = window.location.protocol.startsWith('http') ? '/' : getRootPrefix();
-      window.location.replace(pageRoot + 'peak-squad/');
-    }
     else if (pageType === 'standings') renderStandingsPage(appEl);
     else if (pageType === 'admin') mountVaultPage('renderAdminPage', appEl);
     else if (pageType === 'dvds') renderDvdsPage(appEl);
@@ -4172,35 +3172,8 @@ function renderMediaComingSoonPage(appEl, opts) {
       const key = document.body.dataset.event || params.get('event') || 'bayview';
       renderEventPage(appEl, key);
     }
-    if (pageType !== 'home') appEl.querySelectorAll('.hero-card:not(.home-hero-card)').forEach(ensureSharedHomeHeroComposition);
     renderHeaderAuthSlot();
     syncVaultFromServer();
-    if (pageType === 'home') {
-      let refreshPending = false;
-      const refreshSavedHero = async () => {
-        if (refreshPending || document.visibilityState === 'hidden') return;
-        refreshPending = true;
-        const revisionAtFetch = Number(window.WotanHomeHeroConfigRevision || 0);
-        try {
-          const query = new URLSearchParams({ action:'parallaxRig', _:String(Date.now()) });
-          const response = await fetch(getApiUrl() + '?' + query.toString(),{cache:'no-store'});
-          const data = await response.json();
-          if (data && data.ok && data.parallaxRig) {
-            cacheParallaxRigConfig(data.parallaxRig);
-            applyPageHeaderAssetsToPage(data.parallaxRig);
-          }
-          const config = data && data.ok && data.parallaxRig && data.parallaxRig.homepageHero;
-          if (config && Number(window.WotanHomeHeroConfigRevision || 0) === revisionAtFetch) {
-            window.WotanHomeHeroConfig = config;
-            cacheHomeHeroConfig(config);
-            applyHomeHeroConfigToPage(config);
-          }
-        } catch (_) {}
-        finally { refreshPending = false; }
-      };
-      window.addEventListener('focus',refreshSavedHero);
-      document.addEventListener('visibilitychange',() => { if (document.visibilityState === 'visible') refreshSavedHero(); });
-      refreshSavedHero();
-    }
   });
 })();
+
