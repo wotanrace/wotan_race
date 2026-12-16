@@ -281,51 +281,75 @@
     }
   }
 
+  const WORLD_TIME_ZONES = [
+    { flag: '🌐', city: 'UTC', tz: 'UTC', tag: 'UTC', h12: false },
+    { flag: '🇧🇷', city: 'São Paulo', tz: 'America/Sao_Paulo', tag: 'BRT', h12: false },
+    { flag: '🇺🇸', city: 'New York', tz: 'America/New_York', tag: 'ET', h12: true },
+    { flag: '🇺🇸', city: 'Los Angeles', tz: 'America/Los_Angeles', tag: 'PT', h12: true },
+    { flag: '🇬🇧', city: 'London', tz: 'Europe/London', tag: 'UK', h12: false },
+    { flag: '🇫🇷', city: 'Paris', tz: 'Europe/Paris', tag: 'CET', h12: false },
+    { flag: '🇷🇺', city: 'Moscow', tz: 'Europe/Moscow', tag: 'MSK', h12: false },
+    { flag: '🇯🇵', city: 'Tokyo', tz: 'Asia/Tokyo', tag: 'JST', h12: false },
+    { flag: '🇦🇺', city: 'Sydney', tz: 'Australia/Sydney', tag: 'AET', h12: false },
+    { flag: '🇮🇳', city: 'Delhi', tz: 'Asia/Kolkata', tag: 'IST', h12: false },
+    { flag: '🇦🇪', city: 'Dubai', tz: 'Asia/Dubai', tag: 'GST', h12: false }
+  ];
+  const TIME_ZONE_STORAGE_KEY = 'bvPreferredTimezone';
+  let selectedTimeZone = 'UTC';
+  try {
+    const savedTimeZone = localStorage.getItem(TIME_ZONE_STORAGE_KEY);
+    if (WORLD_TIME_ZONES.some(zone => zone.tz === savedTimeZone)) selectedTimeZone = savedTimeZone;
+  } catch (_) {}
+
+  function getSelectedTimeZone() {
+    return WORLD_TIME_ZONES.find(zone => zone.tz === selectedTimeZone) || WORLD_TIME_ZONES[0];
+  }
+
   function formatSingleUtc(ms, includeSeconds) {
     if (!ms) return '--';
-    return formatInZone(ms, 'UTC', {
-      hour: '2-digit',
+    return formatInZone(ms, getSelectedTimeZone().tz, Object.assign({
+      hour: getSelectedTimeZone().h12 ? 'numeric' : '2-digit',
       minute: '2-digit',
-      second: includeSeconds ? '2-digit' : undefined,
-      hourCycle: 'h23'
-    });
+      second: includeSeconds ? '2-digit' : undefined
+    }, getSelectedTimeZone().h12 ? { hour12: true } : { hourCycle: 'h23' }));
+  }
+
+  function renderClockHtml(time, tabularClock) {
+    return tabularClock
+      ? `<span class="bv-utc-clock bv-utc-clock-grid">${Array.from(time).map(ch => `<span class="bv-clock-ch${ch === ':' ? ' is-sep' : ''}">${esc(ch)}</span>`).join('')}</span>`
+      : `<span class="bv-utc-clock">${esc(time)}</span>`;
   }
 
   function renderUtcTimeNode(value, opts) {
     const ms = toEpochMs(value);
-    if (!ms) return '<span class="bv-mono bv-lastwin-empty"><span>--</span><span class="bv-utc-tag">UTC</span></span>';
+    if (!ms) return `<span class="bv-mono bv-lastwin-empty"><span>--</span><span class="bv-utc-tag">${esc(getSelectedTimeZone().tag)}</span></span>`;
     const includeSeconds = Boolean(opts && opts.seconds);
     const tabularClock = Boolean(opts && opts.tabularClock);
     const utcClock = formatSingleUtc(ms, includeSeconds);
-    const clockHtml = tabularClock
-      ? `<span class="bv-utc-clock bv-utc-clock-grid">${Array.from(utcClock).map(ch => `<span class="bv-clock-ch${ch === ':' ? ' is-sep' : ''}">${esc(ch)}</span>`).join('')}</span>`
-      : `<span>${esc(utcClock)}</span>`;
+    const clockHtml = renderClockHtml(utcClock, tabularClock);
     return `
       <span class="bv-utc-wrap">
-        <span class="bv-utc-time${tabularClock ? ' is-tabular' : ''}" tabindex="0" role="button" data-ts="${esc(ms)}" data-secs="${includeSeconds ? '1' : '0'}" title="Tap or hover for world clocks">
-          ${clockHtml}<span class="bv-utc-tag">UTC</span>
+        <span class="bv-utc-time${tabularClock ? ' is-tabular' : ''}" tabindex="0" role="button" aria-label="${esc(utcClock + ' ' + getSelectedTimeZone().city + '; choose timezone')}" data-ts="${esc(ms)}" data-secs="${includeSeconds ? '1' : '0'}" data-tabular="${tabularClock ? '1' : '0'}" title="Choose a timezone">
+          ${clockHtml}<span class="bv-utc-tag">${esc(getSelectedTimeZone().tag)}</span>
         </span>
       </span>
     `;
   }
 
   function formatWorldClockDetails(ms, includeSeconds) {
-    const zones = [
-      { flag: '🌐', city: 'UTC', tz: 'UTC', h12: false, isUtc: true },
-      { flag: '🇧🇷', city: 'Brazil (São Paulo)', tz: 'America/Sao_Paulo', h12: false },
-      { flag: '🇺🇸', city: 'USA (New York)', tz: 'America/New_York', h12: true },
-      { flag: '🇬🇧', city: 'Europe (London, UK)', tz: 'Europe/London', h12: false }
-    ];
-    return zones.map(z => {
+    return WORLD_TIME_ZONES.map(z => {
       const dateStr = formatInZone(ms, z.tz, { month: 'short', day: '2-digit' });
       const timeStr = formatInZone(ms, z.tz, z.h12
         ? { hour: 'numeric', minute: '2-digit', second: includeSeconds ? '2-digit' : undefined, hour12: true }
         : { hour: '2-digit', minute: '2-digit', second: includeSeconds ? '2-digit' : undefined, hourCycle: 'h23' });
+      const selected = z.tz === selectedTimeZone;
       return `
-        <div class="bv-tz-row ${z.isUtc ? 'is-utc' : ''}">
-          <span class="bv-tz-city">${esc(z.flag + ' ' + z.city)}</span>
-          <span class="bv-tz-val">${esc(dateStr + ' · ' + timeStr)}</span>
-        </div>
+        <button type="button" class="bv-tz-row${selected ? ' is-selected' : ''}" data-timezone="${esc(z.tz)}" aria-pressed="${selected ? 'true' : 'false'}" aria-label="Use ${esc(z.city)} time">
+          <span class="bv-tz-flag" aria-hidden="true">${z.flag}</span>
+          <span class="bv-tz-city">${esc(z.city)}</span>
+          <span class="bv-tz-date">${esc(dateStr)}</span>
+          <span class="bv-tz-val">${esc(timeStr)}</span>
+        </button>
       `;
     }).join('');
   }
@@ -340,7 +364,8 @@
       tipEl = document.createElement('div');
       tipEl.id = 'bvTzTooltip';
       tipEl.className = 'bv-tz-tooltip';
-      tipEl.setAttribute('role', 'tooltip');
+      tipEl.setAttribute('role', 'dialog');
+      tipEl.setAttribute('aria-label', 'World clocks and timezone selector');
       tipEl.hidden = true;
       document.body.appendChild(tipEl);
     }
@@ -386,8 +411,8 @@
     document.addEventListener('pointerout', ev => {
       if (!activeTarget) return;
       const rel = ev.relatedTarget;
-      if (rel && activeTarget.contains(rel)) return;
-      if (getTrigger(ev.target) === activeTarget) hideTip();
+      if (rel && (activeTarget.contains(rel) || tipEl.contains(rel))) return;
+      if (getTrigger(ev.target) === activeTarget || tipEl.contains(ev.target)) hideTip();
     });
 
     document.addEventListener('focusin', ev => {
@@ -397,10 +422,23 @@
 
     document.addEventListener('focusout', ev => {
       if (!activeTarget) return;
-      if (getTrigger(ev.target) === activeTarget) hideTip();
+      const next = ev.relatedTarget;
+      if (!(next && (tipEl.contains(next) || activeTarget.contains(next)))) hideTip();
     });
 
     document.addEventListener('click', ev => {
+      const zoneButton = ev.target && ev.target.closest ? ev.target.closest('[data-timezone]') : null;
+      if (zoneButton && tipEl.contains(zoneButton)) {
+        const nextZone = WORLD_TIME_ZONES.find(zone => zone.tz === zoneButton.getAttribute('data-timezone'));
+        if (!nextZone) return;
+        selectedTimeZone = nextZone.tz;
+        try { localStorage.setItem(TIME_ZONE_STORAGE_KEY, selectedTimeZone); } catch (_) {}
+        applySelectedTimeZone();
+        if (activeTarget) showFor(activeTarget);
+        ev.preventDefault();
+        ev.stopPropagation();
+        return;
+      }
       const target = getTrigger(ev.target);
       if (target) {
         if (target.classList.contains('bv-tz-dot')) {
@@ -409,12 +447,43 @@
         }
         if (activeTarget === target && !tipEl.hidden) hideTip();
         else showFor(target);
-      } else if (!tipEl.hidden) {
+      } else if (!tipEl.hidden && !tipEl.contains(ev.target)) {
         hideTip();
       }
     });
 
+    document.addEventListener('keydown', ev => {
+      if (ev.key === 'Escape' && !tipEl.hidden) {
+        const target = activeTarget;
+        hideTip();
+        if (target && target.focus) target.focus();
+        return;
+      }
+      const trigger = getTrigger(ev.target);
+      if (trigger && trigger.classList.contains('bv-utc-time') && (ev.key === 'Enter' || ev.key === ' ')) {
+        ev.preventDefault();
+        if (activeTarget === trigger && !tipEl.hidden) hideTip();
+        else showFor(trigger);
+      }
+    });
+
     window.addEventListener('scroll', hideTip, { passive: true });
+  }
+
+  function applySelectedTimeZone() {
+    const zone = getSelectedTimeZone();
+    document.querySelectorAll('.bv-utc-time[data-ts]').forEach(node => {
+      const ms = Number(node.getAttribute('data-ts'));
+      const includeSeconds = node.getAttribute('data-secs') === '1';
+      const tabularClock = node.getAttribute('data-tabular') === '1';
+      const time = formatSingleUtc(ms, includeSeconds);
+      const oldClock = node.querySelector('.bv-utc-clock');
+      if (oldClock) oldClock.outerHTML = renderClockHtml(time, tabularClock);
+      const tag = node.querySelector('.bv-utc-tag');
+      if (tag) tag.textContent = zone.tag;
+      node.setAttribute('aria-label', time + ' ' + zone.city + '; choose timezone');
+    });
+    document.querySelectorAll('[data-time-zone-heading]').forEach(node => { node.textContent = zone.tag; });
   }
 
   function renderPlayersGrid(players, limit, profileLookup) {
@@ -466,6 +535,8 @@
     let destroyed = false;
     let cachedToken = '';
     let tokenExpiresAt = 0;
+    let lastWsSnapshotAt = 0;
+    let lastHttpSnapshotAt = 0;
 
     async function ensureSessionToken(forceRefresh) {
       const now = Date.now();
@@ -541,6 +612,7 @@
         try {
           const msg = JSON.parse(String(ev.data || ''));
           if (msg && msg.type === 'snapshot' && msg.data) {
+            lastWsSnapshotAt = Date.now();
             onData(msg.data, 'ws', msg.timer || null, msg.serverNow || null);
             onStatus('live', 'LIVE');
           } else if (msg && msg.type === 'timer' && msg.timer) {
@@ -588,8 +660,16 @@
     };
     fetchTimer();
     fallbackPollTimer = setInterval(() => {
-      if (!ws || ws.readyState !== WebSocket.OPEN) {
-        fetchSnapshot(false);
+      const now = Date.now();
+      const wsOpen = Boolean(ws && ws.readyState === WebSocket.OPEN);
+      const snapshotStale = !lastWsSnapshotAt || now - lastWsSnapshotAt >= 30000;
+      if (!wsOpen || snapshotStale) {
+        if (!wsOpen || now - lastHttpSnapshotAt >= 30000) {
+          lastHttpSnapshotAt = now;
+          fetchSnapshot(false);
+        }
+      }
+      if (!wsOpen) {
         fetchTimer();
       }
     }, 8000);
@@ -667,7 +747,7 @@
                     <th>WINS</th>
                     <th>WIN %</th>
                     <th>BEST TIME</th>
-                    <th class="bv-th-lastwin">LAST WIN (UTC)</th>
+                    <th class="bv-th-lastwin">LAST WIN (<span data-time-zone-heading>${esc(getSelectedTimeZone().tag)}</span>)</th>
                     <th class="bv-th-bounty">TOTAL BOUNTY</th>
                     <th class="bv-report-th">REPORT</th>
                   </tr>
@@ -968,7 +1048,7 @@
       const recentList = getRecentDriverRacesForReport(driverName, raceIdStr, raceNum);
       document.getElementById('bvReportRaceList').innerHTML = recentList.map(item => {
         const copyVal = `Race #${item.num} | ${item.id}`;
-        const meta = [item.pos, item.at ? formatSingleUtc(Date.parse(item.at), false) + ' UTC' : ''].filter(Boolean).join(' · ');
+        const meta = [item.pos, item.at ? formatSingleUtc(Date.parse(item.at), false) + ' ' + getSelectedTimeZone().tag : ''].filter(Boolean).join(' · ');
         return `
           <div class="bv-race-id-box">
             <div class="bv-report-race-info">
@@ -3230,3 +3310,4 @@
     }
   }
 })();
+
