@@ -1472,8 +1472,8 @@
 
       if (finTarget > nowMs) {
         raceRunningPill.className = 'bv-hero-timer-slot is-finishing';
-        if (raceRunningLabel) raceRunningLabel.textContent = '1ST IN · CLOSING';
-        raceRunningVal.textContent = '-' + formatTimerMmSs(finTarget - nowMs);
+        if (raceRunningLabel) raceRunningLabel.textContent = 'THE RACE HAS A WINNER';
+        raceRunningVal.textContent = 'CONFIRMING IN ' + formatTimerMmSs(finTarget - nowMs);
       } else if (hasStartEnds && nowMs >= startEndsAt && !raceSettledAfterStart && (nowMs - startEndsAt) < 180000) {
         raceRunningPill.className = 'bv-hero-timer-slot is-running';
         if (raceRunningLabel) raceRunningLabel.textContent = 'RACE RUNNING';
