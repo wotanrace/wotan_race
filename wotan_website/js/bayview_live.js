@@ -610,6 +610,7 @@
                 <span id="bvTotalWinnersBadge" class="bv-winners-pill bv-stat-pill" tabindex="0" data-stat-tip="winners">WINNERS <strong>0</strong></span>
                 <span id="bvTotalRacesBadge" class="bv-winners-pill bv-stat-pill" tabindex="0" data-stat-tip="races">RACES <strong>0</strong></span>
                 <span id="bvTotalPlayersBadge" class="bv-winners-pill bv-stat-pill" tabindex="0" data-stat-tip="players">PLAYERS <strong>0</strong></span>
+                <span id="bvTotalClaimedBadge" class="bv-winners-pill bv-stat-pill" tabindex="0" data-stat-tip="claimed">CLAIMED <strong>0</strong></span>
               </div>
               <div class="bv-header-search-wrap">
                 <input id="bvSearchInput" class="bv-search-input bv-header-search" type="search" placeholder="Search driver..." autocomplete="off">
@@ -728,6 +729,7 @@
     const totalWinnersBadge = document.getElementById('bvTotalWinnersBadge');
     const totalRacesBadge = document.getElementById('bvTotalRacesBadge');
     const totalPlayersBadge = document.getElementById('bvTotalPlayersBadge');
+    const totalClaimedBadge = document.getElementById('bvTotalClaimedBadge');
     const rankingCard = document.getElementById('bvRankingCard');
     const rankingBody = document.getElementById('bvRankingBody');
     const rankingCollapseToggle = document.getElementById('bvRankingCollapseToggle');
@@ -1413,7 +1415,7 @@
         tip.style.top = Math.round(top) + 'px';
       };
       const hide = () => { tip.hidden = true; };
-      [totalWinnersBadge, totalRacesBadge, totalPlayersBadge].forEach(pill => {
+      [totalWinnersBadge, totalRacesBadge, totalPlayersBadge, totalClaimedBadge].forEach(pill => {
         if (!pill || pill.dataset.statBound) return;
         pill.dataset.statBound = '1';
         pill.addEventListener('mouseenter', () => show(pill));
@@ -1458,6 +1460,8 @@
       (state.archiveRaces || []).forEach(collectFromRace);
       if (d.lastRace) collectFromRace(d.lastRace);
       const uniquePlayersCount = Math.max(winnersCount, playerSet.size, Number(d.uniquePlayers || 0));
+      const claimedCount = Object.keys(state.driverProfiles || {}).length;
+      const claimedPctShare = uniquePlayersCount > 0 ? Math.min(100, Math.round((claimedCount / uniquePlayersCount) * 100)) : 0;
       const totalPoolVal = rankingList.reduce((acc, p) => acc + (Number(p && p.totalPrizeValue) || 0), 0);
       const topDriver = rankingList[0];
       const winPctShare = uniquePlayersCount > 0 ? Math.round((winnersCount / uniquePlayersCount) * 100) : 0;
@@ -1478,6 +1482,11 @@
         totalPlayersBadge.innerHTML = `PLAYERS <strong>${esc(uniquePlayersCount)}</strong>`;
         totalPlayersBadge.setAttribute('data-stat-title', 'DISTINCT PARTICIPANTS');
         totalPlayersBadge.setAttribute('data-stat-detail', `${uniquePlayersCount} unique drivers recorded across Bayview grids & podiums (${winnersCount} winners + ${Math.max(0, uniquePlayersCount - winnersCount)} challengers).`);
+      }
+      if (totalClaimedBadge) {
+        totalClaimedBadge.innerHTML = `CLAIMED <strong>${esc(claimedCount)}</strong>`;
+        totalClaimedBadge.setAttribute('data-stat-title', 'CLAIMED PROFILES');
+        totalClaimedBadge.setAttribute('data-stat-detail', `${claimedCount} claimed driver profiles synced (${claimedPctShare}% of tracked players) with nationality & car via website, Discord or in-game chat.`);
       }
     }
 
@@ -2392,6 +2401,166 @@
     const BRANCH = smooth(INNER_BRANCH, false, 16);
     const SMOOTH_STREETS = STREETS.map(s => smooth(s, false, 12));
 
+    // Bayview Highway nominal loop distance (~6.5 km) + precomputed arc-length/curvature speed profile
+    const BAYVIEW_TRACK_KM = 6.5;
+    const PROFILE_STEPS = 256;
+    const CRASH_HOTSPOTS = [
+      { id: 'right_s', label: 'RIGHT S-BEND', u: 0.565, width: 0.055 },
+      { id: 'top_s', label: 'TOP S-CHICANE', u: 0.785, width: 0.055 },
+      { id: 'final_bend', label: 'FINAL SWEEP', u: 0.925, width: 0.050 },
+    ];
+    // 20 distinct driving profiles so non-incident drivers launch, draft, and pace realistically
+    const RACE_PROFILES = [
+      { id: 0, launch: 0.72, mid: 1.03, top: 1.05, nosU: 0.80, nosGain: 0.14 }, // cautious launch, strong top-end
+      { id: 1, launch: 1.18, mid: 0.99, top: 0.97, nosU: 0.28, nosGain: 0.10 }, // rocket launch, early hold
+      { id: 2, launch: 0.84, mid: 1.06, top: 1.02, nosU: 0.50, nosGain: 0.13 }, // wheelspin start, mid-pack surge
+      { id: 3, launch: 1.04, mid: 1.00, top: 1.01, nosU: 0.68, nosGain: 0.09 }, // balanced all-rounder
+      { id: 4, launch: 0.90, mid: 0.97, top: 1.08, nosU: 0.86, nosGain: 0.16 }, // late-race NOS closer
+      { id: 5, launch: 1.12, mid: 1.02, top: 0.95, nosU: 0.36, nosGain: 0.11 }, // aggressive early attack
+      { id: 6, launch: 0.78, mid: 1.04, top: 1.04, nosU: 0.62, nosGain: 0.12 }, // smooth draft build
+      { id: 7, launch: 1.08, mid: 0.96, top: 1.03, nosU: 0.74, nosGain: 0.12 }, // launch + high-speed straight
+      { id: 8, launch: 0.95, mid: 1.05, top: 0.98, nosU: 0.44, nosGain: 0.13 }, // mid-corner apex specialist
+      { id: 9, launch: 0.68, mid: 1.01, top: 1.09, nosU: 0.88, nosGain: 0.17 }, // heavy turbo lag, monster pull
+      { id: 10, launch: 1.15, mid: 0.98, top: 0.99, nosU: 0.22, nosGain: 0.11 }, // holeshot + steady rhythm
+      { id: 11, launch: 0.88, mid: 1.02, top: 1.03, nosU: 0.58, nosGain: 0.11 }, // slipstream chaser
+      { id: 12, launch: 1.00, mid: 1.04, top: 0.97, nosU: 0.40, nosGain: 0.12 }, // clean corner exit pace
+      { id: 13, launch: 0.76, mid: 0.99, top: 1.06, nosU: 0.79, nosGain: 0.15 }, // long-gear highway spec
+      { id: 14, launch: 1.10, mid: 1.01, top: 0.96, nosU: 0.32, nosGain: 0.10 }, // short-gear street spec
+      { id: 15, launch: 0.92, mid: 1.03, top: 1.01, nosU: 0.66, nosGain: 0.11 }, // consistent pace setter
+      { id: 16, launch: 0.82, mid: 0.98, top: 1.07, nosU: 0.84, nosGain: 0.15 }, // patient drafter -> late pass
+      { id: 17, launch: 1.06, mid: 1.02, top: 0.98, nosU: 0.48, nosGain: 0.10 }, // tight-pack defender
+      { id: 18, launch: 0.80, mid: 1.07, top: 0.99, nosU: 0.54, nosGain: 0.13 }, // mid-sector charger
+      { id: 19, launch: 0.98, mid: 0.99, top: 1.04, nosU: 0.72, nosGain: 0.12 }, // balanced high-speed finisher
+    ];
+
+    const TRACK_CURVE_FACTOR = (function buildTrackCurveProfile() {
+      const n = LOOP.length;
+      const raw = new Float64Array(n);
+      for (let i = 0; i < n; i++) {
+        const pPrev = LOOP[(i - 4 + n) % n];
+        const pCur = LOOP[i];
+        const pNext = LOOP[(i + 4) % n];
+        const ax = pCur[0] - pPrev[0], ay = pCur[1] - pPrev[1];
+        const bx = pNext[0] - pCur[0], by = pNext[1] - pCur[1];
+        const la = Math.hypot(ax, ay) || 1e-6;
+        const lb = Math.hypot(bx, by) || 1e-6;
+        const dot = Math.max(-1, Math.min(1, (ax * bx + ay * by) / (la * lb)));
+        const turnAngle = Math.acos(dot); // 0 on straight, higher on tight corners
+        raw[i] = Math.max(0.76, 1.04 - Math.min(0.28, turnAngle * 0.42));
+      }
+      return raw;
+    })();
+
+    function curveFactorAt(u) {
+      const n = TRACK_CURVE_FACTOR.length;
+      const idx = Math.floor((((u % 1) + 1) % 1) * n) % n;
+      return TRACK_CURVE_FACTOR[idx] || 1.0;
+    }
+
+    function buildMotionTimeline(finishMs, profile, incidents, winMs) {
+      const N = PROFILE_STEPS;
+      const invSpeeds = new Float64Array(N);
+      const rawTimes = new Float64Array(N + 1);
+      const uGrid = new Float64Array(N + 1);
+      const avgKmh = BAYVIEW_TRACK_KM / (Math.max(1000, finishMs) / 3600000);
+      const baseSpeed = new Float64Array(N);
+
+      for (let i = 0; i < N; i++) {
+        const uMid = (i + 0.5) / N;
+        // Smooth launch ramp (0 -> 0.08) + track curvature + 20-profile pace + NOS window
+        const launchMul = uMid < 0.08
+          ? (0.42 + 0.58 * Math.pow(uMid / 0.08, 0.72)) * (0.85 + 0.15 * profile.launch)
+          : 1.0;
+        const sectorMul = uMid < 0.30
+          ? (0.94 + 0.06 * profile.launch)
+          : (uMid < 0.72 ? profile.mid : profile.top);
+        const nosDelta = (uMid - profile.nosU) / 0.07;
+        const nosMul = 1.0 + profile.nosGain * Math.exp(-nosDelta * nosDelta);
+        const curvMul = curveFactorAt(uMid);
+
+        let incMul = 1.0;
+        for (let k = 0; k < incidents.length; k++) {
+          const inc = incidents[k];
+          const d = (uMid - inc.u) / inc.width;
+          if (Math.abs(d) < 2.4) {
+            // Sharp drop on wall/traffic collision followed by re-acceleration
+            const shape = Math.exp(-d * d);
+            incMul *= Math.max(0.22, 1.0 - inc.severity * shape);
+          }
+        }
+
+        const relPace = Math.max(0.20, launchMul * sectorMul * nosMul * curvMul * incMul);
+        baseSpeed[i] = relPace;
+        invSpeeds[i] = 1.0 / relPace;
+      }
+
+      let totalWeight = 0;
+      for (let i = 0; i < N; i++) totalWeight += invSpeeds[i];
+      const normFactor = finishMs / Math.max(1e-6, totalWeight);
+
+      rawTimes[0] = 0;
+      uGrid[0] = 0;
+      const stepKmh = new Float64Array(N);
+      let peakKmh = avgKmh;
+      for (let i = 0; i < N; i++) {
+        const dtSeg = invSpeeds[i] * normFactor;
+        rawTimes[i + 1] = rawTimes[i] + dtSeg;
+        uGrid[i + 1] = (i + 1) / N;
+        const segKmh = (BAYVIEW_TRACK_KM / N) / (dtSeg / 3600000);
+        stepKmh[i] = segKmh;
+        if (segKmh > peakKmh) peakKmh = segKmh;
+      }
+      rawTimes[N] = finishMs;
+
+      // Map incident spatial hotspots to exact timestamps for roster/canvas markers
+      const timedIncidents = incidents.map(inc => {
+        const sIdx = Math.max(1, Math.min(N - 1, Math.round((inc.u - inc.width * 1.1) * N)));
+        const eIdx = Math.max(sIdx + 1, Math.min(N, Math.round((inc.u + inc.width * 1.2) * N)));
+        return {
+          id: inc.id,
+          label: inc.label,
+          u: inc.u,
+          startMs: rawTimes[sIdx],
+          endMs: rawTimes[eIdx],
+        };
+      });
+
+      return {
+        rawTimes: rawTimes,
+        uGrid: uGrid,
+        stepKmh: stepKmh,
+        avgKmh: Math.round(avgKmh),
+        estPeakKmh: Math.min(415, Math.round(peakKmh)),
+        timedIncidents: timedIncidents,
+      };
+    }
+
+    function sampleTimeline(tl, elapsedMs) {
+      if (!tl) return { u: 0, kmh: 0, incident: null };
+      const times = tl.rawTimes;
+      const N = PROFILE_STEPS;
+      if (elapsedMs <= 0) return { u: 0, kmh: 0, incident: null };
+      if (elapsedMs >= times[N]) return { u: 1, kmh: tl.stepKmh[N - 1] || tl.avgKmh, incident: null };
+      let lo = 0, hi = N;
+      while (lo + 1 < hi) {
+        const mid = (lo + hi) >> 1;
+        if (times[mid] <= elapsedMs) lo = mid;
+        else hi = mid;
+      }
+      const t0 = times[lo], t1 = times[lo + 1];
+      const frac = (elapsedMs - t0) / Math.max(1, t1 - t0);
+      const u = (lo + frac) / N;
+      let activeInc = null;
+      for (let k = 0; k < tl.timedIncidents.length; k++) {
+        const inc = tl.timedIncidents[k];
+        if (elapsedMs >= inc.startMs && elapsedMs <= inc.endMs) {
+          activeInc = inc;
+          break;
+        }
+      }
+      return { u: u, kmh: Math.round(tl.stepKmh[lo] || tl.avgKmh), incident: activeInc };
+    }
+
     let modalEl = null;
     let rafId = 0;
     let lastFrameTs = 0;
@@ -2422,7 +2591,8 @@
         : (race && race.winner ? [{ pos: '1', name: race.winner, time: race.winnerTime || '--', pay: race.winnerPrize || '', state: 'finished' }] : []);
       let maxMs = winMs;
 
-      const racers = list.map((pl, idx) => {
+      // Compute field median/average pace first so incidents ONLY trigger for true time discrepancies vs the field
+      const prelim = list.map((pl, idx) => {
         const isDq = Boolean(pl.censored || pl.banned || String(pl.pos || '').toUpperCase() === 'DQ' || pl.state === 'dq');
         const rawPos = String(pl.pos || '').trim();
         const numPos = Number(rawPos);
@@ -2441,10 +2611,46 @@
           }
         }
         if (Number.isFinite(finishMs) && finishMs > maxMs) maxMs = finishMs;
+        return { pl: pl, idx: idx, isDq: isDq, rankNum: rankNum, numPos: numPos, timeStr: timeStr, finishMs: finishMs };
+      });
 
+      const validFinishes = prelim.filter(x => Number.isFinite(x.finishMs)).map(x => x.finishMs).sort((a, b) => a - b);
+      const packRefMs = validFinishes.length >= 3
+        ? validFinishes[Math.min(validFinishes.length - 1, Math.floor(validFinishes.length * 0.5))]
+        : (validFinishes[0] || winMs);
+      const fieldAvgMs = validFinishes.length
+        ? (validFinishes.reduce((a, b) => a + b, 0) / validFinishes.length)
+        : winMs;
+      const discrepancyFloorMs = Math.max(4800, winMs * 0.068);
+
+      const racers = prelim.map(item => {
+        const { pl, idx, isDq, rankNum, numPos, timeStr, finishMs } = item;
         const cleanName = isDq ? CENSORED_LABEL : (pl.name || '--');
-        const nameHash = String(cleanName).split('').reduce((acc, ch) => ((acc * 31 + ch.charCodeAt(0)) | 0), 7);
+        const nameHash = String(cleanName + '|' + Math.round(winMs / 100)).split('').reduce((acc, ch) => ((acc * 31 + ch.charCodeAt(0)) | 0), 7);
+        const hAbs = Math.abs(nameHash);
+        const profile = RACE_PROFILES[hAbs % RACE_PROFILES.length];
         const lanePattern = [-5.5, -2.5, 0, 2.5, 5.5];
+
+        let timeline = null;
+        let incidentCount = 0;
+        if (Number.isFinite(finishMs)) {
+          const gapVsWin = finishMs - winMs;
+          const gapVsPack = finishMs - Math.min(packRefMs, fieldAvgMs);
+          const incidents = [];
+          // Only drivers clearly slower than the balanced pack receive crash/incident slowdowns at the 3 map hotspots
+          if (rankNum > 1 && gapVsWin >= discrepancyFloorMs && gapVsPack >= 3200) {
+            const spotA = CRASH_HOTSPOTS[hAbs % CRASH_HOTSPOTS.length];
+            const severity = Math.min(0.74, 0.36 + (gapVsWin / Math.max(20000, winMs * 0.45)) * 0.38);
+            incidents.push({ id: spotA.id, label: spotA.label, u: spotA.u, width: spotA.width, severity: severity });
+            if (gapVsWin >= Math.max(13500, winMs * 0.19)) {
+              const spotB = CRASH_HOTSPOTS[(hAbs + 1 + (idx % 2)) % CRASH_HOTSPOTS.length];
+              incidents.push({ id: spotB.id, label: spotB.label, u: spotB.u, width: spotB.width * 0.9, severity: Math.min(0.68, severity * 0.85) });
+            }
+          }
+          incidentCount = incidents.length;
+          timeline = buildMotionTimeline(finishMs, profile, incidents, winMs);
+        }
+
         return {
           idx: idx,
           badgeText: isDq ? 'DQ' : (Number.isFinite(numPos) && numPos > 0 ? String(numPos) : '–'),
@@ -2456,13 +2662,17 @@
           finishMs: finishMs,
           dns: !Number.isFinite(finishMs),
           lanePx: lanePattern[idx % lanePattern.length],
-          phaseShift: ((Math.abs(nameHash) % 100) / 100) * Math.PI * 2,
-          waveAmp: 0.006 + ((Math.abs(nameHash) % 5) * 0.0025),
+          profileId: profile.id,
+          incidentCount: incidentCount,
+          timeline: timeline,
+          avgKmh: timeline ? timeline.avgKmh : 0,
+          estPeakKmh: timeline ? timeline.estPeakKmh : 0,
           gridSlotOffset: -0.004 - (idx * 0.0014)
         };
       });
 
-      return { racers: racers, winMs: winMs, durationMs: Math.round(maxMs + 2500) };
+      const fieldAvgKmh = Math.round(BAYVIEW_TRACK_KM / (Math.max(1000, fieldAvgMs) / 3600000));
+      return { racers: racers, winMs: winMs, fieldAvgKmh: fieldAvgKmh, durationMs: Math.round(maxMs + 2500) };
     }
 
     function ensureModal() {
@@ -2588,14 +2798,22 @@
           if (!statusEl) return;
           if (r.dns) {
             statusEl.textContent = r.rawTime;
-            statusEl.classList.remove('is-finished');
+            statusEl.classList.remove('is-finished', 'is-incident');
           } else if (state.elapsedMs >= r.finishMs) {
-            statusEl.textContent = 'FIN · ' + r.rawTime;
+            statusEl.textContent = r.avgKmh + ' avg · ' + r.rawTime;
             statusEl.classList.add('is-finished');
+            statusEl.classList.remove('is-incident');
           } else {
-            const pct = Math.min(99, Math.max(0, Math.round((state.elapsedMs / r.finishMs) * 100)));
-            statusEl.textContent = pct + '%';
-            statusEl.classList.remove('is-finished');
+            const snap = sampleTimeline(r.timeline, state.elapsedMs);
+            if (snap.incident) {
+              statusEl.textContent = '⚠ ' + snap.kmh + ' km/h';
+              statusEl.classList.add('is-incident');
+              statusEl.classList.remove('is-finished');
+            } else {
+              const pct = Math.min(99, Math.max(0, Math.round(snap.u * 100)));
+              statusEl.textContent = snap.kmh + ' km/h · ' + pct + '%';
+              statusEl.classList.remove('is-finished', 'is-incident');
+            }
           }
         });
       }
@@ -2625,17 +2843,14 @@
 
     function computeProgress(racer, elapsedMs) {
       if (racer.dns) {
-        return ((racer.gridSlotOffset % 1) + 1) % 1;
+        return { u: ((racer.gridSlotOffset % 1) + 1) % 1, kmh: 0, incident: null };
       }
       if (elapsedMs >= racer.finishMs) {
         const settle = Math.min(0.025, ((elapsedMs - racer.finishMs) / 5000) * 0.025);
-        return (1 + settle) % 1;
+        return { u: (1 + settle) % 1, kmh: racer.avgKmh, incident: null };
       }
-      const rawU = Math.max(0, Math.min(1, elapsedMs / Math.max(1, racer.finishMs)));
-      const eased = Math.pow(rawU, 0.94);
-      const wave = Math.sin(rawU * Math.PI) * Math.sin(rawU * Math.PI * 2 + racer.phaseShift) * racer.waveAmp;
-      const u = Math.max(0, Math.min(0.999, eased + wave));
-      return ((u % 1) + 1) % 1;
+      const snap = sampleTimeline(racer.timeline, elapsedMs);
+      return { u: ((snap.u % 1) + 1) % 1, kmh: snap.kmh, incident: snap.incident };
     }
 
     function drawFrame() {
@@ -2736,7 +2951,8 @@
       });
 
       drawOrder.forEach(r => {
-        const prog = computeProgress(r, state.elapsedMs);
+        const sim = computeProgress(r, state.elapsedMs);
+        const prog = sim.u;
         const fIdx = (prog * LOOP.length) % LOOP.length;
         const idx0 = Math.floor(fIdx) % LOOP.length;
         const idx1 = (idx0 + 1) % LOOP.length;
@@ -2786,17 +3002,19 @@
         ctx.fillText(r.badgeText, 0, 0.5);
         ctx.restore();
 
-        const showTag = isSel || state.allLabels || r.rankNum <= 3;
+        const showTag = isSel || state.allLabels || r.rankNum <= 3 || Boolean(sim.incident);
         if (showTag && !r.dns) {
-          const label = '#' + r.badgeText + ' ' + r.name;
+          const label = sim.incident
+            ? ('⚠ #' + r.badgeText + ' ' + r.name + ' (' + sim.kmh + ')')
+            : ('#' + r.badgeText + ' ' + r.name + (isSel && state.elapsedMs < r.finishMs ? (' · ' + sim.kmh + 'km/h') : ''));
           ctx.save();
           ctx.font = '700 10px Orbitron, sans-serif';
-          const tw = Math.min(130, ctx.measureText(label).width);
+          const tw = Math.min(148, ctx.measureText(label).width);
           const lx = Math.max(4, Math.min(w - tw - 14, px - (tw + 10) / 2));
           const ly = py - radius - 20 < 4 ? py + radius + 6 : py - radius - 20;
-          ctx.fillStyle = 'rgba(9, 10, 15, 0.9)';
-          ctx.strokeStyle = r.color;
-          ctx.lineWidth = 1;
+          ctx.fillStyle = sim.incident ? 'rgba(65, 16, 12, 0.94)' : 'rgba(9, 10, 15, 0.9)';
+          ctx.strokeStyle = sim.incident ? '#fb923c' : r.color;
+          ctx.lineWidth = sim.incident ? 1.5 : 1;
           ctx.beginPath();
           if (typeof ctx.roundRect === 'function') {
             ctx.roundRect(lx, ly, tw + 10, 15, 5);
@@ -2805,9 +3023,9 @@
           }
           ctx.fill();
           ctx.stroke();
-          ctx.fillStyle = '#ffffff';
+          ctx.fillStyle = sim.incident ? '#fed7aa' : '#ffffff';
           ctx.textBaseline = 'middle';
-          ctx.fillText(label, lx + 5, ly + 8, 128);
+          ctx.fillText(label, lx + 5, ly + 8, 144);
           ctx.restore();
         }
       });
@@ -2847,7 +3065,11 @@
       const titleEl = document.getElementById('bvReplayTitle');
       const subEl = document.getElementById('bvReplaySub');
       if (titleEl) titleEl.textContent = 'BAYVIEW RACE REPLAY // RACE #' + (raceNumber || 1);
-      if (subEl) subEl.textContent = (race.winner || '--') + ' · ' + (race.winnerTime || '--') + ' · ' + state.racers.length + ' DRIVERS';
+      const w0 = state.racers.find(r => !r.dns) || state.racers[0];
+      const spdSummary = w0 && w0.avgKmh
+        ? (' · AVG ' + w0.avgKmh + ' / PEAK ~' + w0.estPeakKmh + ' km/h · FIELD ' + (built.fieldAvgKmh || w0.avgKmh) + ' km/h')
+        : '';
+      if (subEl) subEl.textContent = (race.winner || '--') + ' · ' + (race.winnerTime || '--') + ' · ' + state.racers.length + ' DRIVERS' + spdSummary;
 
       renderRosterList();
       syncControlsUi();
