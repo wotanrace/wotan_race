@@ -179,6 +179,12 @@
   min-width: 0;
   padding: 10px 12px;
   pointer-events: auto;
+  opacity: 1;
+  transition: opacity 220ms ease;
+}
+
+#bvTzTooltip.is-fading {
+  opacity: 0;
 }
 
 .bv-tz-tooltip[hidden] {
