@@ -2402,36 +2402,37 @@
     const BRANCH = smooth(INNER_BRANCH, false, 16);
     const SMOOTH_STREETS = STREETS.map(s => smooth(s, false, 12));
 
-    // Bayview Highway nominal loop distance (~6.5 km) + precomputed arc-length/curvature speed profile
-    const BAYVIEW_TRACK_KM = 6.5;
+    // Bayview Highway nominal loop distance (~6.2 km -> ~319 km/h avg on 1:10 run, max legit peak <= 408 km/h)
+    const BAYVIEW_TRACK_KM = 6.2;
+    const LEGIT_PEAK_CEILING_KMH = 408;
     const PROFILE_STEPS = 256;
     const CRASH_HOTSPOTS = [
       { id: 'right_s', label: 'RIGHT S-BEND', u: 0.565, width: 0.055 },
       { id: 'top_s', label: 'TOP S-CHICANE', u: 0.785, width: 0.055 },
       { id: 'final_bend', label: 'FINAL SWEEP', u: 0.925, width: 0.050 },
     ];
-    // 20 distinct driving profiles so non-incident drivers launch, draft, and pace realistically
+    // 20 distinct driving profiles calibrated so non-cheat runs never spike above 410 km/h
     const RACE_PROFILES = [
-      { id: 0, launch: 0.72, mid: 1.03, top: 1.05, nosU: 0.80, nosGain: 0.14 }, // cautious launch, strong top-end
-      { id: 1, launch: 1.18, mid: 0.99, top: 0.97, nosU: 0.28, nosGain: 0.10 }, // rocket launch, early hold
-      { id: 2, launch: 0.84, mid: 1.06, top: 1.02, nosU: 0.50, nosGain: 0.13 }, // wheelspin start, mid-pack surge
-      { id: 3, launch: 1.04, mid: 1.00, top: 1.01, nosU: 0.68, nosGain: 0.09 }, // balanced all-rounder
-      { id: 4, launch: 0.90, mid: 0.97, top: 1.08, nosU: 0.86, nosGain: 0.16 }, // late-race NOS closer
-      { id: 5, launch: 1.12, mid: 1.02, top: 0.95, nosU: 0.36, nosGain: 0.11 }, // aggressive early attack
-      { id: 6, launch: 0.78, mid: 1.04, top: 1.04, nosU: 0.62, nosGain: 0.12 }, // smooth draft build
-      { id: 7, launch: 1.08, mid: 0.96, top: 1.03, nosU: 0.74, nosGain: 0.12 }, // launch + high-speed straight
-      { id: 8, launch: 0.95, mid: 1.05, top: 0.98, nosU: 0.44, nosGain: 0.13 }, // mid-corner apex specialist
-      { id: 9, launch: 0.68, mid: 1.01, top: 1.09, nosU: 0.88, nosGain: 0.17 }, // heavy turbo lag, monster pull
-      { id: 10, launch: 1.15, mid: 0.98, top: 0.99, nosU: 0.22, nosGain: 0.11 }, // holeshot + steady rhythm
-      { id: 11, launch: 0.88, mid: 1.02, top: 1.03, nosU: 0.58, nosGain: 0.11 }, // slipstream chaser
-      { id: 12, launch: 1.00, mid: 1.04, top: 0.97, nosU: 0.40, nosGain: 0.12 }, // clean corner exit pace
-      { id: 13, launch: 0.76, mid: 0.99, top: 1.06, nosU: 0.79, nosGain: 0.15 }, // long-gear highway spec
-      { id: 14, launch: 1.10, mid: 1.01, top: 0.96, nosU: 0.32, nosGain: 0.10 }, // short-gear street spec
-      { id: 15, launch: 0.92, mid: 1.03, top: 1.01, nosU: 0.66, nosGain: 0.11 }, // consistent pace setter
-      { id: 16, launch: 0.82, mid: 0.98, top: 1.07, nosU: 0.84, nosGain: 0.15 }, // patient drafter -> late pass
-      { id: 17, launch: 1.06, mid: 1.02, top: 0.98, nosU: 0.48, nosGain: 0.10 }, // tight-pack defender
-      { id: 18, launch: 0.80, mid: 1.07, top: 0.99, nosU: 0.54, nosGain: 0.13 }, // mid-sector charger
-      { id: 19, launch: 0.98, mid: 0.99, top: 1.04, nosU: 0.72, nosGain: 0.12 }, // balanced high-speed finisher
+      { id: 0, launch: 0.84, mid: 1.01, top: 1.03, nosU: 0.80, nosGain: 0.07 },
+      { id: 1, launch: 1.10, mid: 0.99, top: 0.98, nosU: 0.28, nosGain: 0.06 },
+      { id: 2, launch: 0.88, mid: 1.03, top: 1.01, nosU: 0.50, nosGain: 0.07 },
+      { id: 3, launch: 1.02, mid: 1.00, top: 1.01, nosU: 0.68, nosGain: 0.05 },
+      { id: 4, launch: 0.92, mid: 0.98, top: 1.04, nosU: 0.86, nosGain: 0.08 },
+      { id: 5, launch: 1.08, mid: 1.01, top: 0.97, nosU: 0.36, nosGain: 0.06 },
+      { id: 6, launch: 0.86, mid: 1.02, top: 1.02, nosU: 0.62, nosGain: 0.06 },
+      { id: 7, launch: 1.05, mid: 0.98, top: 1.02, nosU: 0.74, nosGain: 0.06 },
+      { id: 8, launch: 0.96, mid: 1.03, top: 0.99, nosU: 0.44, nosGain: 0.07 },
+      { id: 9, launch: 0.82, mid: 1.00, top: 1.05, nosU: 0.88, nosGain: 0.08 },
+      { id: 10, launch: 1.09, mid: 0.99, top: 0.99, nosU: 0.22, nosGain: 0.06 },
+      { id: 11, launch: 0.90, mid: 1.01, top: 1.02, nosU: 0.58, nosGain: 0.06 },
+      { id: 12, launch: 1.00, mid: 1.02, top: 0.98, nosU: 0.40, nosGain: 0.06 },
+      { id: 13, launch: 0.85, mid: 0.99, top: 1.03, nosU: 0.79, nosGain: 0.07 },
+      { id: 14, launch: 1.06, mid: 1.01, top: 0.97, nosU: 0.32, nosGain: 0.06 },
+      { id: 15, launch: 0.94, mid: 1.02, top: 1.01, nosU: 0.66, nosGain: 0.06 },
+      { id: 16, launch: 0.87, mid: 0.99, top: 1.04, nosU: 0.84, nosGain: 0.08 },
+      { id: 17, launch: 1.04, mid: 1.01, top: 0.99, nosU: 0.48, nosGain: 0.05 },
+      { id: 18, launch: 0.88, mid: 1.04, top: 0.99, nosU: 0.54, nosGain: 0.07 },
+      { id: 19, launch: 0.98, mid: 0.99, top: 1.03, nosU: 0.72, nosGain: 0.06 },
     ];
 
     const TRACK_CURVE_FACTOR = (function buildTrackCurveProfile() {
@@ -2447,7 +2448,7 @@
         const lb = Math.hypot(bx, by) || 1e-6;
         const dot = Math.max(-1, Math.min(1, (ax * bx + ay * by) / (la * lb)));
         const turnAngle = Math.acos(dot); // 0 on straight, higher on tight corners
-        raw[i] = Math.max(0.76, 1.04 - Math.min(0.28, turnAngle * 0.42));
+        raw[i] = Math.max(0.84, 1.02 - Math.min(0.18, turnAngle * 0.28));
       }
       return raw;
     })();
@@ -2497,7 +2498,28 @@
 
       let totalWeight = 0;
       for (let i = 0; i < N; i++) totalWeight += invSpeeds[i];
-      const normFactor = finishMs / Math.max(1e-6, totalWeight);
+      let normFactor = finishMs / Math.max(1e-6, totalWeight);
+
+      // Keep normal runs physically <= 408 km/h; only allow >410 if average pace itself is cheat-level (>410 km/h)
+      const isAnomalousPace = avgKmh > 410;
+      if (!isAnomalousPace) {
+        const segDistKm = BAYVIEW_TRACK_KM / N;
+        for (let pass = 0; pass < 3; pass++) {
+          let changed = false;
+          for (let i = 0; i < N; i++) {
+            const dtSeg = invSpeeds[i] * normFactor;
+            const segKmh = segDistKm / (dtSeg / 3600000);
+            if (segKmh > LEGIT_PEAK_CEILING_KMH) {
+              invSpeeds[i] = (segDistKm / (LEGIT_PEAK_CEILING_KMH / 3600000)) / normFactor;
+              changed = true;
+            }
+          }
+          if (!changed) break;
+          totalWeight = 0;
+          for (let i = 0; i < N; i++) totalWeight += invSpeeds[i];
+          normFactor = finishMs / Math.max(1e-6, totalWeight);
+        }
+      }
 
       rawTimes[0] = 0;
       uGrid[0] = 0;
@@ -2508,8 +2530,9 @@
         rawTimes[i + 1] = rawTimes[i] + dtSeg;
         uGrid[i + 1] = (i + 1) / N;
         const segKmh = (BAYVIEW_TRACK_KM / N) / (dtSeg / 3600000);
-        stepKmh[i] = segKmh;
-        if (segKmh > peakKmh) peakKmh = segKmh;
+        const cappedKmh = isAnomalousPace ? segKmh : Math.min(LEGIT_PEAK_CEILING_KMH, segKmh);
+        stepKmh[i] = cappedKmh;
+        if (cappedKmh > peakKmh) peakKmh = cappedKmh;
       }
       rawTimes[N] = finishMs;
 
@@ -2531,7 +2554,8 @@
         uGrid: uGrid,
         stepKmh: stepKmh,
         avgKmh: Math.round(avgKmh),
-        estPeakKmh: Math.min(415, Math.round(peakKmh)),
+        estPeakKmh: isAnomalousPace ? Math.round(peakKmh) : Math.min(LEGIT_PEAK_CEILING_KMH, Math.round(peakKmh)),
+        isAnomalousPace: isAnomalousPace,
         timedIncidents: timedIncidents,
       };
     }
