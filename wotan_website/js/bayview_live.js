@@ -753,6 +753,7 @@
     }
 
     function rerenderProfileViews() {
+      renderTelemetry();
       renderLastWinnerSpotlight();
       renderPodium();
       renderRankingViews();
@@ -1460,7 +1461,7 @@
       (state.archiveRaces || []).forEach(collectFromRace);
       if (d.lastRace) collectFromRace(d.lastRace);
       const uniquePlayersCount = Math.max(winnersCount, playerSet.size, Number(d.uniquePlayers || 0));
-      const claimedCount = Object.keys(state.profiles || {}).length;
+      const claimedCount = Object.values(state.profiles || {}).filter(p => p && (p.nationality || p.countryCode || p.car)).length;
       const claimedPctShare = uniquePlayersCount > 0 ? Math.min(100, Math.round((claimedCount / uniquePlayersCount) * 100)) : 0;
       const totalPoolVal = rankingList.reduce((acc, p) => acc + (Number(p && p.totalPrizeValue) || 0), 0);
       const topDriver = rankingList[0];
