@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "nationality_check",
+  "account_id": "1d06be275bf671a7f8a6c47f70ba9fbc",
+  "main": "discord-registration-worker.js",
+  "compatibility_date": "2026-12-14",
+  "observability": {
+    "enabled": true
+  }
+}
+
