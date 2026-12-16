@@ -107,7 +107,7 @@
   letter-spacing: 0.08em;
   color: var(--silver);
   border-bottom: none;
-  cursor: help;
+  cursor: pointer;
   outline: none;
   transition: color 0.14s ease;
 }
@@ -174,6 +174,13 @@
   pointer-events: none;
 }
 
+#bvTzTooltip {
+  width: min(370px, calc(100vw - 20px));
+  min-width: 0;
+  padding: 10px 12px;
+  pointer-events: auto;
+}
+
 .bv-tz-tooltip[hidden] {
   display: none !important;
 }
@@ -193,24 +200,66 @@
 .bv-tz-rows {
   display: flex;
   flex-direction: column;
-  gap: 5px;
+  gap: 2px;
 }
 
 .bv-tz-row {
-  display: flex;
+  width: 100%;
+  min-height: 25px;
+  display: grid;
+  grid-template-columns: 19px minmax(82px, 1fr) 48px minmax(70px, auto);
   align-items: center;
-  justify-content: space-between;
-  gap: 12px;
+  gap: 5px;
+  padding: 2px 4px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
   font-size: 0.74rem;
+  cursor: pointer;
+  transition: background 0.12s ease, border-color 0.12s ease;
 }
 
-.bv-tz-row.is-utc .bv-tz-val {
+.bv-tz-row:hover,
+.bv-tz-row:focus-visible {
+  outline: none;
+  border-color: rgba(255, 220, 120, 0.45);
+  background: rgba(255, 220, 120, 0.08);
+}
+
+.bv-tz-row.is-selected {
+  border-color: rgba(255, 220, 120, 0.3);
+  background: rgba(255, 220, 120, 0.1);
+}
+
+.bv-tz-row.is-selected .bv-tz-city,
+.bv-tz-row.is-selected .bv-tz-val {
   color: var(--gold);
+}
+
+.bv-tz-flag {
+  width: 19px;
+  text-align: center;
+  font-size: 0.82rem;
+  line-height: 1;
 }
 
 .bv-tz-city {
   font-weight: 700;
   color: var(--silver);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bv-tz-date {
+  color: var(--silver);
+  font-family: var(--font-display);
+  font-size: 0.64rem;
+  font-weight: 700;
+  text-align: right;
   white-space: nowrap;
 }
 
@@ -222,6 +271,27 @@
   color: var(--white);
   white-space: nowrap;
   text-align: right;
+}
+
+@media (max-width: 420px) {
+  .bv-tz-tooltip {
+    padding: 9px 8px;
+  }
+
+  #bvTzTooltip {
+    padding: 9px 8px;
+  }
+
+  .bv-tz-row {
+    grid-template-columns: 18px minmax(64px, 1fr) 43px minmax(64px, auto);
+    gap: 3px;
+    font-size: 0.68rem;
+  }
+
+  .bv-tz-val {
+    font-size: 0.64rem;
+    letter-spacing: 0.02em;
+  }
 }
 
 /* Top Telemetry Bar (NO Leader pill) */
@@ -5181,3 +5251,4 @@ html[data-samsung-mobile="true"] .bv-claim-popover {
     bottom: auto;
     top: calc(100% + 8px);
   }
+
