@@ -210,6 +210,38 @@
     return raw.replace(/^(Acura|Audi|Cadillac|Ford|Honda|Hummer|Hyundai|Infiniti|Lexus|Lincoln|Mazda|Mitsubishi|Nissan|Peugeot|Pontiac|Subaru|Toyota|Vauxhall|Volkswagen)\s+/i, '').slice(0, 12);
   }
 
+  const COUNTRY_SHORT_MAP = {
+    'united states': 'USA',
+    'united states of america': 'USA',
+    'united kingdom': 'UK',
+    'great britain': 'UK',
+    'united arab emirates': 'UAE',
+    'dominican republic': 'Dominican Rep.',
+    'bosnia and herzegovina': 'Bosnia',
+    'czech republic': 'Czechia',
+    'south korea': 'S. Korea',
+    'north korea': 'N. Korea',
+    'south africa': 'S. Africa',
+    'new zealand': 'N. Zealand',
+    'north macedonia': 'N. Macedonia',
+    'trinidad and tobago': 'Trinidad',
+    'central african republic': 'C.A.R.',
+    'antigua and barbuda': 'Antigua',
+    'saint vincent and the grenadines': 'St. Vincent',
+    'saint kitts and nevis': 'St. Kitts',
+    'papua new guinea': 'Papua N.G.',
+    'equatorial guinea': 'Eq. Guinea',
+    'sao tome and principe': 'Sao Tome'
+  };
+
+  function minifyCountryName(country) {
+    const raw = String(country || '').trim();
+    if (!raw) return '';
+    const mapped = COUNTRY_SHORT_MAP[raw.toLowerCase()];
+    if (mapped) return mapped;
+    return raw.length > 13 ? raw.slice(0, 12).trim() + '.' : raw;
+  }
+
   function formatCompactMoney(val) {
     const num = Number(val || 0);
     if (!Number.isFinite(num) || num <= 0) return '$0';
@@ -630,8 +662,8 @@
                     <th class="bv-th-pos">POS</th>
                     <th class="bv-th-flag">FLAG</th>
                     <th>DRIVER</th>
-                    <th>NATIONALITY</th>
-                    <th>CAR</th>
+                    <th class="bv-th-nat">NATIONALITY</th>
+                    <th class="bv-th-car">CAR</th>
                     <th>WINS</th>
                     <th>WIN %</th>
                     <th>BEST TIME</th>
@@ -1898,7 +1930,7 @@
                 ? `<span class="bv-flag-sq" title="${esc(prof.nationality || 'Driver Flag')}">${flagBadge}</span>`
                 : `<button type="button" class="bv-flag-sq is-unk" data-claim-hover="${esc(p.winner || '')}" title="Claim nationality &amp; car">?</button>`;
               const natTdHtml = (prof && prof.nationality)
-                ? `<span class="bv-table-nat-val" title="${esc(prof.nationality)}">${esc(prof.nationality)}</span>`
+                ? `<span class="bv-table-nat-val" title="${esc(prof.nationality)}">${esc(minifyCountryName(prof.nationality))}</span>`
                 : buildTableUnknownClaimHtml(p.winner);
               const carTdHtml = (prof && prof.car)
                 ? `<span class="bv-table-car-val" title="${esc(prof.car)}">${esc(minifyCarName(prof.car) || prof.car)}</span>`
@@ -1910,8 +1942,8 @@
                   <td class="bv-td-pos"><span class="bv-rank-badge ${badgeCls}">${esc('#' + r)}</span></td>
                   <td class="bv-td-flag">${flagCellHtml}</td>
                   <td class="bv-driver-cell"><span class="bv-driver-name-only" title="${esc(p.winner)}">${esc(p.winner)}</span></td>
-                  <td class="bv-table-prof-td">${natTdHtml}</td>
-                  <td class="bv-table-prof-td">${carTdHtml}</td>
+                  <td class="bv-table-prof-td bv-td-nat">${natTdHtml}</td>
+                  <td class="bv-table-prof-td bv-td-car">${carTdHtml}</td>
                   <td>
                     <div class="bv-win-bar-wrap">
                       <span class="bv-mono">${esc(p.wins)}</span>

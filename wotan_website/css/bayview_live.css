@@ -1590,7 +1590,7 @@
   }
 
   .bv-table-car-val {
-    max-width: 78px;
+    max-width: none;
     font-size: 0.64rem;
   }
 
@@ -1693,11 +1693,20 @@
   color: var(--gold);
 }
 
+.bv-table th.bv-th-nat,
+.bv-table td.bv-td-nat,
+.bv-table th.bv-th-car,
+.bv-table td.bv-td-car {
+  text-align: center;
+  padding-left: 10px;
+  padding-right: 10px;
+}
+
 .bv-table-nat-val {
-  display: block;
-  max-width: 110px;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  display: inline-block;
+  max-width: none;
+  margin: 0 auto;
+  white-space: nowrap;
   color: var(--white);
 }
 
@@ -1774,10 +1783,10 @@
 }
 
 .bv-table-car-val {
-  display: block;
-  max-width: 104px;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  display: inline-block;
+  max-width: none;
+  margin: 0 auto;
+  white-space: nowrap;
   font-size: 0.74rem;
   color: var(--silver);
 }
