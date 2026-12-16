@@ -927,7 +927,7 @@ export default {
         Authorization: `Bot ${env.DISCORD_TOKEN}`,
         "Content-Type": "application/json"
       };
-      if (body.application_id && guildId) {
+      if (body.application_id && guildId && canRunAdminSync(body.member)) {
         ctx.waitUntil(ensureResetPasswordCommandRegistered(body.application_id, guildId, headers));
       }
 
@@ -1230,82 +1230,63 @@ export default {
       // COMMAND: /check_registration (Check individual registration)
       // =========================================================
       if (cmd === "check_registration") {
-        const rolesRes = await fetch(`https://discord.com/api/v10/guilds/${guildId}/roles`, { headers, cache: "no-store" });
-        if (!rolesRes.ok) {
-          return Response.json({
-            type: 4,
-            data: { content: "Error reading server roles.", flags: 64 }
-          });
+        if (!guildId || !body.application_id || !body.token || !userId) {
+          return Response.json({ type: 4, data: { content: "Run this command inside the server.", flags: 64 } });
         }
-
-        const memberRes = await fetch(`https://discord.com/api/v10/guilds/${guildId}/members/${userId}`, { headers, cache: "no-store" });
-        if (!memberRes.ok) {
-          return Response.json({
-            type: 4,
-            data: { content: "Could not refresh your Discord roles. Please run `/check_registration` again in a moment.", flags: 64 }
-          });
-        }
-
-        const allRoles = await rolesRes.json();
-        let currentMember = await memberRes.json();
-        let status = evaluateMemberRegistration(currentMember, allRoles);
-        if (!status.nicknameDisplay || !status.nationality || status.cars.length === 0) {
+        const appId = body.application_id;
+        const interactionToken = body.token;
+        ctx.waitUntil((async () => {
           try {
-            const pIdx = await fetchSiteDriverProfilesMap();
-            const matchedSite = findMatchingSiteProfile(currentMember, pIdx);
-            if (matchedSite) {
-              const autoRes = await applySiteProfileRolesToMember(guildId, currentMember, matchedSite, allRoles, headers);
-              if (autoRes.updated) {
-                status = evaluateMemberRegistration(currentMember, allRoles);
-              }
+            const [rolesRes, memberRes] = await Promise.all([
+              fetch(`https://discord.com/api/v10/guilds/${guildId}/roles`, { headers, cache: "no-store" }),
+              fetch(`https://discord.com/api/v10/guilds/${guildId}/members/${userId}`, { headers, cache: "no-store" })
+            ]);
+            if (!rolesRes.ok || !memberRes.ok) {
+              throw new Error(!rolesRes.ok ? "Error reading server roles." : "Could not refresh your Discord roles.");
             }
-          } catch (_) {}
-        }
 
-        const statusLines = [
-          `📋 **Registration Status — <@${userId}>**`,
-          `• **Nickname:** ${status.nicknameDisplay ? `\`${status.nicknameDisplay}\`` : "❌ *Missing*"}`,
-          `• **Crew:** ${status.crew !== "-" ? `\`${status.crew}\`` : "➖ *None (Optional)*"}`,
-          `• **Nationality:** ${status.nationality ? status.nationality : "❌ *Missing*"}`,
-          `• **Car:** ${status.cars.length > 0 ? status.cars.join(", ") : "❌ *Missing*"}`,
-          `• **Race:** ${status.races.length > 0 ? status.races.join(", ") : "❌ *Missing*"}`,
-          `• **UTC:** ${status.utcs.length > 0 ? status.utcs.join(", ") : "❌ *Missing*"}`
-        ];
+            const allRoles = await rolesRes.json();
+            let currentMember = await memberRes.json();
+            let status = evaluateMemberRegistration(currentMember, allRoles);
+            if (!status.nicknameDisplay || !status.nationality || status.cars.length === 0) {
+              try {
+                const pIdx = await fetchSiteDriverProfilesMap();
+                const matchedSite = findMatchingSiteProfile(currentMember, pIdx);
+                if (matchedSite) {
+                  const autoRes = await applySiteProfileRolesToMember(guildId, currentMember, matchedSite, allRoles, headers);
+                  if (autoRes.updated) status = evaluateMemberRegistration(currentMember, allRoles);
+                }
+              } catch (_) {}
+            }
 
-        if (!status.nicknameDisplay || !status.nationality) {
-          const relevantRoles = status.matchedRoleNames.filter((name) =>
-            /gametag|nationality|country/i.test(name) || COUNTRY_NAME_SET.has(countryNameFromRole(name))
-          );
-          const roleSnapshot = relevantRoles.length > 0 ? relevantRoles.join(" | ") : "no GameTag/country role attached";
-          statusLines.push(`\n🔎 **Role check:** Discord returned ${status.memberRoleCount} member roles. ${roleSnapshot}`);
-        }
-
-        const alerts = [];
-        if (status.missing.length > 0) {
-          alerts.push(
-            `⚠️ **ALERT — Incomplete registration!** Missing: **${status.missing.join(", ")}** to complete your registration properly.`
-          );
-        }
-        if (status.hasDuplicateUtcForRace) {
-          alerts.push(
-            `🚫 **TIME CONFLICT — Multiple UTCs for the same race!** You selected **${status.utcs.length} UTC roles** (${status.utcs.join(", ")}) for **${status.races.length} race(s)**. Please keep only **1 UTC per race**.`
-          );
-        }
-
-        if (alerts.length > 0) {
-          statusLines.push(`\n${alerts.join("\n")}`);
-        } else {
-          statusLines.push(`\n✅ **Registration complete!** All required fields are filled in.`);
-        }
-
-        ctx.waitUntil(syncDiscordDriverProfileToSite(guildId, userId, headers, env).catch((err) => console.error("Profile sync err:", err)));
-        return Response.json({
-          type: 4,
-          data: {
-            content: statusLines.join("\n"),
-            flags: 64
+            const statusLines = [
+              `📋 **Registration Status — <@${userId}>**`,
+              `• **Nickname:** ${status.nicknameDisplay ? `\`${status.nicknameDisplay}\`` : "❌ *Missing*"}`,
+              `• **Crew:** ${status.crew !== "-" ? `\`${status.crew}\`` : "➖ *None (Optional)*"}`,
+              `• **Nationality:** ${status.nationality ? status.nationality : "❌ *Missing*"}`,
+              `• **Car:** ${status.cars.length > 0 ? status.cars.join(", ") : "❌ *Missing*"}`,
+              `• **Race:** ${status.races.length > 0 ? status.races.join(", ") : "❌ *Missing*"}`,
+              `• **UTC:** ${status.utcs.length > 0 ? status.utcs.join(", ") : "❌ *Missing*"}`
+            ];
+            if (!status.nicknameDisplay || !status.nationality) {
+              const relevantRoles = status.matchedRoleNames.filter((name) =>
+                /gametag|nationality|country/i.test(name) || COUNTRY_NAME_SET.has(countryNameFromRole(name))
+              );
+              const roleSnapshot = relevantRoles.length > 0 ? relevantRoles.join(" | ") : "no GameTag/country role attached";
+              statusLines.push(`\n🔎 **Role check:** Discord returned ${status.memberRoleCount} member roles. ${roleSnapshot}`);
+            }
+            const alerts = [];
+            if (status.missing.length > 0) alerts.push(`⚠️ **ALERT — Incomplete registration!** Missing: **${status.missing.join(", ")}** to complete your registration properly.`);
+            if (status.hasDuplicateUtcForRace) alerts.push(`🚫 **TIME CONFLICT — Multiple UTCs for the same race!** You selected **${status.utcs.length} UTC roles** (${status.utcs.join(", ")}) for **${status.races.length} race(s)**. Please keep only **1 UTC per race**.`);
+            statusLines.push(alerts.length ? `\n${alerts.join("\n")}` : "\n✅ **Registration complete!** All required fields are filled in.");
+            await editDeferredInteraction(appId, interactionToken, { "Content-Type": "application/json" }, statusLines.join("\n"));
+            await syncDiscordDriverProfileToSite(guildId, userId, headers, env).catch((err) => console.error("Profile sync err:", err));
+          } catch (error) {
+            console.error("/check_registration failed:", error.message || error);
+            await editDeferredInteraction(appId, interactionToken, { "Content-Type": "application/json" }, `❌ Registration check failed: ${error.message || error}`);
           }
-        });
+        })());
+        return Response.json({ type: 5, data: { flags: 64 } });
       }
 
       // =========================================================
