@@ -865,6 +865,47 @@
       }
     }
 
+    function getRecentDriverRacesForReport(driverName, fallbackId, fallbackNum) {
+      const d = state.data || {};
+      const key = String(driverName || '').trim().toLowerCase();
+      const pool = [];
+      const seen = new Set();
+      const sources = [];
+      if (Array.isArray(d.recentRaces)) sources.push(...d.recentRaces);
+      if (Array.isArray(d.races)) sources.push(...d.races);
+      if (d.lastRace && typeof d.lastRace === 'object') sources.push(d.lastRace);
+      for (const race of sources) {
+        if (!race || typeof race !== 'object') continue;
+        const rid = String(race.id || '').trim();
+        const rnum = Number(race.raceNumber || race.number || 0);
+        const uniq = rid || ('num:' + rnum);
+        if (!uniq || seen.has(uniq)) continue;
+        const players = Array.isArray(race.players) ? race.players : [];
+        let matched = null;
+        if (key) {
+          matched = players.find(pl => String((pl && (pl.nickname || pl.name || pl.winner)) || '').trim().toLowerCase() === key);
+          if (!matched && String(race.winner || '').trim().toLowerCase() === key) {
+            matched = { pos: 1, nickname: race.winner };
+          }
+        }
+        if (matched) {
+          seen.add(uniq);
+          pool.push({
+            id: rid || ('race-#' + (rnum || 1)),
+            num: rnum || '?',
+            pos: matched.pos ? `#${matched.pos}` : '',
+            at: race.finishedAt || race.updatedAt || ''
+          });
+        }
+      }
+      if (!pool.length) {
+        const fbNum = fallbackNum || d.totalRaces || 1;
+        const fbId = fallbackId || (d.lastRace && d.lastRace.id) || ('race-#' + fbNum);
+        pool.push({ id: fbId, num: fbNum, pos: '', at: '' });
+      }
+      return pool.slice(0, 5);
+    }
+
     function openReportModal(driverName, raceIdStr, raceNum) {
       let modal = document.getElementById('bvReportModal');
       if (!modal) {
@@ -881,12 +922,19 @@
             </div>
             <div class="bv-action-modal-body">
               <div>Reporting driver: <strong id="bvReportDriverName" style="color:var(--white)">--</strong></div>
-              <div>Copy the <strong>Race ID</strong> below and submit it inside the Discord report ticket along with your <strong>video evidence</strong>:</div>
-              <div class="bv-race-id-box">
-                <span id="bvReportRaceIdCode" class="bv-race-id-code">--</span>
-                <button type="button" id="bvCopyRaceIdBtn" class="bv-copy-id-btn">COPY RACE ID</button>
+              <div class="auth-field-wrap">
+                <label class="auth-field-label" for="bvReportReasonSelect"><span>VIOLATION TYPE</span></label>
+                <select id="bvReportReasonSelect" class="pill-input">
+                  <option value="cheat_hack">Cheat &amp; Hack</option>
+                  <option value="improper_nickname">Improper Nickname</option>
+                </select>
               </div>
-              <a href="${esc(DISCORD_REPORT_URL)}" target="_blank" rel="noopener noreferrer" class="bv-discord-ticket-btn">OPEN REPORT TICKET IN DISCORD &gt;&gt;&gt;</a>
+              <div id="bvReportDescText">Copy one of the recent <strong>Race IDs</strong> below and submit it inside the Discord server report ticket along with your <strong>video evidence</strong>:</div>
+              <div id="bvReportCheatFrame" class="bv-report-recent-frame">
+                <div class="bv-report-recent-title">RECENT RACES FOR THIS PLAYER</div>
+                <div id="bvReportRaceList" class="bv-report-race-list"></div>
+              </div>
+              <a href="${esc(DISCORD_REPORT_URL)}" target="_blank" rel="noopener noreferrer" class="bv-discord-ticket-btn">DISCORD BOT</a>
             </div>
           </div>
         `;
@@ -894,20 +942,43 @@
         const closeFn = () => { modal.hidden = true; };
         document.getElementById('bvReportCloseBtn').addEventListener('click', closeFn);
         modal.addEventListener('click', ev => { if (ev.target === modal) closeFn(); });
-        document.getElementById('bvCopyRaceIdBtn').addEventListener('click', async ev => {
-          const btn = ev.currentTarget;
-          const val = document.getElementById('bvReportRaceIdCode').textContent || '';
+        const reasonSel = document.getElementById('bvReportReasonSelect');
+        const syncReasonUi = () => {
+          const isCheat = reasonSel.value === 'cheat_hack';
+          document.getElementById('bvReportCheatFrame').hidden = !isCheat;
+          document.getElementById('bvReportDescText').innerHTML = isCheat
+            ? 'Copy one of the recent <strong>Race IDs</strong> below and submit it inside the <strong>Discord server</strong> report ticket along with your <strong>video evidence</strong>:'
+            : 'Report this improper nickname inside our <strong>Discord server</strong> using the button below:';
+        };
+        reasonSel.addEventListener('change', syncReasonUi);
+        document.getElementById('bvReportRaceList').addEventListener('click', async ev => {
+          const btn = ev.target && ev.target.closest ? ev.target.closest('[data-copy-race-id]') : null;
+          if (!btn) return;
+          const val = btn.getAttribute('data-copy-race-id') || '';
           try { await navigator.clipboard.writeText(val); } catch (_) {}
           btn.textContent = 'COPIED!';
-          setTimeout(() => { btn.textContent = 'COPY RACE ID'; }, 1600);
+          setTimeout(() => { btn.textContent = 'COPY ID'; }, 1600);
         });
       }
-      const d = state.data || {};
-      const fallbackNum = raceNum || d.totalRaces || 1;
-      const fallbackId = raceIdStr || (d.lastRace && d.lastRace.id) || ('race-#' + fallbackNum);
-      const idText = `Race #${fallbackNum} | ${fallbackId}`;
       document.getElementById('bvReportDriverName').textContent = driverName || '--';
-      document.getElementById('bvReportRaceIdCode').textContent = idText;
+      const reasonSel = document.getElementById('bvReportReasonSelect');
+      reasonSel.value = 'cheat_hack';
+      document.getElementById('bvReportCheatFrame').hidden = false;
+      document.getElementById('bvReportDescText').innerHTML = 'Copy one of the recent <strong>Race IDs</strong> below and submit it inside the <strong>Discord server</strong> report ticket along with your <strong>video evidence</strong>:';
+      const recentList = getRecentDriverRacesForReport(driverName, raceIdStr, raceNum);
+      document.getElementById('bvReportRaceList').innerHTML = recentList.map(item => {
+        const copyVal = `Race #${item.num} | ${item.id}`;
+        const meta = [item.pos, item.at ? formatSingleUtc(Date.parse(item.at), false) + ' UTC' : ''].filter(Boolean).join(' · ');
+        return `
+          <div class="bv-race-id-box">
+            <div class="bv-report-race-info">
+              <span class="bv-race-id-code">${esc(copyVal)}</span>
+              ${meta ? `<span class="bv-report-race-meta">${esc(meta)}</span>` : ''}
+            </div>
+            <button type="button" class="bv-copy-id-btn" data-copy-race-id="${esc(copyVal)}">COPY ID</button>
+          </div>
+        `;
+      }).join('');
       modal.hidden = false;
     }
 
@@ -1534,7 +1605,7 @@
             <p>Claim your profile in order to edit your infos (this data is not broadcasted by the game realtime — create a simple profile here in the website or by using the Discord bot of wotan_race server).</p>
             <div class="bv-claim-pop-actions">
               <button type="button" class="bv-claim-open-btn" data-claim-open="${esc(driverName || '')}">CLAIM ON WEBSITE</button>
-              <a href="${esc(discordUrl)}" target="_blank" rel="noopener noreferrer" class="bv-claim-discord-btn">DISCORD SERVER</a>
+              <a href="${esc(discordUrl)}" target="_blank" rel="noopener noreferrer" class="bv-claim-discord-btn">DISCORD BOT</a>
             </div>
           </div>
         </div>
@@ -1557,7 +1628,7 @@
           <p>Claim your profile in order to edit your infos (this data is not broadcasted by the game realtime — create a simple profile here in the website or by using the Discord bot of wotan_race server).</p>
           <div class="bv-claim-pop-actions">
             <button type="button" class="bv-claim-open-btn" id="bvFloatClaimOpenBtn" data-claim-open="">CLAIM ON WEBSITE</button>
-            <a href="${esc(getDiscordServerUrl())}" target="_blank" rel="noopener noreferrer" class="bv-claim-discord-btn">DISCORD SERVER</a>
+            <a href="${esc(getDiscordServerUrl())}" target="_blank" rel="noopener noreferrer" class="bv-claim-discord-btn">DISCORD BOT</a>
           </div>
         `;
         document.body.appendChild(pop);
@@ -1912,7 +1983,7 @@
       const startIdx = (state.page - 1) * PAGE_SIZE;
       const pageRows = rows.slice(startIdx, startIdx + PAGE_SIZE);
 
-      const reportIconSvg = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M4 21V4h11l-1.5 4L15 12H4"/></svg>';
+      const reportIconSvg = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
 
       if (rankingTbody) {
         rankingTbody.innerHTML = pageRows.length

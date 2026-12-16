@@ -3991,6 +3991,44 @@
   border: 1px solid #2b2d3c;
 }
 
+.bv-report-recent-frame {
+  border: 1px solid #2b2d3c;
+  border-radius: 10px;
+  padding: 10px;
+  background: rgba(12, 13, 20, 0.72);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.bv-report-recent-title {
+  font-family: var(--font-display);
+  font-size: 0.58rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  color: var(--muted);
+}
+
+.bv-report-race-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 185px;
+  overflow-y: auto;
+}
+
+.bv-report-race-info {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.bv-report-race-meta {
+  font-size: 0.66rem;
+  color: var(--muted);
+}
+
 .bv-race-id-code {
   font-family: var(--font-display);
   font-size: 0.78rem;
