@@ -506,27 +506,27 @@ async function ensureRegistrationCheckCommandsRegistered(appId, guildId, headers
   if (registrationCheckCommandRegistration.get(cacheKey) > Date.now()) return;
 
   try {
-    const url = `https://discord.com/api/v10/applications/${appId}/commands`;
-    const listRes = await fetch(url, { headers, cache: "no-store" });
+    const guildUrl = `https://discord.com/api/v10/applications/${appId}/guilds/${guildId}/commands`;
+    const listRes = await fetch(guildUrl, { headers, cache: "no-store" });
     if (!listRes.ok) throw new Error(`Discord command list failed (${listRes.status}).`);
-    const commands = await listRes.json();
+    const guildCommands = await listRes.json();
     const publicCommand = {
       name: "check_registration",
       description: "Show nickname, crew, nationality, and car",
       dm_permission: false,
       default_member_permissions: null
     };
-    const existingPublic = commands.find((item) => item.name === publicCommand.name);
+    const existingPublic = guildCommands.find((item) => item.name === publicCommand.name);
     const publicRes = existingPublic
-      ? await fetch(`${url}/${existingPublic.id}`, { method: "PATCH", headers, body: JSON.stringify(publicCommand) })
-      : await fetch(url, { method: "POST", headers, body: JSON.stringify(publicCommand) });
+      ? await fetch(`${guildUrl}/${existingPublic.id}`, { method: "PATCH", headers, body: JSON.stringify(publicCommand) })
+      : await fetch(guildUrl, { method: "POST", headers, body: JSON.stringify(publicCommand) });
     if (!publicRes.ok) throw new Error(`/${publicCommand.name} registration failed (${publicRes.status}).`);
 
     const fullDescription = "Show full GOAT registration status, including race and UTC";
     let fullCommandName = "check_goat";
     let fullCommandRes = null;
     for (const candidate of ["check_goat", "check_table_goat"]) {
-      const existing = commands.find((item) => item.name === candidate);
+      const existing = guildCommands.find((item) => item.name === candidate);
       if (existing && existing.description !== fullDescription) continue;
       fullCommandName = candidate;
       const command = {
@@ -536,8 +536,8 @@ async function ensureRegistrationCheckCommandsRegistered(appId, guildId, headers
         default_member_permissions: null
       };
       fullCommandRes = existing
-        ? await fetch(`${url}/${existing.id}`, { method: "PATCH", headers, body: JSON.stringify(command) })
-        : await fetch(url, { method: "POST", headers, body: JSON.stringify(command) });
+        ? await fetch(`${guildUrl}/${existing.id}`, { method: "PATCH", headers, body: JSON.stringify(command) })
+        : await fetch(guildUrl, { method: "POST", headers, body: JSON.stringify(command) });
       if (fullCommandRes.ok) break;
       if (candidate === "check_goat") continue;
       throw new Error(`/${candidate} registration failed (${fullCommandRes.status}).`);
@@ -545,6 +545,27 @@ async function ensureRegistrationCheckCommandsRegistered(appId, guildId, headers
     if (!fullCommandRes?.ok) {
       throw new Error(`Could not register /${fullCommandName}; both command names are already in use.`);
     }
+
+    const globalUrl = `https://discord.com/api/v10/applications/${appId}/commands`;
+    const globalListRes = await fetch(globalUrl, { headers, cache: "no-store" });
+    if (!globalListRes.ok) throw new Error(`Global Discord command list failed (${globalListRes.status}).`);
+    const globalCommands = await globalListRes.json();
+    const globalPublic = globalCommands.find((item) => item.name === publicCommand.name);
+    const globalPublicRes = globalPublic
+      ? await fetch(`${globalUrl}/${globalPublic.id}`, { method: "PATCH", headers, body: JSON.stringify(publicCommand) })
+      : await fetch(globalUrl, { method: "POST", headers, body: JSON.stringify(publicCommand) });
+    if (!globalPublicRes.ok) throw new Error(`Global /${publicCommand.name} update failed (${globalPublicRes.status}).`);
+    const selectedGlobal = globalCommands.find((item) => item.name === fullCommandName);
+    const globalFullCommand = {
+      name: fullCommandName,
+      description: fullDescription,
+      dm_permission: false,
+      default_member_permissions: null
+    };
+    const globalFullRes = selectedGlobal
+      ? await fetch(`${globalUrl}/${selectedGlobal.id}`, { method: "PATCH", headers, body: JSON.stringify(globalFullCommand) })
+      : await fetch(globalUrl, { method: "POST", headers, body: JSON.stringify(globalFullCommand) });
+    if (!globalFullRes.ok) throw new Error(`Global /${fullCommandName} update failed (${globalFullRes.status}).`);
     registrationCheckCommandRegistration.set(cacheKey, Date.now() + 6 * 60 * 60 * 1000);
   } catch (error) {
     console.error("Registration check command registration failed:", error.message || error);
