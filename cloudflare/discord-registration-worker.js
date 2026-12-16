@@ -87,6 +87,11 @@ const RACE_KEYWORDS = [
 
 const CREW_REGEX = /^\[[A-Z0-9]{2,4}\]$/;
 const GAMETAG_PREFIX = "GameTag: ";
+
+function isCrewRoleName(value) {
+  const name = String(value || "").trim();
+  return CREW_REGEX.test(name) || name.toUpperCase() === "GOAT";
+}
 const CARL_BOT_ID = "235148962103951360";
 
 function normalizedRoleName(value) {
@@ -131,7 +136,7 @@ function evaluateMemberRegistration(member, allRoles) {
   const memberRoleIds = new Set((member.roles || []).map(String));
   const userRoles = allRoles.filter((r) => memberRoleIds.has(String(r.id)));
 
-  const crewRole = userRoles.find((r) => CREW_REGEX.test(r.name));
+  const crewRole = userRoles.find((r) => isCrewRoleName(r.name));
   const gameTagRole = userRoles.find((r) => gameTagFromRoleName(r.name));
   const registeredGameTag = gameTagRole ? gameTagFromRoleName(gameTagRole.name) : null;
   const nicknameDisplay = registeredGameTag || member.nick || null;
@@ -265,6 +270,7 @@ async function protectRegistrationRoleFromCarl(guildId, roleId, headers) {
 
 const APPS_SCRIPT_SYNC_URL = "https://script.google.com/macros/s/AKfycbz_0RRAwsRq3jG3UlBWY3poXK7LUMGs9nHGmEaozK_zJtQ6xe5ByP2-VlBMI7mhOho7Yw/exec";
 const resetPasswordCommandRegistration = new Map();
+const registrationCheckCommandRegistration = new Map();
 
 function registrationHmacSecret(env) {
   return String(env?.DISCORD_SYNC_HMAC_SECRET || env?.DISCORD_TOKEN || "").trim();
@@ -491,6 +497,57 @@ async function ensureResetPasswordCommandRegistered(appId, guildId, headers) {
     resetPasswordCommandRegistration.set(cacheKey, Date.now() + 6 * 60 * 60 * 1000);
   } catch (error) {
     console.error("/reset_password command registration failed:", error.message || error);
+  }
+}
+
+async function ensureRegistrationCheckCommandsRegistered(appId, guildId, headers) {
+  if (!appId || !guildId) return;
+  const cacheKey = `${appId}:${guildId}`;
+  if (registrationCheckCommandRegistration.get(cacheKey) > Date.now()) return;
+
+  try {
+    const url = `https://discord.com/api/v10/applications/${appId}/commands`;
+    const listRes = await fetch(url, { headers, cache: "no-store" });
+    if (!listRes.ok) throw new Error(`Discord command list failed (${listRes.status}).`);
+    const commands = await listRes.json();
+    const publicCommand = {
+      name: "check_registration",
+      description: "Show nickname, crew, nationality, and car",
+      dm_permission: false,
+      default_member_permissions: null
+    };
+    const existingPublic = commands.find((item) => item.name === publicCommand.name);
+    const publicRes = existingPublic
+      ? await fetch(`${url}/${existingPublic.id}`, { method: "PATCH", headers, body: JSON.stringify(publicCommand) })
+      : await fetch(url, { method: "POST", headers, body: JSON.stringify(publicCommand) });
+    if (!publicRes.ok) throw new Error(`/${publicCommand.name} registration failed (${publicRes.status}).`);
+
+    const fullDescription = "Show full GOAT registration status, including race and UTC";
+    let fullCommandName = "check_goat";
+    let fullCommandRes = null;
+    for (const candidate of ["check_goat", "check_table_goat"]) {
+      const existing = commands.find((item) => item.name === candidate);
+      if (existing && existing.description !== fullDescription) continue;
+      fullCommandName = candidate;
+      const command = {
+        name: candidate,
+        description: fullDescription,
+        dm_permission: false,
+        default_member_permissions: null
+      };
+      fullCommandRes = existing
+        ? await fetch(`${url}/${existing.id}`, { method: "PATCH", headers, body: JSON.stringify(command) })
+        : await fetch(url, { method: "POST", headers, body: JSON.stringify(command) });
+      if (fullCommandRes.ok) break;
+      if (candidate === "check_goat") continue;
+      throw new Error(`/${candidate} registration failed (${fullCommandRes.status}).`);
+    }
+    if (!fullCommandRes?.ok) {
+      throw new Error(`Could not register /${fullCommandName}; both command names are already in use.`);
+    }
+    registrationCheckCommandRegistration.set(cacheKey, Date.now() + 6 * 60 * 60 * 1000);
+  } catch (error) {
+    console.error("Registration check command registration failed:", error.message || error);
   }
 }
 
@@ -928,7 +985,10 @@ export default {
         "Content-Type": "application/json"
       };
       if (body.application_id && guildId && canRunAdminSync(body.member)) {
-        ctx.waitUntil(ensureResetPasswordCommandRegistered(body.application_id, guildId, headers));
+        ctx.waitUntil(Promise.all([
+          ensureResetPasswordCommandRegistered(body.application_id, guildId, headers),
+          ensureRegistrationCheckCommandsRegistered(body.application_id, guildId, headers)
+        ]));
       }
 
       if (cmd === "reset_password") {
@@ -1080,7 +1140,7 @@ export default {
         for (const existingRole of roles) {
           if (
             memberRoleIds.has(existingRole.id) &&
-            CREW_REGEX.test(existingRole.name) &&
+            isCrewRoleName(existingRole.name) &&
             existingRole.name !== formattedTag
           ) {
             await fetch(
@@ -1229,10 +1289,11 @@ export default {
       // =========================================================
       // COMMAND: /check_registration (Check individual registration)
       // =========================================================
-      if (cmd === "check_registration") {
+      if (cmd === "check_registration" || cmd === "check_goat" || cmd === "check_table_goat") {
         if (!guildId || !body.application_id || !body.token || !userId) {
           return Response.json({ type: 4, data: { content: "Run this command inside the server.", flags: 64 } });
         }
+        const includeRaceAndUtc = cmd !== "check_registration";
         const appId = body.application_id;
         const interactionToken = body.token;
         ctx.waitUntil((async () => {
@@ -1246,43 +1307,25 @@ export default {
             }
 
             const allRoles = await rolesRes.json();
-            let currentMember = await memberRes.json();
-            let status = evaluateMemberRegistration(currentMember, allRoles);
-            if (!status.nicknameDisplay || !status.nationality || status.cars.length === 0) {
-              try {
-                const pIdx = await fetchSiteDriverProfilesMap();
-                const matchedSite = findMatchingSiteProfile(currentMember, pIdx);
-                if (matchedSite) {
-                  const autoRes = await applySiteProfileRolesToMember(guildId, currentMember, matchedSite, allRoles, headers);
-                  if (autoRes.updated) status = evaluateMemberRegistration(currentMember, allRoles);
-                }
-              } catch (_) {}
-            }
-
+            const currentMember = await memberRes.json();
+            const status = evaluateMemberRegistration(currentMember, allRoles);
             const statusLines = [
               `📋 **Registration Status — <@${userId}>**`,
-              `• **Nickname:** ${status.nicknameDisplay ? `\`${status.nicknameDisplay}\`` : "❌ *Missing*"}`,
-              `• **Crew:** ${status.crew !== "-" ? `\`${status.crew}\`` : "➖ *None (Optional)*"}`,
-              `• **Nationality:** ${status.nationality ? status.nationality : "❌ *Missing*"}`,
-              `• **Car:** ${status.cars.length > 0 ? status.cars.join(", ") : "❌ *Missing*"}`,
-              `• **Race:** ${status.races.length > 0 ? status.races.join(", ") : "❌ *Missing*"}`,
-              `• **UTC:** ${status.utcs.length > 0 ? status.utcs.join(", ") : "❌ *Missing*"}`
+              `• Nickname: ${status.nicknameDisplay || "❌ Missing"}`,
+              `• Crew: ${status.crew !== "-" ? status.crew : "➖ None (Optional)"}`,
+              `• Nationality: ${status.nationality || "❌ Missing"}`,
+              `• Car: ${status.cars.length > 0 ? status.cars.join(", ") : "❌ Missing"}`
             ];
-            if (!status.nicknameDisplay || !status.nationality) {
-              const relevantRoles = status.matchedRoleNames.filter((name) =>
-                /gametag|nationality|country/i.test(name) || COUNTRY_NAME_SET.has(countryNameFromRole(name))
+            if (includeRaceAndUtc) {
+              statusLines.push(
+                `• Race: ${status.races.length > 0 ? status.races.join(", ") : "❌ Missing"}`,
+                `• UTC: ${status.utcs.length > 0 ? status.utcs.join(", ") : "❌ Missing"}`
               );
-              const roleSnapshot = relevantRoles.length > 0 ? relevantRoles.join(" | ") : "no GameTag/country role attached";
-              statusLines.push(`\n🔎 **Role check:** Discord returned ${status.memberRoleCount} member roles. ${roleSnapshot}`);
             }
-            const alerts = [];
-            if (status.missing.length > 0) alerts.push(`⚠️ **ALERT — Incomplete registration!** Missing: **${status.missing.join(", ")}** to complete your registration properly.`);
-            if (status.hasDuplicateUtcForRace) alerts.push(`🚫 **TIME CONFLICT — Multiple UTCs for the same race!** You selected **${status.utcs.length} UTC roles** (${status.utcs.join(", ")}) for **${status.races.length} race(s)**. Please keep only **1 UTC per race**.`);
-            statusLines.push(alerts.length ? `\n${alerts.join("\n")}` : "\n✅ **Registration complete!** All required fields are filled in.");
+            console.info("Registration status command completed", { command: cmd });
             await editDeferredInteraction(appId, interactionToken, { "Content-Type": "application/json" }, statusLines.join("\n"));
-            await syncDiscordDriverProfileToSite(guildId, userId, headers, env).catch((err) => console.error("Profile sync err:", err));
           } catch (error) {
-            console.error("/check_registration failed:", error.message || error);
+            console.error(`/${cmd} failed:`, error.message || error);
             await editDeferredInteraction(appId, interactionToken, { "Content-Type": "application/json" }, `❌ Registration check failed: ${error.message || error}`);
           }
         })());
