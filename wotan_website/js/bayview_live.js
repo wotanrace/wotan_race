@@ -371,14 +371,40 @@
     }
 
     let activeTarget = null;
+    let hideTimer = null;
+    let fadeTimer = null;
+    let pointerInsideTip = false;
+    let keepOpenUntilDismissed = false;
+    let lastPointerType = 'mouse';
 
     function getTrigger(node) {
       return node && node.closest ? node.closest('[data-ts].bv-utc-time, [data-ts].bv-tz-dot') : null;
     }
 
-    function showFor(target) {
+    function clearHideTimers() {
+      if (hideTimer) clearTimeout(hideTimer);
+      if (fadeTimer) clearTimeout(fadeTimer);
+      hideTimer = null;
+      fadeTimer = null;
+      tipEl.classList.remove('is-fading');
+    }
+
+    function scheduleHide() {
+      clearHideTimers();
+      if (!activeTarget || keepOpenUntilDismissed) return;
+      hideTimer = setTimeout(() => {
+        hideTimer = null;
+        if (pointerInsideTip || (activeTarget && activeTarget.matches(':hover')) || tipEl.contains(document.activeElement)) return;
+        tipEl.classList.add('is-fading');
+        fadeTimer = setTimeout(hideTip, 220);
+      }, 2000);
+    }
+
+    function showFor(target, keepOpen) {
       const ms = Number(target && target.getAttribute('data-ts'));
       if (!Number.isFinite(ms) || ms <= 0) return;
+      clearHideTimers();
+      if (typeof keepOpen === 'boolean') keepOpenUntilDismissed = keepOpen;
       const includeSeconds = target.getAttribute('data-secs') === '1';
       activeTarget = target;
       tipEl.innerHTML = `
@@ -399,31 +425,51 @@
     }
 
     function hideTip() {
+      clearHideTimers();
       activeTarget = null;
+      pointerInsideTip = false;
+      keepOpenUntilDismissed = false;
       tipEl.hidden = true;
     }
 
+    document.addEventListener('pointerdown', ev => {
+      lastPointerType = ev.pointerType || 'mouse';
+    }, true);
+
     document.addEventListener('pointerover', ev => {
+      if (ev.pointerType === 'touch') return;
+      lastPointerType = ev.pointerType || 'mouse';
       const target = getTrigger(ev.target);
-      if (target) showFor(target);
+      if (target) {
+        if (target !== activeTarget || tipEl.hidden) showFor(target, false);
+        else clearHideTimers();
+      } else if (tipEl.contains(ev.target)) {
+        pointerInsideTip = true;
+        clearHideTimers();
+      }
     });
 
     document.addEventListener('pointerout', ev => {
       if (!activeTarget) return;
       const rel = ev.relatedTarget;
-      if (rel && (activeTarget.contains(rel) || tipEl.contains(rel))) return;
-      if (getTrigger(ev.target) === activeTarget || tipEl.contains(ev.target)) hideTip();
+      if (rel && (activeTarget.contains(rel) || tipEl.contains(rel))) {
+        if (tipEl.contains(ev.target) && !tipEl.contains(rel)) pointerInsideTip = false;
+        return;
+      }
+      if (tipEl.contains(ev.target)) pointerInsideTip = false;
+      if (getTrigger(ev.target) === activeTarget || tipEl.contains(ev.target)) scheduleHide();
     });
 
     document.addEventListener('focusin', ev => {
       const target = getTrigger(ev.target);
-      if (target) showFor(target);
+      if (target) showFor(target, target.matches(':focus-visible'));
+      else if (tipEl.contains(ev.target)) clearHideTimers();
     });
 
     document.addEventListener('focusout', ev => {
       if (!activeTarget) return;
       const next = ev.relatedTarget;
-      if (!(next && (tipEl.contains(next) || activeTarget.contains(next)))) hideTip();
+      if (!(next && (tipEl.contains(next) || activeTarget.contains(next)))) scheduleHide();
     });
 
     document.addEventListener('click', ev => {
@@ -441,12 +487,17 @@
       }
       const target = getTrigger(ev.target);
       if (target) {
+        const touchOrKeyboard = lastPointerType === 'touch' || ev.detail === 0;
         if (target.classList.contains('bv-tz-dot')) {
           ev.preventDefault();
           ev.stopPropagation();
         }
-        if (activeTarget === target && !tipEl.hidden) hideTip();
-        else showFor(target);
+        if (touchOrKeyboard) {
+          if (activeTarget === target && !tipEl.hidden) hideTip();
+          else showFor(target, true);
+        } else if (activeTarget !== target || tipEl.hidden) {
+          showFor(target, false);
+        }
       } else if (!tipEl.hidden && !tipEl.contains(ev.target)) {
         hideTip();
       }
@@ -463,7 +514,7 @@
       if (trigger && trigger.classList.contains('bv-utc-time') && (ev.key === 'Enter' || ev.key === ' ')) {
         ev.preventDefault();
         if (activeTarget === trigger && !tipEl.hidden) hideTip();
-        else showFor(trigger);
+        else showFor(trigger, true);
       }
     });
 
