@@ -106,16 +106,15 @@
   font-weight: 700;
   letter-spacing: 0.08em;
   color: var(--silver);
-  border-bottom: 1px dashed rgba(255, 220, 120, 0.45);
+  border-bottom: none;
   cursor: help;
   outline: none;
-  transition: color 0.14s ease, border-color 0.14s ease;
+  transition: color 0.14s ease;
 }
 
 .bv-utc-time:hover,
 .bv-utc-time:focus-visible {
   color: var(--gold);
-  border-bottom-color: var(--gold);
 }
 
 .bv-utc-tag {
@@ -1710,13 +1709,14 @@
 .bv-table td.bv-td-lastwin .bv-utc-wrap {
   display: flex;
   width: 100%;
+  justify-content: center;
 }
 
 .bv-table td.bv-td-lastwin .bv-utc-time.is-tabular {
-  display: flex;
-  width: 100%;
+  display: inline-flex;
+  width: auto;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 8px;
 }
 
@@ -1736,7 +1736,7 @@
 }
 
 .bv-table td.bv-td-lastwin .bv-utc-tag {
-  margin-left: auto;
+  margin-left: 0;
   flex: 0 0 auto;
 }
 
@@ -1744,7 +1744,14 @@
   display: flex;
   width: 100%;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
+  gap: 8px;
+}
+
+.bv-table th.bv-th-lastwin,
+.bv-table th.bv-th-bounty,
+.bv-table td.bv-prize {
+  text-align: center;
 }
 
 .bv-table th:not(:last-child),

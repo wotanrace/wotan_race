@@ -636,7 +636,7 @@
                     <th>WIN %</th>
                     <th>BEST TIME</th>
                     <th class="bv-th-lastwin">LAST WIN (UTC)</th>
-                    <th>TOTAL BOUNTY</th>
+                    <th class="bv-th-bounty">TOTAL BOUNTY</th>
                     <th class="bv-report-th">REPORT</th>
                   </tr>
                 </thead>
@@ -1650,7 +1650,7 @@
           <div class="bv-lw-info-box is-claimed">
             <span class="bv-lw-info-lbl">CAR</span>
             <span class="bv-lw-info-val-row">
-              <span class="bv-lw-info-val">${esc(prof.car)}</span>
+              <span class="bv-lw-info-val" title="${esc(prof.car)}">${esc(minifyCarName(prof.car) || prof.car)}</span>
             </span>
           </div>
         `
@@ -1803,7 +1803,7 @@
                   'is-podium'
                 );
             const carCell = (prof && prof.car)
-              ? `<div class="bv-podium-field is-claimed"><span class="bv-podium-field-lbl">CAR</span><span class="bv-podium-field-val-row"><span class="bv-podium-car-text" title="${esc(prof.car)}">${esc(prof.car)}</span></span></div>`
+              ? `<div class="bv-podium-field is-claimed"><span class="bv-podium-field-lbl">CAR</span><span class="bv-podium-field-val-row"><span class="bv-podium-car-text" title="${esc(prof.car)}">${esc(minifyCarName(prof.car) || prof.car)}</span></span></div>`
               : buildClaimPopoverHtml(
                   p.winner || '',
                   discordUrl,
@@ -1901,7 +1901,7 @@
                 ? `<span class="bv-table-nat-val" title="${esc(prof.nationality)}">${esc(prof.nationality)}</span>`
                 : buildTableUnknownClaimHtml(p.winner);
               const carTdHtml = (prof && prof.car)
-                ? `<span class="bv-table-car-val" title="${esc(prof.car)}">${esc(prof.car)}</span>`
+                ? `<span class="bv-table-car-val" title="${esc(prof.car)}">${esc(minifyCarName(prof.car) || prof.car)}</span>`
                 : buildTableUnknownClaimHtml(p.winner);
               const rIdStr = p.lastRaceId || (d.lastRace && d.lastRace.id) || '';
               const rNum = p.lastRaceNumber || totalRacesCount || 1;
