@@ -1,48 +1,49 @@
 const COUNTRIES = [
-  "🇦🇫 Afghanistan", "🇦🇱 Albania", "🇩🇿 Algeria", "🇦🇩 Andorra", "🇦🇴 Angola",
-  "🇦🇬 Antigua and Barbuda", "🇦🇷 Argentina", "🇦🇲 Armenia", "🇦🇺 Australia", "🇦🇹 Austria",
-  "🇦🇿 Azerbaijan", "🇧🇸 Bahamas", "🇧🇭 Bahrain", "🇧🇩 Bangladesh", "🇧🇧 Barbados",
-  "🇧🇾 Belarus", "🇧🇪 Belgium", "🇧🇿 Belize", "🇧🇯 Benin", "🇧🇹 Bhutan",
-  "🇧🇴 Bolivia", "🇧🇦 Bosnia and Herzegovina", "🇧🇼 Botswana", "🇧🇷 Brazil", "🇧🇳 Brunei",
-  "🇧🇬 Bulgaria", "🇧🇫 Burkina Faso", "🇧🇮 Burundi", "🇨🇻 Cabo Verde", "🇰🇭 Cambodia",
-  "🇨🇲 Cameroon", "🇨🇦 Canada", "🇨🇫 Central African Republic", "🇹🇩 Chad", "🇨🇱 Chile",
-  "🇨🇳 China", "🇨🇴 Colombia", "🇰🇲 Comoros", "🇨🇬 Congo", "🇨🇩 Congo (DRC)",
-  "🇨🇷 Costa Rica", "🇨🇮 Côte d'Ivoire", "🇭🇷 Croatia", "🇨🇺 Cuba", "🇨🇾 Cyprus",
-  "🇨🇿 Czechia", "🇩🇰 Denmark", "🇩🇯 Djibouti", "🇩🇲 Dominica", "🇩🇴 Dominican Republic",
-  "🇪🇨 Ecuador", "🇪🇬 Egypt", "🇸🇻 El Salvador", "🇬🇶 Equatorial Guinea", "🇪🇷 Eritrea",
-  "🇪🇪 Estonia", "🇸🇿 Eswatini", "🇪🇹 Ethiopia", "🇫🇯 Fiji", "🇫🇮 Finland",
-  "🇫🇷 France", "🇬🇦 Gabon", "🇬🇲 Gambia", "🇬🇪 Georgia", "🇩🇪 Germany",
-  "🇬🇭 Ghana", "🇬🇷 Greece", "🇬🇩 Grenada", "🇬🇹 Guatemala", "🇬🇳 Guinea",
-  "🇬🇼 Guinea-Bissau", "🇬🇾 Guyana", "🇭🇹 Haiti", "🇭🇳 Honduras", "🇭🇺 Hungary",
-  "🇮🇸 Iceland", "🇮🇳 India", "🇮🇩 Indonesia", "🇮🇷 Iran", "🇮🇶 Iraq",
-  "🇮🇪 Ireland", "🇮🇱 Israel", "🇮🇹 Italy", "🇯🇲 Jamaica", "🇯🇵 Japan",
-  "🇯🇴 Jordan", "🇰🇿 Kazakhstan", "🇰🇪 Kenya", "🇰🇮 Kiribati", "🇽🇰 Kosovo",
-  "🇰🇼 Kuwait", "🇰🇬 Kyrgyzstan", "🇱🇦 Laos", "🇱🇻 Latvia", "🇱🇧 Lebanon",
-  "🇱🇸 Lesotho", "🇱🇷 Liberia", "🇱🇾 Libya", "🇱🇮 Liechtenstein", "🇱🇹 Lithuania",
-  "🇱🇺 Luxembourg", "🇲🇬 Madagascar", "🇲🇼 Malawi", "🇲🇾 Malaysia", "🇲🇻 Maldives",
-  "🇲🇱 Mali", "🇲🇹 Malta", "🇲🇭 Marshall Islands", "🇲🇷 Mauritania", "🇲🇺 Mauritius",
-  "🇲🇽 Mexico", "🇫🇲 Micronesia", "🇲🇩 Moldova", "🇲🇨 Monaco", "🇲🇳 Mongolia",
-  "🇲🇪 Montenegro", "🇲🇦 Morocco", "🇲🇿 Mozambique", "🇲🇲 Myanmar", "🇳🇦 Namibia",
-  "🇳🇷 Nauru", "🇳🇵 Nepal", "🇳🇱 Netherlands", "🇳🇿 New Zealand", "🇳🇮 Nicaragua",
-  "🇳🇪 Niger", "🇳🇬 Nigeria", "🇰🇵 North Korea", "🇲🇰 North Macedonia", "🇳🇴 Norway",
-  "🇴🇲 Oman", "🇵🇰 Pakistan", "🇵🇼 Palau", "🇵🇸 Palestine", "🇵🇦 Panama",
-  "🇵🇬 Papua New Guinea", "🇵🇾 Paraguay", "🇵🇪 Peru", "🇵🇭 Philippines", "🇵🇱 Poland",
-  "🇵🇹 Portugal", "🇶🇦 Qatar", "🇷🇴 Romania", "🇷🇺 Russia", "🇷🇼 Rwanda",
-  "🇰🇳 Saint Kitts and Nevis", "🇱🇨 Saint Lucia", "🇻🇨 Saint Vincent and the Grenadines",
-  "🇼🇸 Samoa", "🇸🇲 San Marino", "🇸🇹 Sao Tome and Principe", "🇸🇦 Saudi Arabia",
-  "🇸🇳 Senegal", "🇷🇸 Serbia", "🇸🇨 Seychelles", "🇸🇱 Sierra Leone", "🇸🇬 Singapore",
-  "🇸🇰 Slovakia", "🇸🇮 Slovenia", "🇸🇧 Solomon Islands", "🇸🇴 Somalia", "🇿🇦 South Africa",
-  "🇰🇷 South Korea", "🇸🇸 South Sudan", "🇪🇸 Spain", "🇱🇰 Sri Lanka", "🇸🇩 Sudan",
-  "🇸🇷 Suriname", "🇸🇪 Sweden", "🇨🇭 Switzerland", "🇸🇾 Syria", "🇹🇼 Taiwan",
-  "🇹🇯 Tajikistan", "🇹🇿 Tanzania", "🇹🇭 Thailand", "🇹🇱 Timor-Leste", "🇹🇬 Togo",
-  "🇹🇴 Tonga", "🇹🇹 Trinidad and Tobago", "🇹🇳 Tunisia", "🇹🇷 Turkey", "🇹🇲 Turkmenistan",
-  "🇹🇻 Tuvalu", "🇺🇬 Uganda", "🇺🇦 Ukraine", "🇦🇪 United Arab Emirates", "🇬🇧 United Kingdom",
-  "🇺🇸 United States", "🇺🇾 Uruguay", "🇺🇿 Uzbekistan", "🇻🇺 Vanuatu", "🇻🇦 Vatican City",
-  "🇻🇪 Venezuela", "🇻🇳 Vietnam", "🇾🇪 Yemen", "🇿🇲 Zambia", "🇿🇼 Zimbabwe"
+  "Afghanistan", "Albania", "Algeria", "Andorra", "Angola",
+  "Antigua and Barbuda", "Argentina", "Armenia", "Australia", "Austria",
+  "Azerbaijan", "Bahamas", "Bahrain", "Bangladesh", "Barbados",
+  "Belarus", "Belgium", "Belize", "Benin", "Bhutan",
+  "Bolivia", "Bosnia and Herzegovina", "Botswana", "Brazil", "Brunei",
+  "Bulgaria", "Burkina Faso", "Burundi", "Cabo Verde", "Cambodia",
+  "Cameroon", "Canada", "Central African Republic", "Chad", "Chile",
+  "China", "Colombia", "Comoros", "Congo", "Congo (DRC)",
+  "Costa Rica", "Côte d'Ivoire", "Croatia", "Cuba", "Cyprus",
+  "Czechia", "Denmark", "Djibouti", "Dominica", "Dominican Republic",
+  "Ecuador", "Egypt", "El Salvador", "Equatorial Guinea", "Eritrea",
+  "Estonia", "Eswatini", "Ethiopia", "Fiji", "Finland",
+  "France", "Gabon", "Gambia", "Georgia", "Germany",
+  "Ghana", "Greece", "Grenada", "Guatemala", "Guinea",
+  "Guinea-Bissau", "Guyana", "Haiti", "Honduras", "Hungary",
+  "Iceland", "India", "Indonesia", "Iran", "Iraq",
+  "Ireland", "Israel", "Italy", "Jamaica", "Japan",
+  "Jordan", "Kazakhstan", "Kenya", "Kiribati", "Kosovo",
+  "Kuwait", "Kyrgyzstan", "Laos", "Latvia", "Lebanon",
+  "Lesotho", "Liberia", "Libya", "Liechtenstein", "Lithuania",
+  "Luxembourg", "Madagascar", "Malawi", "Malaysia", "Maldives",
+  "Mali", "Malta", "Marshall Islands", "Mauritania", "Mauritius",
+  "Mexico", "Micronesia", "Moldova", "Monaco", "Mongolia",
+  "Montenegro", "Morocco", "Mozambique", "Myanmar", "Namibia",
+  "Nauru", "Nepal", "Netherlands", "New Zealand", "Nicaragua",
+  "Niger", "Nigeria", "North Korea", "North Macedonia", "Norway",
+  "Oman", "Pakistan", "Palau", "Palestine", "Panama",
+  "Papua New Guinea", "Paraguay", "Peru", "Philippines", "Poland",
+  "Portugal", "Qatar", "Romania", "Russia", "Rwanda",
+  "Saint Kitts and Nevis", "Saint Lucia", "Saint Vincent and the Grenadines",
+  "Samoa", "San Marino", "Sao Tome and Principe", "Saudi Arabia",
+  "Senegal", "Serbia", "Seychelles", "Sierra Leone", "Singapore",
+  "Slovakia", "Slovenia", "Solomon Islands", "Somalia", "South Africa",
+  "South Korea", "South Sudan", "Spain", "Sri Lanka", "Sudan",
+  "Suriname", "Sweden", "Switzerland", "Syria", "Taiwan",
+  "Tajikistan", "Tanzania", "Thailand", "Timor-Leste", "Togo",
+  "Tonga", "Trinidad and Tobago", "Tunisia", "Turkey", "Turkmenistan",
+  "Tuvalu", "Uganda", "Ukraine", "United Arab Emirates", "United Kingdom",
+  "United States", "Uruguay", "Uzbekistan", "Vanuatu", "Vatican City",
+  "Venezuela", "Vietnam", "Yemen", "Zambia", "Zimbabwe"
 ];
 
 const COUNTRY_SET = new Set(COUNTRIES);
-const COUNTRY_NAME_SET = new Set(COUNTRIES.map((country) => Array.from(country).slice(2).join("").trim().toLocaleLowerCase("en-US")));
+const COUNTRY_CANONICAL_BY_LOWER = new Map(COUNTRIES.map((country) => [country.toLocaleLowerCase("en-US"), country]));
+const COUNTRY_NAME_SET = new Set(COUNTRY_CANONICAL_BY_LOWER.keys());
 
 const CAR_KEYWORDS = [
   "acura rsx type-s",
@@ -98,9 +99,24 @@ function normalizedRoleName(value) {
 }
 
 function countryNameFromRole(value) {
-  const normalized = normalizedRoleName(value);
+  let normalized = normalizedRoleName(value);
+  normalized = normalized.replace(/[\u{1F1E6}-\u{1F1FF}]{2}/gu, "").trim();
+  const codePref = normalized.match(/^[a-z]{2}\s+(.+)$/);
+  if (codePref && COUNTRY_NAME_SET.has(codePref[1].trim())) {
+    return codePref[1].trim();
+  }
   const name = normalized.match(/[\p{L}\p{M}][\p{L}\p{M}\s'().-]*$/u);
   return name ? name[0].trim() : normalized;
+}
+
+function canonicalCountryName(value) {
+  const cleanKey = countryNameFromRole(value);
+  return COUNTRY_CANONICAL_BY_LOWER.get(cleanKey) || null;
+}
+
+function isLegacyPrefixedCountryRole(roleName) {
+  const canonical = canonicalCountryName(roleName);
+  return Boolean(canonical && String(roleName || "").trim() !== canonical);
 }
 
 function gameTagFromRoleName(value) {
@@ -432,6 +448,21 @@ async function synchronizeFullDiscordRoster(guildId, headers, env) {
   return { membersScanned, completeMembers: registrations.length, events: result.synced || [] };
 }
 
+async function ensureAutoUpdateCommandRegistered(appId, guildId, headers) {
+  if (!appId || !guildId) return;
+  try {
+    await fetch(`https://discord.com/api/v10/applications/${appId}/guilds/${guildId}/commands`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({
+        name: "auto_update_roles",
+        description: "Admin: flush flag-prefixed country roles & sync Discord roles from website profiles",
+        default_member_permissions: "8"
+      })
+    });
+  } catch (_) {}
+}
+
 function canRunAdminSync(member) {
   try {
     const permissions = BigInt(member?.permissions || "0");
@@ -449,6 +480,213 @@ async function editDeferredInteraction(appId, token, headers, content) {
   });
 }
 
+function normalizeDiscordHandleKey(value) {
+  return String(value || "").trim().replace(/^@+/, "").toLocaleLowerCase("en-US");
+}
+
+async function fetchSiteDriverProfilesMap() {
+  const url = `${APPS_SCRIPT_SYNC_URL}?action=driverProfiles&_=${Date.now()}`;
+  const response = await fetch(url, { cache: "no-store", redirect: "follow" });
+  const json = await response.json();
+  if (!response.ok || !json?.ok || !json?.profiles || typeof json.profiles !== "object") {
+    throw new Error(`Could not load site driverProfiles (${response.status}).`);
+  }
+  const byDiscordId = new Map();
+  const byDiscordHandle = new Map();
+  for (const prof of Object.values(json.profiles)) {
+    if (!prof || typeof prof !== "object") continue;
+    const dId = String(prof.discordId || "").trim();
+    if (/^\d{17,20}$/.test(dId) && !byDiscordId.has(dId)) byDiscordId.set(dId, prof);
+    const dHandle = normalizeDiscordHandleKey(prof.discordHandle || "");
+    if (dHandle && !byDiscordHandle.has(dHandle)) byDiscordHandle.set(dHandle, prof);
+  }
+  return { byDiscordId, byDiscordHandle, totalProfiles: Object.keys(json.profiles).length };
+}
+
+function findMatchingSiteProfile(member, profileIndex) {
+  const uId = String(member?.user?.id || "").trim();
+  if (uId && profileIndex.byDiscordId.has(uId)) return profileIndex.byDiscordId.get(uId);
+  const candidates = [
+    member?.user?.username,
+    member?.user?.global_name,
+    member?.nick,
+  ].map(normalizeDiscordHandleKey).filter(Boolean);
+  for (const cand of candidates) {
+    if (profileIndex.byDiscordHandle.has(cand)) return profileIndex.byDiscordHandle.get(cand);
+  }
+  return null;
+}
+
+async function ensureCleanGuildRole(guildId, roleName, allRoles, headers) {
+  let role = allRoles.find((r) => r.name === roleName);
+  if (!role) {
+    const createRes = await fetch(`https://discord.com/api/v10/guilds/${guildId}/roles`, {
+      method: "POST",
+      headers,
+      body: JSON.stringify({ name: roleName, mentionable: false })
+    });
+    if (!createRes.ok) return null;
+    role = await createRes.json();
+    allRoles.push(role);
+  }
+  await protectRegistrationRoleFromCarl(guildId, role.id, headers).catch(() => {});
+  return role;
+}
+
+async function flushLegacyPrefixedCountryRoles(guildId, allRoles, allMembers, headers) {
+  let renamedCount = 0;
+  let mergedDeletedCount = 0;
+  const legacyRoles = allRoles.filter((r) => isLegacyPrefixedCountryRole(r.name));
+  for (const legacyRole of legacyRoles) {
+    const cleanName = canonicalCountryName(legacyRole.name);
+    if (!cleanName) continue;
+    const existingClean = allRoles.find((r) => r.name === cleanName && String(r.id) !== String(legacyRole.id));
+    if (!existingClean) {
+      const patchRes = await fetch(`https://discord.com/api/v10/guilds/${guildId}/roles/${legacyRole.id}`, {
+        method: "PATCH",
+        headers,
+        body: JSON.stringify({ name: cleanName })
+      });
+      if (patchRes.ok) {
+        legacyRole.name = cleanName;
+        renamedCount++;
+      }
+      continue;
+    }
+    if (Array.isArray(allMembers)) {
+      for (const m of allMembers) {
+        const mRoles = new Set((m.roles || []).map(String));
+        if (!mRoles.has(String(legacyRole.id))) continue;
+        if (!mRoles.has(String(existingClean.id))) {
+          const putRes = await fetch(
+            `https://discord.com/api/v10/guilds/${guildId}/members/${m.user.id}/roles/${existingClean.id}`,
+            { method: "PUT", headers }
+          );
+          if (putRes.ok) m.roles = [...mRoles, String(existingClean.id)];
+        }
+      }
+    }
+    const delRes = await fetch(`https://discord.com/api/v10/guilds/${guildId}/roles/${legacyRole.id}`, {
+      method: "DELETE",
+      headers
+    });
+    if (delRes.ok) {
+      const idx = allRoles.indexOf(legacyRole);
+      if (idx !== -1) allRoles.splice(idx, 1);
+      mergedDeletedCount++;
+    }
+  }
+  return { renamedCount, mergedDeletedCount };
+}
+
+async function applySiteProfileRolesToMember(guildId, member, siteProfile, allRoles, headers) {
+  if (!member?.user?.id || !siteProfile) return { updated: false, applied: [] };
+  const userId = String(member.user.id);
+  const memberRoleIds = new Set((member.roles || []).map(String));
+  const applied = [];
+
+  const targetNick = String(siteProfile.nickname || "").trim();
+  if (targetNick.length >= 2 && targetNick.length <= 25) {
+    const tagRoleName = `${GAMETAG_PREFIX}${targetNick}`;
+    const hasTag = allRoles.some((r) => memberRoleIds.has(String(r.id)) && r.name === tagRoleName);
+    if (!hasTag) {
+      for (const oldR of allRoles) {
+        if (memberRoleIds.has(String(oldR.id)) && oldR.name.startsWith(GAMETAG_PREFIX) && oldR.name !== tagRoleName) {
+          await fetch(`https://discord.com/api/v10/guilds/${guildId}/members/${userId}/roles/${oldR.id}`, { method: "DELETE", headers });
+          memberRoleIds.delete(String(oldR.id));
+        }
+      }
+      const tagRole = await ensureCleanGuildRole(guildId, tagRoleName, allRoles, headers);
+      if (tagRole) {
+        const putTag = await fetch(`https://discord.com/api/v10/guilds/${guildId}/members/${userId}/roles/${tagRole.id}`, { method: "PUT", headers });
+        if (putTag.ok) {
+          memberRoleIds.add(String(tagRole.id));
+          applied.push(tagRoleName);
+        }
+      }
+    }
+  }
+
+  const cleanCountry = canonicalCountryName(siteProfile.nationality || "");
+  if (cleanCountry) {
+    const hasCleanCountry = allRoles.some((r) => memberRoleIds.has(String(r.id)) && r.name === cleanCountry);
+    if (!hasCleanCountry) {
+      for (const oldR of allRoles) {
+        if (memberRoleIds.has(String(oldR.id)) && COUNTRY_NAME_SET.has(countryNameFromRole(oldR.name)) && oldR.name !== cleanCountry) {
+          await fetch(`https://discord.com/api/v10/guilds/${guildId}/members/${userId}/roles/${oldR.id}`, { method: "DELETE", headers });
+          memberRoleIds.delete(String(oldR.id));
+        }
+      }
+      const cRole = await ensureCleanGuildRole(guildId, cleanCountry, allRoles, headers);
+      if (cRole) {
+        const putC = await fetch(`https://discord.com/api/v10/guilds/${guildId}/members/${userId}/roles/${cRole.id}`, { method: "PUT", headers });
+        if (putC.ok) {
+          memberRoleIds.add(String(cRole.id));
+          applied.push(cleanCountry);
+        }
+      }
+    }
+  }
+
+  const targetCar = String(siteProfile.car || "").trim().toLowerCase();
+  if (targetCar) {
+    const matchedCarRole = allRoles.find((r) => r.name.toLowerCase().includes(targetCar) || (CAR_KEYWORDS.some((kw) => targetCar.includes(kw) && r.name.toLowerCase().includes(kw))));
+    if (matchedCarRole && !memberRoleIds.has(String(matchedCarRole.id))) {
+      const putCar = await fetch(`https://discord.com/api/v10/guilds/${guildId}/members/${userId}/roles/${matchedCarRole.id}`, { method: "PUT", headers });
+      if (putCar.ok) {
+        memberRoleIds.add(String(matchedCarRole.id));
+        applied.push(matchedCarRole.name);
+      }
+    }
+  }
+
+  member.roles = Array.from(memberRoleIds);
+  return { updated: applied.length > 0, applied };
+}
+
+async function autoUpdateAllDiscordRolesFromSite(guildId, headers) {
+  const [allRoles, profileIndex] = await Promise.all([
+    fetchDiscordJson(`https://discord.com/api/v10/guilds/${guildId}/roles`, headers),
+    fetchSiteDriverProfilesMap(),
+  ]);
+  const allMembers = [];
+  let after = "";
+  for (let page = 0; page < 50; page++) {
+    const url = `https://discord.com/api/v10/guilds/${guildId}/members?limit=1000${after ? `&after=${encodeURIComponent(after)}` : ""}`;
+    const members = await fetchDiscordJson(url, headers);
+    if (!Array.isArray(members) || members.length === 0) break;
+    allMembers.push(...members);
+    if (members.length < 1000) break;
+    after = String(members[members.length - 1]?.user?.id || "");
+    if (!after) break;
+  }
+
+  const flushRes = await flushLegacyPrefixedCountryRoles(guildId, allRoles, allMembers, headers);
+  let matchedCount = 0;
+  let updatedCount = 0;
+  const updatedSample = [];
+  for (const member of allMembers) {
+    if (member.user?.bot) continue;
+    const siteProf = findMatchingSiteProfile(member, profileIndex);
+    if (!siteProf) continue;
+    matchedCount++;
+    const res = await applySiteProfileRolesToMember(guildId, member, siteProf, allRoles, headers);
+    if (res.updated) {
+      updatedCount++;
+      if (updatedSample.length < 10) updatedSample.push(`${siteProf.nickname} (${res.applied.join(", ")})`);
+    }
+  }
+  return {
+    membersScanned: allMembers.length,
+    siteProfilesCount: profileIndex.totalProfiles,
+    matchedCount,
+    updatedCount,
+    updatedSample,
+    renamedCountryRoles: flushRes.renamedCount,
+    deletedDuplicateCountryRoles: flushRes.mergedDeletedCount,
+  };
+}
+
 function registrationListCell(value, width) {
   const clean = Array.from(String(value || "—").replace(/[\r\n|`]/g, " ").replace(/\s+/g, " ").trim());
   const clipped = clean.length > width ? clean.slice(0, Math.max(1, width - 1)).join("") + "…" : clean.join("");
@@ -456,7 +694,7 @@ function registrationListCell(value, width) {
 }
 
 const REGISTRATION_COUNTRY_NAMES = new Set(
-  COUNTRIES.map(country => Array.from(country).slice(2).join("").trim().toLowerCase())
+  COUNTRIES.map(country => country.trim().toLowerCase())
 );
 
 function registrationCountryName(value) {
@@ -594,12 +832,12 @@ export default {
       };
 
       // =========================================================
-      // COMMAND: /nacionalidade or /nationality
+      // COMMAND: /nacionalidade or /nationality (clean country names, zero flag/code prefix)
       // =========================================================
       if (cmd === "nacionalidade" || cmd === "nationality") {
-        const chosenCountry = body.data.options?.[0]?.value;
+        const chosenCountry = canonicalCountryName(body.data.options?.[0]?.value);
 
-        if (!COUNTRY_SET.has(chosenCountry)) {
+        if (!chosenCountry || !COUNTRY_SET.has(chosenCountry)) {
           return Response.json({
             type: 4,
             data: { content: "Please select a valid country from the autocomplete list.", flags: 64 }
@@ -618,7 +856,7 @@ export default {
         for (const existingRole of roles) {
           if (
             memberRoleIds.has(existingRole.id) &&
-            COUNTRY_SET.has(existingRole.name) &&
+            COUNTRY_NAME_SET.has(countryNameFromRole(existingRole.name)) &&
             existingRole.name !== chosenCountry
           ) {
             await fetch(
@@ -629,6 +867,20 @@ export default {
         }
 
         let targetRole = roles.find((r) => r.name === chosenCountry);
+        if (!targetRole) {
+          const legacyRole = roles.find((r) => canonicalCountryName(r.name) === chosenCountry && isLegacyPrefixedCountryRole(r.name));
+          if (legacyRole) {
+            const renameRes = await fetch(`https://discord.com/api/v10/guilds/${guildId}/roles/${legacyRole.id}`, {
+              method: "PATCH",
+              headers,
+              body: JSON.stringify({ name: chosenCountry })
+            });
+            if (renameRes.ok) {
+              legacyRole.name = chosenCountry;
+              targetRole = legacyRole;
+            }
+          }
+        }
         if (!targetRole) {
           const createRes = await fetch(`https://discord.com/api/v10/guilds/${guildId}/roles`, {
             method: "POST",
@@ -865,8 +1117,20 @@ export default {
         }
 
         const allRoles = await rolesRes.json();
-        const currentMember = await memberRes.json();
-        const status = evaluateMemberRegistration(currentMember, allRoles);
+        let currentMember = await memberRes.json();
+        let status = evaluateMemberRegistration(currentMember, allRoles);
+        if (!status.nicknameDisplay || !status.nationality || status.cars.length === 0) {
+          try {
+            const pIdx = await fetchSiteDriverProfilesMap();
+            const matchedSite = findMatchingSiteProfile(currentMember, pIdx);
+            if (matchedSite) {
+              const autoRes = await applySiteProfileRolesToMember(guildId, currentMember, matchedSite, allRoles, headers);
+              if (autoRes.updated) {
+                status = evaluateMemberRegistration(currentMember, allRoles);
+              }
+            }
+          } catch (_) {}
+        }
 
         const statusLines = [
           `📋 **Registration Status — <@${userId}>**`,
@@ -941,8 +1205,20 @@ export default {
               );
               return;
             }
-            const [allRoles, currentMember] = await Promise.all([rolesRes.json(), memberRes.json()]);
-            const status = evaluateMemberProfile(currentMember, allRoles);
+            let [allRoles, currentMember] = await Promise.all([rolesRes.json(), memberRes.json()]);
+            let status = evaluateMemberProfile(currentMember, allRoles);
+            if (!status.profileComplete) {
+              try {
+                const pIdx = await fetchSiteDriverProfilesMap();
+                const matchedSite = findMatchingSiteProfile(currentMember, pIdx);
+                if (matchedSite) {
+                  const autoRes = await applySiteProfileRolesToMember(guildId, currentMember, matchedSite, allRoles, headers);
+                  if (autoRes.updated) {
+                    status = evaluateMemberProfile(currentMember, allRoles);
+                  }
+                }
+              } catch (_) {}
+            }
             const lines = [
               `🪪 **Live Profile Check — <@${userId}>**`,
               `• **Nickname:** ${status.nicknameDisplay ? `\`${status.nicknameDisplay}\`` : "❌ *Missing*"}`,
@@ -989,6 +1265,49 @@ export default {
       }
 
       // =========================================================
+      // COMMAND: /auto_update_roles (Administrator only: flush flag roles + apply site profiles to Discord members)
+      // =========================================================
+      if (cmd === "auto_update_roles") {
+        if (!canRunAdminSync(body.member)) {
+          return Response.json({
+            type: 4,
+            data: { content: "❌ This command is restricted to Discord administrators.", flags: 64 }
+          });
+        }
+        if (!guildId || !body.application_id || !body.token) {
+          return Response.json({
+            type: 4,
+            data: { content: "❌ Run this command inside the server.", flags: 64 }
+          });
+        }
+        const appId = body.application_id;
+        const interactionToken = body.token;
+        ctx.waitUntil((async () => {
+          try {
+            const res = await autoUpdateAllDiscordRolesFromSite(guildId, headers);
+            const lines = [
+              `✅ **Auto Role Update complete!**`,
+              `• **Country role flush:** ${res.renamedCountryRoles} legacy role(s) renamed, ${res.deletedDuplicateCountryRoles} duplicate flag role(s) removed.`,
+              `• **Members scanned:** ${res.membersScanned} · **Site profiles:** ${res.siteProfilesCount} · **Matched Discord users:** ${res.matchedCount} · **Updated:** ${res.updatedCount}`,
+            ];
+            if (res.updatedSample.length > 0) {
+              lines.push(`• **Updated sample:** ${res.updatedSample.join(" | ")}`);
+            }
+            await editDeferredInteraction(appId, interactionToken, { "Content-Type": "application/json" }, lines.join("\n"));
+          } catch (error) {
+            console.error("Admin /auto_update_roles failed:", error);
+            await editDeferredInteraction(
+              appId,
+              interactionToken,
+              { "Content-Type": "application/json" },
+              `❌ **Auto Role Update failed.** ${error.message || error}`
+            );
+          }
+        })());
+        return Response.json({ type: 5, data: { flags: 64 } });
+      }
+
+      // =========================================================
       // COMMAND: /sync_table (Administrator only, force full roster sync)
       // =========================================================
       if (cmd === "sync_table") {
@@ -1009,6 +1328,7 @@ export default {
         const interactionToken = body.token;
         ctx.waitUntil((async () => {
           try {
+            await ensureAutoUpdateCommandRegistered(appId, guildId, headers);
             const result = await synchronizeFullDiscordRoster(guildId, headers, env);
             const eventSummary = result.events.length
               ? result.events.map((event) => `${event.event}: ${event.entries}`).join(" · ")
@@ -1026,6 +1346,49 @@ export default {
               interactionToken,
               { "Content-Type": "application/json" },
               `❌ **Table sync failed.** ${error.message || error}`
+            );
+          }
+        })());
+        return Response.json({ type: 5, data: { flags: 64 } });
+      }
+
+      // =========================================================
+      // COMMAND: /auto_update_roles (Administrator only: flush flag roles + apply site profiles to Discord members)
+      // =========================================================
+      if (cmd === "auto_update_roles") {
+        if (!canRunAdminSync(body.member)) {
+          return Response.json({
+            type: 4,
+            data: { content: "❌ This command is restricted to Discord administrators.", flags: 64 }
+          });
+        }
+        if (!guildId || !body.application_id || !body.token) {
+          return Response.json({
+            type: 4,
+            data: { content: "❌ Run this command inside the server.", flags: 64 }
+          });
+        }
+        const appId = body.application_id;
+        const interactionToken = body.token;
+        ctx.waitUntil((async () => {
+          try {
+            const res = await autoUpdateAllDiscordRolesFromSite(guildId, headers);
+            const lines = [
+              `✅ **Auto Role Update complete!**`,
+              `• **Country role flush:** ${res.renamedCountryRoles} legacy role(s) renamed, ${res.deletedDuplicateCountryRoles} duplicate flag role(s) removed.`,
+              `• **Members scanned:** ${res.membersScanned} · **Site profiles:** ${res.siteProfilesCount} · **Matched Discord users:** ${res.matchedCount} · **Updated:** ${res.updatedCount}`,
+            ];
+            if (res.updatedSample.length > 0) {
+              lines.push(`• **Updated sample:** ${res.updatedSample.join(" | ")}`);
+            }
+            await editDeferredInteraction(appId, interactionToken, { "Content-Type": "application/json" }, lines.join("\n"));
+          } catch (error) {
+            console.error("Admin /auto_update_roles failed:", error);
+            await editDeferredInteraction(
+              appId,
+              interactionToken,
+              { "Content-Type": "application/json" },
+              `❌ **Auto Role Update failed.** ${error.message || error}`
             );
           }
         })());
