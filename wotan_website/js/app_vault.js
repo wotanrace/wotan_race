@@ -2,7 +2,7 @@
   function makeVaultPages(ctx) {
     const {
       cfg, vaultState, OWNER_ADMIN_EMAIL,
-      getRootPrefix, getApiUrl, escapeHtml, renderNav, renderFooter, renderHeaderAuthSlot,
+      getRootPrefix, escapeHtml, renderNav, renderFooter, renderHeaderAuthSlot,
       onAuthChange, clearSession, openAuthModal, openNicknameModal,
       startGoogleSignInFlow, startGitHubSignInFlow, apiPostAction,
       fetchLeagueData, fetchInfamousBook, fetchDvdsConfig, fetchEventRosterList, extractYouTubeId,
@@ -10,110 +10,6 @@
       getEloMeta, renderEloBadge, formatRelativeTime,
       getHomeHref, renderCommunitySection, mountCommunityWidget
     } = ctx || {};
-    const HOME_HERO_DEFAULTS = {
-      logoLayers:{ desktop:{ serpent:{x:0,y:0,z:0,scale:1,zIndex:10}, cards:{x:0,y:-15,z:-2,scale:1,zIndex:20}, skull:{x:0,y:18,z:3,scale:0.62,zIndex:30}, wordmark:{x:0,y:-18,z:6,scale:0.86,zIndex:40} }, mobile:{ serpent:{x:0,y:0,z:0,scale:1,zIndex:10}, cards:{x:0,y:-15,z:-2,scale:1,zIndex:20}, skull:{x:0,y:18,z:3,scale:0.62,zIndex:30}, wordmark:{x:0,y:-18,z:6,scale:0.86,zIndex:40} } },
-      flags: { leftAngle:60, rightAngle:-60, leftScale:0.71, rightScale:0.73, leftX:15, leftY:-12.9, leftZ:73.9, rightX:-19.3, rightY:23.1, rightZ:41.2, leftPerspective:8, rightPerspective:-8 },
-      mobileCanvas: { flags:{ leftAngle:60, rightAngle:-60, leftScale:0.71, rightScale:0.73, leftX:15, leftY:-12.9, leftZ:73.9, rightX:-19.3, rightY:23.1, rightZ:41.2, leftPerspective:8, rightPerspective:-8 }, hummers:{ leftX:0,leftY:0,leftZ:0,leftScale:1,rightX:0,rightY:0,rightZ:0,rightScale:1 }, neon:{ z:0,scale:1,thickness:2 } },
-      parallax: { mouseX:100, mouseY:100, gyroX:100, gyroY:100, scroll:100, smoothing:9, wallpaper:100, hummers:100, smoke:100, logo:100 },
-      neon: { desktop:{ leftStartX:29,leftStartY:61,leftEndX:43,leftEndY:61,rightStartX:57,rightStartY:61,rightEndX:71,rightEndY:61 }, mobile:{ leftStartX:14,leftStartY:56,leftEndX:35,leftEndY:56,rightStartX:65,rightStartY:56,rightEndX:86,rightEndY:56 } }
-    };
-    function normalizeHomeHeroConfig(raw) {
-      const config = raw && typeof raw === 'object' ? raw : {};
-      const mergeNumbers = (defaults, incoming) => Object.fromEntries(Object.entries(defaults).map(([key, fallback]) => {
-        const value = incoming && incoming[key];
-        const number = Number(value);
-        const resolved = value !== '' && value !== null && value !== undefined && Number.isFinite(number) ? number : fallback;
-        return [key,key === 'zIndex' ? Math.round(resolved) : resolved];
-      }));
-      const logoLayers = Object.fromEntries(['desktop','mobile'].map(device => [device,Object.fromEntries(['serpent','cards','skull','wordmark'].map(part => [part,mergeNumbers(HOME_HERO_DEFAULTS.logoLayers[device][part],config.logoLayers && config.logoLayers[device] && config.logoLayers[device][part])]))]));
-      ['serpent','cards','skull','wordmark'].forEach(part => {
-        const mobileScale = Number(logoLayers.mobile[part].scale);
-        const mobileDefaultScale = Number(HOME_HERO_DEFAULTS.logoLayers.mobile[part].scale);
-        const desktopScale = Number(logoLayers.desktop[part].scale);
-        const desktopDefaultScale = Number(HOME_HERO_DEFAULTS.logoLayers.desktop[part].scale);
-        if (mobileScale === mobileDefaultScale && desktopScale !== desktopDefaultScale) logoLayers.mobile[part].scale = desktopScale;
-      });
-      return {
-        logoLayers,
-        flags:mergeNumbers(HOME_HERO_DEFAULTS.flags,config.flags),
-        mobileCanvas:{
-          flags:mergeNumbers(HOME_HERO_DEFAULTS.mobileCanvas.flags,config.mobileCanvas && config.mobileCanvas.flags),
-          hummers:mergeNumbers(HOME_HERO_DEFAULTS.mobileCanvas.hummers,config.mobileCanvas && config.mobileCanvas.hummers),
-          neon:mergeNumbers(HOME_HERO_DEFAULTS.mobileCanvas.neon,config.mobileCanvas && config.mobileCanvas.neon)
-        },
-        parallax:mergeNumbers(HOME_HERO_DEFAULTS.parallax,config.parallax),
-        neon:Object.fromEntries(['desktop','mobile'].map(device => {
-          const incoming = config.neon && config.neon[device] || {};
-          const mapped = Object.assign({},incoming,{
-            leftStartX:incoming.leftStartX ?? incoming.leftStart,
-            leftEndX:incoming.leftEndX ?? incoming.leftEnd,
-            rightStartX:incoming.rightStartX ?? incoming.rightStart,
-            rightEndX:incoming.rightEndX ?? incoming.rightEnd
-          });
-          return [device,mergeNumbers(HOME_HERO_DEFAULTS.neon[device],mapped)];
-        }))
-      };
-    }
-
-    function mergeHomeHeroValues(baseConfig,overrideConfig) {
-      const isPlainObject = value => Boolean(value) && typeof value === 'object' && !Array.isArray(value);
-      const base = isPlainObject(baseConfig) ? baseConfig : {};
-      const override = isPlainObject(overrideConfig) ? overrideConfig : {};
-      const merged = Object.assign({},base);
-      Object.entries(override).forEach(([key,value]) => {
-        merged[key] = isPlainObject(value) && isPlainObject(base[key])
-          ? mergeHomeHeroValues(base[key],value)
-          : value;
-      });
-      return merged;
-    }
-
-    function resolvePageHomeHeroConfig(rig,pageKey,pageDraft) {
-      const homeConfig = rig && rig.homepageHero || HOME_HERO_DEFAULTS;
-      if (pageKey === 'home') return normalizeHomeHeroConfig(pageDraft || homeConfig);
-      const pageConfig = pageDraft || (rig && rig.pageHeroes && rig.pageHeroes[pageKey]) || {};
-      return normalizeHomeHeroConfig(mergeHomeHeroValues(homeConfig,pageConfig));
-    }
-
-    function snapshotPageHeaderConfig(rig,pageKey,copy) {
-      const pageHeaders = rig && rig.pageHeaders || {};
-      const home = pageHeaders.home || {};
-      const current = pageHeaders[pageKey] || {};
-      const assetKeys = ['wallpaper','smoke','hummer','flag','serpent','cards','skull','wordmark'];
-      if (pageKey === 'home') return Object.assign({},current,copy || {});
-      const assetSnapshot = {};
-      assetKeys.forEach(key => {
-        assetSnapshot[key] = Object.prototype.hasOwnProperty.call(current,key)
-          ? current[key]
-          : Object.prototype.hasOwnProperty.call(home,key) ? home[key] : null;
-      });
-      return Object.assign({},current,assetSnapshot,copy || {});
-    }
-
-    // Canvas edits publish locally before network persistence so every open view updates immediately.
-    function publishCanvasRigDraft(rig) {
-      if (!rig || typeof rig !== 'object') return;
-      window.WotanParallaxRigConfig = rig;
-      if (window.WotanCacheParallaxRigConfig) window.WotanCacheParallaxRigConfig(rig);
-      if (!rig.homepageHero) return;
-      const homeHero = normalizeHomeHeroConfig(rig.homepageHero);
-      window.WotanHomeHeroConfig = homeHero;
-      if (window.WotanCacheHomeHeroConfig) window.WotanCacheHomeHeroConfig(homeHero);
-      document.querySelectorAll('.home-hero-card, .hero-card:not(.home-hero-card)').forEach(hero => {
-        const isAdminPreview = hero.classList.contains('admin-home-hero-preview');
-        const pageKey = isAdminPreview
-          ? (window.WotanAdminHomeHeroPage || 'home')
-          : (window.WotanGetPageHeaderKey ? window.WotanGetPageHeaderKey() : document.body && document.body.dataset.page);
-        const override = rig.pageHeroes && rig.pageHeroes[pageKey];
-        const resolvedOverride = pageKey === 'home' ? homeHero : mergeHomeHeroValues(homeHero,override || {});
-        const previewConfig = isAdminPreview
-          ? (window.WotanAdminHomeHeroDraft || resolvedOverride)
-          : resolvedOverride;
-        if (window.WotanApplyHomeHeroEffects) window.WotanApplyHomeHeroEffects(hero,previewConfig);
-        const headerCopy = rig.pageHeaders && rig.pageHeaders[pageKey];
-        if (!hero.classList.contains('admin-home-hero-preview') && window.WotanApplyPageHeaderCopy && headerCopy) window.WotanApplyPageHeaderCopy(hero,headerCopy);
-      });
-    }
 
     function canEditOwnAvatar(u) {
       return Boolean(u && vaultState.sessionToken && !u.needsNickname);
@@ -157,9 +53,10 @@
                 <img src="${root}assets/logo_league2027.jpg" alt="Wotan Race Admin">
               </div>
               <div class="hero-copy">
-                <div class="hero-badge"><span class="dot"></span><span>CONTROL</span></div>
-                <h1 class="hero-title">RACE &amp; BOOK ADMIN</h1>
-                <p class="hero-sub">Staff area</p>
+                <div class="hero-badge"><span class="dot"></span><span>OWNER RACE CONTROL // ${escapeHtml(OWNER_ADMIN_EMAIL)}</span></div>
+                <h1 class="hero-title">RACE &amp; BOOK <span class="accent">ADMIN</span></h1>
+                <div class="hero-kicker">SISTEMA COMPLETO DE GESTÃO DE CORRIDA • RODADAS • KHAN • PONTUAÇÃO • INFAMOUS BOOKS</div>
+                <p class="hero-sub">Restricted to owner account <strong>${escapeHtml(OWNER_ADMIN_EMAIL)}</strong>. Create League rounds, define Khan locations and participant totals, enter race scores, and edit Bayview/Rockport books.</p>
               </div>
             </div>
           </header>
@@ -173,126 +70,29 @@
 
       const wsRoot = document.getElementById('adminWorkspaceRoot');
       const adminState = {
-        activeTab: (() => {
-          const hash = window.location.hash;
-          if (hash.indexOf('#suggestions') === 0) return 'suggestions';
-          if (hash.indexOf('#registrations') === 0) return 'registrations';
-          if (hash.indexOf('#books') === 0) return 'books';
-          if (hash.indexOf('#home-hero') === 0) return 'home-hero';
-          if (hash.indexOf('#parallax') === 0) return 'parallax';
-          if (hash.indexOf('#magazines') === 0) return 'magazines';
-          if (hash.indexOf('#dvds') === 0) return 'dvds';
-          if (hash.indexOf('#crews') === 0) return 'crews';
-          if (hash.indexOf('#save-codes') === 0) return 'save-codes';
-          return 'rounds';
-        })(),
+        activeTab: window.location.hash.indexOf('#claims') === 0
+          ? 'claims'
+          : (window.location.hash.indexOf('#suggestions') === 0
+          ? 'suggestions'
+          : (window.location.hash.indexOf('#books') === 0
+          ? 'books'
+          : (window.location.hash.indexOf('#parallax') === 0
+            ? 'parallax'
+            : (window.location.hash.indexOf('#magazines') === 0
+              ? 'magazines'
+              : (window.location.hash.indexOf('#dvds') === 0 ? 'dvds' : 'rounds'))))),
         league: { rounds: [], results: [], standings: [], summary: {}, legacyBackend: false },
-        parallaxRig: null,
-        parallaxRigLoaded: false,
-        headerPage: 'home',
-        homeHeroCanvasMode: 'desktop',
-        pageHeaderTextDraft: {},
-        pageHeroDrafts: {},
-        homeHero: normalizeHomeHeroConfig(null),
         books: { entries: [], legacyBackend: false },
-        crews: [],
         dvds: (cfg.DVDS || []).slice(0, 3),
-        roster: [],
-        registrations: { event: 'bayview', season: 1, availableSeasons: [1], entries: [] },
-        registrationLoading: false,
         suggestions: [],
-        saveRewardCodes: [],
-        saveRewardCodesLoaded: false,
-        saveRewardCodesLoading: false,
-        saveRewardCodesNotice: { type:'', text:'' },
+        roster: [],
         selectedRoundId: '',
         scoreRows: [],
-        selectedBookKey: window.location.hash === '#books-rockport' ? 'rockport' : (window.location.hash === '#books-peak-squad' ? 'peak-squad' : 'bayview'),
+        claimCode: null,
+        selectedBookKey: window.location.hash === '#books-rockport' ? 'rockport' : 'bayview',
         loaded: false,
         loading: false
       };
-
-      wsRoot.addEventListener('change', async event => {
-        const pageSelect = event.target;
-        if (!pageSelect || pageSelect.id !== 'admHomeHeroPage') return;
-        event.stopPropagation();
-        const targetPage = pageSelect.value;
-        const currentPage = adminState.headerPage || 'home';
-        const form = pageSelect.form;
-        const next = normalizeHomeHeroConfig(adminState.homeHero);
-        if (form) form.querySelectorAll('[data-home-hero-setting]').forEach(input => {
-          const parts = input.dataset.homeHeroSetting.split('.');
-          let target = next;
-          for (let i = 0; i < parts.length - 1; i++) target = target[parts[i]];
-          target[parts[parts.length - 1]] = Number(input.value);
-        });
-        adminState.pageHeroDrafts[currentPage] = next;
-        adminState.headerPage = targetPage;
-        const requestId = (adminState.headerPageLoadRequest || 0) + 1;
-        adminState.headerPageLoadRequest = requestId;
-        const cachedRig = adminState.parallaxRig || {};
-        adminState.homeHero = resolvePageHomeHeroConfig(cachedRig,targetPage,adminState.pageHeroDrafts[targetPage]);
-        if (window.WotanCacheHomeHeroConfig) window.WotanCacheHomeHeroConfig(adminState.homeHero);
-        renderAdminView();
-        setAdminStatus('info', `Loading saved header settings for ${targetPage.toUpperCase()}...`);
-        try {
-          const response = await fetch(getApiUrl() + '?action=parallaxRig&_=' + Date.now(), { cache:'no-store' });
-          const result = await response.json();
-          if (!response.ok || !result || !result.ok || !result.parallaxRig) throw new Error('Could not refresh the saved page header settings.');
-          if (requestId !== adminState.headerPageLoadRequest) return;
-          const freshRig = result.parallaxRig;
-          freshRig.pageHeroes = Object.assign({}, freshRig.pageHeroes || {}, adminState.pageHeroDrafts || {});
-          adminState.parallaxRig = freshRig;
-          adminState.parallaxRigLoaded = true;
-          adminState.homeHero = resolvePageHomeHeroConfig(freshRig,targetPage,adminState.pageHeroDrafts[targetPage]);
-          if (window.WotanCacheParallaxRigConfig) window.WotanCacheParallaxRigConfig(freshRig);
-          if (window.WotanCacheHomeHeroConfig) window.WotanCacheHomeHeroConfig(adminState.homeHero);
-          renderAdminView();
-          setAdminStatus('success', `${targetPage.toUpperCase()} header settings loaded from the latest saved configuration.`);
-        } catch (error) {
-          if (requestId !== adminState.headerPageLoadRequest) return;
-          renderAdminView();
-          setAdminStatus('error', error.message || 'Unable to load the selected page header.');
-        }
-      }, true);
-
-      wsRoot.addEventListener('click', event => {
-        const tab = event.target.closest('[data-home-hero-canvas-tab]');
-        if (!tab || !wsRoot.contains(tab)) return;
-        event.preventDefault();
-        event.stopPropagation();
-        const mode = tab.dataset.homeHeroCanvasTab === 'mobile' ? 'mobile' : 'desktop';
-        adminState.homeHeroCanvasMode = mode;
-        wsRoot.querySelectorAll('[data-home-hero-canvas-tab]').forEach(item => {
-          const active = item.dataset.homeHeroCanvasTab === mode;
-          item.classList.toggle('is-active', active);
-          item.setAttribute('aria-pressed', String(active));
-        });
-        wsRoot.querySelectorAll('[data-home-hero-canvas-panel]').forEach(panel => { panel.hidden = panel.dataset.homeHeroCanvasPanel !== mode; });
-        const status = wsRoot.querySelector('[data-home-hero-canvas-status]');
-        if (status) status.textContent = `${mode.toUpperCase()} CANVAS ACTIVE`;
-        else {
-          const tabs = wsRoot.querySelector('.admin-home-hero-canvas-tabs');
-          if (tabs) {
-            const indicator = document.createElement('span');
-            indicator.dataset.homeHeroCanvasStatus = 'true';
-            indicator.setAttribute('aria-live','polite');
-            indicator.textContent = `${mode.toUpperCase()} CANVAS ACTIVE`;
-            indicator.style.cssText = 'flex-basis:100%;text-align:center;color:var(--green);font:800 .72rem var(--font-display);letter-spacing:.06em';
-            tabs.appendChild(indicator);
-          }
-        }
-        const preview = wsRoot.querySelector('.admin-home-hero-preview');
-        if (preview) {
-          preview.dataset.homeHeroPreviewMode = mode;
-          positionNeonHandles(adminState.homeHero);
-          requestAnimationFrame(() => {
-            if (!document.body.contains(preview)) return;
-            if (window.WotanApplyHomeHeroEffects) window.WotanApplyHomeHeroEffects(preview, adminState.homeHero);
-            positionNeonHandles(adminState.homeHero);
-          });
-        }
-      }, true);
 
       function bindGateActions() {
         const gBtn = document.getElementById('admGoogleBtn');
@@ -327,35 +127,18 @@
       async function refreshAdminData() {
         if (adminState.loading) return;
         adminState.loading = true;
-        const [lData, bData, rData, crewData, dData, registrationData, suggestionData, rigData] = await Promise.all([
+        const [lData, bData, rData, dData, sData] = await Promise.all([
           fetchLeagueData(),
           fetchInfamousBook('all'),
           fetchEventRosterList('league2027'),
-          fetch(getApiUrl() + '?action=crews&event=league2027').then(res => res.json()).catch(() => ({ crews:[] })),
           typeof fetchDvdsConfig === 'function' ? fetchDvdsConfig() : Promise.resolve({ ok: true, dvds: (cfg.DVDS || []).slice(0, 3) }),
-          fetchEventRosterList('bayview'),
-          apiPostAction({ action: 'listSuggestions', sessionToken: vaultState.sessionToken }).catch(() => ({ ok: false, suggestions: [] })),
-          fetch(getApiUrl() + '?action=parallaxRig&_=' + Date.now(), { cache:'no-store' }).then(res => res.json()).catch(() => ({ ok:false, parallaxRig:null }))
+          apiPostAction({ action: 'listSuggestions', sessionToken: vaultState.sessionToken }).catch(() => ({ ok: false, suggestions: [] }))
         ]);
         adminState.league = lData;
-        adminState.parallaxRigLoaded = Boolean(rigData && rigData.ok);
-        adminState.parallaxRig = rigData && rigData.parallaxRig && typeof rigData.parallaxRig === 'object' ? rigData.parallaxRig : {};
-        adminState.homeHero = resolvePageHomeHeroConfig(adminState.parallaxRig,adminState.headerPage);
-        if (window.WotanCacheParallaxRigConfig && adminState.parallaxRigLoaded) window.WotanCacheParallaxRigConfig(adminState.parallaxRig);
-        if (window.WotanCacheHomeHeroConfig) window.WotanCacheHomeHeroConfig(adminState.homeHero);
         adminState.books = bData;
-        adminState.crews = crewData && Array.isArray(crewData.crews) ? crewData.crews : [];
-        if (dData && Array.isArray(dData.dvds)) adminState.dvds = dData.dvds;
+        if (dData && Array.isArray(dData.dvds) && dData.dvds.length) adminState.dvds = dData.dvds;
         adminState.roster = (rData && Array.isArray(rData.entries)) ? rData.entries : [];
-        if (registrationData && registrationData.ok) {
-          adminState.registrations = {
-            event: 'bayview',
-            season: Number(registrationData.selectedSeason || registrationData.currentSeason || 1),
-            availableSeasons: registrationData.availableSeasons || [1],
-            entries: registrationData.entries || []
-          };
-        }
-        adminState.suggestions = (suggestionData && suggestionData.ok && Array.isArray(suggestionData.suggestions)) ? suggestionData.suggestions : [];
+        adminState.suggestions = (sData && sData.ok && Array.isArray(sData.suggestions)) ? sData.suggestions : [];
         if (!adminState.selectedRoundId && lData.rounds && lData.rounds.length) {
           adminState.selectedRoundId = lData.rounds[lData.rounds.length - 1].roundId;
         } else if (adminState.selectedRoundId && !(lData.rounds || []).some(r => r.roundId === adminState.selectedRoundId)) {
@@ -444,14 +227,11 @@
             <button type="button" class="admin-tab-btn ${adminState.activeTab === 'rounds' ? 'active' : ''}" data-adm-tab="rounds">01 // RODADAS &amp; KHAN</button>
             <button type="button" class="admin-tab-btn ${adminState.activeTab === 'scores' ? 'active' : ''}" data-adm-tab="scores">02 // LANÇAR PONTUAÇÕES</button>
             <button type="button" class="admin-tab-btn ${adminState.activeTab === 'books' ? 'active' : ''}" data-adm-tab="books">03 // PAST WINNERS CMS</button>
-            <button type="button" class="admin-tab-btn ${adminState.activeTab === 'crews' ? 'active' : ''}" data-adm-tab="crews">04 // CREW LOGOS</button>
             <button type="button" class="admin-tab-btn ${adminState.activeTab === 'parallax' ? 'active' : ''}" data-adm-tab="parallax">04 // PARALLAX RIG (WEB / MOBILE)</button>
-            <button type="button" class="admin-tab-btn ${adminState.activeTab === 'home-hero' ? 'active' : ''}" data-adm-tab="home-hero">05 // HOME HERO EFFECTS</button>
             <button type="button" class="admin-tab-btn ${adminState.activeTab === 'magazines' ? 'active' : ''}" data-adm-tab="magazines">05 // MAGAZINES STUDIO CMS</button>
             <button type="button" class="admin-tab-btn ${adminState.activeTab === 'dvds' ? 'active' : ''}" data-adm-tab="dvds">06 // DVDS YOUTUBE</button>
-            <button type="button" class="admin-tab-btn ${adminState.activeTab === 'save-codes' ? 'active' : ''}" data-adm-tab="save-codes">09 // REWARD CODES</button>
-            <button type="button" class="admin-tab-btn ${adminState.activeTab === 'registrations' ? 'active' : ''}" data-adm-tab="registrations">07 // INSCRIÇÕES</button>
-            <button type="button" class="admin-tab-btn ${adminState.activeTab === 'suggestions' ? 'active' : ''}" data-adm-tab="suggestions">08 // SUGGESTIONS (${adminState.suggestions.length})</button>
+            <button type="button" class="admin-tab-btn ${adminState.activeTab === 'suggestions' ? 'active' : ''}" data-adm-tab="suggestions">07 // SUGGESTIONS (${adminState.suggestions.length})</button>
+            <button type="button" class="admin-tab-btn ${adminState.activeTab === 'claims' ? 'active' : ''}" data-adm-tab="claims">08 // PLAYER ACCESS</button>
             <a class="admin-action-btn" style="margin-left:auto;" href="${linkBase}standings/">VER TABELA PÚBLICA &gt;&gt;&gt;</a>
           </div>
 
@@ -460,204 +240,21 @@
           ${adminState.activeTab === 'rounds' ? renderAdminRoundsTab(rounds, khanPresets) : ''}
           ${adminState.activeTab === 'scores' ? renderAdminScoresTab(rounds, selectedRound, pointSystems) : ''}
           ${adminState.activeTab === 'books' ? renderAdminBooksTab() : ''}
-          ${adminState.activeTab === 'crews' ? renderAdminCrewsTab() : ''}
-          ${adminState.activeTab === 'home-hero' ? renderAdminHomeHeroTab() : ''}
           ${adminState.activeTab === 'parallax' ? '<section class="hud-card"><div class="hud-card-body"><div id="adminParallaxStudioRoot"></div></div></section>' : ''}
           ${adminState.activeTab === 'magazines' ? '<section class="hud-card"><div class="hud-card-body"><div id="adminMagazinesStudioRoot"></div></div></section>' : ''}
           ${adminState.activeTab === 'dvds' ? renderAdminDvdsTab() : ''}
-          ${adminState.activeTab === 'save-codes' ? renderAdminSaveRewardCodesTab() : ''}
-          ${adminState.activeTab === 'registrations' ? renderAdminRegistrationsTab() : ''}
           ${adminState.activeTab === 'suggestions' ? renderAdminSuggestionsTab() : ''}
+          ${adminState.activeTab === 'claims' ? renderPlayerClaimsTab() : ''}
         `;
 
-        const canvasTabs = wsRoot.querySelector('.admin-home-hero-canvas-tabs');
-        if (canvasTabs) {
-          const mode = adminState.homeHeroCanvasMode === 'mobile' ? 'mobile' : 'desktop';
-          const indicator = document.createElement('span');
-          indicator.dataset.homeHeroCanvasStatus = 'true';
-          indicator.setAttribute('aria-live','polite');
-          indicator.textContent = `${mode.toUpperCase()} CANVAS ACTIVE`;
-          indicator.style.cssText = 'flex-basis:100%;text-align:center;color:var(--green);font:800 .72rem var(--font-display);letter-spacing:.06em';
-          canvasTabs.appendChild(indicator);
-        }
         wireAdminTabEvents(rounds, selectedRound, pointSystems);
       }
 
-      function renderAdminRegistrationsTab() {
-        const r = adminState.registrations;
-        const events = [
-          { key: 'bayview', label: 'GOAT CUP // BAYVIEW' },
-          { key: 'mw', label: 'GOAT CUP // ROCKPORT' },
-          { key: 'league2027', label: 'KHANDESTINE LEAGUE' }
-        ];
-        const eventOptions = events.map(ev => `<option value="${ev.key}" ${r.event === ev.key ? 'selected' : ''}>${ev.label}</option>`).join('');
-        const seasonOptions = (r.availableSeasons || [r.season || 1]).map(season => `<option value="${season}" ${Number(r.season) === Number(season) ? 'selected' : ''}>SEASON ${season}</option>`).join('');
-        const rows = (r.entries || []).map((entry, index) => `
-          <tr>
-            <td><strong>${escapeHtml(entry.nickname || '')}</strong></td>
-            <td>${escapeHtml(entry.discord || '')}</td>
-            <td>${escapeHtml(entry.nationality || '')}</td>
-            <td>${escapeHtml(entry.primaryCar || '')} <span class="admin-car-color" style="--admin-car-color:${escapeHtml(entry.primaryCarTint || '#7a869a')}" title="Car color"></span></td>
-            <td>${escapeHtml(entry.backupCar || '')} <span class="admin-car-color" style="--admin-car-color:${escapeHtml(entry.backupCarTint || '#7a869a')}" title="Backup color"></span></td>
-            <td>${escapeHtml(entry.bestUtc || '')}</td>
-            <td><button type="button" class="admin-btn-sm danger" data-reg-delete="${index}">APAGAR</button></td>
-          </tr>`).join('');
-        return `
-          <section class="hud-card admin-registrations-card">
-            <div class="hud-card-header"><span class="hud-header-accent">REGISTRATION CONTROL //</span> INSCRIÇÕES</div>
-            <div class="hud-card-body">
-              <div class="admin-registration-filters">
-                <label class="admin-registration-filter">CAMPEONATO
-                  <select class="admin-select" id="admRegEvent">${eventOptions}</select>
-                </label>
-                <label class="admin-registration-filter">TEMPORADA
-                  <select class="admin-select" id="admRegSeason">${seasonOptions}</select>
-                </label>
-                <span class="admin-registration-count">${(r.entries || []).length} inscrições</span>
-              </div>
-              ${adminState.registrationLoading ? '<div class="roster-empty">Carregando inscrições...</div>' : `
-                <div class="admin-score-table-wrap">
-                  <table class="admin-score-table admin-registration-table">
-                    <thead><tr><th>NICKNAME</th><th>DISCORD</th><th>PAÍS</th><th>CAR</th><th>BACKUP</th><th>UTC</th><th>AÇÃO</th></tr></thead>
-                    <tbody>${rows || '<tr><td colspan="7" class="roster-empty">Nenhuma inscrição nesta temporada.</td></tr>'}</tbody>
-                  </table>
-                </div>`}
-            </div>
-          </section>`;
-      }
-
-      function renderAdminCrewsTab() {
-        return `<section class="hud-card"><div class="hud-card-header"><span class="hud-header-accent">CREWS //</span> ADMIN LOGO ASSIGNMENT</div><div class="hud-card-body"><div class="roster-table-wrap"><table class="roster-table"><thead><tr><th>CREW</th><th>MEMBERS</th><th>LOGO URL</th><th></th></tr></thead><tbody>${adminState.crews.length ? adminState.crews.map((crew,idx) => `<tr><td><span class="crew-logo-placeholder">${crew.logoUrl ? `<img src="${escapeHtml(crew.logoUrl)}" alt="">` : ''}</span> ${escapeHtml(crew.name)}</td><td>${Number(crew.memberCount || 0)}</td><td><input class="pill-input" type="url" data-crew-logo-url="${idx}" value="${escapeHtml(crew.logoUrl || '')}" placeholder="https://..."></td><td><button type="button" class="admin-btn-sm" data-save-crew-logo="${idx}">SAVE</button></td></tr>`).join('') : '<tr><td colspan="4" class="roster-empty">No crews registered yet.</td></tr>'}</tbody></table></div></div></section>`;
-      }
-
-      function renderAdminHomeHeroTab() {
-        const pageKey = adminState.headerPage || 'home';
-        window.WotanAdminHomeHeroPage = pageKey;
-        const c = normalizeHomeHeroConfig(adminState.homeHero);
-        window.WotanAdminHomeHeroDraft = c;
-        const field = (path, label, value, min, max, step, unit = '') => {
-          const displayUnit = unit || (path.toLowerCase().includes('scale') ? '×' : path.toLowerCase().includes('angle') || path.toLowerCase().includes('perspective') ? '°' : path.startsWith('flags.') || path.startsWith('parallax.') ? '%' : '');
-          const freeAxis = /^(?:flags|mobileCanvas\.flags)\.(left|right)(X|Y|Z)$/.test(path) || /^mobileCanvas\.hummers\.(left|right)(X|Y|Z)$/.test(path) || /^logoLayers\.(desktop|mobile)\.(serpent|cards|skull|wordmark)\.(x|y|z)$/.test(path);
-          const rangeMin = freeAxis ? -100 : min;
-          const rangeMax = freeAxis ? 100 : max;
-          const valueUnit = freeAxis ? '%' : displayUnit;
-          const sliderStep = freeAxis ? 0.1 : step;
-          return `<label class="admin-home-hero-field"><span>${label}</span><div class="admin-home-hero-range"><input type="range" min="${rangeMin}" max="${rangeMax}" step="${sliderStep}" data-home-hero-slider="${path}" value="${escapeHtml(value)}"><input class="admin-home-hero-entry" type="number" step="any" data-home-hero-setting="${path}" value="${escapeHtml(value)}" aria-label="${label} value"><span class="admin-home-hero-unit">${valueUnit}</span></div></label>`;
-        };
-        const flagColumns = {
-          left: [
-            ['flags.leftAngle','LEFT FLAG ANGLE',c.flags.leftAngle,-90,90,1],
-            ['flags.leftScale','LEFT FLAG SCALE',c.flags.leftScale,0.2,1.5,0.01],
-            ['flags.leftX','LEFT FLAG X (%)',c.flags.leftX,-100,100,0.1],['flags.leftY','LEFT FLAG Y (%)',c.flags.leftY,-100,100,0.1],['flags.leftZ','LEFT FLAG Z (%)',c.flags.leftZ,-100,100,0.1],
-            ['flags.leftPerspective','LEFT 3D ANGLE',c.flags.leftPerspective,-60,60,1]
-          ],
-          right: [
-            ['flags.rightAngle','RIGHT FLAG ANGLE',c.flags.rightAngle,-90,90,1],
-            ['flags.rightScale','RIGHT FLAG SCALE',c.flags.rightScale,0.2,1.5,0.01],
-            ['flags.rightX','RIGHT FLAG X (%)',c.flags.rightX,-100,100,0.1],['flags.rightY','RIGHT FLAG Y (%)',c.flags.rightY,-100,100,0.1],['flags.rightZ','RIGHT FLAG Z (%)',c.flags.rightZ,-100,100,0.1],
-            ['flags.rightPerspective','RIGHT 3D ANGLE',c.flags.rightPerspective,-60,60,1]
-          ]
-        };
-        const mobileFlagColumns = {
-          left: [
-            ['mobileCanvas.flags.leftAngle','LEFT FLAG ANGLE',c.mobileCanvas.flags.leftAngle,-90,90,1],
-            ['mobileCanvas.flags.leftScale','LEFT FLAG SCALE',c.mobileCanvas.flags.leftScale,0.2,1.5,0.01],
-            ['mobileCanvas.flags.leftX','LEFT FLAG X (%)',c.mobileCanvas.flags.leftX,-100,100,0.1],['mobileCanvas.flags.leftY','LEFT FLAG Y (%)',c.mobileCanvas.flags.leftY,-100,100,0.1],['mobileCanvas.flags.leftZ','LEFT FLAG Z (%)',c.mobileCanvas.flags.leftZ,-100,100,0.1],
-            ['mobileCanvas.flags.leftPerspective','LEFT 3D ANGLE',c.mobileCanvas.flags.leftPerspective,-60,60,1]
-          ],
-          right: [
-            ['mobileCanvas.flags.rightAngle','RIGHT FLAG ANGLE',c.mobileCanvas.flags.rightAngle,-90,90,1],
-            ['mobileCanvas.flags.rightScale','RIGHT FLAG SCALE',c.mobileCanvas.flags.rightScale,0.2,1.5,0.01],
-            ['mobileCanvas.flags.rightX','RIGHT FLAG X (%)',c.mobileCanvas.flags.rightX,-100,100,0.1],['mobileCanvas.flags.rightY','RIGHT FLAG Y (%)',c.mobileCanvas.flags.rightY,-100,100,0.1],['mobileCanvas.flags.rightZ','RIGHT FLAG Z (%)',c.mobileCanvas.flags.rightZ,-100,100,0.1],
-            ['mobileCanvas.flags.rightPerspective','RIGHT 3D ANGLE',c.mobileCanvas.flags.rightPerspective,-60,60,1]
-          ]
-        };
-        const mobileHummerColumns = {
-          left: ['X','Y','Z'].map(axis => [`mobileCanvas.hummers.left${axis}`,`LEFT HUMMER ${axis} (%)`,c.mobileCanvas.hummers[`left${axis}`],-100,100,0.1,'%']).concat([['mobileCanvas.hummers.leftScale','LEFT HUMMER SCALE',c.mobileCanvas.hummers.leftScale,0.2,2.5,0.01]]),
-          right: ['X','Y','Z'].map(axis => [`mobileCanvas.hummers.right${axis}`,`RIGHT HUMMER ${axis} (%)`,c.mobileCanvas.hummers[`right${axis}`],-100,100,0.1,'%']).concat([['mobileCanvas.hummers.rightScale','RIGHT HUMMER SCALE',c.mobileCanvas.hummers.rightScale,0.2,2.5,0.01]])
-        };
-        const parallax = [
-          ['parallax.mouseX','MOUSE X INTENSITY (%)',c.parallax.mouseX,0,200,1],['parallax.mouseY','MOUSE Y INTENSITY (%)',c.parallax.mouseY,0,200,1],
-          ['parallax.gyroX','GYROSCOPE X INTENSITY (%)',c.parallax.gyroX,0,200,1],['parallax.gyroY','GYROSCOPE Y INTENSITY (%)',c.parallax.gyroY,0,200,1],
-          ['parallax.scroll','MOBILE SCROLL INTENSITY (%)',c.parallax.scroll,0,200,1],['parallax.smoothing','SMOOTHING (%)',c.parallax.smoothing,2,30,1],
-          ['parallax.wallpaper','WALLPAPER PARALLAX (%)',c.parallax.wallpaper,0,200,1],['parallax.hummers','HUMMERS PARALLAX (%)',c.parallax.hummers,0,200,1],
-          ['parallax.smoke','SMOKE PARALLAX (%)',c.parallax.smoke,0,200,1],['parallax.logo','LOGO PARALLAX (%)',c.parallax.logo,0,200,1]
-        ];
-        const logoLayerControls = device => {
-          const labels = { serpent:'SERPENT RING', cards:'RACE CARDS', skull:'SKULL', wordmark:'WOTAN WORDMARK' };
-          const orderedParts = Object.entries(c.logoLayers[device]).sort((a,b) => Number(b[1].zIndex)-Number(a[1].zIndex));
-          const stackRows = orderedParts.map(([part,settings],index) => `<div class="admin-home-hero-layer-row" draggable="true" data-home-hero-layer-row data-logo-device="${device}" data-logo-part="${part}"><span class="admin-home-hero-layer-grip" aria-hidden="true">⠿</span><span class="admin-home-hero-layer-name">${labels[part]}</span><span class="admin-home-hero-layer-order">${settings.zIndex}</span><span class="admin-home-hero-layer-actions"><button type="button" data-home-hero-layer-move="up" data-logo-device="${device}" data-logo-part="${part}" aria-label="Move ${labels[part]} up" ${index===0?'disabled':''}>↑</button><button type="button" data-home-hero-layer-move="down" data-logo-device="${device}" data-logo-part="${part}" aria-label="Move ${labels[part]} down" ${index===orderedParts.length-1?'disabled':''}>↓</button></span></div>`).join('');
-          const parts = Object.entries(labels).map(([part,label]) => {
-            const settings = c.logoLayers[device][part];
-            const axisFields = ['x','y','z'].map(axis => field(`logoLayers.${device}.${part}.${axis}`,`${axis.toUpperCase()} POSITION (%)`,settings[axis],-100,100,0.1,'%')).join('');
-            return `<div class="admin-home-hero-logo-part"><h3>${label}</h3>${field(`logoLayers.${device}.${part}.zIndex`,'Z-INDEX',settings.zIndex,-1000,1000,1)}${axisFields}${field(`logoLayers.${device}.${part}.scale`,'SCALE',settings.scale,0.1,3,0.01,'×')}</div>`;
-          }).join('');
-          return `<section class="hud-card"><div class="hud-card-header"><span class="hud-header-accent">${device.toUpperCase()} LOGO //</span> LAYER STACK • DRAG TO REORDER</div><div class="hud-card-body"><div class="admin-home-hero-layer-stack" data-home-hero-layer-stack="${device}">${stackRows}</div><div class="admin-home-hero-logo-grid">${parts}</div></div></section>`;
-        };
-        const neonRows = device => {
-          const n = c.neon[device];
-          return `<div class="admin-home-hero-neon-row"><strong>${device.toUpperCase()}</strong>${field(`neon.${device}.leftStartX`,'LEFT NEON A X',n.leftStartX,0,100,0.1,'%')}${field(`neon.${device}.leftStartY`,'LEFT NEON A Y',n.leftStartY,0,100,0.1,'%')}${field(`neon.${device}.leftEndX`,'LEFT NEON B X',n.leftEndX,0,100,0.1,'%')}${field(`neon.${device}.leftEndY`,'LEFT NEON B Y',n.leftEndY,0,100,0.1,'%')}${field(`neon.${device}.rightStartX`,'RIGHT NEON C X',n.rightStartX,0,100,0.1,'%')}${field(`neon.${device}.rightStartY`,'RIGHT NEON C Y',n.rightStartY,0,100,0.1,'%')}${field(`neon.${device}.rightEndX`,'RIGHT NEON D X',n.rightEndX,0,100,0.1,'%')}${field(`neon.${device}.rightEndY`,'RIGHT NEON D Y',n.rightEndY,0,100,0.1,'%')}</div>`;
-        };
-        const neonHandles = device => {
-          const n = c.neon[device];
-          return `<div class="admin-home-hero-neon-handles" data-neon-handles="${device}"><button type="button" class="admin-home-hero-neon-dot" data-neon-device="${device}" data-neon-point="leftStart" style="left:${n.leftStartX}%;top:${n.leftStartY}%">A</button><button type="button" class="admin-home-hero-neon-dot" data-neon-device="${device}" data-neon-point="leftEnd" style="left:${n.leftEndX}%;top:${n.leftEndY}%">B</button><button type="button" class="admin-home-hero-neon-dot" data-neon-device="${device}" data-neon-point="rightStart" style="left:${n.rightStartX}%;top:${n.rightStartY}%">C</button><button type="button" class="admin-home-hero-neon-dot" data-neon-device="${device}" data-neon-point="rightEnd" style="left:${n.rightEndX}%;top:${n.rightEndY}%">D</button></div>`;
-        };
-        const pageOptions = [['home','PORTAL / HOME'],['reward','REWARD'],['goat-cup','GOAT CUP'],['league-2027','2027 LEAGUE'],['peak-squad','PEAK SQUAD'],['standings','KHANDESTINE STANDINGS'],['dvds','DVDS'],['magazines','MAGS'],['bvtv','LIVE'],['socials','LINKS'],['suggestions','SUGGESTIONS'],['event-bayview','GOAT CUP / BAYVIEW REGISTRATION'],['event-rockport','GOAT CUP / ROCKPORT REGISTRATION'],['event-league2027','KHANDESTINE REGISTRATION'],['past-winners-bayview','BAYVIEW WINNERS'],['past-winners-rockport','ROCKPORT WINNERS'],['past-winners-khandestine','KHANDESTINE WINNERS'],['infamous-bayview','BAYVIEW BOOK'],['infamous-rockport','ROCKPORT BOOK'],['profile','PROFILE'],['inventory','INVENTORY']].map(([value,label]) => `<option value="${value}" ${pageKey===value?'selected':''}>${label}</option>`).join('');
-        const headerAssets = [['wallpaper','BACKGROUND'],['smoke','SMOKE'],['hummer','HUMMER H2'],['flag','FLAGS'],['serpent','SERPENT'],['cards','RACE CARDS'],['skull','SKULL'],['wordmark','WORDMARK']];
-        const pageHeaderConfig = ((adminState.parallaxRig || {}).pageHeaders || {})[pageKey] || {};
-        const headerAssetRows = headerAssets.map(([key,label]) => {
-          const hasPageAsset = Object.prototype.hasOwnProperty.call(pageHeaderConfig,key);
-          const assetState = pageHeaderConfig[key] ? 'PAGE ASSET SAVED • UPLOAD TO REPLACE' : hasPageAsset ? 'PAGE DEFAULT SAVED • UPLOAD TO REPLACE' : pageKey === 'home' ? 'DEFAULT HOME ASSET' : 'LANDING BASELINE • SAVES PAGE COPY ON EDIT';
-          return `<label class="admin-page-header-asset"><span>${label}</span><input type="file" accept="image/png,image/jpeg,image/webp,image/avif" data-header-asset="${key}"><small>${assetState}</small></label>`;
-        }).join('');
-        const defaultHeaderCopy = {
-          home:{upperText:'',upperEnabled:false,lowerText:'Racing hearts. Roaring engines.',lowerEnabled:true},
-          reward:{upperText:'',upperEnabled:false,lowerText:'',lowerEnabled:false},
-          'goat-cup':{upperText:'The streets crown the GOATED',upperEnabled:true,lowerText:'A new GOAT rises every month.',lowerEnabled:true},
-          'league-2027':{upperText:'2027 LEAGUE',upperEnabled:true,lowerText:'Khandestine and Peak Squad',lowerEnabled:true},
-          'peak-squad':{upperText:'PEAK SQUAD // CREW LEAGUE',upperEnabled:true,lowerText:'Season Points Based with Khandestine Runs',lowerEnabled:true},
-          standings:{upperText:'KHANDESTINE LEAGUE // OFFICIAL POINTS TABLE',upperEnabled:true,lowerText:'POINTS FORMAT • NO CLAN WITHOUT A KHAN — CLAN-DESTINED FOR ONE CROWN',lowerEnabled:true},
-          dvds:{upperText:'DVD COVERS // WOTAN RACE',upperEnabled:true,lowerText:'BAYVIEW STREET RECORDS',lowerEnabled:true},
-          magazines:{upperText:'STREET MAGAZINES // WOTAN RACE',upperEnabled:true,lowerText:'THE INFAMOUS BOOK OF THE STREETS',lowerEnabled:true},
-          bvtv:{upperText:'# BVTV // LIVE',upperEnabled:true,lowerText:'WHISKEY OSCAR TANGO ALFA NOVEMBER',lowerEnabled:true},
-          socials:{upperText:'OFFICIAL LINKS // @wotan_race',upperEnabled:true,lowerText:'Clandestine Social Links',lowerEnabled:true},
-          suggestions:{upperText:'COMMUNITY FEEDBACK // WOTAN RACE',upperEnabled:true,lowerText:'YOUR IDEA CAN SHAPE THE NEXT EDITION',lowerEnabled:true},
-          'event-bayview':{upperText:'WOTAN_RACE BAYVIEW • SEASON 1',upperEnabled:true,lowerText:'A new GOAT rises every month.',lowerEnabled:true},
-          'event-rockport':{upperText:'WOTAN_RACE ROCKPORT • SEASON 1',upperEnabled:true,lowerText:'A new GOAT rises every month.',lowerEnabled:true},
-          'event-league2027':{upperText:'ANNUAL POINTS • SEASON 1',upperEnabled:true,lowerText:'Only one Khan, above all, annual season.',lowerEnabled:true},
-          'past-winners-bayview':{upperText:'BAYVIEW STREET RECORDS',upperEnabled:true,lowerText:'GOAT CUP HALL OF FAME',lowerEnabled:true},
-          'past-winners-rockport':{upperText:'ROCKPORT STREET RECORDS',upperEnabled:true,lowerText:'GOAT CUP HALL OF FAME',lowerEnabled:true},
-          'past-winners-khandestine':{upperText:'KHANDESTINE LEAGUE',upperEnabled:true,lowerText:'PAST SEASON WINNERS',lowerEnabled:true},
-          'infamous-bayview':{upperText:'BAYVIEW STREET RECORDS',upperEnabled:true,lowerText:'THE INFAMOUS BOOK OF THE STREETS',lowerEnabled:true},
-          'infamous-rockport':{upperText:'ROCKPORT STREET RECORDS',upperEnabled:true,lowerText:'THE INFAMOUS BOOK OF THE STREETS',lowerEnabled:true},
-          profile:{upperText:'PILOT PROFILE // AVATAR & GARAGE',upperEnabled:true,lowerText:'Configure your driver profile and garage.',lowerEnabled:true},
-          inventory:{upperText:'PILOT VAULT // INVENTORY',upperEnabled:true,lowerText:'Your race items and rewards.',lowerEnabled:true}
-        };
-        const pageHeaderText = Object.assign({}, defaultHeaderCopy[pageKey] || {upperText:'',upperEnabled:false,lowerText:'',lowerEnabled:false}, pageHeaderConfig, adminState.pageHeaderTextDraft[pageKey] || {});
-        const positionDefaults = { upperX:50, upperY:10, lowerX:50, lowerY:92 };
-        const positionValue = key => {
-          const value = Number(pageHeaderText[key]);
-          return Number.isFinite(value) ? Math.max(0,Math.min(100,value)) : positionDefaults[key];
-        };
-        const positionControl = (key,label) => `<div class="admin-page-header-position-field"><span>${label}</span><div class="admin-page-header-position-control"><input type="range" min="0" max="100" step="0.1" value="${positionValue(key)}" data-header-copy-position="${key}" aria-label="${label} slider"><input type="number" min="0" max="100" step="0.1" value="${positionValue(key)}" data-header-copy-position="${key}" aria-label="${label} value"><b>%</b></div></div>`;
-        const headerTextControls = `<div class="admin-page-header-copy"><h3>HEADER TEXT // ADD, EDIT OR REMOVE</h3><div class="admin-page-header-copy-grid">${[['upper','UPPER TEXT'],['lower','LOWER TEXT']].map(([key,label]) => `<div class="admin-page-header-copy-field"><span>${label}</span><input type="text" aria-label="${label}" maxlength="120" value="${escapeHtml(pageHeaderText[key+'Text'] || '')}" data-header-copy-text="${key}" placeholder="Leave blank to remove"><div class="admin-page-header-position-grid">${positionControl(key+'X','X POSITION')}${positionControl(key+'Y','Y POSITION')}</div><span class="admin-page-header-copy-actions"><label><input type="checkbox" data-header-copy-enabled="${key}" ${pageHeaderText[key+'Enabled'] !== false ? 'checked' : ''}> SHOW</label><button type="button" class="admin-btn-sm" data-header-copy-clear="${key}">REMOVE</button></span></div>`).join('')}</div><small data-header-copy-save-status aria-live="polite">Text and X/Y positions update the preview and auto-save after each edit.</small></div>`;
-        const canvasMode = adminState.homeHeroCanvasMode === 'mobile' ? 'mobile' : 'desktop';
-        return `<form id="admHomeHeroForm" class="admin-home-hero-form">
-          <section class="hud-card"><div class="hud-card-header"><span class="hud-header-accent">HEADER TARGET //</span> PAGE DESKTOP + MOBILE</div><div class="hud-card-body"><label class="admin-label" for="admHomeHeroPage">EDIT PAGE HEADER</label><select class="admin-select" id="admHomeHeroPage">${pageOptions}</select><p class="admin-hint">Each saved page keeps its own transforms, text and uploaded layers.</p>${headerTextControls}<div class="admin-page-header-assets">${headerAssetRows}</div></div></section>
-          <section class="hud-card admin-home-hero-preview-panel"><div class="hud-card-header"><span class="hud-header-accent">LIVE PREVIEW //</span> DRAG A–D TO DRAW NEON • MOVE POINTER FOR PARALLAX</div><div class="hud-card-body">${window.WotanRenderHomeHeroFrame(root,{preview:true,mode:canvasMode,overlayMarkup:neonHandles('desktop')+neonHandles('mobile')})}<div class="admin-home-hero-canvas-tabs"><button type="button" class="admin-action-btn ${canvasMode === 'desktop' ? 'is-active' : ''}" data-home-hero-canvas-tab="desktop" aria-pressed="${canvasMode === 'desktop'}">DESKTOP CANVAS</button><button type="button" class="admin-action-btn ${canvasMode === 'mobile' ? 'is-active' : ''}" data-home-hero-canvas-tab="mobile" aria-pressed="${canvasMode === 'mobile'}">MOBILE CANVAS</button></div></div></section>
-          <div class="admin-home-hero-canvas-panel" data-home-hero-canvas-panel="desktop" ${canvasMode === 'desktop' ? '' : 'hidden'}>
-            <section class="hud-card"><div class="hud-card-header"><span class="hud-header-accent">DESKTOP CANVAS //</span> FLAG CROSSING &amp; SCALE</div><div class="hud-card-body"><div class="admin-home-hero-flags-grid"><div class="admin-home-hero-flag-column"><h3>LEFT FLAG</h3>${flagColumns.left.map(item => field(...item)).join('')}</div><div class="admin-home-hero-flag-column"><h3>RIGHT FLAG</h3>${flagColumns.right.map(item => field(...item)).join('')}</div></div><div class="admin-home-hero-neon">${neonRows('desktop')}</div></div></section>
-            ${logoLayerControls('desktop')}
-          </div>
-          <div class="admin-home-hero-canvas-panel" data-home-hero-canvas-panel="mobile" ${canvasMode === 'mobile' ? '' : 'hidden'}>
-            <section class="hud-card"><div class="hud-card-header"><span class="hud-header-accent">MOBILE CANVAS //</span> FLAG CROSSING &amp; SCALE</div><div class="hud-card-body"><div class="admin-home-hero-flags-grid"><div class="admin-home-hero-flag-column"><h3>LEFT FLAG</h3>${mobileFlagColumns.left.map(item => field(...item)).join('')}</div><div class="admin-home-hero-flag-column"><h3>RIGHT FLAG</h3>${mobileFlagColumns.right.map(item => field(...item)).join('')}</div></div></div></section>
-            ${logoLayerControls('mobile')}
-            <section class="hud-card"><div class="hud-card-header"><span class="hud-header-accent">MOBILE HUMMERS //</span> POSITION &amp; SCALE</div><div class="hud-card-body"><div class="admin-home-hero-flags-grid"><div class="admin-home-hero-flag-column"><h3>LEFT HUMMER</h3>${mobileHummerColumns.left.map(item => field(...item)).join('')}</div><div class="admin-home-hero-flag-column"><h3>RIGHT HUMMER</h3>${mobileHummerColumns.right.map(item => field(...item)).join('')}</div></div></div></section>
-            <section class="hud-card"><div class="hud-card-header"><span class="hud-header-accent">MOBILE NEON //</span> X, Y, Z &amp; SCALE</div><div class="hud-card-body admin-home-hero-neon">${neonRows('mobile')}<div class="admin-home-hero-grid">${field('mobileCanvas.neon.z','NEON Z (%)',c.mobileCanvas.neon.z,-100,100,0.1,'%')}${field('mobileCanvas.neon.scale','NEON LENGTH SCALE',c.mobileCanvas.neon.scale,0.2,3,0.01,'×')}${field('mobileCanvas.neon.thickness','NEON THICKNESS',c.mobileCanvas.neon.thickness,1,12,0.5,'px')}</div></div></section>
-          </div>
-          <section class="hud-card"><div class="hud-card-header"><span class="hud-header-accent">PARALLAX //</span> MOUSE • GYROSCOPE • SCROLL</div><div class="hud-card-body"><div class="admin-home-hero-grid">${parallax.map(item => field(...item)).join('')}</div></div></section>
-          <div class="admin-home-hero-save"><button type="submit" id="admSaveHomeHeroBtn" class="submit-btn">SAVE ${escapeHtml(pageKey.toUpperCase())} HEADER SETTINGS &gt;&gt;&gt;</button><span>Transforms, text and uploaded layers save only to this page.</span></div>
-        </form>`;
+      function setAdminStatus(type, msg) {
+        const el = document.getElementById('adminStatusBanner');
+        if (!el) return;
+        el.className = 'status-banner show ' + type;
+        el.textContent = msg;
       }
 
       function renderAdminSuggestionsTab() {
@@ -672,96 +269,21 @@
         return `<section class="admin-suggestions-list"><div class="admin-suggestions-count">${(adminState.suggestions || []).length} SUGGESTIONS</div>${rows || '<div class="roster-empty">No suggestions yet.</div>'}</section>`;
       }
 
-      function renderAdminSaveRewardCodesTab() {
-        const rows = (adminState.saveRewardCodes || []).map(item => `
-          <tr>
-            <td><code>${escapeHtml(item.code)}</code></td>
-            <td><span class="status-pill ${item.status === 'AVAILABLE' ? 'success' : 'muted'}">${escapeHtml(item.status)}</span></td>
-            <td>${escapeHtml(item.createdAt || '—')}</td>
-            <td>${escapeHtml(item.redeemedAt || '—')}</td>
-            <td>${item.rewardClaimed ? 'CLAIMED' : (item.status === 'REDEEMED' ? 'READY' : '—')}</td>
-            <td><button type="button" class="admin-btn-sm" data-save-code-copy="${escapeHtml(item.code)}" ${item.status === 'AVAILABLE' ? '' : 'disabled'}>COPY</button></td>
-          </tr>`).join('');
-        const loading = adminState.saveRewardCodesLoading;
+      function renderPlayerClaimsTab() {
+        const issued = adminState.claimCode;
         return `
-          <section class="hud-card">
-            <div class="hud-card-header"><span class="hud-header-accent">REWARD //</span> ONE-TIME CODES</div>
+          <section class="hud-card" style="margin-top:18px;">
+            <div class="hud-card-header"><span class="hud-header-accent">PLAYER ACCESS //</span> ONE-TIME CLAIM CODE</div>
             <div class="hud-card-body">
-              <p class="muted">Generate one-time codes for the NFSU2 race save prize. Each code grants one $1,000,000 download.</p>
-              <div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin:14px 0;">
-                <label class="admin-label" for="admSaveCodeCount">CODES TO CREATE
-                  <input id="admSaveCodeCount" class="admin-input" type="number" min="1" max="100" step="1" value="1" style="display:block;width:140px;margin-top:5px;">
-                </label>
-                <button type="button" id="admCreateSaveCodesBtn" class="submit-btn">GENERATE CODES &gt;&gt;&gt;</button>
-                <button type="button" id="admRefreshSaveCodesBtn" class="social-btn-secondary">REFRESH LIST</button>
-              </div>
-              <div id="admSaveCodesStatus" class="status-banner ${adminState.saveRewardCodesNotice.text ? 'show ' + adminState.saveRewardCodesNotice.type : ''}" aria-live="polite">${escapeHtml(adminState.saveRewardCodesNotice.text)}</div>
-              <div style="overflow-x:auto;">
-                <table class="admin-table">
-                  <thead><tr><th>CODE</th><th>STATUS</th><th>CREATED</th><th>REDEEMED</th><th>REWARD</th><th></th></tr></thead>
-                  <tbody>${loading ? '<tr><td colspan="6">Loading codes…</td></tr>' : (rows || '<tr><td colspan="6">No reward codes yet.</td></tr>')}</tbody>
-                </table>
-              </div>
+              <p class="auth-modal-desc">Generate a one-hour code for a nickname already present in a player registration roster. Share the code with that player; it can be used once to set a password and sign in.</p>
+              <form id="admPlayerClaimForm" class="auth-email-form" novalidate>
+                <input id="admPlayerClaimNick" class="pill-input" type="text" maxlength="60" placeholder="Exact player nickname..." required>
+                <button type="submit" id="admGenerateClaimCodeBtn" class="submit-btn">GENERATE ONE-TIME CODE &gt;&gt;&gt;</button>
+              </form>
+              ${issued ? `<div class="status-banner show success" style="margin-top:14px;">Code for <strong>${escapeHtml(issued.nickname)}</strong> (expires ${escapeHtml(issued.expiresAt)}):<br><code id="admPlayerClaimCode" style="font-size:1.1rem;user-select:all;word-break:break-all;">${escapeHtml(issued.code)}</code><br><button type="button" id="admCopyClaimCodeBtn" class="admin-action-btn" style="margin-top:10px;">COPY CODE</button></div>` : ''}
             </div>
-          </section>`;
-      }
-
-      async function loadAdminSaveRewardCodes() {
-        if (adminState.saveRewardCodesLoading) return;
-        adminState.saveRewardCodesLoading = true;
-        renderAdminView();
-        try {
-          const result = await apiPostAction({ action:'listSaveRewardCodes', sessionToken:vaultState.sessionToken });
-          if (!result || !result.ok || !Array.isArray(result.codes)) throw new Error((result && result.error) || 'Could not load save reward codes.');
-          adminState.saveRewardCodes = result.codes;
-          adminState.saveRewardCodesLoaded = true;
-          adminState.saveRewardCodesNotice = { type:'', text:'' };
-        } catch (error) {
-          adminState.saveRewardCodesNotice = { type:'error', text:error.message || 'Could not load save reward codes.' };
-        } finally {
-          adminState.saveRewardCodesLoading = false;
-          renderAdminView();
-        }
-      }
-
-      async function loadAdminRegistrations(eventKey, season) {
-        adminState.registrationLoading = true;
-        renderAdminView();
-        try {
-          const data = await fetchEventRosterList(eventKey, season);
-          if (!data || !data.ok) throw new Error((data && data.error) || 'Falha ao carregar inscrições.');
-          adminState.registrations = {
-            event: eventKey,
-            season: Number(data.selectedSeason || data.currentSeason || season || 1),
-            availableSeasons: data.availableSeasons || [Number(data.selectedSeason || season || 1)],
-            entries: data.entries || []
-          };
-        } catch (err) {
-          setAdminStatus('error', err.message || 'Erro ao carregar inscrições.');
-        } finally {
-          adminState.registrationLoading = false;
-          renderAdminView();
-        }
-      }
-
-      function setAdminStatus(type, msg) {
-        const el = document.getElementById('adminStatusBanner');
-        if (!el) return;
-        el.className = 'status-banner show ' + type;
-        el.textContent = msg;
-      }
-
-      function formatAdminError(error, context) {
-        const prefix = context || 'Operation failed.';
-        if (error instanceof Error) {
-          const detail = error.stack || `${error.name || 'Error'}: ${error.message || 'Unknown error'}`;
-          const causeValue = error.cause;
-          const cause = causeValue ? `\nCaused by: ${causeValue.stack || causeValue.message || String(causeValue)}` : '';
-          return `${prefix}\n${detail}${cause}`;
-        }
-        if (typeof error === 'string') return `${prefix}\n${error}`;
-        try { return `${prefix}\n${JSON.stringify(error, null, 2)}`; }
-        catch (_) { return `${prefix}\n${String(error)}`; }
+          </section>
+        `;
       }
 
       function renderAdminRoundsTab(rounds, khanPresets) {
@@ -941,7 +463,8 @@
                       <th>PILOTO</th>
                       <th>CLÃ / TAG</th>
                       <th>CARRO</th>
-                      <th style="width:82px;">PONTOS F1</th>
+                      <th style="width:82px;">PONTOS</th>
+                      <th style="width:82px;">BÔNUS</th>
                       <th style="width:74px;">TOTAL</th>
                       <th style="width:112px;">STATUS</th>
                       <th>NOTAS</th>
@@ -949,14 +472,15 @@
                     </tr>
                   </thead>
                   <tbody id="admScoreTableBody">
-                    ${!gridRows.length ? '<tr><td colspan="9" class="roster-empty">Grid vazio. Clique em "+ ADICIONAR PILOTO" ou importe os pilotos inscritos acima.</td></tr>' : gridRows.map((row, idx) => `
+                    ${!gridRows.length ? '<tr><td colspan="10" class="roster-empty">Grid vazio. Clique em "+ ADICIONAR PILOTO" ou importe os pilotos inscritos acima.</td></tr>' : gridRows.map((row, idx) => `
                       <tr data-row-idx="${idx}">
                         <td><input class="admin-mini-input" data-field="position" type="number" min="1" max="999" value="${Number(row.position || (idx + 1))}"></td>
                         <td><input class="admin-mini-input" data-field="driverNick" type="text" maxlength="60" value="${escapeHtml(row.driverNick)}"></td>
                         <td><input class="admin-mini-input" data-field="teamOrClan" type="text" maxlength="60" value="${escapeHtml(row.teamOrClan)}"></td>
                         <td><input class="admin-mini-input" data-field="primaryCar" list="adminCarsList" type="text" maxlength="60" value="${escapeHtml(row.primaryCar)}"></td>
-                        <td><input class="admin-mini-input" data-field="points" type="number" value="${Number(row.points || 0)}" readonly></td>
-                        <td><strong class="adm-row-total" style="color:#39ff14;">${Number(row.points || 0)}</strong></td>
+                        <td><input class="admin-mini-input" data-field="points" type="number" step="0.5" value="${Number(row.points || 0)}"></td>
+                        <td><input class="admin-mini-input" data-field="bonusPoints" type="number" step="0.5" value="${Number(row.bonusPoints || 0)}"></td>
+                        <td><strong class="adm-row-total" style="color:#39ff14;">${Number(row.points || 0) + Number(row.bonusPoints || 0)}</strong></td>
                         <td>
                           <select class="admin-mini-input" data-field="status">
                             <option value="FINISHED" ${row.status === 'FINISHED' ? 'selected' : ''}>FINISHED</option>
@@ -965,7 +489,7 @@
                             <option value="DNS" ${row.status === 'DNS' ? 'selected' : ''}>DNS</option>
                           </select>
                         </td>
-                        <td><input class="admin-mini-input" data-field="notes" type="text" maxlength="200" value="${escapeHtml(row.notes)}"></td>
+                        <td><input class="admin-mini-input" data-field="notes" type="text" maxlength="200" value="${escapeHtml(row.notes)}" placeholder="Fastest lap..."></td>
                         <td><button type="button" class="admin-btn-sm danger" data-remove-row="${idx}">✕</button></td>
                       </tr>
                     `).join('')}
@@ -1022,7 +546,6 @@
                         <option value="bayview" ${bookKey === 'bayview' ? 'selected' : ''}>GOAT CUP - BAYVIEW // PAST WINNERS</option>
                         <option value="rockport" ${bookKey === 'rockport' ? 'selected' : ''}>GOAT CUP - ROCKPORT // PAST WINNERS</option>
                         <option value="khandestine" ${bookKey === 'khandestine' ? 'selected' : ''}>KHANDESTINE LEAGUE // PAST WINNERS</option>
-                        <option value="peak-squad" ${bookKey === 'peak-squad' ? 'selected' : ''}>PEAK SQUAD // WINNERS</option>
                       </select>
                     </div>
                     <div>
@@ -1047,7 +570,7 @@
                   <div class="admin-field-row">
                     <div>
                       <label class="admin-label" for="admBookRecord">PRIZE / RESULT</label>
-                      <input class="admin-input" id="admBookRecord" type="text" maxlength="100" placeholder="1,000,000 COIN + 1x DVD">
+                      <input class="admin-input" id="admBookRecord" type="text" maxlength="100" placeholder="250,000 COIN + 1x DVD">
                     </div>
                     <div>
                       <label class="admin-label" for="admBookSeason">SEASON LABEL</label>
@@ -1100,10 +623,10 @@
       }
 
       function renderAdminDvdsTab() {
-        const list = Array.isArray(adminState.dvds) ? adminState.dvds : (cfg.DVDS || []);
+        const list = (adminState.dvds && adminState.dvds.length ? adminState.dvds : (cfg.DVDS || [])).slice(0, 3);
         return `
           <section class="hud-card">
-            <div class="hud-card-header"><span class="hud-header-accent">DVD STUDIO //</span> FULL PAGE CONTENT CONTROL</div>
+            <div class="hud-card-header"><span class="hud-header-accent">DVDS //</span> EDIT YOUTUBE EMBED LINKS</div>
             <div class="hud-card-body">
               <form id="admDvdsForm" class="admin-form-stack">
                 <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:14px;">
@@ -1112,34 +635,27 @@
                     return `
                       <div class="book-chapter-card is-live-entry" style="padding:14px;gap:8px;">
                         <div class="book-chapter-top">
-                          <span class="book-chapter-num">VOLUME ${escapeHtml(d.edition || ('#00' + (idx + 1)))}</span><button type="button" class="admin-btn-sm danger" data-dvd-remove="${idx}">REMOVE</button>
+                          <span class="book-chapter-num">VOLUME ${escapeHtml(d.edition || ('#00' + (idx + 1)))}</span>
                           <span class="book-chapter-season">${yId ? ('YT ID: ' + escapeHtml(yId)) : 'NO VIDEO ID'}</span>
                         </div>
-                        <div><label class="admin-label" for="admDvdEdition_${idx}">EDITION LABEL</label><input class="admin-input" id="admDvdEdition_${idx}" type="text" maxlength="40" value="${escapeHtml(d.edition || ('#00' + (idx + 1)))}"></div>
                         <div>
                           <label class="admin-label" for="admDvdTitle_${idx}">TITLE</label>
                           <input class="admin-input" id="admDvdTitle_${idx}" type="text" maxlength="80" value="${escapeHtml(d.title || ('DVD VOLUME ' + (d.edition || ('#00' + (idx + 1)))))}">
                         </div>
                         <div>
-                          <label class="admin-label" for="admDvdStatus_${idx}">OUTER STATUS / BADGE TEXT</label>
+                          <label class="admin-label" for="admDvdStatus_${idx}">STATUS BADGE</label>
                           <input class="admin-input" id="admDvdStatus_${idx}" type="text" maxlength="40" value="${escapeHtml(d.status || 'WATCH NOW')}">
                         </div>
-                        <div><label class="admin-label" for="admDvdSoon_${idx}">COMING SOON / OUT SOON TEXT</label><input class="admin-input" id="admDvdSoon_${idx}" type="text" maxlength="48" value="${escapeHtml(d.comingSoonText || d.status || 'COMING SOON')}"></div>
-                        <div><label class="admin-label" for="admDvdCta_${idx}">CARD ACTION TEXT</label><input class="admin-input" id="admDvdCta_${idx}" type="text" maxlength="56" value="${escapeHtml(d.ctaText || 'OPEN EDITION >>>')}"></div>
-                        <div><label class="admin-label" for="admDvdAlt_${idx}">COVER ACCESSIBILITY TEXT</label><input class="admin-input" id="admDvdAlt_${idx}" type="text" maxlength="100" value="${escapeHtml(d.alt || ('DVD ' + (d.edition || 'volume')))}"></div>
-                        <div><label class="admin-label" for="admDvdCover_${idx}">COVER IMAGE URL</label><input class="admin-input" id="admDvdCover_${idx}" type="url" value="${escapeHtml(d.cover || '')}" placeholder="https://... or assets/cover.jpg"></div>
-                        <div><label class="admin-label" for="admDvdCoverFile_${idx}">UPLOAD COVER IMAGE</label><input class="admin-input" id="admDvdCoverFile_${idx}" type="file" accept="image/png,image/jpeg,image/webp,image/avif" data-dvd-cover-upload="${idx}"><small>${d.coverMediaKey ? 'Online cover image saved' : 'Upload replaces the cover after Save'}</small></div>
                         <div>
-                          <label class="admin-label" for="admDvdUrl_${idx}">YOUTUBE VIDEO / EMBED LINK</label>
-                          <input class="admin-input" id="admDvdUrl_${idx}" type="url" maxlength="500" placeholder="https://www.youtube.com/watch?v=..." value="${escapeHtml(d.youtubeUrl || '')}">
+                          <label class="admin-label" for="admDvdUrl_${idx}">YOUTUBE LINK</label>
+                          <input class="admin-input" id="admDvdUrl_${idx}" type="url" maxlength="300" placeholder="https://www.youtube.com/watch?v=..." value="${escapeHtml(d.youtubeUrl || '')}" required>
                         </div>
                       </div>
                     `;
                   }).join('')}
                 </div>
                 <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px;">
-                  <button type="button" id="admAddDvdBtn" class="social-btn-secondary">ADD DVD EDITION +</button>
-                  <button type="submit" id="admSaveDvdsBtn" class="submit-btn">SAVE ALL DVD CONTENT &gt;&gt;&gt;</button>
+                  <button type="submit" id="admSaveDvdsBtn" class="submit-btn">SAVE DVD LINKS &gt;&gt;&gt;</button>
                   <a class="nav-pill" href="${linkBase}dvds/">OPEN DVDS PAGE &gt;&gt;&gt;</a>
                 </div>
               </form>
@@ -1152,94 +668,49 @@
         wsRoot.querySelectorAll('[data-adm-tab]').forEach(btn => {
           btn.addEventListener('click', () => {
             adminState.activeTab = btn.dataset.admTab;
-            if (adminState.activeTab === 'save-codes') window.history.replaceState(null, '', '#save-codes');
             renderAdminView();
           });
         });
 
-        if (adminState.activeTab === 'save-codes') {
-          const createBtn = document.getElementById('admCreateSaveCodesBtn');
-          const refreshBtn = document.getElementById('admRefreshSaveCodesBtn');
-          if (!adminState.saveRewardCodesLoaded && !adminState.saveRewardCodesLoading) loadAdminSaveRewardCodes();
-          if (refreshBtn) refreshBtn.addEventListener('click', () => {
-            adminState.saveRewardCodesLoaded = false;
-            loadAdminSaveRewardCodes();
-          });
-          if (createBtn) createBtn.addEventListener('click', async () => {
-            const count = Math.max(1, Math.min(100, Math.floor(Number((document.getElementById('admSaveCodeCount') || {}).value || 1))));
-            createBtn.disabled = true;
-            createBtn.textContent = 'GENERATING...';
-            try {
-              const result = await apiPostAction({ action:'createSaveRewardCodes', sessionToken:vaultState.sessionToken, count:count });
-              if (!result || !result.ok || !Array.isArray(result.codes)) throw new Error((result && result.error) || 'Could not generate save reward codes.');
-              adminState.saveRewardCodes = result.codes;
-              adminState.saveRewardCodesLoaded = true;
-              adminState.saveRewardCodesNotice = { type:'success', text:`${Array.isArray(result.created) ? result.created.length : count} reward code(s) generated. Copy each available code for its racer.` };
-              renderAdminView();
-            } catch (error) {
-              createBtn.disabled = false;
-              createBtn.textContent = 'GENERATE CODES >>>';
-              adminState.saveRewardCodesNotice = { type:'error', text:error.message || 'Could not generate save reward codes.' };
-              setAdminStatus('error', error.message || 'Could not generate save reward codes.');
-            }
-          });
-          wsRoot.querySelectorAll('[data-save-code-copy]').forEach(button => button.addEventListener('click', async () => {
-            const code = button.dataset.saveCodeCopy || '';
-            try {
-              await navigator.clipboard.writeText(code);
-              button.textContent = 'COPIED';
-              setTimeout(() => { if (button.isConnected) button.textContent = 'COPY'; }, 1200);
-            } catch (_) {
-              setAdminStatus('error', 'Clipboard access was denied. Select and copy the code from the list.');
-            }
-          }));
-        }
-
-        if (adminState.activeTab === 'registrations') {
-          const eventSelect = document.getElementById('admRegEvent');
-          const seasonSelect = document.getElementById('admRegSeason');
-          if (eventSelect) eventSelect.addEventListener('change', () => loadAdminRegistrations(eventSelect.value));
-          if (seasonSelect) seasonSelect.addEventListener('change', () => loadAdminRegistrations(adminState.registrations.event, Number(seasonSelect.value)));
-          wsRoot.querySelectorAll('[data-reg-delete]').forEach(btn => btn.addEventListener('click', async () => {
-            const entry = adminState.registrations.entries[Number(btn.dataset.regDelete)];
-            if (!entry) return;
+        if (adminState.activeTab === 'claims') {
+          const form = document.getElementById('admPlayerClaimForm');
+          const copyBtn = document.getElementById('admCopyClaimCodeBtn');
+          if (copyBtn && adminState.claimCode) {
+            copyBtn.addEventListener('click', async () => {
+              try {
+                await navigator.clipboard.writeText(adminState.claimCode.code);
+                setAdminStatus('success', 'One-time player claim code copied.');
+              } catch (_) {
+                setAdminStatus('error', 'Select the code and copy it manually.');
+              }
+            });
+          }
+          if (form) form.addEventListener('submit', async event => {
+            event.preventDefault();
+            const btn = document.getElementById('admGenerateClaimCodeBtn');
+            const nickname = String((document.getElementById('admPlayerClaimNick') || {}).value || '').trim();
             btn.disabled = true;
-            btn.textContent = 'APAGANDO...';
+            btn.textContent = 'GENERATING...';
             try {
-              const result = await apiPostAction({ action: 'deleteRaceEntry', sessionToken: vaultState.sessionToken, event: adminState.registrations.event, season: adminState.registrations.season, nickname: entry.nickname });
-              if (!result || !result.ok) {
-                btn.disabled = false;
-                btn.textContent = 'APAGAR';
-                setAdminStatus('error', (result && result.error) || 'Não foi possível apagar a inscrição.');
+              const res = await apiPostAction({ action: 'generatePlayerClaimCode', sessionToken: vaultState.sessionToken, nickname });
+              if (!res || !res.ok) {
+                adminState.claimCode = null;
+                renderAdminView();
+                setAdminStatus('error', (res && res.error) || 'Could not generate a player claim code.');
                 return;
               }
-              adminState.registrations = { event: result.event, season: Number(result.selectedSeason || adminState.registrations.season), availableSeasons: result.availableSeasons || adminState.registrations.availableSeasons, entries: result.entries || [] };
+              adminState.claimCode = { nickname: res.nickname, code: res.code, expiresAt: res.expiresAt };
               renderAdminView();
-              setAdminStatus('success', 'Inscrição de ' + entry.nickname + ' apagada.');
-            } catch (err) {
-              btn.disabled = false;
-              btn.textContent = 'APAGAR';
-              setAdminStatus('error', 'Falha de rede ao apagar inscrição.');
+              setAdminStatus('success', 'One-time code generated. Share it with the player before it expires.');
+            } catch (_) {
+              setAdminStatus('error', 'Network error generating the player claim code.');
+            } finally {
+              if (document.body.contains(btn)) {
+                btn.disabled = false;
+                btn.textContent = 'GENERATE ONE-TIME CODE >>>';
+              }
             }
-          }));
-        }
-
-        if (adminState.activeTab === 'crews') {
-          wsRoot.querySelectorAll('[data-save-crew-logo]').forEach(btn => btn.addEventListener('click', async () => {
-            const crew = adminState.crews[Number(btn.dataset.saveCrewLogo)];
-            const input = wsRoot.querySelector(`[data-crew-logo-url="${btn.dataset.saveCrewLogo}"]`);
-            if (!crew || !input) return;
-            btn.disabled = true;
-            try {
-              const result = await apiPostAction({ action:'saveCrewLogo', sessionToken:vaultState.sessionToken, crewId:crew.crewId, logoUrl:input.value.trim() });
-              if (!result || !result.ok) { setAdminStatus('error', result && result.error || 'Could not save crew logo.'); return; }
-              crew.logoUrl = result.logoUrl;
-              renderAdminView();
-              setAdminStatus('success', 'Crew logo saved.');
-            } catch (err) {
-              setAdminStatus('error', 'Network error saving crew logo.');
-            } finally { btn.disabled = false; }
-          }));
+          });
         }
 
         if (adminState.activeTab === 'rounds') {
@@ -1401,16 +872,11 @@
               if (!field || !adminState.scoreRows[idx]) return;
               const val = e.target.value;
               adminState.scoreRows[idx][field] = (field === 'position' || field === 'points' || field === 'bonusPoints') ? Number(val || 0) : val;
-              if (field === 'position') {
-                const f1Table = [25,18,15,12,10,8,6,4,2,1];
-                adminState.scoreRows[idx].points = Number(val) >= 1 && Number(val) <= 10 ? f1Table[Number(val)-1] : 0;
-                adminState.scoreRows[idx].bonusPoints = 0;
-                const pointsInput = tr.querySelector('[data-field="points"]');
-                if (pointsInput) pointsInput.value = String(adminState.scoreRows[idx].points);
-              }
-              if (field === 'points' || field === 'bonusPoints' || field === 'position') {
+              if (field === 'points' || field === 'bonusPoints') {
                 const totalCell = tr.querySelector('.adm-row-total');
-                if (totalCell) totalCell.textContent = String(Number(adminState.scoreRows[idx].points || 0));
+                if (totalCell) {
+                  totalCell.textContent = String(Number(adminState.scoreRows[idx].points || 0) + Number(adminState.scoreRows[idx].bonusPoints || 0));
+                }
               }
             });
             tbody.addEventListener('change', e => {
@@ -1663,565 +1129,26 @@
           });
         }
 
-        if (adminState.activeTab === 'home-hero') {
-          const form = document.getElementById('admHomeHeroForm');
-          const preview = form && form.querySelector('.admin-home-hero-preview');
-          const savedHeaderAssets = ((adminState.parallaxRig || {}).pageHeaders || {})[adminState.headerPage || 'home'] || {};
-          const readHeaderCopyControls = () => ({
-            upperText:(form.querySelector('[data-header-copy-text="upper"]') || {}).value || '',
-            upperEnabled:Boolean((form.querySelector('[data-header-copy-enabled="upper"]') || {}).checked),
-            lowerText:(form.querySelector('[data-header-copy-text="lower"]') || {}).value || '',
-            lowerEnabled:Boolean((form.querySelector('[data-header-copy-enabled="lower"]') || {}).checked),
-            upperX:Number((form.querySelector('[data-header-copy-position="upperX"]') || {}).value ?? 50),
-            upperY:Number((form.querySelector('[data-header-copy-position="upperY"]') || {}).value ?? 10),
-            lowerX:Number((form.querySelector('[data-header-copy-position="lowerX"]') || {}).value ?? 50),
-            lowerY:Number((form.querySelector('[data-header-copy-position="lowerY"]') || {}).value ?? 92)
-          });
-          const applyHeaderCopyPosition = (node,key,config) => {
-            if (!node) return;
-            const defaults = { upperX:50, upperY:10, lowerX:50, lowerY:92 };
-            const read = (name) => {
-              const raw = config[name];
-              const value = raw === undefined || raw === null || raw === '' ? defaults[name] : Number(raw);
-              return Number.isFinite(value) ? Math.max(0,Math.min(100,value)) : defaults[name];
-            };
-            node.dataset.headerCopyPositioned = 'true';
-            node.style.setProperty('--header-copy-x', `${read(key+'X')}%`);
-            node.style.setProperty('--header-copy-y', `${read(key+'Y')}%`);
-          };
-          const applyHeaderCopyPreview = config => {
-            if (!preview || !config) return;
-            const copy = preview.querySelector('.hero-copy');
-            if (!copy) return;
-            let badge = copy.querySelector('.hero-badge');
-            if (!badge && config.upperEnabled && String(config.upperText || '').trim()) {
-              badge = document.createElement('div');
-              badge.className = 'hero-badge portal-page-custom-upper';
-              badge.innerHTML = '<span class="dot" aria-hidden="true"></span><span></span>';
-              copy.prepend(badge);
-            }
-            if (badge) {
-              let label = badge.querySelector('span:not(.dot)');
-              if (!label) { label = document.createElement('span'); badge.appendChild(label); }
-              label.textContent = String(config.upperText || '');
-              badge.hidden = !config.upperEnabled || !String(config.upperText || '').trim();
-              applyHeaderCopyPosition(badge,'upper',config);
-            }
-            let tagline = copy.querySelector('.hero-sub');
-            if (!tagline && config.lowerEnabled && String(config.lowerText || '').trim()) {
-              tagline = document.createElement('p');
-              tagline.className = 'hero-sub home-hero-sub-justified portal-page-tagline';
-              copy.appendChild(tagline);
-            }
-            if (tagline) {
-              tagline.classList.add('home-hero-sub-justified');
-              tagline.classList.toggle('portal-page-tagline', adminState.headerPage !== 'home');
-              tagline.textContent = String(config.lowerText || '');
-              tagline.hidden = !config.lowerEnabled || !String(config.lowerText || '').trim();
-              applyHeaderCopyPosition(tagline,'lower',config);
-            }
-          };
-          const applyPreviewHeaderAssets = assets => {
-            Object.entries(assets || {}).forEach(([layer,value]) => {
-              if (!value || typeof value !== 'string' || value.startsWith('media:')) return;
-              if (layer === 'wallpaper') preview.querySelectorAll('.home-hero-wallpaper,.hero-bg-art').forEach(node => { node.style.backgroundImage = `url("${value}")`; });
-              else if (layer === 'smoke') preview.querySelectorAll('.home-smoke-emitter').forEach(node => { node.src = value; });
-              else if (layer === 'hummer') preview.querySelectorAll('.home-hero-hummer').forEach(node => { node.src = value; });
-              else if (layer === 'flag') preview.querySelectorAll('.home-hero-flag').forEach(node => { node.src = value; });
-              else {
-                const selector = { serpent:'[data-logo-part="serpent"]', cards:'.home-hero-logo-cards-image', skull:'[data-logo-part="skull"]', wordmark:'[data-logo-part="wordmark"]' }[layer];
-                if (selector) preview.querySelectorAll(selector).forEach(node => { node.src = value; });
-              }
-            });
-          };
-          if (preview) {
-            const inheritedHeaderAssets = ((adminState.parallaxRig || {}).pageHeaders || {}).home || {};
-            const previewAssets = Object.assign({},inheritedHeaderAssets,savedHeaderAssets);
-            const previewKeys = Object.values(previewAssets).filter(value => typeof value === 'string' && value.startsWith('media:')).map(value => value.slice(6));
-            if (previewKeys.length) fetch(getApiUrl() + '?action=magazineMedia&keys=' + encodeURIComponent(previewKeys.join(',')) + '&_=' + Date.now(), { cache:'no-store' }).then(response => response.json()).then(result => {
-              if (!result || !result.ok || !result.media || !document.body.contains(preview)) return;
-              const resolved = Object.fromEntries(Object.entries(previewAssets).map(([key,value]) => [key, typeof value === 'string' && value.startsWith('media:') ? result.media[value.slice(6)] : value]));
-              applyPreviewHeaderAssets(resolved);
-            }).catch(() => {});
-            else applyPreviewHeaderAssets(previewAssets);
-            applyHeaderCopyPreview(readHeaderCopyControls());
-          }
-          const readHomeHeroControls = () => {
-            const next = normalizeHomeHeroConfig(adminState.homeHero);
-            form.querySelectorAll('[data-home-hero-setting]').forEach(input => {
-              const parts = input.dataset.homeHeroSetting.split('.');
-              let target = next;
-              for (let i = 0; i < parts.length - 1; i++) target = target[parts[i]];
-              target[parts[parts.length - 1]] = Number(input.value);
-            });
-            window.WotanAdminHomeHeroDraft = next;
-            return next;
-          };
-          const setHeaderCopySaveStatus = (message,state) => {
-            const status = form.querySelector('[data-header-copy-save-status]');
-            if (!status) return;
-            status.textContent = message;
-            status.dataset.state = state || 'info';
-          };
-          const persistHeaderCopy = async (targetPage,copy) => {
-            const previousRig = adminState.parallaxRig || {};
-            const payload = Object.assign({},previousRig,{cacheRevision:Date.now()});
-            payload.pageHeaders = Object.assign({},payload.pageHeaders || {},{
-              [targetPage]:snapshotPageHeaderConfig(payload,targetPage,copy)
-            });
-            const saved = await apiPostAction({action:'saveParallaxRig',sessionToken:vaultState.sessionToken,parallaxRig:payload});
-            if (!saved || !saved.ok) throw new Error((saved && saved.error) || 'Header text positions could not be saved.');
-            const response = await fetch(getApiUrl() + '?action=parallaxRig&_=' + Date.now(),{cache:'no-store'});
-            const verified = await response.json();
-            const verifiedRig = verified && verified.ok && verified.parallaxRig;
-            const verifiedCopy = verifiedRig && verifiedRig.pageHeaders && verifiedRig.pageHeaders[targetPage];
-            const keys = ['upperText','upperEnabled','upperX','upperY','lowerText','lowerEnabled','lowerX','lowerY'];
-            const sameValue = key => {
-              const expected = copy[key];
-              const actual = verifiedCopy && verifiedCopy[key];
-              if (key.endsWith('Enabled')) return Boolean(actual) === Boolean(expected);
-              if (key.endsWith('X') || key.endsWith('Y')) return Number(actual) === Number(expected);
-              return String(actual == null ? '' : actual) === String(expected == null ? '' : expected);
-            };
-            if (!response.ok || !verifiedRig || !verifiedCopy || keys.some(key => !sameValue(key))) {
-              throw new Error('The saved X/Y positions were not returned by the server; the public header was not updated.');
-            }
-            adminState.parallaxRig = verifiedRig;
-            adminState.parallaxRigLoaded = true;
-            if (window.WotanCacheParallaxRigConfig) window.WotanCacheParallaxRigConfig(verifiedRig);
-            publishCanvasRigDraft(verifiedRig);
-            return verifiedRig;
-          };
-          const enqueueHeaderCopySave = (targetPage,copy) => {
-            const previous = adminState.headerCopySaveQueue || Promise.resolve();
-            const task = previous.catch(() => {}).then(() => persistHeaderCopy(targetPage,copy));
-            adminState.headerCopySaveQueue = task;
-            return task;
-          };
-          const scheduleHeaderCopySave = (copy,immediate) => {
-            const targetPage = adminState.headerPage || 'home';
-            const snapshot = Object.assign({},copy);
-            if (adminState.headerCopySaveTimer) clearTimeout(adminState.headerCopySaveTimer);
-            adminState.headerCopySaveTimer = null;
-            if (immediate) {
-              setHeaderCopySaveStatus('Saving and verifying this page…','saving');
-              return enqueueHeaderCopySave(targetPage,snapshot).then(() => {
-                if (adminState.headerPage === targetPage && document.body.contains(form)) setHeaderCopySaveStatus('Saved and verified for this page.','saved');
-              }).catch(error => {
-                if (adminState.headerPage === targetPage && document.body.contains(form)) {
-                  const details = formatAdminError(error, 'Header text auto-save failed.');
-                  setHeaderCopySaveStatus(details, 'error');
-                  setAdminStatus('error', details);
-                }
-              });
-            }
-            setHeaderCopySaveStatus('Preview updated • saving this page…','saving');
-            adminState.headerCopySaveTimer = setTimeout(() => {
-              adminState.headerCopySaveTimer = null;
-              enqueueHeaderCopySave(targetPage,snapshot).then(() => {
-                if (adminState.headerPage === targetPage && document.body.contains(form)) setHeaderCopySaveStatus('Saved and verified for this page.','saved');
-              }).catch(error => {
-                if (adminState.headerPage === targetPage && document.body.contains(form)) {
-                  const details = formatAdminError(error, 'Header text auto-save failed.');
-                  setHeaderCopySaveStatus(details, 'error');
-                  setAdminStatus('error', details);
-                }
-              });
-            },650);
-          };
-          form.querySelectorAll('[data-header-copy-text],[data-header-copy-enabled]').forEach(control => {
-            control.addEventListener('input', () => {
-              const copy = readHeaderCopyControls();
-              adminState.pageHeaderTextDraft[adminState.headerPage || 'home'] = copy;
-              applyHeaderCopyPreview(copy);
-              scheduleHeaderCopySave(copy,false);
-            });
-            control.addEventListener('change', () => {
-              const copy = readHeaderCopyControls();
-              adminState.pageHeaderTextDraft[adminState.headerPage || 'home'] = copy;
-              applyHeaderCopyPreview(copy);
-              scheduleHeaderCopySave(copy,true);
-            });
-          });
-          form.querySelectorAll('[data-header-copy-position]').forEach(control => control.addEventListener('input', () => {
-            const key = control.dataset.headerCopyPosition;
-            const value = Math.max(0,Math.min(100,Number(control.value)));
-            if (!Number.isFinite(value)) return;
-            form.querySelectorAll(`[data-header-copy-position="${key}"]`).forEach(pair => { pair.value = String(value); });
-            const copy = readHeaderCopyControls();
-            adminState.pageHeaderTextDraft[adminState.headerPage || 'home'] = copy;
-            applyHeaderCopyPreview(copy);
-            scheduleHeaderCopySave(copy,false);
-          }));
-          form.querySelectorAll('[data-header-copy-clear]').forEach(button => button.addEventListener('click', () => {
-            const key = button.dataset.headerCopyClear;
-            const input = form.querySelector(`[data-header-copy-text="${key}"]`);
-            const enabled = form.querySelector(`[data-header-copy-enabled="${key}"]`);
-            if (input) input.value = '';
-            if (enabled) enabled.checked = false;
-            const copy = readHeaderCopyControls();
-            adminState.pageHeaderTextDraft[adminState.headerPage || 'home'] = copy;
-            applyHeaderCopyPreview(copy);
-            scheduleHeaderCopySave(copy,true);
-          }));
-          form.querySelectorAll('[data-header-asset]').forEach(input => input.addEventListener('change', async () => {
-            const file = input.files && input.files[0];
-            if (!file) return;
-            if (!/^image\/(png|jpeg|webp|avif)$/.test(file.type)) { setAdminStatus('error', 'Choose a PNG, JPEG, WebP or AVIF image.'); input.value = ''; return; }
-            input.disabled = true;
-            setAdminStatus('info', 'Uploading selected header layer and refreshing the shared cache...');
-            try {
-              const dataUrl = await new Promise((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onload = () => resolve(reader.result);
-                reader.onerror = () => reject(new Error('Could not read image file.'));
-                reader.readAsDataURL(file);
-              });
-              const mediaKey = `hero_${pageKey.replace(/[^a-z0-9]+/gi,'_')}_${input.dataset.headerAsset}_${Date.now()}`;
-              const mediaResult = await apiPostAction({ action:'saveMagazineMedia', sessionToken:vaultState.sessionToken, mediaKey, dataUrl });
-              if (!mediaResult || !mediaResult.ok) throw new Error((mediaResult && mediaResult.error) || 'Header image upload failed.');
-              const previousRig = adminState.parallaxRig || {};
-              const pageHeaders = Object.assign({}, previousRig.pageHeaders || {});
-              pageHeaders[pageKey] = Object.assign({}, snapshotPageHeaderConfig(previousRig,pageKey,readHeaderCopyControls()), adminState.pageHeaderTextDraft[pageKey] || {}, { [input.dataset.headerAsset]:`media:${mediaKey}` });
-              const pageHeroes = Object.assign({}, previousRig.pageHeroes || {});
-              if (pageKey !== 'home') pageHeroes[pageKey] = normalizeHomeHeroConfig(adminState.homeHero);
-              const payload = Object.assign({}, previousRig, { pageHeaders, pageHeroes, cacheRevision:Date.now() });
-              const saved = await apiPostAction({ action:'saveParallaxRig', sessionToken:vaultState.sessionToken, parallaxRig:payload });
-              if (!saved || !saved.ok) throw new Error((saved && saved.error) || 'Header image uploaded but its page configuration did not save.');
-              const verified = await fetch(getApiUrl() + '?action=parallaxRig&_=' + Date.now(), { cache:'no-store' }).then(response => response.json());
-              const verifiedAsset = verified && verified.ok && verified.parallaxRig && verified.parallaxRig.pageHeaders && verified.parallaxRig.pageHeaders[pageKey] && verified.parallaxRig.pageHeaders[pageKey][input.dataset.headerAsset];
-              if (verifiedAsset !== `media:${mediaKey}`) throw new Error('Saved image was not returned by the shared configuration; reload prevented.');
-              adminState.parallaxRig = verified.parallaxRig;
-              adminState.parallaxRigLoaded = true;
-              publishCanvasRigDraft(verified.parallaxRig);
-              renderAdminView();
-              setAdminStatus('success', `${pageKey.toUpperCase()} ${input.dataset.headerAsset.toUpperCase()} uploaded; all pages now fetch the new revision.`);
-            } catch (error) {
-              setAdminStatus('error', error.message || 'Header image upload failed.');
-            } finally {
-              if (document.body.contains(input)) input.disabled = false;
-            }
-          }));
-          let previewPointerX = 0;
-          let previewPointerY = 0;
-          let activeNeonHandle = null;
-          const logoLayerLabels = { serpent:'SERPENT RING', cards:'RACE CARDS', skull:'SKULL', wordmark:'WOTAN WORDMARK' };
-          const renderLogoLayerStacks = config => form.querySelectorAll('[data-home-hero-layer-stack]').forEach(stack => {
-            const device = stack.dataset.homeHeroLayerStack;
-            const ordered = Object.entries(config.logoLayers[device]).sort((a,b) => Number(b[1].zIndex)-Number(a[1].zIndex));
-            stack.innerHTML = ordered.map(([part,settings],index) => `<div class="admin-home-hero-layer-row" draggable="true" data-home-hero-layer-row data-logo-device="${device}" data-logo-part="${part}"><span class="admin-home-hero-layer-grip" aria-hidden="true">⠿</span><span class="admin-home-hero-layer-name">${logoLayerLabels[part]}</span><span class="admin-home-hero-layer-order">z ${settings.zIndex}</span><span class="admin-home-hero-layer-actions"><button type="button" data-home-hero-layer-move="up" data-logo-device="${device}" data-logo-part="${part}" aria-label="Move ${logoLayerLabels[part]} up" ${index===0?'disabled':''}>↑</button><button type="button" data-home-hero-layer-move="down" data-logo-device="${device}" data-logo-part="${part}" aria-label="Move ${logoLayerLabels[part]} down" ${index===ordered.length-1?'disabled':''}>↓</button></span></div>`).join('');
-          });
-          const syncControlPair = (path, value) => {
-            const entry = form.querySelector(`[data-home-hero-setting="${path}"]`);
-            const slider = form.querySelector(`[data-home-hero-slider="${path}"]`);
-            if (entry) entry.value = value;
-            if (slider) {
-              if (Number(value) < Number(slider.min)) slider.min = String(Math.floor(Number(value)) - 10);
-              if (Number(value) > Number(slider.max)) slider.max = String(Math.ceil(Number(value)) + 10);
-              slider.value = value;
-            }
-          };
-          const reorderLogoLayers = (device, movingPart, targetPart) => {
-            const next = readHomeHeroControls();
-            const ordered = Object.keys(next.logoLayers[device]).sort((a,b) => Number(next.logoLayers[device][b].zIndex)-Number(next.logoLayers[device][a].zIndex));
-            const from = ordered.indexOf(movingPart);
-            const to = ordered.indexOf(targetPart);
-            if (from < 0 || to < 0 || from === to) return;
-            ordered.splice(to,0,ordered.splice(from,1)[0]);
-            ordered.forEach((part,index) => {
-              const zIndex = (ordered.length-index)*10;
-              next.logoLayers[device][part].zIndex = zIndex;
-              syncControlPair(`logoLayers.${device}.${part}.zIndex`,zIndex);
-            });
-            adminState.homeHero = next;
-            window.WotanHomeHeroConfig = next;
-            if (preview && window.WotanApplyHomeHeroEffects) window.WotanApplyHomeHeroEffects(preview,next);
-            renderLogoLayerStacks(next);
-          };
-          form.querySelectorAll('[data-home-hero-layer-stack]').forEach(stack => {
-            stack.addEventListener('click',event => {
-              const button = event.target.closest('[data-home-hero-layer-move]');
-              if (!button || button.disabled) return;
-              const device = button.dataset.logoDevice;
-              const part = button.dataset.logoPart;
-              const ordered = Object.entries(adminState.homeHero.logoLayers[device]).sort((a,b) => Number(b[1].zIndex)-Number(a[1].zIndex)).map(([name]) => name);
-              const index = ordered.indexOf(part);
-              const target = ordered[index + (button.dataset.homeHeroLayerMove === 'up' ? -1 : 1)];
-              if (target) reorderLogoLayers(device,part,target);
-            });
-            stack.addEventListener('dragstart',event => {
-              const row = event.target.closest('[data-home-hero-layer-row]');
-              if (!row) return;
-              event.dataTransfer.setData('text/plain',JSON.stringify({device:row.dataset.logoDevice,part:row.dataset.logoPart}));
-              event.dataTransfer.effectAllowed = 'move';
-            });
-            stack.addEventListener('dragover',event => { if (event.target.closest('[data-home-hero-layer-row]')) event.preventDefault(); });
-            stack.addEventListener('drop',event => {
-              const row = event.target.closest('[data-home-hero-layer-row]');
-              if (!row) return;
-              event.preventDefault();
-              try {
-                const source = JSON.parse(event.dataTransfer.getData('text/plain'));
-                if (source.device === row.dataset.logoDevice) reorderLogoLayers(source.device,source.part,row.dataset.logoPart);
-              } catch (error) {}
-            });
-          });
-          form.querySelectorAll('[data-home-hero-setting],[data-home-hero-slider]').forEach(input => input.addEventListener('change',() => {
-            const path = input.dataset.homeHeroSetting || input.dataset.homeHeroSlider;
-            if (/^logoLayers\.(desktop|mobile)\.[^.]+\.zIndex$/.test(path)) renderLogoLayerStacks(readHomeHeroControls());
-          }));
-          renderLogoLayerStacks(adminState.homeHero);
-          const positionNeonHandles = config => {
-            if (!preview) return;
-            const renderedWidth = preview.getBoundingClientRect().width;
-            const device = preview.dataset.homeHeroPreviewMode || ((renderedWidth || window.innerWidth) <= 640 ? 'mobile' : 'desktop');
-            const n = config.neon[device];
-            const points = { leftStart:['leftStartX','leftStartY'],leftEnd:['leftEndX','leftEndY'],rightStart:['rightStartX','rightStartY'],rightEnd:['rightEndX','rightEndY'] };
-            preview.querySelectorAll(`.admin-home-hero-neon-dot[data-neon-device="${device}"]`).forEach(dot => {
-              const [xKey,yKey] = points[dot.dataset.neonPoint];
-              dot.style.left = `${n[xKey]}%`;
-              dot.style.top = `${n[yKey]}%`;
-            });
-          };
-          const updatePreviewParallax = (x, y) => {
-            if (!preview) return;
-            const p = normalizeHomeHeroConfig(adminState.homeHero).parallax;
-            const layers = [
-              ['.home-hero-wallpaper',3,2,'wallpaper'],
-              ['.home-hero-hummer-left',2,-2,'hummers'],
-              ['.home-hero-hummer-right',2,-2,'hummers'],
-              ['.home-hero-smoke',-10,-4,'smoke'],
-              ['.hero-logo-wrap',2,-2,'logo']
-            ];
-            layers.forEach(([selector,scaleX,scaleY,group]) => {
-              const el = preview.querySelector(selector);
-              if (!el) return;
-              const gainX = Number(p.mouseX) / 100 * Number(p[group]) / 100;
-              const gainY = Number(p.mouseY) / 100 * Number(p[group]) / 100;
-              el.style.setProperty('--parallax-x', `${(x * scaleX * gainX).toFixed(2)}px`);
-              el.style.setProperty('--parallax-y', `${(y * scaleY * gainY).toFixed(2)}px`);
-            });
-            const logoGainX = Number(p.mouseX) / 100 * Number(p.logo) / 100;
-            const logoGainY = Number(p.mouseY) / 100 * Number(p.logo) / 100;
-            const skull = preview.querySelector('.home-hero-logo-skull');
-            const wordmark = preview.querySelector('.home-hero-logo-wordmark');
-            if (skull) {
-              skull.style.setProperty('--home-logo-skull-parallax-x', `${(-x * 3 * logoGainX).toFixed(2)}px`);
-              skull.style.setProperty('--home-logo-skull-parallax-y', `${(y * 2.2 * logoGainY).toFixed(2)}px`);
-              skull.style.setProperty('--home-logo-skull-rotate-x', `${(y * -4 * logoGainY).toFixed(2)}deg`);
-              skull.style.setProperty('--home-logo-skull-rotate-y', `${(x * 5 * logoGainX).toFixed(2)}deg`);
-            }
-            if (wordmark) {
-              wordmark.style.setProperty('--home-logo-wordmark-parallax-x', `${(x * 4 * logoGainX).toFixed(2)}px`);
-              wordmark.style.setProperty('--home-logo-wordmark-parallax-y', `${(y * -2.8 * logoGainY).toFixed(2)}px`);
-              wordmark.style.setProperty('--home-logo-wordmark-rotate-x', `${(y * 3 * logoGainY).toFixed(2)}deg`);
-              wordmark.style.setProperty('--home-logo-wordmark-rotate-y', `${(x * -4 * logoGainX).toFixed(2)}deg`);
-            }
-          };
-          if (form) {
-            form.querySelectorAll('[data-home-hero-setting],[data-home-hero-slider]').forEach(input => {
-              input.addEventListener('input', () => {
-                const path = input.dataset.homeHeroSetting || input.dataset.homeHeroSlider;
-                if (input.value === '' || !Number.isFinite(Number(input.value))) return;
-                const value = /^logoLayers\.(desktop|mobile)\.[^.]+\.zIndex$/.test(path) ? String(Math.round(Number(input.value))) : input.value;
-                syncControlPair(path,value);
-                const next = readHomeHeroControls();
-                adminState.homeHero = next;
-                window.WotanHomeHeroConfig = next;
-                if (preview && window.WotanApplyHomeHeroEffects) window.WotanApplyHomeHeroEffects(preview, next);
-                positionNeonHandles(next);
-                updatePreviewParallax(previewPointerX, previewPointerY);
-              });
-            });
-          }
-          if (preview) {
-            preview.querySelectorAll('.admin-home-hero-neon-dot').forEach(dot => {
-              dot.addEventListener('pointerdown', event => {
-                activeNeonHandle = dot;
-                dot.setPointerCapture(event.pointerId);
-                event.preventDefault();
-              });
-              dot.addEventListener('pointerup', () => { activeNeonHandle = null; });
-              dot.addEventListener('pointercancel', () => { activeNeonHandle = null; });
-            });
-            preview.addEventListener('pointermove', event => {
-              const bounds = preview.getBoundingClientRect();
-              previewPointerX = ((event.clientX - bounds.left) / bounds.width - .5) * 2;
-              previewPointerY = ((event.clientY - bounds.top) / bounds.height - .5) * 2;
-              if (activeNeonHandle) {
-                const innerBounds = preview.querySelector('.hero-inner').getBoundingClientRect();
-                const device = activeNeonHandle.dataset.neonDevice;
-                const point = activeNeonHandle.dataset.neonPoint;
-                const x = Math.max(0,Math.min(100,(event.clientX-innerBounds.left)/innerBounds.width*100));
-                const y = Math.max(0,Math.min(100,(event.clientY-innerBounds.top)/innerBounds.height*100));
-                const keys = { leftStart:['leftStartX','leftStartY'],leftEnd:['leftEndX','leftEndY'],rightStart:['rightStartX','rightStartY'],rightEnd:['rightEndX','rightEndY'] }[point];
-                syncControlPair(`neon.${device}.${keys[0]}`,x.toFixed(1));
-                syncControlPair(`neon.${device}.${keys[1]}`,y.toFixed(1));
-                adminState.homeHero = readHomeHeroControls();
-                window.WotanHomeHeroConfig = adminState.homeHero;
-                positionNeonHandles(adminState.homeHero);
-                if (window.WotanApplyHomeHeroEffects) window.WotanApplyHomeHeroEffects(preview,adminState.homeHero);
-              }
-              updatePreviewParallax(previewPointerX, previewPointerY);
-            });
-            preview.addEventListener('pointerleave', () => {
-              previewPointerX = previewPointerY = 0;
-              updatePreviewParallax(0,0);
-            });
-            positionNeonHandles(adminState.homeHero);
-            if (window.WotanApplyHomeHeroEffects) window.WotanApplyHomeHeroEffects(preview, adminState.homeHero);
-          }
-          if (form) form.addEventListener('submit', async event => {
-            event.preventDefault();
-            const btn = document.getElementById('admSaveHomeHeroBtn');
-            const buttonLabel = btn ? btn.textContent : '';
-            const setSaveButtonFeedback = state => {
-              if (!btn || !document.body.contains(btn)) return;
-              if (adminState.homeHeroSaveFeedbackTimer) clearTimeout(adminState.homeHeroSaveFeedbackTimer);
-              adminState.homeHeroSaveFeedbackTimer = null;
-              btn.dataset.saveState = state;
-              if (state === 'saving') {
-                btn.disabled = true;
-                btn.textContent = 'SAVING...';
-                return;
-              }
-              btn.disabled = false;
-              btn.textContent = state === 'saved' ? 'SAVED ✓' : 'SAVE FAILED — SEE ERROR';
-              adminState.homeHeroSaveFeedbackTimer = setTimeout(() => {
-                if (!document.body.contains(btn) || btn.dataset.saveState !== state) return;
-                delete btn.dataset.saveState;
-                btn.textContent = buttonLabel;
-                adminState.homeHeroSaveFeedbackTimer = null;
-              }, 4000);
-            };
-            const reportSaveFailure = (error, context) => {
-              const details = formatAdminError(error, context);
-              setAdminStatus('error', details);
-              setSaveButtonFeedback('error');
-            };
-            const next = readHomeHeroControls();
-            for (const device of ['desktop','mobile']) {
-              const n = next.neon[device];
-              const values = [n.leftStartX,n.leftStartY,n.leftEndX,n.leftEndY,n.rightStartX,n.rightStartY,n.rightEndX,n.rightEndY];
-              if (values.some(value => !Number.isFinite(value) || value < 0 || value > 100)) {
-                reportSaveFailure(new Error(`${device.toUpperCase()}: each neon point must stay within the banner.`), 'Home Hero settings were not saved.');
-                return;
-              }
-            }
-            if (!adminState.parallaxRigLoaded) {
-              reportSaveFailure(new Error('Could not load the saved parallax configuration; settings were not overwritten.'), 'Home Hero settings were not saved.');
-              return;
-            }
-            const targetPage = adminState.headerPage || 'home';
-            const headerCopy = readHeaderCopyControls();
-            adminState.pageHeaderTextDraft[targetPage] = headerCopy;
-            if (adminState.headerCopySaveTimer) clearTimeout(adminState.headerCopySaveTimer);
-            adminState.headerCopySaveTimer = null;
-            try { await (adminState.headerCopySaveQueue || Promise.resolve()); } catch (_) {}
-            setSaveButtonFeedback('saving');
-            const previousRig = adminState.parallaxRig || {};
-            let saveAccepted = false;
-            try {
-              window.WotanAdminHomeHeroDraft = next;
-              const payload = Object.assign({}, adminState.parallaxRig || {}, { cacheRevision:Date.now() });
-              if (targetPage === 'home') payload.homepageHero = next;
-              else payload.pageHeroes = Object.assign({}, payload.pageHeroes || {}, { [targetPage]: next });
-              payload.pageHeaders = Object.assign({}, payload.pageHeaders || {}, {
-                [targetPage]:snapshotPageHeaderConfig(payload,targetPage,headerCopy)
-              });
-              publishCanvasRigDraft(payload);
-              const result = await apiPostAction({ action:'saveParallaxRig', sessionToken:vaultState.sessionToken, parallaxRig:payload });
-              if (!result || !result.ok) {
-                publishCanvasRigDraft(previousRig);
-                reportSaveFailure(result || new Error('The save request returned no response.'), 'Server rejected the Home Hero save.');
-                return;
-              }
-              saveAccepted = true;
-              const verifyResponse = await fetch(getApiUrl() + '?action=parallaxRig&_=' + Date.now(), { cache:'no-store' });
-              const verified = await verifyResponse.json();
-              const verifiedHero = targetPage === 'home' ? verified && verified.parallaxRig && verified.parallaxRig.homepageHero : verified && verified.parallaxRig && verified.parallaxRig.pageHeroes && verified.parallaxRig.pageHeroes[targetPage];
-              if (!verifyResponse.ok || !verified || !verified.ok || !verified.parallaxRig || !verifiedHero) {
-                reportSaveFailure({httpStatus:verifyResponse.status,response:verified}, 'Save was accepted, but the selected page header could not be verified.');
-                return;
-              }
-              const verifiedHeaderCopy = verified.parallaxRig.pageHeaders && verified.parallaxRig.pageHeaders[targetPage];
-              if (!verifiedHeaderCopy || ['upperText','upperEnabled','upperX','upperY','lowerText','lowerEnabled','lowerX','lowerY'].some(key => verifiedHeaderCopy[key] !== headerCopy[key])) {
-                adminState.parallaxRig = verified.parallaxRig;
-                publishCanvasRigDraft(verified.parallaxRig);
-                reportSaveFailure({expected:headerCopy,received:verifiedHeaderCopy || null}, 'Saved header text does not match the values entered; cache refresh was not accepted.');
-                return;
-              }
-              const verifiedHomeHero = normalizeHomeHeroConfig(verifiedHero);
-              const flagsMatch = Object.entries(next.flags).every(([key,value]) => Number(verifiedHomeHero.flags[key]) === Number(value));
-              const mobileFlagsMatch = Object.entries(next.mobileCanvas.flags).every(([key,value]) => Number(verifiedHomeHero.mobileCanvas.flags[key]) === Number(value));
-              const mobileHummersMatch = Object.entries(next.mobileCanvas.hummers).every(([key,value]) => Number(verifiedHomeHero.mobileCanvas.hummers[key]) === Number(value));
-              const mobileNeonMatch = Object.entries(next.mobileCanvas.neon).every(([key,value]) => Number(verifiedHomeHero.mobileCanvas.neon[key]) === Number(value));
-              const logoLayersMatch = Object.entries(next.logoLayers).every(([device,parts]) => Object.entries(parts).every(([part,values]) => Object.entries(values).every(([key,value]) => Number(verifiedHomeHero.logoLayers[device][part][key]) === Number(value))));
-              if (!flagsMatch || !mobileFlagsMatch || !mobileHummersMatch || !mobileNeonMatch || !logoLayersMatch) {
-                adminState.parallaxRig = verified.parallaxRig;
-                adminState.homeHero = verifiedHomeHero;
-                publishCanvasRigDraft(verified.parallaxRig);
-                reportSaveFailure({expected:next,received:verifiedHomeHero}, 'Saved Home Hero canvas values do not match the values entered.');
-                return;
-              }
-              adminState.parallaxRig = verified.parallaxRig;
-              adminState.homeHero = verifiedHomeHero;
-              delete adminState.pageHeroDrafts[targetPage];
-              publishCanvasRigDraft(verified.parallaxRig);
-              if (window.WotanApplyHomeHeroEffects) window.WotanApplyHomeHeroEffects(document.querySelector('.admin-home-hero-preview'), adminState.homeHero);
-              setSaveButtonFeedback('saved');
-              setAdminStatus('success', `${targetPage.toUpperCase()} header settings saved and verified.`);
-            } catch (err) {
-              if (!saveAccepted) publishCanvasRigDraft(previousRig);
-              reportSaveFailure(err, 'Error saving Home Hero settings.');
-            } finally {
-              window.WotanAdminHomeHeroDraft = null;
-              if (btn && document.body.contains(btn) && btn.dataset.saveState === 'saving') {
-                btn.disabled = false;
-                delete btn.dataset.saveState;
-                btn.textContent = buttonLabel;
-              }
-            }
-          });
-        }
-
         if (adminState.activeTab === 'parallax') {
           const pxRoot = document.getElementById('adminParallaxStudioRoot');
           if (pxRoot && window.WotanParallaxStudio) {
             window.WotanParallaxStudio.mountAdminStudio(pxRoot, {
               onSaveRig: async (rigPayload, statusEl) => {
-                const previousRig = adminState.parallaxRig || {};
-                let saveAccepted = false;
                 try {
-                  const payload = Object.assign({}, adminState.parallaxRig || {}, rigPayload || {});
-                  publishCanvasRigDraft(payload);
                   const res = await apiPostAction({
                     action: 'saveParallaxRig',
                     sessionToken: vaultState.sessionToken,
-                    parallaxRig: payload
+                    parallaxRig: rigPayload
                   });
                   if (!res || !res.ok) {
                     const errMsg = (res && res.error) || 'Erro ao salvar Rig no Google Sheets (atualize Code.gs).';
-                    publishCanvasRigDraft(previousRig);
                     if (statusEl) statusEl.textContent = errMsg;
                     setAdminStatus('error', errMsg);
                     return false;
                   }
-                  saveAccepted = true;
-                  const verified = await fetch(getApiUrl() + '?action=parallaxRig&_=' + Date.now(), { cache:'no-store' }).then(response => response.json());
-                  if (!verified || !verified.ok || !verified.parallaxRig) {
-                    const errMsg = 'Rig save returned success, but the saved configuration could not be reloaded.';
-                    if (statusEl) statusEl.textContent = errMsg;
-                    setAdminStatus('error', errMsg);
-                    return false;
-                  }
-                  adminState.parallaxRig = verified.parallaxRig;
-                  adminState.homeHero = normalizeHomeHeroConfig(verified.parallaxRig.homepageHero);
-                  publishCanvasRigDraft(verified.parallaxRig);
                   setAdminStatus('success', 'Parallax Rig Web & Mobile + Noir salvo no Google Sheets!');
                   return true;
                 } catch (err) {
-                  if (!saveAccepted) publishCanvasRigDraft(previousRig);
                   if (statusEl) statusEl.textContent = 'Erro de rede ao salvar Rig.';
                   setAdminStatus('error', 'Erro de rede ao salvar Rig.');
                   return false;
@@ -2260,56 +1187,20 @@
 
         if (adminState.activeTab === 'dvds') {
           const dvdsForm = document.getElementById('admDvdsForm');
-          const addDvdBtn = document.getElementById('admAddDvdBtn');
-          if (addDvdBtn) addDvdBtn.addEventListener('click', () => {
-            const nextNumber = Math.max(0, ...(adminState.dvds || []).map(dvd => Number(String(dvd.edition || '').replace(/\D/g,'')) || 0)) + 1;
-            adminState.dvds = [...(adminState.dvds || []), { id:`dvd-${String(nextNumber).padStart(3,'0')}`, edition:`#${String(nextNumber).padStart(3,'0')}`, title:`DVD VOLUME #${String(nextNumber).padStart(3,'0')}`, status:'COMING SOON', comingSoonText:'COMING SOON', ctaText:'COMING SOON', cover:'', youtubeUrl:'' }];
-            renderAdminView();
-          });
-          wsRoot.querySelectorAll('[data-dvd-remove]').forEach(button => button.addEventListener('click', () => {
-            adminState.dvds.splice(Number(button.dataset.dvdRemove), 1);
-            renderAdminView();
-          }));
-          wsRoot.querySelectorAll('[data-dvd-cover-upload]').forEach(input => input.addEventListener('change', async () => {
-            const file = input.files && input.files[0];
-            if (!file) return;
-            const dvd = adminState.dvds[Number(input.dataset.dvdCoverUpload)];
-            if (!dvd) return;
-            input.disabled = true;
-            setAdminStatus('info', 'Uploading DVD cover to the shared media store...');
-            try {
-              const dataUrl = await new Promise((resolve,reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = () => reject(new Error('Could not read cover image.')); reader.readAsDataURL(file); });
-              const mediaKey = `dvd_cover_${dvd.id}_${Date.now()}`;
-              const res = await apiPostAction({ action:'saveMagazineMedia', sessionToken:vaultState.sessionToken, mediaKey, dataUrl });
-              if (!res || !res.ok) throw new Error((res && res.error) || 'DVD cover upload failed.');
-              dvd.coverMediaKey = mediaKey;
-              dvd.cover = '';
-              const note = input.parentElement.querySelector('small');
-              if (note) note.textContent = 'Uploaded. Click SAVE ALL DVD CONTENT to publish.';
-              setAdminStatus('success', 'Cover uploaded. Save all DVD content to publish it.');
-            } catch (error) {
-              setAdminStatus('error', error.message || 'DVD cover upload failed.');
-            } finally { input.disabled = false; }
-          }));
           if (dvdsForm) {
             dvdsForm.addEventListener('submit', async ev => {
               ev.preventDefault();
               const btn = document.getElementById('admSaveDvdsBtn');
-              const baseList = Array.isArray(adminState.dvds) ? adminState.dvds : (cfg.DVDS || []);
+              const baseList = (adminState.dvds && adminState.dvds.length ? adminState.dvds : (cfg.DVDS || [])).slice(0, 3);
               const payloadDvds = baseList.map((d, idx) => ({
                 id: d.id,
-                edition: String((document.getElementById('admDvdEdition_' + idx) || {}).value || d.edition || '').trim(),
+                edition: d.edition,
                 title: String((document.getElementById('admDvdTitle_' + idx) || {}).value || d.title || '').trim(),
                 status: String((document.getElementById('admDvdStatus_' + idx) || {}).value || d.status || 'WATCH NOW').trim(),
-                comingSoonText: String((document.getElementById('admDvdSoon_' + idx) || {}).value || d.comingSoonText || '').trim(),
-                ctaText: String((document.getElementById('admDvdCta_' + idx) || {}).value || d.ctaText || '').trim(),
-                alt: String((document.getElementById('admDvdAlt_' + idx) || {}).value || d.alt || '').trim(),
-                cover: String((document.getElementById('admDvdCover_' + idx) || {}).value || d.cover || '').trim(),
-                coverMediaKey: d.coverMediaKey || '',
                 youtubeUrl: String((document.getElementById('admDvdUrl_' + idx) || {}).value || '').trim()
               }));
               for (let i = 0; i < payloadDvds.length; i++) {
-                if (!/coming\s+soon/i.test(payloadDvds[i].status) && payloadDvds[i].youtubeUrl && typeof extractYouTubeId === 'function' && !extractYouTubeId(payloadDvds[i].youtubeUrl)) {
+                if (typeof extractYouTubeId === 'function' && !extractYouTubeId(payloadDvds[i].youtubeUrl)) {
                   setAdminStatus('error', 'DVD #' + (i + 1) + ': invalid YouTube URL.');
                   return;
                 }
@@ -2322,18 +1213,18 @@
                   dvds: payloadDvds
                 });
                 if (!res || !res.ok) {
-                  setAdminStatus('error', (res && res.error) || 'Failed to save DVD content.');
+                  setAdminStatus('error', (res && res.error) || 'Failed to save DVD links.');
                   return;
                 }
                 adminState.dvds = res.dvds || payloadDvds;
                 renderAdminView();
-                setAdminStatus('success', 'DVD page content, covers, statuses and video links saved.');
+                setAdminStatus('success', 'DVD YouTube embeds updated in Google Sheets!');
               } catch (err) {
                 setAdminStatus('error', 'Network error saving DVD links.');
               } finally {
                 if (btn && document.body.contains(btn)) {
                   btn.disabled = false;
-                  btn.textContent = 'SAVE ALL DVD CONTENT >>>';
+                  btn.textContent = 'SAVE DVD LINKS >>>';
                 }
               }
             });
@@ -2815,16 +1706,11 @@
       containerEl.innerHTML = `
         <div class="reg-s2-shell">
           <div class="reg-s2-top">
-            <div class="reg-s2-top-heading">
+            <div class="reg-s2-summary">
               <span class="reg-s2-badge">STEP 2</span>
-              <button type="button" id="regBackSlide1Btn" class="reg-back-btn">&larr; BACK</button>
+              <span class="reg-s2-meta">${escapeHtml(entry.nickname || '')} &bull; ${escapeHtml(entry.primaryCar || '')} / ${escapeHtml(entry.backupCar || '')} &bull; ${escapeHtml(entry.bestUtc || '')}</span>
             </div>
-            <div class="reg-s2-meta-grid">
-              <span class="reg-s2-meta-item"><strong>NICKNAME</strong>${escapeHtml(entry.nickname || '')}</span>
-              <span class="reg-s2-meta-item"><strong>CAR</strong>${escapeHtml(entry.primaryCar || '')}</span>
-              <span class="reg-s2-meta-item"><strong>NATIONALITY</strong>${escapeHtml(entry.nationality || '')}</span>
-              <span class="reg-s2-meta-item"><strong>UTC</strong>${escapeHtml(entry.bestUtc || '')}</span>
-            </div>
+            <button type="button" id="regBackSlide1Btn" class="reg-back-btn">&larr; BACK</button>
           </div>
 
           <div class="reg-s2-intro">
@@ -2837,9 +1723,9 @@
               <span class="reg-s2-method-label">EMAIL &amp; PASSWORD</span>
             </div>
             <form id="regS2EmailForm" class="reg-s2-email-form" novalidate>
+              <input id="regS2NickInput" class="pill-input" type="text" maxlength="40" placeholder="@nickname" value="${escapeHtml(entry.nickname || '')}" required>
               <input id="regS2EmailInput" class="pill-input" type="email" maxlength="100" placeholder="you@example.com" required>
               <input id="regS2PassInput" class="pill-input" type="password" minlength="6" maxlength="80" placeholder="Password (min 6 characters)" required>
-              <input id="regS2PassConfirmInput" class="pill-input" type="password" minlength="6" maxlength="80" placeholder="Confirm password" required>
               <button type="submit" id="regS2EmailBtn" class="submit-btn reg-submit-inside">FINISH &gt;&gt;&gt;</button>
             </form>
           </div>
@@ -2853,37 +1739,22 @@
 
           <div id="regSlide2Status" class="reg-inline-status" role="status" aria-live="polite"></div>
 
+          <div class="reg-s2-guest-row">
+            <button type="button" id="regS2GuestBtn" class="reg-s2-guest-btn">CONTINUE WITHOUT AN ACCOUNT</button>
+          </div>
         </div>
       `;
 
       const statusEl = document.getElementById('regSlide2Status');
       const backBtn = document.getElementById('regBackSlide1Btn');
       const emailForm = document.getElementById('regS2EmailForm');
+      const nickInput = document.getElementById('regS2NickInput');
       const emailInput = document.getElementById('regS2EmailInput');
       const passInput = document.getElementById('regS2PassInput');
-      const passConfirmInput = document.getElementById('regS2PassConfirmInput');
       const emailBtn = document.getElementById('regS2EmailBtn');
       const googleBtn = document.getElementById('regS2GoogleBtn');
       const githubBtn = document.getElementById('regS2GithubBtn');
-      const feedbackFrame = containerEl.closest('#regWizardCard') || containerEl;
-      let submitOverlay = feedbackFrame.querySelector('.reg-s2-submit-overlay');
-      if (!submitOverlay) {
-        submitOverlay = document.createElement('div');
-        submitOverlay.className = 'reg-s2-submit-overlay';
-        submitOverlay.dataset.state = 'idle';
-        submitOverlay.setAttribute('aria-hidden', 'true');
-        submitOverlay.innerHTML = '<div class="reg-s2-submit-feedback" role="status" aria-live="polite"><span class="reg-s2-submit-spinner" aria-hidden="true"></span><span class="reg-s2-submit-check" aria-hidden="true">✓</span><span class="reg-s2-submit-message">Saving your account and registration...</span></div>';
-        feedbackFrame.appendChild(submitOverlay);
-      }
-      const submitMessage = submitOverlay.querySelector('.reg-s2-submit-message');
-
-      function setSubmissionFeedback(state, message) {
-        if (!submitOverlay) return;
-        submitOverlay.dataset.state = state || 'idle';
-        submitOverlay.classList.toggle('is-visible', state === 'loading' || state === 'success');
-        submitOverlay.setAttribute('aria-hidden', state === 'loading' || state === 'success' ? 'false' : 'true');
-        if (submitMessage && message) submitMessage.textContent = message;
-      }
+      const guestBtn = document.getElementById('regS2GuestBtn');
 
       function setStatus(type, msg) {
         if (!statusEl) return;
@@ -2893,14 +1764,9 @@
 
       function setBusy(state, labelOverride) {
         busy = Boolean(state);
-        [backBtn, emailBtn, googleBtn, githubBtn].forEach(b => {
+        [backBtn, emailBtn, googleBtn, githubBtn, guestBtn].forEach(b => {
           if (b) b.disabled = busy;
         });
-        if (busy) {
-          setSubmissionFeedback('loading', 'Saving your account and registration...');
-        } else if (submitOverlay && submitOverlay.dataset.state === 'loading') {
-          setSubmissionFeedback('idle', '');
-        }
         if (emailBtn && !busy) {
           emailBtn.textContent = 'FINISH >>>';
         } else if (emailBtn && labelOverride) {
@@ -2917,9 +1783,8 @@
         ev.preventDefault();
         if (busy) return;
         const email = String(emailInput.value || '').trim().toLowerCase();
-        const nick = String(entry.nickname || '').trim();
+        const nick = String(nickInput.value || '').trim();
         const password = String(passInput.value || '');
-        const passwordConfirm = String(passConfirmInput.value || '');
 
         if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
           setStatus('error', 'Please enter a valid email address.');
@@ -2929,12 +1794,12 @@
           setStatus('error', 'Password must be at least 6 characters.');
           return;
         }
-        if (password !== passwordConfirm) {
-          setStatus('error', 'Passwords do not match.');
+        if (nick.length < 2) {
+          setStatus('error', 'Nickname must be at least 2 characters.');
           return;
         }
-        if (nick.length < 2 || nick.indexOf('@') !== -1 || nick.toLowerCase() === email) {
-          setStatus('error', 'Return to Step 1 and enter a valid nickname.');
+        if (nick.indexOf('@') !== -1 || nick.toLowerCase() === email) {
+          setStatus('error', 'Nickname must be different from your email (no @).');
           return;
         }
 
@@ -2946,7 +1811,7 @@
             email: email,
             nickname: nick,
             password: password
-          }, { timeoutMs: 30000 });
+          });
           if (!authRes || !authRes.ok || !authRes.sessionToken || !authRes.user) {
             setStatus('error', (authRes && authRes.error) || 'Could not save account.');
             setBusy(false);
@@ -2955,13 +1820,12 @@
           saveStoredSession(authRes.sessionToken, authRes.user);
           if (typeof opts.onFinalize === 'function') {
             const done = await opts.onFinalize({ linkAccount: true, sessionToken: authRes.sessionToken, setStatus });
-            setBusy(false);
-            if (!done) return;
+            if (!done) setBusy(false);
           } else {
             setBusy(false);
           }
         } catch (err) {
-          setStatus('error', err && err.message ? err.message : 'Network error. Please try again.');
+          setStatus('error', 'Network error. Please try again.');
           setBusy(false);
         }
       });
@@ -2978,7 +1842,17 @@
         if (typeof opts.onOAuth === 'function') opts.onOAuth('github', setStatus);
       });
 
-
+      guestBtn.addEventListener('click', async () => {
+        if (busy) return;
+        setBusy(true);
+        setStatus('info', 'Saving registration without an account...');
+        if (typeof opts.onFinalize === 'function') {
+          const done = await opts.onFinalize({ linkAccount: false, sessionToken: '', setStatus });
+          if (!done) setBusy(false);
+        } else {
+          setBusy(false);
+        }
+      });
     }
 
     function renderBvtvPage(appEl) {
@@ -2993,37 +1867,41 @@
       appEl.innerHTML = `
         <div class="page-shell compact-viewport">
           ${renderNav('bvtv', root)}
-          <header class="hero-card portal-page-hero">
+          <header class="hero-card">
             <div class="hero-bg-art" style="background-image:url('${root}assets/header_bayview.jpg')"></div>
             <div class="hero-inner">
               <div class="hero-logo-wrap">
                 <img src="${root}assets/logo_league2027.jpg" alt="BVTV Live">
               </div>
               <div class="hero-copy">
-                <div class="hero-badge"><span class="dot"></span><span># BVTV // LIVE</span></div>
-                <p class="hero-sub hero-sub-justified portal-page-tagline" aria-label="WHISKEY OSCAR TANGO ALFA NOVEMBER"><span>WHISKEY</span> <span>OSCAR</span> <span class="hero-sub-tango">TANGO</span> <span>ALFA</span> <span>NOVEMBER</span></p>
+                <div class="hero-badge"><span class="dot"></span><span>BAYVIEW TELEVISION // TWITCH @wotan_race</span></div>
+                <div class="hero-bvtv-stack">
+                  <h1 class="hero-title">BVTV <span class="accent">// LIVE</span></h1>
+                  <div class="hero-kicker hero-kicker-justified" aria-label="CLANDESTINE TV SIGNAL">
+                    <span>CLANDESTINE</span><span>TV</span><span>SIGNAL</span>
+                  </div>
+                </div>
+                <p class="hero-sub">Watch live highway heats, bracket eliminations, and street duels straight inside BVTV.</p>
               </div>
             </div>
           </header>
           <div class="checkered-strip" aria-hidden="true"></div>
-          <div class="upcoming-events-heading"><span>CLANDESTINE</span><span class="upcoming-events-slash" aria-hidden="true">//</span><span>BROADCAST SIGNAL</span></div>
-          <section class="hud-card portal-page-content">
-            <div class="hud-card-header bvtv-feed-header">
-              <span>BVTV BROADCAST FEED <span class="hud-header-accent">//</span> TWITCH.TV/WOTAN_RACE</span>
-            </div>
+          <section class="hud-card">
+            <div class="hud-card-header">BVTV BROADCAST FEED <span class="hud-header-accent">//</span> TWITCH.TV/WOTAN_RACE</div>
             <div class="hud-card-body">
-<div id="bvtvGrid" class="bvtv-grid">
-                <div class="bvtv-player-column">
-                  <div class="bvtv-player-frame">
-                    <iframe src="${playerSrc}" allowfullscreen scrolling="no" title="Broadcast Signal Twitch Player"></iframe>
-                  </div>
-                  <div class="bvtv-feed-actions">
-                    <button id="toggleChatBtn" type="button" class="social-btn-secondary">TOGGLE CHAT</button>
-                    <a class="submit-btn" href="https://www.twitch.tv/${escapeHtml(cfg.TWITCH_CHANNEL)}" target="_blank" rel="noopener noreferrer">OPEN TWITCH &gt;&gt;&gt;</a>
-                  </div>
+              <div class="bvtv-toolbar">
+                <span style="font-size:0.86rem;color:var(--silver);font-weight:600;">Live Channel: <strong style="color:var(--red-glow);">@${escapeHtml(cfg.TWITCH_CHANNEL)}</strong></span>
+                <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                  <button id="toggleChatBtn" type="button" class="social-btn-secondary" style="cursor:pointer;">TOGGLE CHAT</button>
+                  <a class="submit-btn" style="padding:9px 16px;font-size:0.74rem;" href="https://www.twitch.tv/${escapeHtml(cfg.TWITCH_CHANNEL)}" target="_blank" rel="noopener noreferrer">OPEN TWITCH &gt;&gt;&gt;</a>
+                </div>
+              </div>
+              <div id="bvtvGrid" class="bvtv-grid">
+                <div class="bvtv-player-frame">
+                  <iframe src="${playerSrc}" allowfullscreen scrolling="no" title="BVTV Twitch Player"></iframe>
                 </div>
                 <div id="bvtvChatWrap" class="bvtv-chat-frame">
-                  <iframe src="${chatSrc}" scrolling="no" title="Broadcast Signal Twitch Chat"></iframe>
+                  <iframe src="${chatSrc}" scrolling="no" title="BVTV Twitch Chat"></iframe>
                 </div>
               </div>
             </div>
@@ -3077,183 +1955,6 @@
       `;
     }
 
-    function renderGoatCupPage(appEl) {
-      const root = getRootPrefix();
-      const bayview = cfg.EVENTS && cfg.EVENTS.bayview;
-      const rockport = cfg.EVENTS && cfg.EVENTS.mw;
-      const cups = [
-        { key: 'bayview', event: bayview, label: 'GOAT CUP // BAYVIEW' },
-        { key: 'rockport', event: rockport, label: 'GOAT CUP // ROCKPORT' }
-      ];
-
-      appEl.innerHTML = `
-        <div class="page-shell">
-          ${renderNav('goat-cup', root)}
-          <header class="hero-card goat-cup-hero-card portal-page-hero">
-            <div class="hero-bg-art goat-cup-hero-art" style="background-image:url('${root}assets/header_goatcup.jpg?v=20261208p')"></div>
-            <div class="hero-inner">
-              <div class="hero-logo-wrap">
-                <img src="${root}${(bayview && bayview.logo) || 'assets/logo_goat.jpg'}" alt="GOAT CUP">
-              </div>
-              <div class="hero-copy">
-                <div class="hero-badge"><span class="dot"></span><span>The streets crown the GOATED</span></div>
-                <p class="hero-sub goat-cup-hero-copy portal-page-tagline"><span>A new GOAT rises every month.</span></p>
-              </div>
-            </div>
-          </header>
-          <div class="checkered-strip" aria-hidden="true"></div>
-          <div class="upcoming-events-heading"><span>#GOAT <span class="accent">CUP</span></span></div>
-
-          <section class="goat-cup-choices" aria-label="Choose a GOAT CUP race">
-            ${cups.map(({ key, event, label }) => {
-              const raceRoute = event && (event.route || (event.slug + '/'));
-              const raceArt = key === 'bayview' ? 'assets/WOTAN_RACE_BAYVIEW.jpg?v=20261208bayview6' : ((event && event.headerArt) || ('assets/header_' + (key === 'rockport' ? 'mw' : 'bayview') + '.jpg'));
-              return `
-                <a class="goat-cup-banner goat-cup-banner-${key}" href="${root}${raceRoute || ('register/race/' + key + '/')}" style="background-image:linear-gradient(90deg,rgba(5,5,7,.92),rgba(5,5,7,.25)),url('${root}${raceArt}')">
-                  <span class="goat-cup-banner-mark">${escapeHtml(label).replace(' // ', ' <span class="portal-title-slash">//</span> ')}</span>
-                </a>
-              `;
-            }).join('')}
-          </section>
-
-          <section class="hud-card goat-winners-card">
-            <div class="hud-card-header"><span class="hud-header-accent">GOATED //</span> ALL GOAT CUP WINNERS</div>
-            <div class="hud-card-body">
-              <div class="goat-winners-table-wrap">
-                <table class="goat-winners-table">
-                  <thead><tr><th>CUP</th><th>GOATED</th><th>DATE</th><th>MONTH</th><th>SEASON</th></tr></thead>
-                  <tbody id="goatWinnersRows"><tr><td colspan="5" class="roster-empty">Loading GOATED winners...</td></tr></tbody>
-                </table>
-              </div>
-            </div>
-          </section>
-          ${renderFooter(root)}
-        </div>
-      `;
-
-      renderHeaderAuthSlot();
-
-      const rowsEl = document.getElementById('goatWinnersRows');
-      const dateValue = value => {
-        const parsed = value ? new Date(value) : null;
-        return parsed && !Number.isNaN(parsed.getTime()) ? parsed : null;
-      };
-      const formatDate = value => {
-        const date = dateValue(value);
-        return date ? date.toLocaleDateString('en-GB', { day: '2-digit', month: '2-digit', year: 'numeric', timeZone: 'UTC' }) : '—';
-      };
-      const formatMonth = value => {
-        const date = dateValue(value);
-        return date ? date.toLocaleDateString('en-US', { month: 'long', year: 'numeric', timeZone: 'UTC' }) : '—';
-      };
-
-      Promise.all(cups.map(async cup => {
-        const response = await fetchInfamousBook(cup.key);
-        return (response && Array.isArray(response.entries) ? response.entries : []).map(entry => ({
-          ...entry,
-          cupLabel: cup.label.replace('GOAT CUP // ', ''),
-          winnerDate: entry.updatedAt || ''
-        }));
-      })).then(groups => {
-        if (!rowsEl || !document.body.contains(rowsEl)) return;
-        const winners = groups.flat().sort((a, b) => {
-          const dateDiff = (Date.parse(b.winnerDate) || 0) - (Date.parse(a.winnerDate) || 0);
-          return dateDiff || Number(b.chapterNum || 0) - Number(a.chapterNum || 0);
-        });
-        if (!winners.length) {
-          rowsEl.innerHTML = '<tr><td colspan="5" class="roster-empty">No GOATED winners recorded yet.</td></tr>';
-          return;
-        }
-        rowsEl.innerHTML = winners.map(winner => `
-          <tr>
-            <td><span class="goat-winner-cup">${escapeHtml(winner.cupLabel)}</span></td>
-            <td><strong>${escapeHtml(winner.driverNick || winner.title || '—')}</strong></td>
-            <td>${escapeHtml(formatDate(winner.winnerDate))}</td>
-            <td>${escapeHtml(formatMonth(winner.winnerDate))}</td>
-            <td>${escapeHtml(winner.season || ('Season ' + Number(winner.chapterNum || 1)))}</td>
-          </tr>
-        `).join('');
-      }).catch(() => {
-        if (rowsEl) rowsEl.innerHTML = '<tr><td colspan="5" class="roster-empty">Winner list unavailable.</td></tr>';
-      });
-    }
-
-    function renderLeague2027Page(appEl) {
-      const root = getRootPrefix();
-      const linkBase = window.location.protocol.startsWith('http') ? '/' : root;
-      const league = cfg.EVENTS && cfg.EVENTS.league2027;
-      const logo = (league && league.logo) || 'assets/logo_khan.svg';
-      const art = (league && league.headerArt) || 'assets/WOTAN_RACE_KHANDESTINE_2027.jpg';
-      appEl.innerHTML = `
-        <div class="page-shell">
-          ${renderNav('league2027', root)}
-          <header class="hero-card goat-cup-hero-card league-2027-hero-card portal-page-hero">
-            <div class="hero-bg-art goat-cup-hero-art" style="background-image:url('${root}${art}')"></div>
-            <div class="hero-inner">
-              <div class="hero-logo-wrap"><img src="${root}${logo}" alt="2027 League"></div>
-              <div class="hero-copy">
-                <div class="hero-badge"><span class="dot"></span><span>2027 LEAGUE</span></div>
-                <p class="hero-sub portal-page-tagline">Khandestine and Peak Squad</p>
-              </div>
-            </div>
-          </header>
-          <div class="checkered-strip" aria-hidden="true"></div>
-          <div class="upcoming-events-heading"><span>KHANDESTINE LEAGUE</span><span class="upcoming-events-slash" aria-hidden="true">//</span><span>PEAK SQUAD</span></div>
-          <section class="goat-cup-choices league-2027-choices" aria-label="Choose a 2027 League division">
-            <a class="goat-cup-banner league-2027-banner league-2027-banner-khan" href="${root}register/race/khandestine/" style="background-image:linear-gradient(90deg,rgba(5,5,7,.92),rgba(5,5,7,.25)),url('${root}${art}')">
-              <span class="goat-cup-banner-mark">KHANDESTINE LEAGUE</span>
-            </a>
-            <a class="goat-cup-banner league-2027-banner league-2027-banner-peak" href="${root}peak-squad/" style="background-image:linear-gradient(90deg,rgba(5,5,7,.92),rgba(5,5,7,.25)),url('${root}${art}')">
-              <span class="goat-cup-banner-mark">PEAK SQUAD</span>
-            </a>
-          </section>
-          <section class="league-current-standings" aria-label="Current season standings">
-            <article class="hud-card league-current-standing-card">
-              <div class="hud-card-header"><span class="hud-header-accent">CURRENT //</span> KHANDESTINE LEAGUE</div>
-              <div class="hud-card-body">
-                <p class="league-standing-season" id="leagueCurrentProgress">CURRENT SEASON 1 · 0 / 33 TRACKS SCORED</p>
-                <ol class="league-standing-list" id="leagueCurrentTopThree"><li class="roster-empty">Loading current standings...</li></ol>
-                <a class="submit-btn league-standing-link" href="${linkBase}standings/">SEE ALL CURRENT STANDINGS &gt;&gt;&gt;</a>
-              </div>
-            </article>
-            <article class="hud-card league-current-standing-card">
-              <div class="hud-card-header"><span class="hud-header-accent">CURRENT //</span> PEAK SQUAD</div>
-              <div class="hud-card-body">
-                <p class="league-standing-season" id="peakCurrentProgress">CURRENT SEASON 1 · 0 / 33 TRACKS SCORED</p>
-                <ol class="league-standing-list" id="peakCurrentTopThree"><li class="roster-empty">Loading current standings...</li></ol>
-                <a class="submit-btn league-standing-link" href="${linkBase}peak-squad/">SEE ALL CURRENT STANDINGS &gt;&gt;&gt;</a>
-              </div>
-            </article>
-          </section>
-          ${renderFooter(root)}
-        </div>
-      `;
-      renderHeaderAuthSlot();
-      Promise.resolve(fetchLeagueData()).then(data => {
-        const leagueRows = Array.isArray(data && data.standings) ? data.standings : [];
-        const peakRows = Array.isArray(data && data.peakStandings) ? data.peakStandings : [];
-        const completed = Math.max(0, Number(data && data.summary && data.summary.completedRounds || 0));
-        const progress = `CURRENT SEASON 1 · ${Math.min(33, completed)} / 33 TRACKS SCORED`;
-        ['leagueCurrentProgress', 'peakCurrentProgress'].forEach(id => {
-          const node = document.getElementById(id);
-          if (node) node.textContent = progress;
-        });
-        const paintTopThree = (id, rows, nameOf, pointsOf) => {
-          const list = document.getElementById(id);
-          if (!list) return;
-          const top = rows.slice().sort((a, b) => Number(a.rank || 999) - Number(b.rank || 999) || Number(pointsOf(b) || 0) - Number(pointsOf(a) || 0)).slice(0, 3);
-          list.innerHTML = top.length ? top.map((row, index) => `<li><span class="league-standing-rank">${index + 1}</span><strong>${escapeHtml(nameOf(row) || '—')}</strong><span class="league-standing-points">${Number(pointsOf(row) || 0)} PTS</span></li>`).join('') : '<li class="roster-empty">No current standings posted yet.</li>';
-        };
-        paintTopThree('leagueCurrentTopThree', leagueRows, row => row.driverNick, row => row.totalPoints);
-        paintTopThree('peakCurrentTopThree', peakRows, row => row.crewName, row => row.totalPoints);
-      }).catch(() => {
-        ['leagueCurrentTopThree', 'peakCurrentTopThree'].forEach(id => {
-          const node = document.getElementById(id);
-          if (node) node.innerHTML = '<li class="roster-empty">Current standings unavailable.</li>';
-        });
-      });
-    }
-
     function renderPastWinnersPage(appEl, compKey) {
       const pwMap = cfg.PAST_WINNERS_PAGES || {};
       const pageData = pwMap[compKey] || pwMap.bayview;
@@ -3268,7 +1969,7 @@
       appEl.innerHTML = `
         <div class="page-shell">
           ${renderNav(pageData.navKey, root)}
-          <header class="hero-card ${pageData.key === "bayview" || pageData.key === "rockport" ? "goat-past-winners-hero" : ""}">
+          <header class="hero-card">
             <div class="hero-bg-art" style="background-image:url('${root}${pageData.headerArt}')"></div>
             <div class="hero-inner">
               <div class="hero-logo-wrap">
@@ -3276,7 +1977,7 @@
               </div>
               <div class="hero-copy">
                 <div class="hero-badge"><span class="dot"></span><span>${escapeHtml(pageData.badge)}</span></div>
-                <h1 class="hero-title ${(pageData.key === "bayview" || pageData.key === "rockport") ? "goat-past-winners-title" : ""}">${pageData.titleHtml || escapeHtml(pageData.title)}</h1>
+                <h1 class="hero-title">${pageData.titleHtml || escapeHtml(pageData.title)}</h1>
                 ${pageData.kicker ? `<div class="hero-kicker">${escapeHtml(pageData.kicker)}</div>` : ''}
                 <p class="hero-sub">${escapeHtml(pageData.description)}</p>
               </div>
@@ -3366,8 +2067,6 @@
       renderRegAuthSlide: renderRegAuthSlide,
       renderBvtvPage: renderBvtvPage,
       render404Page: render404Page,
-      renderGoatCupPage: renderGoatCupPage,
-      renderLeague2027Page: renderLeague2027Page,
       renderPastWinnersPage: renderPastWinnersPage,
       renderInfamousBookPage: renderPastWinnersPage
     };
@@ -3392,12 +2091,6 @@
     render404Page: function (appEl, ctx) {
       return makeVaultPages(ctx).render404Page(appEl);
     },
-    renderGoatCupPage: function (appEl, ctx) {
-      return makeVaultPages(ctx).renderGoatCupPage(appEl);
-    },
-    renderLeague2027Page: function (appEl, ctx) {
-      return makeVaultPages(ctx).renderLeague2027Page(appEl);
-    },
     renderPastWinnersPage: function (appEl, ctx, compKey) {
       return makeVaultPages(ctx).renderPastWinnersPage(appEl, compKey);
     },
@@ -3406,3 +2099,4 @@
     }
   };
 })();
+
