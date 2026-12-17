@@ -2152,8 +2152,8 @@
         : 'TOTAL RANKING <span class="hud-header-accent">//</span> BAYVIEW WINNERS';
       if (rankingHeadRow) rankingHeadRow.innerHTML = recentMode ? `
         <th class="bv-th-pos">RACE #</th><th class="bv-th-flag">FLAG</th><th>WINNER</th>
-        <th class="bv-th-nat">NATIONALITY</th><th class="bv-th-car">CAR</th><th>PLACE</th>
-        <th>TRACK</th><th>WIN TIME</th><th class="bv-th-lastwin">FINISHED (<span data-time-zone-heading>${esc(getSelectedTimeZone().tag)}</span>)</th>
+        <th class="bv-th-nat">NATIONALITY</th><th class="bv-th-car">CAR</th><th>BEST TIME</th>
+        <th>DIFF</th><th>WIN TIME</th><th class="bv-th-lastwin">FINISHED (<span data-time-zone-heading>${esc(getSelectedTimeZone().tag)}</span>)</th>
         <th class="bv-th-bounty">PRIZE</th><th class="bv-report-th">REPORT</th>` : `
         <th class="bv-th-pos">POS</th><th class="bv-th-flag">FLAG</th><th>DRIVER</th>
         <th class="bv-th-nat">NATIONALITY</th><th class="bv-th-car">CAR</th><th>WINS</th>
@@ -2177,11 +2177,17 @@
                 const flagHtml=flag?`<span class="bv-flag-sq" title="${esc(prof.nationality||'Driver Flag')}">${flag}</span>`:`<button type="button" class="bv-flag-sq is-unk" data-claim-hover="${esc(winner)}" title="Claim nationality &amp; car">?</button>`;
                 const nat=prof&&prof.nationality?`<span class="bv-table-nat-val" title="${esc(prof.nationality)}">${esc(minifyCountryName(prof.nationality))}</span>`:buildTableUnknownClaimHtml(winner);
                 const car=prof&&prof.car?`<span class="bv-table-car-val" title="${esc(prof.car)}">${esc(minifyCarName(prof.car)||prof.car)}</span>`:buildTableUnknownClaimHtml(winner);
+                const playerBest=allRanking.find(entry=>String(entry.winner||'').trim().toLowerCase()===winner.trim().toLowerCase());
+                const bestTime=playerBest&&playerBest.bestTime?playerBest.bestTime:'--';
+                const winMs=parseRaceMs(race.winnerTime), bestMs=parseRaceMs(bestTime);
+                const diffMs=Number.isFinite(winMs)&&Number.isFinite(bestMs)?winMs-bestMs:null;
+                const diffText=diffMs===null?'--':`${diffMs>0?'+':''}${(diffMs/1000).toFixed(2)}s`;
+                const diffClass=diffMs===null?'':(diffMs>0?'is-worse':'is-better');
                 return `<tr class="bv-recent-race-row">
                   <td class="bv-td-pos"><span class="bv-rank-badge">#${esc(raceNum||'--')}</span></td><td class="bv-td-flag">${flagHtml}</td>
                   <td class="bv-driver-cell"><span class="bv-driver-name-only" title="${esc(winner)}">${esc(winner)}</span></td>
                   <td class="bv-table-prof-td bv-td-nat">${nat}</td><td class="bv-table-prof-td bv-td-car">${car}</td>
-                  <td class="bv-mono">#1</td><td>${esc(race.where||race.kind||'--')}</td><td class="bv-mono">${esc(race.winnerTime||'--')}</td>
+                  <td class="bv-mono">${esc(bestTime)}</td><td class="bv-mono bv-recent-diff ${diffClass}">${esc(diffText)}</td><td class="bv-mono">${esc(race.winnerTime||'--')}</td>
                   <td class="bv-mono bv-td-lastwin">${renderUtcTimeNode(race.finishedAt||race.updatedAt,{seconds:false,tabularClock:true})}</td>
                   <td class="bv-prize">${esc(race.winnerPrize||'$0')}</td>
                   <td class="bv-report-td"><button type="button" class="bv-report-btn" data-report-driver="${esc(winner)}" data-report-race-id="${esc(raceId)}" data-report-race-num="${esc(reportNum)}" title="Report ${esc(winner)}" aria-label="Report ${esc(winner)}">${reportIconSvg}</button></td>
@@ -2238,7 +2244,7 @@
           ? `<div class="bv-mob-rank-table${recentMode?' is-recent':''}">
               <div class="bv-mob-rank-thead">
                 <span>${recentMode?'RACE':'#'}</span><span>FLG</span><span>${recentMode?'WINNER':'DRIVER'}</span><span>CAR</span>
-                <span>${recentMode?'TIME':'WINS'}</span><span>${recentMode?'FIN.':'BEST'}</span><span>${recentMode?'PRIZE':'BOUNTY'}
+${recentMode?'<span>BEST</span><span>DIFF</span><span>WIN</span><span>FIN.</span><span>PRIZE</span>':'<span>WINS</span><span>BEST</span><span>BOUNTY</span>'}
                 <span></span>
               </div>
               ${pageRows.map(p => {
@@ -2249,9 +2255,16 @@
                   const car=prof&&prof.car?`<span class="bv-mob-car" title="${esc(prof.car)}">${esc(minifyCarName(prof.car))}</span>`:`<button type="button" class="bv-mob-unk-car" data-claim-hover="${esc(winner)}">?</button>`;
                   const stamp=race.finishedAt||race.updatedAt, clock=stamp?renderUtcTimeNode(stamp,{seconds:false}):'--';
                   const prize=String(race.winnerPrize||'').replace(/[^0-9.-]/g,'');
+                  const playerBest=allRanking.find(entry=>String(entry.winner||'').trim().toLowerCase()===winner.trim().toLowerCase());
+                  const bestTime=playerBest&&playerBest.bestTime?playerBest.bestTime:'--';
+                  const winMs=parseRaceMs(race.winnerTime), bestMs=parseRaceMs(bestTime);
+                  const diffMs=Number.isFinite(winMs)&&Number.isFinite(bestMs)?winMs-bestMs:null;
+                  const diffText=diffMs===null?'--':`${diffMs>0?'+':''}${(diffMs/1000).toFixed(2)}s`;
+                  const diffClass=diffMs===null?'':(diffMs>0?'is-worse':'is-better');
                   return `<div class="bv-mob-rank-row bv-mob-recent-race-row">
                     <span class="bv-mob-pos">#${esc(raceNum||'--')}</span><span class="bv-mob-nat">${flag}</span><span class="bv-mob-driver" title="${esc(winner)}">${esc(winner)}</span>
-                    <span class="bv-mob-car-col">${car}</span><span class="bv-mob-wins bv-mono">${esc(race.winnerTime||'--')}</span><span class="bv-mob-time bv-mono">${clock}</span>
+                    <span class="bv-mob-car-col">${car}</span><span class="bv-mob-time bv-mono">${esc(bestTime)}</span>
+                    <span class="bv-mono bv-recent-diff ${diffClass}">${esc(diffText)}</span><span class="bv-mob-wins bv-mono">${esc(race.winnerTime||'--')}</span><span class="bv-mob-time bv-mono">${clock}</span>
                     <span class="bv-mob-prize bv-prize">${esc(formatCompactMoney(prize))}</span><span class="bv-mob-rep"><button type="button" class="bv-report-btn is-mini" data-report-driver="${esc(winner)}" data-report-race-id="${esc(raceId)}" data-report-race-num="${esc(reportNum)}" aria-label="Report ${esc(winner)}">${reportIconSvg}</button></span>
                   </div>`;
                 }
