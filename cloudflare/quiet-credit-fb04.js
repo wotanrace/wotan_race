@@ -575,7 +575,7 @@ function parseDiscordProfileText(raw) {
   const countryCodes = { ph: "Philippines", br: "Brazil", tr: "Turkey", ru: "Russia", us: "United States", gb: "United Kingdom", ca: "Canada", id: "Indonesia", jp: "Japan", au: "Australia", in: "India", pk: "Pakistan", gr: "Greece", za: "South Africa", mx: "Mexico", ar: "Argentina", cl: "Chile", co: "Colombia", pl: "Poland", ua: "Ukraine", fr: "France", de: "Germany", es: "Spain", it: "Italy", nl: "Netherlands", be: "Belgium", pt: "Portugal", ng: "Nigeria", my: "Malaysia", th: "Thailand", vn: "Vietnam", kr: "South Korea", cn: "China", tw: "Taiwan", eg: "Egypt", sa: "Saudi Arabia", ae: "United Arab Emirates", nz: "New Zealand", se: "Sweden", no: "Norway", fi: "Finland", dk: "Denmark", ch: "Switzerland", at: "Austria", cz: "Czechia", sk: "Slovakia", ro: "Romania", hu: "Hungary", bg: "Bulgaria", hr: "Croatia", rs: "Serbia", si: "Slovenia", il: "Israel", ir: "Iran", iq: "Iraq", pk: "Pakistan" };
   const nationality = canonicalCountryName(countryInput) || countryCodes[normalizeProfileText(countryInput)] || null;
   const car = profileCarFromText(fields.car || fields.vehicle || joined);
-  const discordUser = String(fields.discord_user || (lines.length >= 5 ? lines[0] : "")).replace(/^\s*(?:discord(?:\s+(?:user(?:name)?|name|id))?|server\s+nickname|username)\s*[:=\-]\s*/i, "").trim();
+  const discordUser = String(fields.discord_user || (lines.length >= 5 ? lines[0] : "")).replace(/^\s*(?:discord(?:\s+(?:user(?:name)?|name|id))?|server\s+nickname|username)\s*[:=\-]\s*/i, "").replace(/\\_/g, "_").trim();
   const nickname = String(fields.nickname || fields.gametag || fields.player || (lines.length >= 5 ? lines[1] : lines[0]) || "").replace(/^\s*(?:nickname|gametag|player)\s*[:=\-]\s*/i, "").trim();
   let crewInput = fields.crew || "";
   if (!crewInput) {
@@ -1092,7 +1092,7 @@ export default {
             }
             if (cmd === "format") {
               const formatted = formatDiscordProfile(parseDiscordProfileText(input));
-              await editDeferredInteraction(appId, interactionToken, { "Content-Type": "application/json" }, `Copie esta linha para /set_profile:\n\`${formatted}\``);
+              await editDeferredInteraction(appId, interactionToken, { "Content-Type": "application/json" }, `Copie esta linha para /set_profile:\n\`\`\`text\n${formatted}\n\`\`\``);
               return;
             }
             const profile = parseFormattedDiscordProfile(input);
