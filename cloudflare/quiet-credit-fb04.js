@@ -265,6 +265,7 @@ async function protectRegistrationRoleFromCarl(guildId, roleId, headers) {
 }
 
 const APPS_SCRIPT_SYNC_URL = "https://script.google.com/macros/s/AKfycbz_0RRAwsRq3jG3UlBWY3poXK7LUMGs9nHGmEaozK_zJtQ6xe5ByP2-VlBMI7mhOho7Yw/exec";
+const playerStatusCommandsRegistration = new Map();
 
 async function signRegistrationPayload(payloadRaw, secret) {
   secret = String(secret || "").trim();
@@ -465,6 +466,8 @@ async function ensureAutoUpdateCommandRegistered(appId, guildId, headers) {
 }
 
 async function registerPlayerStatusCommands(appId, guildId, headers) {
+  const cacheKey = `${appId}:${guildId}`;
+  if (playerStatusCommandsRegistration.get(cacheKey) > Date.now()) return;
   const url = `https://discord.com/api/v10/applications/${appId}/guilds/${guildId}/commands`;
   const listRes = await fetch(url, { headers, cache: "no-store" });
   if (!listRes.ok) throw new Error(`Discord command list failed (${listRes.status}).`);
@@ -484,6 +487,7 @@ async function registerPlayerStatusCommands(appId, guildId, headers) {
       : await fetch(url, { method: "POST", headers, body: JSON.stringify(command) });
     if (!result.ok) throw new Error(`/${spec.name} registration failed (${result.status}).`);
   }
+  playerStatusCommandsRegistration.set(cacheKey, Date.now() + 6 * 60 * 60 * 1000);
 }
 
 function canRunAdminSync(member) {
@@ -559,10 +563,12 @@ function parseDiscordProfileText(raw) {
   const joined = lines.join(" | ");
   const fields = {};
   for (const line of lines) {
-    const match = line.match(/^\s*(nickname|gametag|player|country|nationality|nation|car|vehicle|crew)\s*[:=\-]\s*(.+)$/i);
-    if (match) fields[match[1].toLowerCase()] = match[2].trim();
+    const match = line.match(/^\s*(nickname|gametag|player|country|nationality|nation|car|vehicle|crew|your\s+real\s+nationality)\s*[:=\-]\s*(.+)$/i);
+    if (match) fields[match[1].toLowerCase().replace(/\s+/g, "_")] = match[2].trim();
   }
-  const countryInput = fields.country || fields.nationality || fields.nation || lines.find((line) => canonicalCountryName(line)) || "";
+  const realNationalityLine = lines.find((line) => /^\s*(?:your\s+)?real\s+nationality\s*[:=\-]/i.test(line));
+  const countryLines = lines.map((line) => ({ line, country: canonicalCountryName(line) })).filter((entry) => entry.country);
+  const countryInput = fields.your_real_nationality || (realNationalityLine ? realNationalityLine.replace(/^\s*(?:your\s+)?real\s+nationality\s*[:=\-]\s*/i, "") : "") || fields.country || fields.nationality || fields.nation || (countryLines.length > 1 ? countryLines[countryLines.length - 1].country : countryLines[0]?.country) || "";
   const countryCodes = { ph: "Philippines", br: "Brazil", tr: "Turkey", ru: "Russia", us: "United States", gb: "United Kingdom", ca: "Canada", id: "Indonesia", jp: "Japan", au: "Australia", in: "India", pk: "Pakistan", gr: "Greece", za: "South Africa", mx: "Mexico", ar: "Argentina", cl: "Chile", co: "Colombia", pl: "Poland", ua: "Ukraine", fr: "France", de: "Germany", es: "Spain", it: "Italy", nl: "Netherlands", be: "Belgium", pt: "Portugal", ng: "Nigeria", my: "Malaysia", th: "Thailand", vn: "Vietnam", kr: "South Korea", cn: "China", tw: "Taiwan", eg: "Egypt", sa: "Saudi Arabia", ae: "United Arab Emirates", nz: "New Zealand", se: "Sweden", no: "Norway", fi: "Finland", dk: "Denmark", ch: "Switzerland", at: "Austria", cz: "Czechia", sk: "Slovakia", ro: "Romania", hu: "Hungary", bg: "Bulgaria", hr: "Croatia", rs: "Serbia", si: "Slovenia", il: "Israel", ir: "Iran", iq: "Iraq", pk: "Pakistan" };
   const nationality = canonicalCountryName(countryInput) || countryCodes[normalizeProfileText(countryInput)] || null;
   const car = profileCarFromText(fields.car || fields.vehicle || joined);
@@ -578,30 +584,29 @@ function parseDiscordProfileText(raw) {
   if (!nickname || nickname.length > 25) throw new Error("Nickname/GameTag ausente ou maior que 25 caracteres.");
   if (!nationality) throw new Error("País não identificado; inclua o nome completo do país.");
   if (!car) throw new Error("Carro não reconhecido na lista do jogo.");
-  if (!crew) throw new Error("Crew não identificada; inclua uma tag de 2 a 4 caracteres, por exemplo [LBC1].");
   return { nickname, nationality, car, crew };
 }
 
 function formatDiscordProfile(profile) {
   const car = profile.car.split(" ").map((word) => word.toUpperCase() === "GT-R" ? "GT-R" : word.toUpperCase() === "TYPE-S" ? "Type-S" : word.toUpperCase() === "MX-5" ? "MX-5" : word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
-  return `${profile.nickname} | ${profile.nationality} | ${car} | ${profile.crew}`;
+  return [profile.nickname, profile.nationality, car, profile.crew].filter(Boolean).join(" | ");
 }
 
 function parseFormattedDiscordProfile(value) {
   const parts = String(value || "").split("|").map((part) => part.trim());
-  if (parts.length !== 4) throw new Error("Cole a linha gerada por /format: GameTag | País | Carro | [CREW].");
-  const [nickname, countryInput, carInput, crewInput] = parts;
+  if (parts.length !== 3 && parts.length !== 4) throw new Error("Cole a linha gerada por /format: GameTag | País | Carro (| [CREW] opcional).");
+  const [nickname, countryInput, carInput, crewInput = ""] = parts;
   const nationality = canonicalCountryName(countryInput);
   const car = CAR_KEYWORDS.find((candidate) => normalizeProfileText(candidate) === normalizeProfileText(carInput));
   const crew = crewInput.match(/^\[([A-Z0-9]{2,4})\]$/i)?.[1].toUpperCase();
-  if (!nickname || nickname.length > 25 || !nationality || !car || !crew) throw new Error("Formato inválido. Use novamente /format e cole a linha completa sem editar os separadores.");
-  return { nickname, nationality, car, crew: `[${crew}]` };
+  if (!nickname || nickname.length > 25 || !nationality || !car || (crewInput && !crew)) throw new Error("Formato inválido. Use novamente /format e cole a linha completa sem editar os separadores.");
+  return { nickname, nationality, car, crew: crew ? `[${crew}]` : "" };
 }
 
 async function applyFormattedProfileToMember(guildId, profile, headers) {
   const roles = await fetchDiscordJson(`https://discord.com/api/v10/guilds/${guildId}/roles`, headers);
   const tagRoleName = `${GAMETAG_PREFIX}${profile.nickname}`;
-  const wantedNames = [tagRoleName, profile.nationality, profile.car, profile.crew];
+  const wantedNames = [tagRoleName, profile.nationality, profile.car, profile.crew].filter(Boolean);
   const roleByName = new Map(roles.map((role) => [normalizedRoleName(role.name), role]));
   const targetRoles = [];
   for (const roleName of wantedNames) {
@@ -624,7 +629,7 @@ async function applyFormattedProfileToMember(guildId, profile, headers) {
   for (const role of roles) {
     if (!ids.has(String(role.id))) continue;
     const name = String(role.name || "");
-    if (name.startsWith(GAMETAG_PREFIX) || COUNTRY_SET.has(name) || COUNTRY_NAME_SET.has(countryNameFromRole(name)) || CAR_KEYWORDS.some((car) => name.toLowerCase().includes(car)) || isCrewRoleName(name)) ids.delete(String(role.id));
+    if (name.startsWith(GAMETAG_PREFIX) || COUNTRY_SET.has(name) || COUNTRY_NAME_SET.has(countryNameFromRole(name)) || CAR_KEYWORDS.some((car) => name.toLowerCase().includes(car)) || (profile.crew && isCrewRoleName(name))) ids.delete(String(role.id));
   }
   for (const role of targetRoles) ids.add(String(role.id));
   const response = await fetch(`https://discord.com/api/v10/guilds/${guildId}/members/${member.user.id}`, {
@@ -1028,7 +1033,7 @@ export default {
         Authorization: `Bot ${env.DISCORD_TOKEN}`,
         "Content-Type": "application/json"
       };
-      if (body.application_id && guildId && canRunAdminSync(body.member)) {
+      if (body.application_id && guildId) {
         ctx.waitUntil(registerPlayerStatusCommands(body.application_id, guildId, headers).catch((error) => {
           console.error("Player status command registration failed:", error.message || error);
         }));
@@ -1079,7 +1084,7 @@ export default {
             const profile = parseFormattedDiscordProfile(input);
             const member = await applyFormattedProfileToMember(guildId, profile, headers);
             ctx.waitUntil(syncDiscordDriverProfileToSite(guildId, member.user.id, headers, env).catch((error) => console.error("/set_profile site sync failed:", error.message || error)));
-            await editDeferredInteraction(appId, interactionToken, { "Content-Type": "application/json" }, `✅ Perfil de **${profile.nickname}** aplicado: GameTag, ${profile.nationality}, ${formatDiscordProfile(profile).split(" | ")[2]}, ${profile.crew}.`);
+            await editDeferredInteraction(appId, interactionToken, { "Content-Type": "application/json" }, `✅ Perfil de **${profile.nickname}** aplicado: GameTag, ${profile.nationality}, ${formatDiscordProfile(profile).split(" | ")[2]}${profile.crew ? `, ${profile.crew}` : ""}.`);
           } catch (error) {
             console.error(`/${cmd} failed:`, error.message || error);
             await editDeferredInteraction(appId, interactionToken, { "Content-Type": "application/json" }, `❌ ${error.message || error}`);
