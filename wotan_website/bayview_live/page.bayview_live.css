@@ -1976,7 +1976,10 @@
 }
 
 .bv-mob-rank-table.is-recent .bv-mob-rank-thead,
-.bv-mob-rank-table.is-recent .bv-mob-rank-row { grid-template-columns:36px 24px minmax(0,1fr) minmax(42px,.7fr) 48px 48px 44px 22px; }
+.bv-mob-rank-table.is-recent .bv-mob-rank-row { grid-template-columns:36px 24px minmax(0,1fr) minmax(42px,.7fr) 44px 40px 44px 46px 44px 22px; }
+.bv-recent-diff { font-weight:800; white-space:nowrap; }
+.bv-recent-diff.is-better { color:#19dc91; }
+.bv-recent-diff.is-worse { color:#f0a04a; }
 
 .bv-mob-rank-thead > span,
 .bv-mob-rank-row > span {
