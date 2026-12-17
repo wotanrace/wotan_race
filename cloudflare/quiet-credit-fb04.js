@@ -324,7 +324,7 @@ function evaluateMemberProfile(member, allRoles) {
   };
 }
 
-async function pushDriverProfileToSite(member, status, env) {
+async function pushDriverProfileToSite(member, status, env, forceAdminOverwrite = false) {
   if (!env.DISCORD_SYNC_HMAC_SECRET) {
     throw new Error("Missing DISCORD_SYNC_HMAC_SECRET Worker secret.");
   }
@@ -333,11 +333,19 @@ async function pushDriverProfileToSite(member, status, env) {
   if (!nickname || !discordId) {
     throw new Error("Missing nickname or Discord user ID.");
   }
+  const rawNationality = String(status?.nationality || '').trim();
+  const nationality = canonicalCountryName(countryNameFromRole(rawNationality)) || countryNameFromRole(rawNationality);
+  const flagChars = Array.from(rawNationality.replace(/[^\u{1F1E6}-\u{1F1FF}]/gu, ''));
+  const countryCode = flagChars.length >= 2
+    ? String.fromCodePoint(flagChars[0].codePointAt(0) - 127397).toLowerCase() + String.fromCodePoint(flagChars[1].codePointAt(0) - 127397).toLowerCase()
+    : '';
   const payloadRaw = JSON.stringify({
     discordId,
-    discord: member.user?.global_name || member.user?.username || "",
+    discord: member.nick || member.user?.global_name || member.user?.username || "",
     nickname,
-    nationality: status.nationality || "",
+    forceAdminOverwrite: Boolean(forceAdminOverwrite),
+    nationality,
+    countryCode,
     car1: (status.cars && status.cars[0]) || "",
     car2: (status.cars && status.cars[1]) || ""
   });
@@ -357,17 +365,17 @@ async function pushDriverProfileToSite(member, status, env) {
   return result;
 }
 
-async function syncDiscordDriverProfileToSite(guildId, userId, headers, env) {
-  if (!guildId || !userId || !env.DISCORD_SYNC_HMAC_SECRET) return;
+async function syncDiscordDriverProfileToSite(guildId, userId, headers, env, forceAdminOverwrite = false) {
+  if (!guildId || !userId || !env.DISCORD_SYNC_HMAC_SECRET) throw new Error("Missing guild, user, or profile-sync secret.");
   const [rolesRes, memberRes] = await Promise.all([
     fetch(`https://discord.com/api/v10/guilds/${guildId}/roles`, { headers, cache: "no-store" }),
     fetch(`https://discord.com/api/v10/guilds/${guildId}/members/${userId}`, { headers, cache: "no-store" })
   ]);
-  if (!rolesRes.ok || !memberRes.ok) return;
+  if (!rolesRes.ok || !memberRes.ok) throw new Error(`Could not reload Discord profile roles (${rolesRes.status}/${memberRes.status}).`);
   const [allRoles, member] = await Promise.all([rolesRes.json(), memberRes.json()]);
   const status = evaluateMemberRegistration(member, allRoles);
-  if (!status.nicknameDisplay || (!status.nationality && (!status.cars || status.cars.length === 0))) return;
-  await pushDriverProfileToSite(member, status, env);
+  if (!status.nicknameDisplay || !status.nationality || !status.cars?.length) throw new Error("Discord roles did not return a complete country and car profile.");
+  return await pushDriverProfileToSite(member, status, env, forceAdminOverwrite);
 }
 
 async function fetchDiscordJson(url, headers) {
@@ -1097,7 +1105,7 @@ export default {
             }
             const profile = parseFormattedDiscordProfile(input);
             const member = await applyFormattedProfileToMember(guildId, profile, headers);
-            ctx.waitUntil(syncDiscordDriverProfileToSite(guildId, member.user.id, headers, env).catch((error) => console.error("/set_profile site sync failed:", error.message || error)));
+            await syncDiscordDriverProfileToSite(guildId, member.user.id, headers, env, true);
             const formattedParts = formatDiscordProfile(profile).split(" | ");
             const carDisplay = formattedParts[profile.discordUser ? 3 : 2];
             await editDeferredInteraction(appId, interactionToken, { "Content-Type": "application/json" }, `✅ Perfil de **${profile.nickname}** aplicado a **${profile.discordUser || profile.nickname}**: GameTag, ${profile.nationality}, ${carDisplay}${profile.crew ? `, ${profile.crew}` : ""}.`);
