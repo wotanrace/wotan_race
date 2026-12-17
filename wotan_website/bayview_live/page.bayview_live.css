@@ -1980,6 +1980,8 @@
 .bv-recent-diff { font-weight:800; white-space:nowrap; }
 .bv-recent-diff.is-better { color:#19dc91; }
 .bv-recent-diff.is-worse { color:#f0a04a; }
+.bv-table th.bv-th-recent-time,
+.bv-table td.bv-td-recent-time { text-align:center; }
 
 .bv-mob-rank-thead > span,
 .bv-mob-rank-row > span {
