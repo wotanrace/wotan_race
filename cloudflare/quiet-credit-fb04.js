@@ -563,8 +563,11 @@ function parseDiscordProfileText(raw) {
   const joined = lines.join(" | ");
   const fields = {};
   for (const line of lines) {
-    const match = line.match(/^\s*(nickname|gametag|player|country|nationality|nation|car|vehicle|crew|your\s+real\s+nationality)\s*[:=\-]\s*(.+)$/i);
-    if (match) fields[match[1].toLowerCase().replace(/\s+/g, "_")] = match[2].trim();
+    const match = line.match(/^\s*(nickname|gametag|player|country|nationality|nation|car|vehicle|crew|your\s+real\s+nationality|discord(?:\s+(?:user(?:name)?|name|id))?|server\s+nickname|username)\s*[:=\-]\s*(.+)$/i);
+    if (match) {
+      const key = match[1].toLowerCase().replace(/\s+/g, "_");
+      fields[/^(?:discord|server_nickname|username)/.test(key) ? "discord_user" : key] = match[2].trim();
+    }
   }
   const realNationalityLine = lines.find((line) => /^\s*(?:your\s+)?real\s+nationality\s*[:=\-]/i.test(line));
   const countryLines = lines.map((line) => ({ line, country: canonicalCountryName(line) })).filter((entry) => entry.country);
@@ -572,7 +575,8 @@ function parseDiscordProfileText(raw) {
   const countryCodes = { ph: "Philippines", br: "Brazil", tr: "Turkey", ru: "Russia", us: "United States", gb: "United Kingdom", ca: "Canada", id: "Indonesia", jp: "Japan", au: "Australia", in: "India", pk: "Pakistan", gr: "Greece", za: "South Africa", mx: "Mexico", ar: "Argentina", cl: "Chile", co: "Colombia", pl: "Poland", ua: "Ukraine", fr: "France", de: "Germany", es: "Spain", it: "Italy", nl: "Netherlands", be: "Belgium", pt: "Portugal", ng: "Nigeria", my: "Malaysia", th: "Thailand", vn: "Vietnam", kr: "South Korea", cn: "China", tw: "Taiwan", eg: "Egypt", sa: "Saudi Arabia", ae: "United Arab Emirates", nz: "New Zealand", se: "Sweden", no: "Norway", fi: "Finland", dk: "Denmark", ch: "Switzerland", at: "Austria", cz: "Czechia", sk: "Slovakia", ro: "Romania", hu: "Hungary", bg: "Bulgaria", hr: "Croatia", rs: "Serbia", si: "Slovenia", il: "Israel", ir: "Iran", iq: "Iraq", pk: "Pakistan" };
   const nationality = canonicalCountryName(countryInput) || countryCodes[normalizeProfileText(countryInput)] || null;
   const car = profileCarFromText(fields.car || fields.vehicle || joined);
-  const nickname = String(fields.nickname || fields.gametag || fields.player || lines[0] || "").replace(/^\s*(?:nickname|gametag|player)\s*[:=\-]\s*/i, "").trim();
+  const discordUser = String(fields.discord_user || (lines.length >= 5 ? lines[0] : "")).replace(/^\s*(?:discord(?:\s+(?:user(?:name)?|name|id))?|server\s+nickname|username)\s*[:=\-]\s*/i, "").trim();
+  const nickname = String(fields.nickname || fields.gametag || fields.player || (lines.length >= 5 ? lines[1] : lines[0]) || "").replace(/^\s*(?:nickname|gametag|player)\s*[:=\-]\s*/i, "").trim();
   let crewInput = fields.crew || "";
   if (!crewInput) {
     const tags = [...joined.matchAll(/[\[(]([A-Z0-9]{2,4})[\])]/g)].map((match) => match[1].toUpperCase());
@@ -584,23 +588,28 @@ function parseDiscordProfileText(raw) {
   if (!nickname || nickname.length > 25) throw new Error("Nickname/GameTag ausente ou maior que 25 caracteres.");
   if (!nationality) throw new Error("País não identificado; inclua o nome completo do país.");
   if (!car) throw new Error("Carro não reconhecido na lista do jogo.");
-  return { nickname, nationality, car, crew };
+  return { discordUser, nickname, nationality, car, crew };
 }
 
 function formatDiscordProfile(profile) {
   const car = profile.car.split(" ").map((word) => word.toUpperCase() === "GT-R" ? "GT-R" : word.toUpperCase() === "TYPE-S" ? "Type-S" : word.toUpperCase() === "MX-5" ? "MX-5" : word.charAt(0).toUpperCase() + word.slice(1)).join(" ");
-  return [profile.nickname, profile.nationality, car, profile.crew].filter(Boolean).join(" | ");
+  return [profile.discordUser, profile.nickname, profile.nationality, car, profile.crew].filter(Boolean).join(" | ");
 }
 
 function parseFormattedDiscordProfile(value) {
   const parts = String(value || "").split("|").map((part) => part.trim());
-  if (parts.length !== 3 && parts.length !== 4) throw new Error("Cole a linha gerada por /format: GameTag | País | Carro (| [CREW] opcional).");
-  const [nickname, countryInput, carInput, crewInput = ""] = parts;
+  if (parts.length < 3 || parts.length > 5) throw new Error("Cole a linha gerada por /format: Discord | GameTag | País | Carro (| [CREW] opcional).");
+  let [discordUser = "", nickname = "", countryInput = "", carInput = "", crewInput = ""] = parts;
+  if (parts.length === 3 || (parts.length === 4 && /^\[[A-Z0-9]{2,4}\]$/i.test(parts[3]))) {
+    [nickname, countryInput, carInput] = parts;
+    discordUser = "";
+    crewInput = parts[3] || "";
+  }
   const nationality = canonicalCountryName(countryInput);
   const car = CAR_KEYWORDS.find((candidate) => normalizeProfileText(candidate) === normalizeProfileText(carInput));
   const crew = crewInput.match(/^\[([A-Z0-9]{2,4})\]$/i)?.[1].toUpperCase();
   if (!nickname || nickname.length > 25 || !nationality || !car || (crewInput && !crew)) throw new Error("Formato inválido. Use novamente /format e cole a linha completa sem editar os separadores.");
-  return { nickname, nationality, car, crew: crew ? `[${crew}]` : "" };
+  return { discordUser, nickname, nationality, car, crew: crew ? `[${crew}]` : "" };
 }
 
 async function applyFormattedProfileToMember(guildId, profile, headers) {
@@ -618,10 +627,15 @@ async function applyFormattedProfileToMember(guildId, profile, headers) {
     targetRoles.push(role);
   }
 
-  const members = await fetchDiscordJson(`https://discord.com/api/v10/guilds/${guildId}/members/search?query=${encodeURIComponent(profile.nickname)}&limit=100`, headers);
+  const target = String(profile.discordUser || profile.nickname).trim().replace(/^<@!?(\d+)>$/, "$1").replace(/^@/, "");
+  const isUserId = /^\d{17,20}$/.test(target);
+  const members = isUserId
+    ? [await fetchDiscordJson(`https://discord.com/api/v10/guilds/${guildId}/members/${target}`, headers)]
+    : await fetchDiscordJson(`https://discord.com/api/v10/guilds/${guildId}/members/search?query=${encodeURIComponent(target)}&limit=100`, headers);
   const member = members.find((candidate) => {
     const status = evaluateMemberRegistration(candidate, roles);
-    return String(status.nicknameDisplay || "").trim().toLowerCase() === profile.nickname.toLowerCase() || String(candidate.nick || "").trim().toLowerCase() === profile.nickname.toLowerCase() || String(candidate.user?.username || "").trim().toLowerCase() === profile.nickname.toLowerCase() || String(candidate.user?.global_name || "").trim().toLowerCase() === profile.nickname.toLowerCase();
+    const wanted = target.toLowerCase();
+    return String(status.nicknameDisplay || "").trim().toLowerCase() === wanted || String(candidate.nick || "").trim().toLowerCase() === wanted || String(candidate.user?.username || "").trim().toLowerCase() === wanted || String(candidate.user?.global_name || "").trim().toLowerCase() === wanted;
   });
   if (!member?.user?.id) throw new Error(`Não encontrei no Discord o jogador ${profile.nickname}.`);
 
@@ -1084,7 +1098,9 @@ export default {
             const profile = parseFormattedDiscordProfile(input);
             const member = await applyFormattedProfileToMember(guildId, profile, headers);
             ctx.waitUntil(syncDiscordDriverProfileToSite(guildId, member.user.id, headers, env).catch((error) => console.error("/set_profile site sync failed:", error.message || error)));
-            await editDeferredInteraction(appId, interactionToken, { "Content-Type": "application/json" }, `✅ Perfil de **${profile.nickname}** aplicado: GameTag, ${profile.nationality}, ${formatDiscordProfile(profile).split(" | ")[2]}${profile.crew ? `, ${profile.crew}` : ""}.`);
+            const formattedParts = formatDiscordProfile(profile).split(" | ");
+            const carDisplay = formattedParts[profile.discordUser ? 3 : 2];
+            await editDeferredInteraction(appId, interactionToken, { "Content-Type": "application/json" }, `✅ Perfil de **${profile.nickname}** aplicado a **${profile.discordUser || profile.nickname}**: GameTag, ${profile.nationality}, ${carDisplay}${profile.crew ? `, ${profile.crew}` : ""}.`);
           } catch (error) {
             console.error(`/${cmd} failed:`, error.message || error);
             await editDeferredInteraction(appId, interactionToken, { "Content-Type": "application/json" }, `❌ ${error.message || error}`);
