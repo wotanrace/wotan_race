@@ -2152,8 +2152,8 @@
         : 'TOTAL RANKING <span class="hud-header-accent">//</span> BAYVIEW WINNERS';
       if (rankingHeadRow) rankingHeadRow.innerHTML = recentMode ? `
         <th class="bv-th-pos">RACE #</th><th class="bv-th-flag">FLAG</th><th>WINNER</th>
-        <th class="bv-th-nat">NATIONALITY</th><th class="bv-th-car">CAR</th><th>BEST TIME</th>
-        <th>DIFF</th><th>WIN TIME</th><th class="bv-th-lastwin">FINISHED (<span data-time-zone-heading>${esc(getSelectedTimeZone().tag)}</span>)</th>
+        <th class="bv-th-nat">NATIONALITY</th><th class="bv-th-car">CAR</th><th class="bv-th-recent-time">BEST TIME</th>
+        <th class="bv-th-recent-time">DIFF</th><th class="bv-th-recent-time">WIN TIME</th><th class="bv-th-lastwin">FINISHED (<span data-time-zone-heading>${esc(getSelectedTimeZone().tag)}</span>)</th>
         <th class="bv-th-bounty">PRIZE</th><th class="bv-report-th">REPORT</th>` : `
         <th class="bv-th-pos">POS</th><th class="bv-th-flag">FLAG</th><th>DRIVER</th>
         <th class="bv-th-nat">NATIONALITY</th><th class="bv-th-car">CAR</th><th>WINS</th>
@@ -2187,7 +2187,7 @@
                   <td class="bv-td-pos"><span class="bv-rank-badge">#${esc(raceNum||'--')}</span></td><td class="bv-td-flag">${flagHtml}</td>
                   <td class="bv-driver-cell"><span class="bv-driver-name-only" title="${esc(winner)}">${esc(winner)}</span></td>
                   <td class="bv-table-prof-td bv-td-nat">${nat}</td><td class="bv-table-prof-td bv-td-car">${car}</td>
-                  <td class="bv-mono">${esc(bestTime)}</td><td class="bv-mono bv-recent-diff ${diffClass}">${esc(diffText)}</td><td class="bv-mono">${esc(race.winnerTime||'--')}</td>
+                  <td class="bv-mono bv-td-recent-time">${esc(bestTime)}</td><td class="bv-mono bv-recent-diff bv-td-recent-time ${diffClass}">${esc(diffText)}</td><td class="bv-mono bv-td-recent-time">${esc(race.winnerTime||'--')}</td>
                   <td class="bv-mono bv-td-lastwin">${renderUtcTimeNode(race.finishedAt||race.updatedAt,{seconds:false,tabularClock:true})}</td>
                   <td class="bv-prize">${esc(race.winnerPrize||'$0')}</td>
                   <td class="bv-report-td"><button type="button" class="bv-report-btn" data-report-driver="${esc(winner)}" data-report-race-id="${esc(raceId)}" data-report-race-num="${esc(reportNum)}" title="Report ${esc(winner)}" aria-label="Report ${esc(winner)}">${reportIconSvg}</button></td>
