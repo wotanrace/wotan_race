@@ -898,6 +898,8 @@
     const rankingBody = document.getElementById('bvRankingBody');
     const rankingCollapseToggle = document.getElementById('bvRankingCollapseToggle');
     const rankingTbody = document.getElementById('bvRankingTbody');
+    const rankingTitleEl = rankingCard && rankingCard.querySelector('.bv-ranking-title-row > span');
+    const rankingHeadRow = rankingCard && rankingCard.querySelector('.bv-table thead tr');
     const mobileCardsEl = document.getElementById('bvMobileCards');
     const paginationEl = document.getElementById('bvRankingPagination');
     const lastRaceCard = document.getElementById('bvLastRaceCard');
@@ -990,6 +992,7 @@
             if (r && r.id) state.archiveById.set(String(r.id), r);
             if (r && r.raceNumber) state.archiveById.set('num-' + r.raceNumber, r);
           });
+          renderRankingViews();
           renderTelemetry();
           renderLastRaceAndHistory();
         }
@@ -2119,12 +2122,43 @@
       return out;
     }
 
+    function sortedRecentRaceRows() {
+      const d = state.data || {};
+      const races = new Map();
+      for (const source of [d.recentRaces, d.races, state.archiveRaces, d.lastRace ? [d.lastRace] : []]) {
+        if (!Array.isArray(source)) continue;
+        for (const race of source) {
+          if (!race || !race.winner || race.final === false) continue;
+          const key = String(race.id || (race.raceNumber ? 'num-' + race.raceNumber : 'time-' + (race.finishedAt || race.updatedAt || '')));
+          if (!key || key === 'time-') continue;
+          const old = races.get(key);
+          if (!old || Number(race.updatedAt || race.finishedAt || 0) >= Number(old.updatedAt || old.finishedAt || 0)) races.set(key, race);
+        }
+      }
+      const q = String(state.filter || '').trim().toLowerCase();
+      return Array.from(races.values()).filter(r => !q || String(r.winner).toLowerCase().includes(q))
+        .sort((a,b) => Number(b.finishedAt || b.updatedAt || 0)-Number(a.finishedAt || a.updatedAt || 0) || Number(b.raceNumber || 0)-Number(a.raceNumber || 0));
+    }
+
     function renderRankingViews() {
       const d = state.data || { totalRaces: 0, ranking: [] };
       const allRanking = d.ranking || [];
+      const recentMode = state.sortBy === 'recent';
       const totalRacesCount = Math.max(0, Number(d.totalRaces || 0));
       const totalWinsMax = Math.max(1, Number((allRanking[0] && allRanking[0].wins) || 1));
-      const rows = sortedRanking(allRanking);
+      const rows = recentMode ? sortedRecentRaceRows() : sortedRanking(allRanking);
+      if (rankingTitleEl) rankingTitleEl.innerHTML = recentMode
+        ? 'RACE RESULTS <span class="hud-header-accent">//</span> MOST RECENT WINNERS'
+        : 'TOTAL RANKING <span class="hud-header-accent">//</span> BAYVIEW WINNERS';
+      if (rankingHeadRow) rankingHeadRow.innerHTML = recentMode ? `
+        <th class="bv-th-pos">RACE #</th><th class="bv-th-flag">FLAG</th><th>WINNER</th>
+        <th class="bv-th-nat">NATIONALITY</th><th class="bv-th-car">CAR</th><th>PLACE</th>
+        <th>TRACK</th><th>WIN TIME</th><th class="bv-th-lastwin">FINISHED (<span data-time-zone-heading>${esc(getSelectedTimeZone().tag)}</span>)</th>
+        <th class="bv-th-bounty">PRIZE</th><th class="bv-report-th">REPORT</th>` : `
+        <th class="bv-th-pos">POS</th><th class="bv-th-flag">FLAG</th><th>DRIVER</th>
+        <th class="bv-th-nat">NATIONALITY</th><th class="bv-th-car">CAR</th><th>WINS</th>
+        <th>WIN %</th><th>BEST TIME</th><th class="bv-th-lastwin">LAST WIN (<span data-time-zone-heading>${esc(getSelectedTimeZone().tag)}</span>)</th>
+        <th class="bv-th-bounty">TOTAL BOUNTY</th><th class="bv-report-th">REPORT</th>`;
       const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
       if (state.page > totalPages) state.page = totalPages;
       if (state.page < 1) state.page = 1;
@@ -2136,6 +2170,23 @@
       if (rankingTbody) {
         rankingTbody.innerHTML = pageRows.length
           ? pageRows.map(p => {
+              if (recentMode) {
+                const race=p, winner=String(p.winner||''), raceNum=Number(p.raceNumber||0), prof=getDriverProfile(winner);
+                const raceId=String(p.id||(raceNum?'num-'+raceNum:'')), reportNum=raceNum||totalRacesCount||1;
+                const flag=prof&&(prof.nationality||prof.countryCode)?renderFlagBadgeHtml(prof.nationality,prof.countryCode):'';
+                const flagHtml=flag?`<span class="bv-flag-sq" title="${esc(prof.nationality||'Driver Flag')}">${flag}</span>`:`<button type="button" class="bv-flag-sq is-unk" data-claim-hover="${esc(winner)}" title="Claim nationality &amp; car">?</button>`;
+                const nat=prof&&prof.nationality?`<span class="bv-table-nat-val" title="${esc(prof.nationality)}">${esc(minifyCountryName(prof.nationality))}</span>`:buildTableUnknownClaimHtml(winner);
+                const car=prof&&prof.car?`<span class="bv-table-car-val" title="${esc(prof.car)}">${esc(minifyCarName(prof.car)||prof.car)}</span>`:buildTableUnknownClaimHtml(winner);
+                return `<tr class="bv-recent-race-row">
+                  <td class="bv-td-pos"><span class="bv-rank-badge">#${esc(raceNum||'--')}</span></td><td class="bv-td-flag">${flagHtml}</td>
+                  <td class="bv-driver-cell"><span class="bv-driver-name-only" title="${esc(winner)}">${esc(winner)}</span></td>
+                  <td class="bv-table-prof-td bv-td-nat">${nat}</td><td class="bv-table-prof-td bv-td-car">${car}</td>
+                  <td class="bv-mono">#1</td><td>${esc(race.where||race.kind||'--')}</td><td class="bv-mono">${esc(race.winnerTime||'--')}</td>
+                  <td class="bv-mono bv-td-lastwin">${renderUtcTimeNode(race.finishedAt||race.updatedAt,{seconds:false,tabularClock:true})}</td>
+                  <td class="bv-prize">${esc(race.winnerPrize||'$0')}</td>
+                  <td class="bv-report-td"><button type="button" class="bv-report-btn" data-report-driver="${esc(winner)}" data-report-race-id="${esc(raceId)}" data-report-race-num="${esc(reportNum)}" title="Report ${esc(winner)}" aria-label="Report ${esc(winner)}">${reportIconSvg}</button></td>
+                </tr>`;
+              }
               const r = Number(p.rank || 0);
               const rCls = r <= 3 ? ('bv-row-' + r) : '';
               const badgeCls = rankClass(r);
@@ -2184,18 +2235,26 @@
 
       if (mobileCardsEl) {
         mobileCardsEl.innerHTML = pageRows.length
-          ? `<div class="bv-mob-rank-table">
+          ? `<div class="bv-mob-rank-table${recentMode?' is-recent':''}">
               <div class="bv-mob-rank-thead">
-                <span>#</span>
-                <span>FLG</span>
-                <span>DRIVER</span>
-                <span>CAR</span>
-                <span>WINS</span>
-                <span>BEST</span>
-                <span>BOUNTY</span>
+                <span>${recentMode?'RACE':'#'}</span><span>FLG</span><span>${recentMode?'WINNER':'DRIVER'}</span><span>CAR</span>
+                <span>${recentMode?'TIME':'WINS'}</span><span>${recentMode?'FIN.':'BEST'}</span><span>${recentMode?'PRIZE':'BOUNTY'}
                 <span></span>
               </div>
               ${pageRows.map(p => {
+                if (recentMode) {
+                  const race=p, winner=String(p.winner||''), raceNum=Number(p.raceNumber||0), prof=getDriverProfile(winner);
+                  const raceId=String(p.id||(raceNum?'num-'+raceNum:'')), reportNum=raceNum||totalRacesCount||1;
+                  const flag=prof&&(prof.nationality||prof.countryCode)?renderFlagBadgeHtml(prof.nationality,prof.countryCode):`<button type="button" class="bv-mob-unk-dot" data-claim-hover="${esc(winner)}">?</button>`;
+                  const car=prof&&prof.car?`<span class="bv-mob-car" title="${esc(prof.car)}">${esc(minifyCarName(prof.car))}</span>`:`<button type="button" class="bv-mob-unk-car" data-claim-hover="${esc(winner)}">?</button>`;
+                  const stamp=race.finishedAt||race.updatedAt, clock=stamp?renderUtcTimeNode(stamp,{seconds:false}):'--';
+                  const prize=String(race.winnerPrize||'').replace(/[^0-9.-]/g,'');
+                  return `<div class="bv-mob-rank-row bv-mob-recent-race-row">
+                    <span class="bv-mob-pos">#${esc(raceNum||'--')}</span><span class="bv-mob-nat">${flag}</span><span class="bv-mob-driver" title="${esc(winner)}">${esc(winner)}</span>
+                    <span class="bv-mob-car-col">${car}</span><span class="bv-mob-wins bv-mono">${esc(race.winnerTime||'--')}</span><span class="bv-mob-time bv-mono">${clock}</span>
+                    <span class="bv-mob-prize bv-prize">${esc(formatCompactMoney(prize))}</span><span class="bv-mob-rep"><button type="button" class="bv-report-btn is-mini" data-report-driver="${esc(winner)}" data-report-race-id="${esc(raceId)}" data-report-race-num="${esc(reportNum)}" aria-label="Report ${esc(winner)}">${reportIconSvg}</button></span>
+                  </div>`;
+                }
                 const r = Number(p.rank || 0);
                 const rCls = rankClass(r);
                 const prof = getDriverProfile(p.winner);
