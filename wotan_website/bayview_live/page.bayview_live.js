@@ -2502,7 +2502,12 @@
 
       if (historyListEl) {
         historyListEl.innerHTML = racesList.length
-          ? racesList.map((race, idx) => {
+          ? `<table class="bv-history-table">
+              <thead><tr>
+                <th>RACE</th><th>TIME</th><th>DRIVERS</th><th>WINNER</th><th>WIN TIME</th><th>BOUNTY</th>
+                <th class="bv-race-col-p2">2ND</th><th class="bv-race-col-p3">3RD</th><th>ACTIONS</th>
+              </tr></thead>
+              <tbody>${racesList.map((race, idx) => {
               const rId = race.id || String(idx);
               const isOpen = state.expandedRaces.has(rId);
               const num = race.raceNumber || Math.max(1, totalRacesCount - idx);
@@ -2527,34 +2532,25 @@
                 return `<span class="bv-race-podium-chip is-p${posNum}"><b>#${posNum}</b><span class="bv-race-podium-name">${esc(pl.name)}</span>${fl}${pl.time ? `<em>${esc(pl.time)}</em>` : ''}</span>`;
               };
               const podiumHtml = [renderMiniRunner(p2, 2), renderMiniRunner(p3, 3)].filter(Boolean).join('');
-              const expandedSummaryHtml = isOpen
-                ? `<div class="bv-race-expanded-meta">
-                    <button type="button" class="bv-replay-btn is-sm" data-replay-key="${esc(lookupKey)}">▶ <span class="bv-btn-lbl-full">VIEW </span>REPLAY</button>
-                  </div>`
-                : '';
               return `
-                <div class="bv-race-item ${isOpen ? 'is-open' : ''}">
-                  <div class="bv-race-head">
-                    <span class="bv-race-num">#${esc(num)}</span>
-                    <span class="bv-race-clock">${renderUtcTimeNode(race.finishedAt || race.updatedAt, { seconds: false })}</span>
-                    <span class="bv-race-drv-count">${esc(race.totalRows || rPlayers.length)} drivers</span>
-                    <div class="bv-race-main">
-                      <div class="bv-race-primary-line">
-                        <span class="bv-race-winner"><span class="bv-race-win-name">${esc(race.winner || '--')}</span>${winFlag}${banBadge}</span>
-                        <span class="bv-race-meta"><span class="bv-race-win-time">${esc(race.winnerTime || '--')}</span><span class="bv-prize">${esc(race.winnerPrize || '$0')}</span></span>
-                      </div>
-                      ${podiumHtml ? `<div class="bv-race-podium-line">${podiumHtml}</div>` : ''}
-                    </div>
-                    <div class="bv-race-head-actions">
-                      <button type="button" class="bv-race-expand-btn" data-race-toggle="${esc(rId)}" aria-expanded="${isOpen ? 'true' : 'false'}">${isOpen ? '▲ CLOSE' : 'VIEW MORE'}</button>
-                    </div>
-                  </div>
-                  ${raceBanBox}
-                  ${expandedSummaryHtml}
-                  ${isOpen ? renderPlayersGrid(race.players, 20, getDriverProfile) : ''}
-                </div>
+                <tr class="bv-race-item ${isOpen ? 'is-open' : ''}">
+                  <td class="bv-race-num">#${esc(num)}</td>
+                  <td class="bv-race-clock">${renderUtcTimeNode(race.finishedAt || race.updatedAt, { seconds: false })}</td>
+                  <td class="bv-race-drv-count">${esc(race.totalRows || rPlayers.length)}</td>
+                  <td><span class="bv-race-winner"><span class="bv-race-win-name">${esc(race.winner || '--')}</span>${winFlag}${banBadge}</span></td>
+                  <td class="bv-race-win-time">${esc(race.winnerTime || '--')}</td>
+                  <td class="bv-prize bv-race-bounty">${esc(race.winnerPrize || '$0')}</td>
+                  <td class="bv-race-col-p2">${renderMiniRunner(p2, 2) || '<span class="bv-race-place-empty">—</span>'}</td>
+                  <td class="bv-race-col-p3">${renderMiniRunner(p3, 3) || '<span class="bv-race-place-empty">—</span>'}</td>
+                  <td class="bv-race-head-actions">
+                    <button type="button" class="bv-replay-btn is-sm" data-replay-key="${esc(lookupKey)}">▶ <span class="bv-btn-lbl-full">VIEW </span>REPLAY</button>
+                    <button type="button" class="bv-race-expand-btn" data-race-toggle="${esc(rId)}" aria-expanded="${isOpen ? 'true' : 'false'}">${isOpen ? '▲ CLOSE' : '<span class="bv-more-full">VIEW MORE</span><span class="bv-more-mobile">MORE</span>'}</button>
+                  </td>
+                </tr>
+                ${isOpen ? `<tr class="bv-race-detail-row"><td colspan="9">${raceBanBox}${renderPlayersGrid(race.players, 20, getDriverProfile)}</td></tr>` : ''}
               `;
-            }).join('')
+              }).join('')}</tbody>
+            </table>`
           : '<div class="bv-empty">No races recorded yet.</div>';
 
         historyListEl.querySelectorAll('[data-race-toggle]').forEach(btn => {

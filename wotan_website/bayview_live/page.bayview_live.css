@@ -5290,114 +5290,117 @@ html[data-samsung-mobile="true"] .bv-claim-popover {
   color: #ffe082;
 }
 
-/* Recent races: one compact desktop row in the requested reading order. */
-.bv-history-list .bv-race-head {
-  display: flex !important;
-  flex-wrap: nowrap !important;
-  align-items: center;
-  gap: clamp(10px, 1.15vw, 18px);
-  min-width: 0;
-  overflow: hidden;
-  padding: 10px 14px;
+/* Recent races: tabular columns, framed rows, responsive podium cells. */
+.bv-history-list {
+  display: block;
+  overflow-x: auto;
+  padding: 8px 14px 14px;
 }
 
-.bv-history-list .bv-race-num {
-  flex: 0 0 auto;
+.bv-history-table {
+  width: 100%;
+  min-width: 1120px;
+  table-layout: fixed;
+  border-collapse: separate;
+  border-spacing: 0 7px;
+}
+
+.bv-history-table th {
+  padding: 4px 9px 7px;
+  color: var(--silver);
+  border-bottom: 1px solid #343746;
+  font: 700 0.62rem var(--font-display);
+  letter-spacing: 0.07em;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.bv-history-table th:nth-child(1) { width: 7%; }
+.bv-history-table th:nth-child(2) { width: 9%; }
+.bv-history-table th:nth-child(3) { width: 7%; }
+.bv-history-table th:nth-child(4) { width: 17%; }
+.bv-history-table th:nth-child(5) { width: 8%; }
+.bv-history-table th:nth-child(6) { width: 9%; }
+.bv-history-table th:nth-child(7),
+.bv-history-table th:nth-child(8) { width: 15%; }
+.bv-history-table th:nth-child(9) { width: 18%; text-align: right; }
+
+.bv-history-table .bv-race-item td {
+  height: 43px;
+  padding: 7px 9px;
+  background: #101016;
+  border-top: 1px solid #303342;
+  border-bottom: 1px solid #303342;
+  color: var(--silver);
+  font-size: 0.76rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bv-history-table .bv-race-item td + td { border-left: 1px solid #252836; }
+.bv-history-table .bv-race-item td:first-child { border-left: 1px solid #303342; border-radius: 9px 0 0 9px; }
+.bv-history-table .bv-race-item td:last-child { border-right: 1px solid #303342; border-radius: 0 9px 9px 0; }
+.bv-history-table .bv-race-item:hover td { background: #151720; border-top-color: #45495b; border-bottom-color: #45495b; }
+
+.bv-history-table .bv-race-num {
   color: var(--white) !important;
-  font-size: 0.88rem;
+  font: 800 0.9rem var(--font-display);
   letter-spacing: 0.035em;
 }
 
-.bv-history-list .bv-race-clock,
-.bv-history-list .bv-race-drv-count,
-.bv-history-list .bv-race-win-time {
-  flex: 0 0 auto;
-  white-space: nowrap;
-  font-family: var(--font-display);
-  font-size: 0.82rem;
-  font-weight: 800;
+.bv-history-table .bv-race-clock,
+.bv-history-table .bv-race-drv-count,
+.bv-history-table .bv-race-win-time {
+  color: var(--silver);
+  font: 800 0.8rem var(--font-display);
   letter-spacing: 0.025em;
 }
 
-.bv-history-list .bv-race-clock { color: var(--silver); }
-.bv-history-list .bv-race-drv-count { color: #8f98ad; font-size: 0.72rem; }
+.bv-history-table .bv-race-drv-count { color: #9ba4b8; text-align: center; }
+.bv-history-table .bv-race-winner { display: inline-flex; max-width: 100%; gap: 6px; font-size: 0.9rem; }
+.bv-history-table .bv-race-win-name { overflow: hidden; text-overflow: ellipsis; }
+.bv-history-table .bv-race-bounty { font-size: 0.78rem; }
+.bv-history-table .bv-race-podium-chip { max-width: 100%; gap: 5px; font-size: 0.72rem; }
+.bv-history-table .bv-race-podium-name { overflow: hidden; text-overflow: ellipsis; }
+.bv-history-table .bv-race-place-empty { color: #646b7d; }
 
-.bv-history-list .bv-race-main,
-.bv-history-list .bv-race-primary-line {
-  display: contents !important;
-}
+.bv-history-table .bv-race-head-actions { text-align: right; }
+.bv-history-table .bv-race-head-actions button { vertical-align: middle; }
+.bv-history-table .bv-race-head-actions .bv-race-expand-btn { min-height: 29px; padding: 5px 10px; font-size: 0.58rem; }
+.bv-history-table .bv-race-head-actions .bv-replay-btn { min-height: 29px; margin-right: 5px; padding: 5px 9px; font-size: 0.58rem; }
+.bv-more-mobile { display: none; }
 
-.bv-history-list .bv-race-winner {
-  flex: 0 1 auto;
-  max-width: 24%;
-  gap: 7px;
-  font-size: 0.94rem;
-  white-space: nowrap;
-}
-
-.bv-history-list .bv-race-win-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.bv-history-list .bv-race-meta {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: 9px;
-  white-space: nowrap;
-  font-family: var(--font-display);
-  font-size: 0.8rem;
-  font-weight: 800;
-}
-
-.bv-history-list .bv-race-podium-line {
-  flex: 1 1 320px;
-  gap: clamp(10px, 1.2vw, 18px);
-  flex-wrap: nowrap;
-  overflow: hidden;
-  white-space: nowrap;
-}
-
-.bv-history-list .bv-race-podium-chip {
-  flex: 0 1 48%;
-  gap: 6px;
-  min-width: 0;
-  font-size: 0.76rem;
-}
-
-.bv-history-list .bv-race-podium-name {
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.bv-history-list .bv-race-head-actions {
-  flex: 0 0 auto;
-  margin-left: auto;
-}
-
-.bv-history-list .bv-race-expand-btn {
-  min-height: 30px;
-  padding: 5px 12px;
-  font-size: 0.64rem;
-}
-
-.bv-history-list .bv-race-item.is-open .bv-race-expanded-meta {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 14px;
+.bv-history-table .bv-race-detail-row td {
+  padding: 8px 10px 12px;
+  border-bottom: 1px solid #303342;
 }
 
 @media (max-width: 760px) {
-  .bv-history-list .bv-race-head { gap: 8px; padding: 8px 10px; }
-  .bv-history-list .bv-race-num { font-size: 0.76rem; }
-  .bv-history-list .bv-race-clock,
-  .bv-history-list .bv-race-win-time { font-size: 0.72rem; }
-  .bv-history-list .bv-race-drv-count { font-size: 0.62rem; }
-  .bv-history-list .bv-race-winner { max-width: 26%; font-size: 0.78rem; }
-  .bv-history-list .bv-race-meta { gap: 5px; font-size: 0.68rem; }
-  .bv-history-list .bv-race-podium-line { gap: 7px; }
-  .bv-history-list .bv-race-podium-chip { gap: 4px; font-size: 0.62rem; }
-  .bv-history-list .bv-race-expand-btn { min-height: 25px; padding: 3px 7px; font-size: 0.54rem; }
+  .bv-history-list { padding: 6px 8px 12px; }
+  .bv-history-table { min-width: 0; border-spacing: 0 6px; }
+  .bv-history-table th { padding: 4px 3px 6px; font-size: 0.49rem; letter-spacing: 0.025em; }
+  .bv-history-table th:nth-child(1) { width: 10%; }
+  .bv-history-table th:nth-child(2) { width: 16%; }
+  .bv-history-table th:nth-child(3) { width: 8%; }
+  .bv-history-table th:nth-child(4) { width: 23%; }
+  .bv-history-table th:nth-child(5) { width: 12%; }
+  .bv-history-table th:nth-child(6) { width: 12%; }
+  .bv-history-table th:nth-child(9) { width: 19%; }
+  .bv-history-table .bv-race-col-p2,
+  .bv-history-table .bv-race-col-p3 { display: none; }
+  .bv-history-table .bv-race-item td { height: 38px; padding: 5px 3px; font-size: 0.56rem; }
+  .bv-history-table .bv-race-num { font-size: 0.68rem; }
+  .bv-history-table .bv-race-clock,
+  .bv-history-table .bv-race-win-time { font-size: 0.59rem; }
+  .bv-history-table .bv-race-clock .bv-utc-tag { display: none; }
+  .bv-history-table .bv-race-drv-count { font-size: 0.54rem; }
+  .bv-history-table .bv-race-winner { gap: 3px; font-size: 0.65rem; }
+  .bv-history-table .bv-race-winner .bv-flag-badge { width: 12px; height: 12px; }
+  .bv-history-table .bv-race-bounty { font-size: 0.58rem; }
+  .bv-history-table .bv-race-head-actions .bv-replay-btn,
+  .bv-history-table .bv-race-head-actions .bv-race-expand-btn { min-height: 23px; margin: 0 1px; padding: 3px 4px; font-size: 0.47rem; letter-spacing: 0; }
+  .bv-history-table .bv-btn-lbl-full,
+  .bv-more-full { display: none; }
+  .bv-more-mobile { display: inline; }
 }
