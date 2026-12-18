@@ -595,6 +595,7 @@
     let tokenExpiresAt = 0;
     let lastWsSnapshotAt = 0;
     let lastHttpSnapshotAt = 0;
+    let httpSnapshotInFlight = false;
 
     async function ensureSessionToken(forceRefresh) {
       const now = Date.now();
@@ -611,6 +612,8 @@
     }
 
     async function fetchSnapshot(forceToken) {
+      if (httpSnapshotInFlight) return;
+      httpSnapshotInFlight = true;
       try {
         let token = await ensureSessionToken(Boolean(forceToken));
         let res = await fetch(WORKER_BASE + '/data', {
@@ -629,6 +632,8 @@
         if (json && typeof json === 'object') onData(json, 'http');
       } catch (err) {
         onStatus('error', 'Sync error: ' + (err && err.message ? err.message : 'failed'));
+      } finally {
+        httpSnapshotInFlight = false;
       }
     }
 
@@ -722,7 +727,7 @@
       const wsOpen = Boolean(ws && ws.readyState === WebSocket.OPEN);
       const snapshotStale = !lastWsSnapshotAt || now - lastWsSnapshotAt >= 30000;
       if (!wsOpen || snapshotStale) {
-        if (!wsOpen || now - lastHttpSnapshotAt >= 30000) {
+        if (!wsOpen || now - lastHttpSnapshotAt >= 8000) {
           lastHttpSnapshotAt = now;
           fetchSnapshot(false);
         }
