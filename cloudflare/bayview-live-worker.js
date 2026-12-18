@@ -741,47 +741,8 @@ function renderAdminPanelHtml(widgetKey) {
 export class BayviewLive extends DurableObject {
   constructor(ctx, env) {
     super(ctx, env);
-    ctx.blockConcurrencyWhile(async () => {
-      this.ctx.storage.sql.exec(`
-        CREATE TABLE IF NOT EXISTS live_board (
-          id TEXT PRIMARY KEY,
-          revision INTEGER NOT NULL,
-          updated_at TEXT NOT NULL,
-          payload TEXT NOT NULL
-        );
-        CREATE TABLE IF NOT EXISTS archived_races (
-          id TEXT PRIMARY KEY,
-          race_number INTEGER NOT NULL,
-          finished_at INTEGER NOT NULL,
-          payload TEXT NOT NULL
-        );
-        CREATE TABLE IF NOT EXISTS player_race_records (
-          player_key TEXT NOT NULL,
-          nickname TEXT NOT NULL,
-          race_id TEXT NOT NULL,
-          race_number INTEGER NOT NULL,
-          finished_at INTEGER NOT NULL,
-          is_winner INTEGER NOT NULL DEFAULT 0,
-          position TEXT NOT NULL DEFAULT '',
-          race_time TEXT NOT NULL DEFAULT '',
-          winner_time TEXT NOT NULL DEFAULT '',
-          PRIMARY KEY (player_key, race_id)
-        );
-        CREATE INDEX IF NOT EXISTS player_race_records_latest
-          ON player_race_records (player_key, finished_at DESC, race_number DESC);
-        CREATE INDEX IF NOT EXISTS player_race_records_best
-          ON player_race_records (player_key, is_winner, winner_time);
-        CREATE TABLE IF NOT EXISTS player_record_index_state (
-          id TEXT PRIMARY KEY,
-          ready INTEGER NOT NULL DEFAULT 0,
-          updated_at INTEGER NOT NULL DEFAULT 0
-        );
-        CREATE TABLE IF NOT EXISTS live_timer (
-          id TEXT PRIMARY KEY,
-          payload TEXT NOT NULL
-        );
-      `);
-    });
+    // Keep activation read-only: the existing Durable Object schema is already
+    // provisioned, and writing DDL here can take the whole API offline at quota.
   }
 
   readCurrentTimer() {
