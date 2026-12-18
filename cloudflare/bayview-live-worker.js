@@ -138,6 +138,8 @@ function expandRaceV2(rec, drivers) {
     const stCode = pFlags & 3;
     const censored = Boolean(pFlags & 4);
     const promoted = Boolean(pFlags & 8);
+    const silverSkull = Boolean(pFlags & 16);
+    const goldSkull = Boolean(pFlags & 32);
     const payInt = p.length > 3 ? Number(p[3]) || 0 : 0;
     const row = {
       pos: String(p[0] ?? ""),
@@ -151,6 +153,8 @@ function expandRaceV2(rec, drivers) {
       row.banned = true;
     }
     if (promoted) row.promotedFromBan = true;
+    if (silverSkull) row.silverSkullEarned = true;
+    if (goldSkull) row.goldSkullEarned = true;
     return row;
   });
   const iso = tsMs > 0 ? new Date(tsMs).toISOString() : "";
@@ -756,6 +760,7 @@ export class BayviewLive extends DurableObject {
             player_key TEXT NOT NULL, nickname TEXT NOT NULL, race_id TEXT NOT NULL,
             race_number INTEGER NOT NULL, finished_at INTEGER NOT NULL, is_winner INTEGER NOT NULL DEFAULT 0,
             position TEXT NOT NULL DEFAULT '', race_time TEXT NOT NULL DEFAULT '', winner_time TEXT NOT NULL DEFAULT '',
+            silver_skull INTEGER NOT NULL DEFAULT 0, gold_skull INTEGER NOT NULL DEFAULT 0,
             PRIMARY KEY (player_key, race_id)
           );
           CREATE INDEX IF NOT EXISTS player_race_records_latest
@@ -767,6 +772,24 @@ export class BayviewLive extends DurableObject {
           );
           CREATE TABLE IF NOT EXISTS live_timer (id TEXT PRIMARY KEY, payload TEXT NOT NULL);
         `);
+        const columns = this.ctx.storage.sql.exec("PRAGMA table_info('player_race_records')").toArray();
+        const names = new Set(columns.map((column) => String(column.name || "")));
+        if (!names.has("silver_skull")) this.ctx.storage.sql.exec("ALTER TABLE player_race_records ADD COLUMN silver_skull INTEGER NOT NULL DEFAULT 0");
+        if (!names.has("gold_skull")) this.ctx.storage.sql.exec("ALTER TABLE player_race_records ADD COLUMN gold_skull INTEGER NOT NULL DEFAULT 0");
+      });
+    } else {
+      // Add the medal fields to the existing primary index without replacing records.
+      ctx.blockConcurrencyWhile(async () => {
+        this.ctx.storage.sql.exec(`CREATE TABLE IF NOT EXISTS player_race_records (
+          player_key TEXT NOT NULL, nickname TEXT NOT NULL, race_id TEXT NOT NULL,
+          race_number INTEGER NOT NULL, finished_at INTEGER NOT NULL, is_winner INTEGER NOT NULL DEFAULT 0,
+          position TEXT NOT NULL DEFAULT '', race_time TEXT NOT NULL DEFAULT '', winner_time TEXT NOT NULL DEFAULT '',
+          PRIMARY KEY (player_key, race_id)
+        )`);
+        const columns = this.ctx.storage.sql.exec("PRAGMA table_info('player_race_records')").toArray();
+        const names = new Set(columns.map((column) => String(column.name || "")));
+        if (!names.has("silver_skull")) this.ctx.storage.sql.exec("ALTER TABLE player_race_records ADD COLUMN silver_skull INTEGER NOT NULL DEFAULT 0");
+        if (!names.has("gold_skull")) this.ctx.storage.sql.exec("ALTER TABLE player_race_records ADD COLUMN gold_skull INTEGER NOT NULL DEFAULT 0");
       });
     }
   }
@@ -830,6 +853,8 @@ export class BayviewLive extends DurableObject {
         position: String(player.pos || ""),
         time: String(player.time || ""),
         winner: key === String(race.winner || "").trim().toLocaleLowerCase("en-US"),
+        silverSkull: Boolean(player.silverSkullEarned),
+        goldSkull: Boolean(player.goldSkullEarned),
       });
     });
     const winner = String(race.winner || "").trim();
@@ -844,15 +869,16 @@ export class BayviewLive extends DurableObject {
     for (const [playerKey, player] of byPlayer) {
       this.ctx.storage.sql.exec(
         `INSERT INTO player_race_records
-          (player_key, nickname, race_id, race_number, finished_at, is_winner, position, race_time, winner_time)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+          (player_key, nickname, race_id, race_number, finished_at, is_winner, position, race_time, winner_time, silver_skull, gold_skull)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(player_key, race_id) DO UPDATE SET
           nickname=excluded.nickname, race_number=excluded.race_number, finished_at=excluded.finished_at,
           is_winner=excluded.is_winner, position=excluded.position, race_time=excluded.race_time,
-          winner_time=excluded.winner_time`,
+          winner_time=excluded.winner_time, silver_skull=excluded.silver_skull, gold_skull=excluded.gold_skull`,
         playerKey, player.nickname, String(race.id), Number(race.raceNumber) || 0,
         Number(race.finishedAt) || 0, player.winner ? 1 : 0, player.position,
-        player.time, player.winner ? String(race.winnerTime || player.time || "") : ""
+        player.time, player.winner ? String(race.winnerTime || player.time || "") : "",
+        player.silverSkull ? 1 : 0, player.goldSkull ? 1 : 0
       );
       stored++;
     }
@@ -1113,22 +1139,31 @@ export class BayviewLive extends DurableObject {
       const aggregate = this.ctx.storage.sql.exec(
         `SELECT COUNT(*) AS total_races,
           SUM(CASE WHEN is_winner = 1 THEN 1 ELSE 0 END) AS wins,
+          SUM(silver_skull) AS silver_skulls, SUM(gold_skull) AS gold_skulls,
           MAX(finished_at) AS updated_at
          FROM player_race_records WHERE player_key = ?`, playerKey
       ).toArray()[0] || {};
+      const silverSkullRaceIds = this.ctx.storage.sql.exec(
+        "SELECT race_id FROM player_race_records WHERE player_key = ? AND silver_skull = 1", playerKey
+      ).toArray().map((row) => String(row.race_id));
+      const goldSkullRaceIds = this.ctx.storage.sql.exec(
+        "SELECT race_id FROM player_race_records WHERE player_key = ? AND gold_skull = 1", playerKey
+      ).toArray().map((row) => String(row.race_id));
       const allWins = this.ctx.storage.sql.exec(
-        "SELECT race_id, race_number, finished_at, position, winner_time, nickname FROM player_race_records WHERE player_key = ? AND is_winner = 1",
+        "SELECT race_id, race_number, finished_at, position, winner_time, nickname, silver_skull, gold_skull FROM player_race_records WHERE player_key = ? AND is_winner = 1",
         playerKey
       ).toArray();
       const best = allWins.map((row) => ({
         id: String(row.race_id), number: Number(row.race_number) || 0,
         finishedAt: Number(row.finished_at) || 0, pos: String(row.position || "1"),
         time: String(row.winner_time || ""), winner: true,
+        silverSkullEarned: Number(row.silver_skull) === 1,
+        goldSkullEarned: Number(row.gold_skull) === 1,
       })).filter((row) => raceTimeMilliseconds(row.time) > 0)
         .sort((a, b) => raceTimeMilliseconds(a.time) - raceTimeMilliseconds(b.time) || b.finishedAt - a.finishedAt)
         .slice(0, 10);
       const latestRows = this.ctx.storage.sql.exec(
-        `SELECT race_id, race_number, finished_at, is_winner, position, race_time, winner_time, nickname
+        `SELECT race_id, race_number, finished_at, is_winner, position, race_time, winner_time, nickname, silver_skull, gold_skull
          FROM player_race_records WHERE player_key = ?
          ORDER BY finished_at DESC, race_number DESC LIMIT 10`, playerKey
       ).toArray();
@@ -1137,6 +1172,8 @@ export class BayviewLive extends DurableObject {
         finishedAt: Number(row.finished_at) || 0, pos: String(row.position || ""),
         time: Number(row.is_winner) ? String(row.winner_time || row.race_time || "") : String(row.race_time || ""),
         winner: Number(row.is_winner) === 1,
+        silverSkullEarned: Number(row.silver_skull) === 1,
+        goldSkullEarned: Number(row.gold_skull) === 1,
       }));
       const activeDays = new Map();
       allWins.forEach((row) => {
@@ -1154,6 +1191,8 @@ export class BayviewLive extends DurableObject {
       return Response.json({
         ok: true, nickname: latestRows[0]?.nickname || allWins[0]?.nickname || nickname,
         totalRaces: Number(aggregate.total_races) || 0, wins: Number(aggregate.wins) || 0,
+        silverSkulls: Number(aggregate.silver_skulls) || 0, goldSkulls: Number(aggregate.gold_skulls) || 0,
+        silverSkullRaceIds, goldSkullRaceIds,
         bestTime: best[0]?.time || "", latest, best,
         avgRaceTimePerActiveDay: activeDays.size ? `${avgMinutes}m ${String(avgSeconds).padStart(2, "0")}s` : "—",
         updatedAt: Number(aggregate.updated_at) || Date.now(),
@@ -1338,6 +1377,14 @@ function rotationPeerUrls(env) {
     .filter((value) => /^https:\/\//i.test(value));
 }
 
+function rotationReadPeerUrls(env, writePeers = rotationPeerUrls(env)) {
+  const configured = String(env.ROTATION_READ_PEERS || "")
+    .split(/[\s,;]+/)
+    .map((value) => value.trim().replace(/\/$/, ""))
+    .filter((value) => /^https:\/\//i.test(value));
+  return [...new Set([...writePeers, ...configured])];
+}
+
 function stableShardIndex(value, count) {
   let hash = 2166136261;
   for (const char of String(value || "")) {
@@ -1361,6 +1408,7 @@ async function rotationFetch(request, env, stub) {
   const origin = isAllowedOrigin(request);
   const cors = baseCorsHeaders(origin);
   const peers = rotationPeerUrls(env);
+  const readPeers = rotationReadPeerUrls(env, peers);
   const isCoordinator = String(env.ROTATION_ROLE || "primary").toLowerCase() !== "shard";
 
   if (request.method === "OPTIONS") {
@@ -1371,7 +1419,7 @@ async function rotationFetch(request, env, stub) {
   // These two routes do not need SQLite and remain available while one account
   // is at its daily Durable Object write limit.
   if (request.method === "GET" && url.pathname === "/health") {
-    return Response.json({ ok: true, worker: "wotan-bayview-live", rotation: isCoordinator ? "coordinator" : "shard", peers: peers.length }, {
+    return Response.json({ ok: true, worker: "wotan-bayview-live", rotation: isCoordinator ? "coordinator" : "shard", peers: peers.length, readPeers: readPeers.length }, {
       headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" },
     });
   }
@@ -1383,6 +1431,26 @@ async function rotationFetch(request, env, stub) {
     return Response.json({ ok: true, token, expiresIn: PUB_TOKEN_TTL_SEC }, { headers: { ...cors, "Cache-Control": "no-store" } });
   }
 
+  // Subscribe to the coordinator first: normal pushes are accepted there and
+  // its Durable Object broadcasts each new snapshot to connected live pages.
+  // If the coordinator cannot accept a socket, try the read shards as fallback.
+  if (request.method === "GET" && url.pathname === "/ws" && isCoordinator && readPeers.length) {
+    const token = url.searchParams.get("st") || "";
+    if (!origin || !(await verifySignedToken(token, env.WIDGET_KEY || env.PUSH_TOKEN || "", "pub"))) {
+      return new Response("Forbidden", { status: 403, headers: cors });
+    }
+    try {
+      const response = await stub.fetch(request.clone());
+      if (response && response.status === 101) return response;
+    } catch {}
+    for (const peer of readPeers) {
+      try {
+        const response = await rotationForward(peer + url.pathname + url.search, request, null);
+        if (response && response.status === 101) return response;
+      } catch {}
+    }
+  }
+
   if (!isCoordinator || !peers.length) return stub.fetch(request);
 
   if (request.method === "GET" && url.pathname === "/data") {
@@ -1391,14 +1459,20 @@ async function rotationFetch(request, env, stub) {
     if (!(await verifySignedToken(token, env.WIDGET_KEY || env.PUSH_TOKEN || "", "pub"))) {
       return Response.json({ ok: false, error: "Invalid or expired session" }, { status: 403, headers: cors });
     }
-    const candidates = await Promise.all([stub.fetch(request.clone()).catch(() => null), ...peers.map((peer) => rotationForward(peer + url.pathname + url.search, request, null).catch(() => null))]);
+    const candidates = await Promise.all([stub.fetch(request.clone()).catch(() => null), ...readPeers.map((peer) => rotationForward(peer + url.pathname + url.search, request, null).catch(() => null))]);
     const snapshots = [];
     for (const response of candidates) {
       if (!response || !response.ok) continue;
       try { snapshots.push(await response.json()); } catch {}
     }
     if (!snapshots.length) return Response.json({ ok: false, error: "All rotation stores are unavailable" }, { status: 503, headers: cors });
-    snapshots.sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0) || Number(b.revision || 0) - Number(a.revision || 0));
+    const snapshotTimestamp = (snapshot) => {
+      const numeric = Number(snapshot && snapshot.u);
+      if (Number.isFinite(numeric) && numeric > 0) return numeric;
+      const parsed = Date.parse(snapshot && snapshot.updatedAt || "");
+      return Number.isFinite(parsed) ? parsed : 0;
+    };
+    snapshots.sort((a, b) => snapshotTimestamp(b) - snapshotTimestamp(a) || Number(b.revision || 0) - Number(a.revision || 0));
     return Response.json(snapshots[0], { headers: { ...cors, "Cache-Control": "no-store" } });
   }
 
@@ -1406,7 +1480,7 @@ async function rotationFetch(request, env, stub) {
     if (!origin) return Response.json({ ok: false, error: "Forbidden origin" }, { status: 403, headers: cors });
     const token = request.headers.get("X-Wotan-Session") || "";
     if (!(await verifySignedToken(token, env.WIDGET_KEY || env.PUSH_TOKEN || "", "pub"))) return Response.json({ ok: false, error: "Invalid or expired session" }, { status: 403, headers: cors });
-    const candidates = await Promise.all([stub.fetch(request.clone()).catch(() => null), ...peers.map((peer) => rotationForward(peer + url.pathname + url.search, request, null).catch(() => null))]);
+    const candidates = await Promise.all([stub.fetch(request.clone()).catch(() => null), ...readPeers.map((peer) => rotationForward(peer + url.pathname + url.search, request, null).catch(() => null))]);
     const records = [];
     for (const response of candidates) {
       if (!response || !response.ok) continue;
@@ -1415,17 +1489,21 @@ async function rotationFetch(request, env, stub) {
     if (!records.length) return Response.json({ ok: false, error: "No rotation store has player records" }, { status: 503, headers: cors });
     const latestById = new Map();
     const bestById = new Map();
+    const silverSkullRaceIds = new Set();
+    const goldSkullRaceIds = new Set();
     for (const record of records) {
       for (const race of Array.isArray(record.latest) ? record.latest : []) if (race && race.id) latestById.set(String(race.id), race);
       for (const race of Array.isArray(record.best) ? record.best : []) if (race && race.id) bestById.set(String(race.id), race);
+      for (const id of Array.isArray(record.silverSkullRaceIds) ? record.silverSkullRaceIds : []) silverSkullRaceIds.add(String(id));
+      for (const id of Array.isArray(record.goldSkullRaceIds) ? record.goldSkullRaceIds : []) goldSkullRaceIds.add(String(id));
     }
     const latest = [...latestById.values()].sort((a, b) => Number(b.finishedAt || 0) - Number(a.finishedAt || 0) || Number(b.number || 0) - Number(a.number || 0)).slice(0, 10);
     const best = [...bestById.values()].sort((a, b) => raceTimeMilliseconds(a.time) - raceTimeMilliseconds(b.time) || Number(b.finishedAt || 0) - Number(a.finishedAt || 0)).slice(0, 10);
-    return Response.json({ ...records[0], totalRaces: records.reduce((sum, record) => sum + (Number(record.totalRaces) || 0), 0), wins: records.reduce((sum, record) => sum + (Number(record.wins) || 0), 0), bestTime: best[0]?.time || records[0].bestTime || "", latest, best, updatedAt: Math.max(...records.map((record) => Number(record.updatedAt) || 0)) }, { headers: { ...cors, "Cache-Control": "no-store" } });
+    return Response.json({ ...records[0], totalRaces: records.reduce((sum, record) => sum + (Number(record.totalRaces) || 0), 0), wins: records.reduce((sum, record) => sum + (Number(record.wins) || 0), 0), silverSkulls: silverSkullRaceIds.size || records.reduce((sum, record) => sum + (Number(record.silverSkulls) || 0), 0), goldSkulls: goldSkullRaceIds.size || records.reduce((sum, record) => sum + (Number(record.goldSkulls) || 0), 0), bestTime: best[0]?.time || records[0].bestTime || "", latest, best, updatedAt: Math.max(...records.map((record) => Number(record.updatedAt) || 0)) }, { headers: { ...cors, "Cache-Control": "no-store" } });
   }
 
   if (request.method === "GET" && url.pathname === "/archive") {
-    const candidates = await Promise.all([stub.fetch(request.clone()).catch(() => null), ...peers.map((peer) => rotationForward(peer + url.pathname + url.search, request, null).catch(() => null))]);
+    const candidates = await Promise.all([stub.fetch(request.clone()).catch(() => null), ...readPeers.map((peer) => rotationForward(peer + url.pathname + url.search, request, null).catch(() => null))]);
     const allDrivers = [];
     const driverIds = new Map();
     const allRaces = new Map();
@@ -1459,8 +1537,20 @@ async function rotationFetch(request, env, stub) {
       return Response.json({ ok: false, error: "Unauthorized" }, { status: 401 });
     }
     const body = await request.clone().arrayBuffer();
-    const results = await Promise.all([stub.fetch(request.clone()), ...peers.map((peer) => rotationForward(peer + "/push", request, body).catch(() => null))]);
-    for (const response of results) if (response && response.ok) return response;
+    const destinations = [
+      (currentRequest) => stub.fetch(currentRequest),
+      ...peers.map((peer) => (currentRequest) => rotationForward(peer + "/push", request, body)),
+    ];
+    for (let index = 0; index < destinations.length; index++) {
+      try {
+        const response = await destinations[index](request.clone());
+        if (response && response.ok) return response;
+        const detail = response ? (await response.text().catch(() => "")).slice(0, 240) : "No response";
+        console.error(JSON.stringify({ event: "rotation_push_rejected", destination: index === 0 ? "primary" : `peer-${index}`, status: response?.status || 0, detail }));
+      } catch (error) {
+        console.error(JSON.stringify({ event: "rotation_push_failed", destination: index === 0 ? "primary" : `peer-${index}`, error: error instanceof Error ? error.message.slice(0, 240) : String(error).slice(0, 240) }));
+      }
+    }
     return Response.json({ ok: false, error: "No rotation store accepted the board snapshot" }, { status: 503 });
   }
 
@@ -1469,7 +1559,10 @@ async function rotationFetch(request, env, stub) {
       return Response.json({ ok: false, error: "Unauthorized" }, { status: 401 });
     }
     let payload;
-    try { payload = await request.clone().json(); }
+    // The host sends this endpoint as gzip-compressed JSON. Request.json()
+    // does not decode Content-Encoding in Workers, so use the same gzip-aware
+    // reader as the Durable Object ingestion route.
+    try { payload = await readJsonBody(request.clone()); }
     catch { return Response.json({ ok: false, error: "Invalid archive JSON body" }, { status: 400 }); }
     const drivers = Array.isArray(payload && payload.d) ? payload.d : [];
     const races = Array.isArray(payload && payload.r) ? payload.r : [];
@@ -1484,21 +1577,20 @@ async function rotationFetch(request, env, stub) {
     let stored = 0;
     let failed = 0;
     for (const batch of batches) {
-      const destination = batch.shardIndex === 0 ? "" : peers[batch.shardIndex - 1];
+      const destinationIndex = batch.shardIndex;
       const payloadText = JSON.stringify({ d: batch.d, r: batch.r });
       let response = null;
-      try {
-        if (destination) response = await rotationForward(destination + "/archive-batch", request, payloadText);
-        else response = await stub.fetch(new Request(request.url, { method: "POST", headers: request.headers, body: payloadText }));
-      } catch {}
-      if (!response || !response.ok) {
-        const fallback = peers.find((peer) => peer !== destination);
-        if (fallback) {
-          try { response = await rotationForward(fallback + "/archive-batch", request, payloadText); } catch {}
-        }
-        if ((!response || !response.ok) && batch.shardIndex !== 0) {
-          try { response = await stub.fetch(new Request(request.url, { method: "POST", headers: request.headers, body: payloadText })); } catch {}
-        }
+      const orderedDestinations = [
+        destinationIndex,
+        ...Array.from({ length: peers.length + 1 }, (_, index) => index).filter((index) => index !== destinationIndex),
+      ];
+      for (const shardIndex of orderedDestinations) {
+        try {
+          response = shardIndex === 0
+            ? await stub.fetch(new Request(request.url, { method: "POST", headers: request.headers, body: payloadText }))
+            : await rotationForward(peers[shardIndex - 1] + "/archive-batch", request, payloadText);
+          if (response && response.ok) break;
+        } catch { response = null; }
       }
       if (response && response.ok) {
         try { stored += Number((await response.json()).stored) || batch.r.length; } catch { stored += batch.r.length; }
@@ -1512,14 +1604,22 @@ async function rotationFetch(request, env, stub) {
       if (!origin) return Response.json({ ok: false, error: "Forbidden origin" }, { status: 403, headers: cors });
       const token = request.headers.get("X-Wotan-Session") || "";
       if (!(await verifySignedToken(token, env.WIDGET_KEY || env.PUSH_TOKEN || "", "pub"))) return Response.json({ ok: false, error: "Invalid or expired session" }, { status: 403, headers: cors });
-      const candidates = await Promise.all([stub.fetch(request.clone()).catch(() => null), ...peers.map((peer) => rotationForward(peer + url.pathname + url.search, request, null).catch(() => null))]);
+      const candidates = await Promise.all([stub.fetch(request.clone()).catch(() => null), ...readPeers.map((peer) => rotationForward(peer + url.pathname + url.search, request, null).catch(() => null))]);
       for (const response of candidates) if (response && response.ok) return response;
       return Response.json({ ok: false, error: "All rotation stores are unavailable" }, { status: 503, headers: cors });
     }
     if (request.method === "POST" && await verifyBearerToken(request.headers.get("Authorization"), env.PUSH_TOKEN)) {
       const body = await request.clone().arrayBuffer();
-      const results = await Promise.all([stub.fetch(request.clone()).catch(() => null), ...peers.map((peer) => rotationForward(peer + "/timer", request, body).catch(() => null))]);
-      for (const response of results) if (response && response.ok) return response;
+      const destinations = [
+        (currentRequest) => stub.fetch(currentRequest),
+        ...peers.map((peer) => (currentRequest) => rotationForward(peer + "/timer", request, body)),
+      ];
+      for (const send of destinations) {
+        try {
+          const response = await send(request.clone());
+          if (response && response.ok) return response;
+        } catch {}
+      }
       return Response.json({ ok: false, error: "No rotation store accepted the timer" }, { status: 503 });
     }
   }
@@ -1527,9 +1627,344 @@ async function rotationFetch(request, env, stub) {
   return stub.fetch(request);
 }
 
+export class NicknameClaims {
+  constructor(ctx) {
+    this.ctx = ctx;
+    this.sql = ctx.storage.sql;
+    const tables = new Set(this.sql.exec("SELECT name FROM sqlite_schema WHERE type = 'table'").toArray().map((row) => String(row.name)));
+    const schema = [
+      ["mapped_nicknames", "CREATE TABLE mapped_nicknames (nickname_key TEXT PRIMARY KEY, nickname TEXT NOT NULL)"],
+      ["roster_state", "CREATE TABLE roster_state (id INTEGER PRIMARY KEY CHECK (id = 1), revision TEXT NOT NULL, updated_at INTEGER NOT NULL)"],
+      ["nickname_claims", "CREATE TABLE nickname_claims (nickname_key TEXT PRIMARY KEY, discord_id TEXT NOT NULL UNIQUE, nickname TEXT NOT NULL, claimed_at INTEGER NOT NULL)"],
+      ["member_car_slots", "CREATE TABLE member_car_slots (discord_id TEXT PRIMARY KEY, primary_role_id TEXT NOT NULL, backup_role_id TEXT NOT NULL, updated_at INTEGER NOT NULL)"],
+      ["member_cleanup_config", "CREATE TABLE member_cleanup_config (id INTEGER PRIMARY KEY CHECK (id = 1), guild_id TEXT NOT NULL, initialized INTEGER NOT NULL DEFAULT 0)"],
+      ["guild_member_presence", "CREATE TABLE guild_member_presence (discord_id TEXT PRIMARY KEY, joined_at TEXT NOT NULL)"],
+      ["member_cleanup_pending", "CREATE TABLE member_cleanup_pending (discord_id TEXT PRIMARY KEY, clean_scans INTEGER NOT NULL DEFAULT 0, detected_at INTEGER NOT NULL)"],
+      ["member_cleanup_departed", "CREATE TABLE member_cleanup_departed (discord_id TEXT PRIMARY KEY, detected_at INTEGER NOT NULL)"],
+    ];
+    for (const [name, statement] of schema) if (!tables.has(name)) this.sql.exec(statement);
+  }
+
+  nicknameKey(value) {
+    return String(value || "").normalize("NFKC").toLocaleLowerCase("en-US");
+  }
+
+  async fetch(request) {
+    const url = new URL(request.url);
+    if (request.method !== "POST") return new Response("Method not allowed", { status: 405 });
+    let body;
+    try { body = await request.json(); } catch { return Response.json({ ok: false, error: "Invalid JSON." }, { status: 400 }); }
+
+    if (url.pathname === "/export-all") {
+      const tables = ["mapped_nicknames", "roster_state", "nickname_claims", "member_car_slots", "member_cleanup_config", "guild_member_presence", "member_cleanup_pending", "member_cleanup_departed"];
+      const snapshot = Object.fromEntries(tables.map((table) => [table, this.sql.exec(`SELECT * FROM ${table}`).toArray()]));
+      return Response.json({ ok: true, snapshot });
+    }
+
+    if (url.pathname === "/import-all") {
+      const snapshot = body.snapshot && typeof body.snapshot === "object" ? body.snapshot : {};
+      const schemas = {
+        mapped_nicknames: ["nickname_key", "nickname"],
+        roster_state: ["id", "revision", "updated_at"],
+        nickname_claims: ["nickname_key", "discord_id", "nickname", "claimed_at"],
+        member_car_slots: ["discord_id", "primary_role_id", "backup_role_id", "updated_at"],
+        member_cleanup_config: ["id", "guild_id", "initialized"],
+        guild_member_presence: ["discord_id", "joined_at"],
+        member_cleanup_pending: ["discord_id", "clean_scans", "detected_at"],
+        member_cleanup_departed: ["discord_id", "detected_at"]
+      };
+      const imported = this.ctx.storage.transactionSync(() => {
+        const totals = {};
+        for (const [table, columns] of Object.entries(schemas)) {
+          let count = 0;
+          const values = columns.map(() => "?").join(", ");
+          const names = columns.join(", ");
+          for (const row of Array.isArray(snapshot[table]) ? snapshot[table] : []) {
+            if (!row || columns.some((column) => row[column] === undefined)) continue;
+            const result = this.sql.exec(`INSERT OR IGNORE INTO ${table} (${names}) VALUES (${values})`, ...columns.map((column) => row[column]));
+            count += Number(result.rowsWritten || 0);
+          }
+          totals[table] = count;
+        }
+        return totals;
+      });
+      return Response.json({ ok: true, imported });
+    }
+
+    if (url.pathname === "/member-cleanup/register-guild") {
+      const guildId = String(body.guildId || "").trim();
+      if (!/^\d{17,20}$/.test(guildId)) return Response.json({ ok: false, error: "Invalid Discord server." }, { status: 400 });
+      const current = this.sql.exec("SELECT guild_id FROM member_cleanup_config WHERE id = 1").toArray()[0];
+      if (current && String(current.guild_id) !== guildId) return Response.json({ ok: false, error: "Member cleanup is already linked to another Discord server." }, { status: 409 });
+      this.sql.exec("INSERT OR IGNORE INTO member_cleanup_config (id, guild_id, initialized) VALUES (1, ?, 0)", guildId);
+      return Response.json({ ok: true });
+    }
+
+    if (url.pathname === "/member-cleanup/get-guild") {
+      const current = this.sql.exec("SELECT guild_id FROM member_cleanup_config WHERE id = 1").toArray()[0];
+      return Response.json({ ok: true, guildId: current?.guild_id || "" });
+    }
+
+    if (url.pathname === "/member-cleanup/prune") {
+      const guildId = String(body.guildId || "").trim();
+      const members = Array.isArray(body.members) ? body.members : [];
+      if (!/^\d{17,20}$/.test(guildId) || members.length < 1 || members.length > 50000) {
+        return Response.json({ ok: false, error: "Invalid Discord member snapshot." }, { status: 400 });
+      }
+      const currentConfig = this.sql.exec("SELECT guild_id, initialized FROM member_cleanup_config WHERE id = 1").toArray()[0];
+      if (!currentConfig || String(currentConfig.guild_id) !== guildId) return Response.json({ ok: false, error: "Discord server is not registered for member cleanup." }, { status: 409 });
+      const snapshot = new Map();
+      for (const member of members) {
+        const discordId = String(member?.discordId || "").trim();
+        const joinedAt = String(member?.joinedAt || "").trim();
+        if (!/^\d{17,20}$/.test(discordId) || !Number.isFinite(Date.parse(joinedAt))) {
+          return Response.json({ ok: false, error: "Discord member snapshot contains an invalid entry." }, { status: 400 });
+        }
+        snapshot.set(discordId, joinedAt);
+      }
+      if (!snapshot.size) return Response.json({ ok: false, error: "Discord member snapshot is empty." }, { status: 400 });
+
+      const result = this.ctx.storage.transactionSync(() => {
+        const initialized = Number(currentConfig.initialized) === 1;
+        const previous = new Map(this.sql.exec("SELECT discord_id, joined_at FROM guild_member_presence").toArray().map((row) => [String(row.discord_id), String(row.joined_at)]));
+        const registrationWasCompletedAfterJoin = (discordId, joinedAt) => {
+          const joinedAtMs = Date.parse(joinedAt);
+          if (!Number.isFinite(joinedAtMs)) return false;
+          const claim = this.sql.exec("SELECT claimed_at FROM nickname_claims WHERE discord_id = ?", discordId).toArray()[0];
+          const slots = this.sql.exec("SELECT updated_at FROM member_car_slots WHERE discord_id = ?", discordId).toArray()[0];
+          return Boolean(claim && slots && Number(claim.claimed_at) >= joinedAtMs && Number(slots.updated_at) >= joinedAtMs);
+        };
+        const rejoinedIds = new Set();
+        if (initialized) {
+          for (const [discordId, joinedAt] of snapshot) {
+            const previousJoinedAt = previous.get(discordId);
+            const wasDeparted = Boolean(this.sql.exec("SELECT discord_id FROM member_cleanup_departed WHERE discord_id = ?", discordId).toArray()[0]);
+            if ((previousJoinedAt && previousJoinedAt !== joinedAt) || (!previousJoinedAt && wasDeparted)) {
+              if (registrationWasCompletedAfterJoin(discordId, joinedAt)) {
+                this.sql.exec("DELETE FROM member_cleanup_pending WHERE discord_id = ?", discordId);
+              } else {
+                rejoinedIds.add(discordId);
+                this.sql.exec("INSERT OR IGNORE INTO member_cleanup_pending (discord_id, clean_scans, detected_at) VALUES (?, 0, ?)", discordId, Date.now());
+              }
+              this.sql.exec("DELETE FROM member_cleanup_departed WHERE discord_id = ?", discordId);
+            }
+          }
+        }
+        for (const [discordId, joinedAt] of snapshot) {
+          const isPending = Boolean(this.sql.exec("SELECT discord_id FROM member_cleanup_pending WHERE discord_id = ?", discordId).toArray()[0]);
+          if (isPending && registrationWasCompletedAfterJoin(discordId, joinedAt)) {
+            this.sql.exec("DELETE FROM member_cleanup_pending WHERE discord_id = ?", discordId);
+          }
+        }
+        const affected = new Set([
+          ...this.sql.exec("SELECT discord_id FROM nickname_claims").toArray().map((row) => String(row.discord_id)),
+          ...this.sql.exec("SELECT discord_id FROM member_car_slots").toArray().map((row) => String(row.discord_id))
+        ]);
+        const departedOrRejoined = new Set();
+        for (const discordId of affected) {
+          const currentJoinedAt = snapshot.get(discordId);
+          const previousJoinedAt = previous.get(discordId);
+          const membershipChanged = initialized && previousJoinedAt && previousJoinedAt !== currentJoinedAt;
+          const completedAfterJoin = currentJoinedAt && registrationWasCompletedAfterJoin(discordId, currentJoinedAt);
+          if (!currentJoinedAt || (membershipChanged && !completedAfterJoin)) {
+            departedOrRejoined.add(discordId);
+            this.sql.exec("DELETE FROM nickname_claims WHERE discord_id = ?", discordId);
+            this.sql.exec("DELETE FROM member_car_slots WHERE discord_id = ?", discordId);
+            if (!currentJoinedAt) this.sql.exec("INSERT OR IGNORE INTO member_cleanup_departed (discord_id, detected_at) VALUES (?, ?)", discordId, Date.now());
+          }
+        }
+        for (const [discordId, joinedAt] of snapshot) {
+          const previousJoinedAt = previous.get(discordId);
+          if (!previousJoinedAt || previousJoinedAt !== joinedAt) {
+            this.sql.exec("INSERT INTO guild_member_presence (discord_id, joined_at) VALUES (?, ?) ON CONFLICT(discord_id) DO UPDATE SET joined_at = excluded.joined_at", discordId, joinedAt);
+          }
+        }
+        for (const discordId of previous.keys()) {
+          if (!snapshot.has(discordId)) {
+            this.sql.exec("DELETE FROM guild_member_presence WHERE discord_id = ?", discordId);
+            this.sql.exec("DELETE FROM member_cleanup_pending WHERE discord_id = ?", discordId);
+            this.sql.exec("INSERT OR IGNORE INTO member_cleanup_departed (discord_id, detected_at) VALUES (?, ?)", discordId, Date.now());
+          }
+        }
+        if (!initialized) this.sql.exec("UPDATE member_cleanup_config SET initialized = 1 WHERE id = 1");
+        const pendingIds = this.sql.exec("SELECT discord_id FROM member_cleanup_pending").toArray().map((row) => String(row.discord_id));
+        return { cleared: departedOrRejoined.size, members: snapshot.size, rejoined: rejoinedIds.size, pendingIds };
+      });
+      return Response.json({ ok: true, ...result });
+    }
+
+    if (url.pathname === "/member-cleanup/confirm-clean") {
+      const guildId = String(body.guildId || "").trim();
+      const discordIds = Array.isArray(body.discordIds) ? body.discordIds : [];
+      const currentConfig = this.sql.exec("SELECT guild_id FROM member_cleanup_config WHERE id = 1").toArray()[0];
+      if (!/^\d{17,20}$/.test(guildId) || !currentConfig || String(currentConfig.guild_id) !== guildId
+          || !discordIds.length || discordIds.length > 10000 || discordIds.some((id) => !/^\d{17,20}$/.test(String(id)))) {
+        return Response.json({ ok: false, error: "Invalid returning-member cleanup confirmation." }, { status: 400 });
+      }
+      const stillPending = this.ctx.storage.transactionSync(() => {
+        for (const value of discordIds) {
+          const discordId = String(value);
+          const pending = this.sql.exec("SELECT clean_scans FROM member_cleanup_pending WHERE discord_id = ?", discordId).toArray()[0];
+          if (!pending) continue;
+          const nextCleanScans = Number(pending.clean_scans || 0) + 1;
+          // Reset a returning member once, then remove them from the pending
+          // queue immediately so a later legitimate registration is retained.
+          if (nextCleanScans >= 1) {
+            this.sql.exec("DELETE FROM member_cleanup_pending WHERE discord_id = ?", discordId);
+          } else {
+            this.sql.exec("UPDATE member_cleanup_pending SET clean_scans = ? WHERE discord_id = ?", nextCleanScans, discordId);
+          }
+        }
+        return Number(this.sql.exec("SELECT COUNT(*) AS total FROM member_cleanup_pending").toArray()[0]?.total || 0);
+      });
+      return Response.json({ ok: true, stillPending });
+    }
+
+    if (url.pathname === "/car-slots/get") {
+      const discordId = String(body.discordId || "").trim();
+      if (!/^\d{17,20}$/.test(discordId)) return Response.json({ ok: false, error: "Invalid Discord account." }, { status: 400 });
+      const row = this.sql.exec("SELECT primary_role_id, backup_role_id FROM member_car_slots WHERE discord_id = ?", discordId).toArray()[0];
+      return Response.json({ ok: true, slots: { primaryRoleId: row?.primary_role_id || "", backupRoleId: row?.backup_role_id || "" } });
+    }
+
+    if (url.pathname === "/car-slots/set") {
+      const discordId = String(body.discordId || "").trim();
+      const primaryRoleId = String(body.primaryRoleId || "").trim();
+      const backupRoleId = String(body.backupRoleId || "").trim();
+      if (!/^\d{17,20}$/.test(discordId) || !/^\d{17,20}$/.test(primaryRoleId)
+          || (backupRoleId && !/^\d{17,20}$/.test(backupRoleId)) || primaryRoleId === backupRoleId) {
+        return Response.json({ ok: false, error: "Invalid main or backup car role." }, { status: 400 });
+      }
+      const existing = this.sql.exec("SELECT primary_role_id, backup_role_id FROM member_car_slots WHERE discord_id = ?", discordId).toArray()[0];
+      if (existing && String(existing.primary_role_id) === primaryRoleId && String(existing.backup_role_id) === backupRoleId) {
+        return Response.json({ ok: true, slots: { primaryRoleId, backupRoleId }, unchanged: true });
+      }
+      this.sql.exec(
+        "INSERT INTO member_car_slots (discord_id, primary_role_id, backup_role_id, updated_at) VALUES (?, ?, ?, ?) ON CONFLICT(discord_id) DO UPDATE SET primary_role_id = excluded.primary_role_id, backup_role_id = excluded.backup_role_id, updated_at = excluded.updated_at",
+        discordId, primaryRoleId, backupRoleId, Date.now()
+      );
+      return Response.json({ ok: true, slots: { primaryRoleId, backupRoleId } });
+    }
+
+    if (url.pathname === "/sync-roster") {
+      const nicknames = Array.isArray(body.nicknames) ? body.nicknames : [];
+      const revision = String(body.revision || "");
+      if (!/^[a-f0-9]{64}$/i.test(revision) || nicknames.length === 0 || nicknames.length > 50000) {
+        return Response.json({ ok: false, error: "Invalid mapped nickname roster." }, { status: 400 });
+      }
+      const rows = new Map();
+      for (const value of nicknames) {
+        const nickname = String(value || "").trim();
+        const key = this.nicknameKey(nickname);
+        if (nickname.length < 2 || nickname.length > 30 || !key) continue;
+        if (!rows.has(key)) rows.set(key, nickname);
+      }
+      if (!rows.size) return Response.json({ ok: false, error: "No usable mapped player nicknames." }, { status: 400 });
+      const changed = this.ctx.storage.transactionSync(() => {
+        const current = this.sql.exec("SELECT revision FROM roster_state WHERE id = 1").toArray()[0];
+        if (current?.revision === revision) return false;
+        for (const [key, nickname] of rows) this.sql.exec("INSERT OR IGNORE INTO mapped_nicknames (nickname_key, nickname) VALUES (?, ?)", key, nickname);
+        this.sql.exec("INSERT INTO roster_state (id, revision, updated_at) VALUES (1, ?, ?) ON CONFLICT(id) DO UPDATE SET revision = excluded.revision, updated_at = excluded.updated_at", revision, Date.now());
+        return true;
+      });
+      const nicknameCount = this.sql.exec("SELECT COUNT(*) AS total FROM mapped_nicknames").toArray()[0]?.total || 0;
+      return Response.json({ ok: true, nicknameCount, changed, mode: "append-only" });
+    }
+
+    if (url.pathname === "/claim") {
+      const nicknameInput = String(body.nickname || "").trim();
+      const discordId = String(body.discordId || "").trim();
+      const key = this.nicknameKey(nicknameInput);
+      if (!key || !/^\d{17,20}$/.test(discordId)) return Response.json({ ok: false, error: "Invalid nickname or Discord account." }, { status: 400 });
+      try {
+        const result = this.ctx.storage.transactionSync(() => {
+          const mapped = this.sql.exec("SELECT nickname FROM mapped_nicknames WHERE nickname_key = ?", key).toArray()[0];
+          if (!mapped) return { ok: false, status: 404, error: "This nickname is not in the mapped NFSU2 player database. Use the exact name shown in the friend list." };
+          const byNickname = this.sql.exec("SELECT discord_id FROM nickname_claims WHERE nickname_key = ?", key).toArray()[0];
+          if (byNickname && byNickname.discord_id !== discordId) return { ok: false, status: 409, error: "This mapped player nickname is already linked to another Discord account." };
+          const byDiscord = this.sql.exec("SELECT nickname_key FROM nickname_claims WHERE discord_id = ?", discordId).toArray()[0];
+          if (byDiscord && byDiscord.nickname_key !== key) this.sql.exec("DELETE FROM nickname_claims WHERE discord_id = ?", discordId);
+          if (byNickname && byNickname.discord_id === discordId && byDiscord?.nickname_key === key) {
+            return { ok: true, nickname: mapped.nickname, alreadyClaimed: true };
+          }
+          this.sql.exec("INSERT INTO nickname_claims (nickname_key, discord_id, nickname, claimed_at) VALUES (?, ?, ?, ?) ON CONFLICT(nickname_key) DO UPDATE SET discord_id = excluded.discord_id, nickname = excluded.nickname, claimed_at = excluded.claimed_at", key, discordId, mapped.nickname, Date.now());
+          return { ok: true, nickname: mapped.nickname, alreadyClaimed: Boolean(byNickname && byNickname.discord_id === discordId) };
+        });
+        return Response.json(result, { status: result.status || (result.ok ? 200 : 409) });
+      } catch (error) {
+        console.error("Nickname claim transaction failed:", error.message || error);
+        return Response.json({ ok: false, error: "The mapped nickname claim could not be saved." }, { status: 500 });
+      }
+    }
+
+    if (url.pathname === "/import-claims") {
+      const claims = Array.isArray(body.claims) ? body.claims : [];
+      if (claims.length > 20000) return Response.json({ ok: false, error: "Claim import batch is too large." }, { status: 413 });
+      let imported = 0;
+      let conflicts = 0;
+      let skipped = 0;
+      try {
+        this.ctx.storage.transactionSync(() => {
+          for (const claim of claims) {
+            const nicknameInput = String(claim?.nickname || "").trim();
+            const discordId = String(claim?.discordId || "").trim();
+            const key = this.nicknameKey(nicknameInput);
+            if (!key || !/^\d{17,20}$/.test(discordId)) { skipped++; continue; }
+            const mapped = this.sql.exec("SELECT nickname FROM mapped_nicknames WHERE nickname_key = ?", key).toArray()[0];
+            if (!mapped) { skipped++; continue; }
+            const byNickname = this.sql.exec("SELECT discord_id FROM nickname_claims WHERE nickname_key = ?", key).toArray()[0];
+            const byDiscord = this.sql.exec("SELECT nickname_key FROM nickname_claims WHERE discord_id = ?", discordId).toArray()[0];
+            if ((byNickname && byNickname.discord_id !== discordId) || (byDiscord && byDiscord.nickname_key !== key)) { conflicts++; continue; }
+            if (byNickname?.discord_id === discordId) continue;
+            this.sql.exec("INSERT INTO nickname_claims (nickname_key, discord_id, nickname, claimed_at) VALUES (?, ?, ?, ?)", key, discordId, mapped.nickname, Date.now());
+            imported++;
+          }
+        });
+      } catch (error) {
+        console.error("Existing nickname claim import failed:", error.message || error);
+        return Response.json({ ok: false, error: "Existing nickname claims could not be imported." }, { status: 500 });
+      }
+      return Response.json({ ok: true, imported, conflicts, skipped });
+    }
+
+    return new Response("Not found", { status: 404 });
+  }
+}
+
+function discordDbKeyMatches(provided, expected) {
+  const left = String(provided || "");
+  const right = String(expected || "");
+  if (!left || !right || left.length !== right.length) return false;
+  let mismatch = 0;
+  for (let index = 0; index < left.length; index++) mismatch |= left.charCodeAt(index) ^ right.charCodeAt(index);
+  return mismatch === 0;
+}
+
+async function forwardDiscordDbRequest(request, env) {
+  if (!discordDbKeyMatches(request.headers.get("X-Wotan-Discord-DB-Key"), env.DISCORD_DB_KEY)) {
+    return new Response("Unauthorized", { status: 401, headers: { "Cache-Control": "no-store" } });
+  }
+  if (request.method !== "POST") return new Response("Method not allowed", { status: 405 });
+  const url = new URL(request.url);
+  const path = url.pathname.slice("/_discord-db".length);
+  if (!path.startsWith("/")) return new Response("Not found", { status: 404 });
+  const namespace = env.NICKNAME_CLAIMS;
+  if (!namespace) return Response.json({ ok: false, error: "Discord database binding is unavailable." }, { status: 503 });
+  const stub = namespace.get(namespace.idFromName("wotan-global-nickname-roster"));
+  const body = await request.text();
+  return stub.fetch(`https://nickname-db${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: body || "{}"
+  });
+}
+
 export default {
   async fetch(request, env) {
     try {
+      if (new URL(request.url).pathname.startsWith("/_discord-db/")) {
+        return await forwardDiscordDbRequest(request, env);
+      }
       const stub = env.BAYVIEW_LIVE.getByName("bayview-global");
       return await rotationFetch(request, env, stub);
     } catch (error) {
@@ -1539,3 +1974,4 @@ export default {
     }
   },
 };
+
