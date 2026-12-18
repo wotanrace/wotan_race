@@ -27,7 +27,7 @@
       if (!id) return;
       const pos = player ? String(player.pos || '') : '1';
       const time = player && player.time ? player.time : (isWinner ? race.winnerTime : '');
-      const item = { id:id, number:race.raceNumber || race.number || '—', finishedAt:race.finishedAt || race.updatedAt || '', pos:pos, time:time, winner:isWinner };
+      const item = { id:id, number:race.raceNumber || race.number || '—', finishedAt:race.finishedAt || race.updatedAt || '', pos:pos, time:time, winner:isWinner, silverSkullEarned:Boolean(player && player.silverSkullEarned), goldSkullEarned:Boolean(player && player.goldSkullEarned) };
       if (!unique.has(id)) unique.set(id,item);
     });
     return Array.from(unique.values()).sort((a,b) => epoch(b.finishedAt)-epoch(a.finishedAt) || Number(b.number || 0)-Number(a.number || 0));
@@ -99,7 +99,8 @@
       const diff = ms && bestMs ? ms-bestMs : 0;
       const diffText = ms && bestMs ? (diff===0?'0.00s':`${diff>0?'+':'−'}${(Math.abs(diff)/1000).toFixed(2)}s`) : '—';
       const date = race.finishedAt ? new Date(epoch(race.finishedAt)).toLocaleString() : '—';
-      return `<div class="bv-profile-race"><b>${index+1}</b><span class="bv-profile-race-number">#${esc(race.number)}</span><time>${esc(date)}</time><span>${race.winner?'WIN':'PLACE '+esc(race.pos||'—')}</span><em>${esc(bestTime)}</em><i class="${diff<0?'is-faster':diff>0?'is-slower':''}">${esc(diffText)}</i><strong>${esc(race.time||'—')}</strong></div>`;
+      const skull = (race.silverSkullEarned ? skullIcon('silver', 'Silver skull earned in this race') : '') + (race.goldSkullEarned ? skullIcon('gold', 'Gold skull earned in this race') : '');
+      return `<div class="bv-profile-race"><b>${index+1}</b><span class="bv-profile-race-number">#${esc(race.number)}${skull}</span><time>${esc(date)}</time><span>${race.winner?'WIN':'PLACE '+esc(race.pos||'—')}</span><em>${esc(bestTime)}</em><i class="${diff<0?'is-faster':diff>0?'is-slower':''}">${esc(diffText)}</i><strong>${esc(race.time||'—')}</strong></div>`;
     }).join('');
     return `<section class="bv-profile-race-frame"><div class="bv-profile-race-frame-head"><div><h3>${title}</h3><span>// ${detail}</span></div><button type="button" data-profile-race-toggle>${profileRaceMode==='best'?'SHOW LAST 10':'SHOW BEST 10'}</button></div><div class="bv-profile-race-column-head"><span>#</span><span>RACE</span><span>DATE</span><span>RESULT</span><span>BEST</span><span>DIFF</span><span>${profileRaceMode==='best'?'WIN TIME':'TIME/GAP'}</span></div><div class="bv-profile-race-list">${rowsHtml}</div></section>`;
   }
@@ -110,7 +111,10 @@
       <div class="bv-profile-comment-list">${comments.length ? comments.map(c=>`<article><strong>${esc(c.nickname || 'Driver')}</strong><time>${esc(c.createdAt ? new Date(c.createdAt).toLocaleString() : '')}</time><p>${esc(c.text || '')}</p></article>`).join('') : '<div class="bv-profile-no-races">No comments yet.</div>'}</div>`;
   }
   function renderReactionInline(name) {
-    return `<div class="bv-profile-reaction-buttons" aria-label="Likes and dislikes"><button type="button" data-profile-reaction="like" class="${social && social.userReaction==='like'?'active':''}">♥ <b>${Number(social && social.likes || 0)}</b></button><button type="button" data-profile-reaction="dislike" class="${social && social.userReaction==='dislike'?'active':''}">▼ <b>${Number(social && social.dislikes || 0)}</b></button></div>`;
+    return `<div class="bv-profile-reaction-buttons" aria-label="Likes, dislikes, and earned skulls"><button type="button" data-profile-reaction="like" class="${social && social.userReaction==='like'?'active':''}">♥ <b>${Number(social && social.likes || 0)}</b></button><button type="button" data-profile-reaction="dislike" class="${social && social.userReaction==='dislike'?'active':''}">▼ <b>${Number(social && social.dislikes || 0)}</b></button><span class="bv-profile-skull-count is-silver" title="Silver skulls earned for racing with an ex-communicado player">${skullIcon('silver', 'Silver skull')}<b>${Number(profileRecords && profileRecords.silverSkulls || 0)}</b></span><span class="bv-profile-skull-count is-gold" title="Gold skulls earned by beating an ex-communicado time">${skullIcon('gold', 'Gold skull')}<b>${Number(profileRecords && profileRecords.goldSkulls || 0)}</b></span></div>`;
+  }
+  function skullIcon(type, label) {
+    return `<svg class="bv-skull-icon is-${type}" viewBox="0 0 24 24" role="img" aria-label="${esc(label)}"><path d="M12 2.5a8 8 0 0 0-5 14.25V20a1.5 1.5 0 0 0 1.5 1.5h7A1.5 1.5 0 0 0 17 20v-3.25A8 8 0 0 0 12 2.5Zm-2.6 7.2a1.55 1.55 0 1 1 0 3.1 1.55 1.55 0 0 1 0-3.1Zm5.2 0a1.55 1.55 0 1 1 0 3.1 1.55 1.55 0 0 1 0-3.1ZM10 15.2h4v2h-4zM9.5 19h5v1h-5z"/></svg>`;
   }
   function renderWallPreview() {
     const comments = social && Array.isArray(social.comments) ? social.comments : [];
@@ -220,3 +224,4 @@
 
   window.WotanBayviewProfilePopup = { configure:config=>{provider=config;}, open:open };
 })();
+
