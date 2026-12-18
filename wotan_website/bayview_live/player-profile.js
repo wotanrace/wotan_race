@@ -114,7 +114,7 @@
     const modal = document.createElement('div');
     modal.id = 'bvDriverProfileModal';
     modal.className = 'bv-player-profile-modal';
-    modal.innerHTML = `<section class="bv-player-profile-dialog" role="dialog" aria-modal="true" aria-label="${esc(currentName)} profile"><header><div><span>WOTAN RACE // DRIVER PROFILE</span><button type="button" class="bv-profile-close" aria-label="Close profile">×</button></div><nav role="tablist"><button type="button" data-profile-tab="overview" class="active">PROFILE</button><button type="button" data-profile-tab="reactions">LIKES / DISLIKES</button><button type="button" data-profile-tab="comments">COMMENTS</button><button type="button" data-profile-tab="chat">CHAT</button></nav></header><div id="bvProfilePanel" class="bv-player-profile-body"><div class="bv-profile-no-races">Loading driver profile…</div></div><div id="bvProfileStatus" class="bv-profile-status" role="status" aria-live="polite"></div></section>`;
+    modal.innerHTML = `<section class="bv-player-profile-dialog" role="dialog" aria-modal="true" aria-label="${esc(currentName)} profile"><header><div><span>WOTAN RACE // DRIVER PROFILE</span><a class="bv-profile-community-link" href="${esc((window.WotanApp && window.WotanApp.getRootPrefix && window.WotanApp.getRootPrefix()) || '../')}community/">COMMUNITY CHAT</a><button type="button" class="bv-profile-close" aria-label="Close profile">×</button></div><nav role="tablist"><button type="button" data-profile-tab="overview" class="active">PROFILE</button><button type="button" data-profile-tab="reactions">LIKES / DISLIKES</button><button type="button" data-profile-tab="comments">COMMENTS</button><button type="button" data-profile-tab="chat">DRIVER CHAT</button></nav></header><div id="bvProfilePanel" class="bv-player-profile-body"><div class="bv-profile-no-races">Loading driver profile…</div></div><div id="bvProfileStatus" class="bv-profile-status" role="status" aria-live="polite"></div></section>`;
     document.body.appendChild(modal);
     const panel = modal.querySelector('#bvProfilePanel');
     const status = modal.querySelector('#bvProfileStatus');
@@ -175,6 +175,17 @@
     getProfileSocial().then(renderTab).catch(()=>{ panel.innerHTML='<div class="bv-profile-no-races">Profile social data is unavailable.</div>'; });
     chatTimer = window.setInterval(() => { if (activeTab==='chat' && document.body.contains(modal)) renderTab(); },6000);
   }
+
+  // Ranking rows are rebuilt during live refreshes. Capture at document level so
+  // profile buttons keep working regardless of which dashboard container owns them.
+  document.addEventListener('click', event => {
+    const trigger = event.target && event.target.closest ? event.target.closest('[data-player-profile]') : null;
+    if (!trigger || !window.WotanBayviewProfilePopup) return;
+    event.preventDefault();
+    event.stopPropagation();
+    event.stopImmediatePropagation();
+    window.WotanBayviewProfilePopup.open(trigger.getAttribute('data-player-profile') || '');
+  }, true);
 
   window.WotanBayviewProfilePopup = { configure:config=>{provider=config;}, open:open };
 })();
