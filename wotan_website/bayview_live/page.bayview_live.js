@@ -2545,14 +2545,14 @@
                   <td class="bv-race-num">#${esc(num)}</td>
                   <td class="bv-race-clock">${renderUtcTimeNode(race.finishedAt || race.updatedAt, { seconds: false })}</td>
                   <td class="bv-race-drv-count">${esc(race.totalRows || rPlayers.length)}</td>
-                  <td><span class="bv-race-winner"><span class="bv-race-win-name">${esc(race.winner || '--')}</span>${winFlag}${banBadge}</span></td>
+                  <td><span class="bv-race-winner">${winFlag}<span class="bv-race-win-name">${esc(race.winner || '--')}</span>${banBadge}</span></td>
                   <td class="bv-race-win-time">${esc(race.winnerTime || '--')}</td>
                   <td class="bv-prize bv-race-bounty">${esc(race.winnerPrize || '$0')}</td>
                   <td class="bv-race-col-p2">${renderMiniRunner(p2, 2) || '<span class="bv-race-place-empty">—</span>'}</td>
                   <td class="bv-race-col-p3">${renderMiniRunner(p3, 3) || '<span class="bv-race-place-empty">—</span>'}</td>
                   <td class="bv-race-head-actions">
-                    <button type="button" class="bv-replay-btn is-sm" data-replay-key="${esc(lookupKey)}">▶ <span class="bv-btn-lbl-full">VIEW </span>REPLAY</button>
-                    <button type="button" class="bv-race-expand-btn" data-race-toggle="${esc(rId)}" aria-expanded="${isOpen ? 'true' : 'false'}">${isOpen ? '▲ CLOSE' : '<span class="bv-more-full">VIEW MORE</span><span class="bv-more-mobile">MORE</span>'}</button>
+                    <button type="button" class="bv-replay-btn is-sm" data-replay-key="${esc(lookupKey)}">▶ REPLAY</button>
+                    <button type="button" class="bv-race-expand-btn" data-race-toggle="${esc(rId)}" aria-expanded="${isOpen ? 'true' : 'false'}">${isOpen ? '▲ LESS' : 'MORE'}</button>
                   </td>
                 </tr>
                 ${isOpen ? `<tr class="bv-race-detail-row"><td colspan="9">${raceBanBox}${renderPlayersGrid(race.players, 20, getDriverProfile)}</td></tr>` : ''}
