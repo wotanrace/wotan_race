@@ -49,9 +49,7 @@
       disqualifiedPositions: Array.isArray(compact[1]) ? compact[1] : [],
       promotedWinner: pw,
       promotedTop3Positions: Array.isArray(compact[3]) ? compact[3] : [],
-      message: pw
-        ? 'Cheating player banned & disqualified — clean winner promoted.'
-        : 'Banned player detected in race — identity censored & disqualified.'
+      message: 'Bounty Hunt is enabled in this race. An ex-communicado player is racing and everyone earns a silver skull. Beat the ex-communicado time to earn a gold skull. Continental rules are allowed in this race.'
     };
   }
 
@@ -75,6 +73,8 @@
       const stCode = pFlags & 3;
       const censored = Boolean(pFlags & 4);
       const promoted = Boolean(pFlags & 8);
+      const silverSkull = Boolean(pFlags & 16);
+      const goldSkull = Boolean(pFlags & 32);
       const payInt = p.length > 3 ? (Number(p[3]) || 0) : 0;
       const row = {
         pos: String(p[0] != null ? p[0] : ''),
@@ -88,6 +88,8 @@
         row.banned = true;
       }
       if (promoted) row.promotedFromBan = true;
+      if (silverSkull) row.silverSkullEarned = true;
+      if (goldSkull) row.goldSkullEarned = true;
       return row;
     });
     const out = {
@@ -538,7 +540,7 @@
     document.querySelectorAll('[data-time-zone-heading]').forEach(node => { node.textContent = zone.tag; });
   }
 
-  function renderPlayersGrid(players, limit, profileLookup) {
+  function renderPlayersGrid(players, limit, profileLookup, bountyHuntActive) {
     const slice = Array.isArray(players) ? (limit ? players.slice(0, limit) : players) : [];
     if (!slice.length) return '<div class="bv-empty">No race grid data yet.</div>';
     return `<div class="bv-players-grid">${slice.map(pl => {
@@ -550,6 +552,10 @@
       const dispName = isDq ? CENSORED_LABEL : (pl.name || '--');
       const dispPos = isDq ? 'DQ' : (pl.pos || '–');
       const promoHtml = pl.promotedFromBan ? '<span class="bv-promoted-tag">PROMOTED</span>' : '';
+      const skullsHtml = [
+        (pl.silverSkullEarned || (bountyHuntActive && !isDq)) ? '<span class="bv-skull-medal is-silver" title="Silver skull: raced alongside an ex-communicado player" aria-label="Silver skull earned"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5a8 8 0 0 0-5 14.25V20a1.5 1.5 0 0 0 1.5 1.5h7A1.5 1.5 0 0 0 17 20v-3.25A8 8 0 0 0 12 2.5Zm-2.6 7.2a1.55 1.55 0 1 1 0 3.1 1.55 1.55 0 0 1 0-3.1Zm5.2 0a1.55 1.55 0 1 1 0 3.1 1.55 1.55 0 0 1 0-3.1ZM10 15.2h4v2h-4zM9.5 19h5v1h-5z"/></svg></span>' : '',
+        pl.goldSkullEarned ? '<span class="bv-skull-medal is-gold" title="Gold skull: beat the ex-communicado time" aria-label="Gold skull earned"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5a8 8 0 0 0-5 14.25V20a1.5 1.5 0 0 0 1.5 1.5h7A1.5 1.5 0 0 0 17 20v-3.25A8 8 0 0 0 12 2.5Zm-2.6 7.2a1.55 1.55 0 1 1 0 3.1 1.55 1.55 0 0 1 0-3.1Zm5.2 0a1.55 1.55 0 1 1 0 3.1 1.55 1.55 0 0 1 0-3.1ZM10 15.2h4v2h-4zM9.5 19h5v1h-5z"/></svg></span>' : ''
+      ].join('');
       const pProf = (!isDq && pl.name && typeof profileLookup === 'function') ? profileLookup(pl.name) : null;
       const pFlagHtml = pProf && (pProf.nationality || pProf.countryCode)
         ? `<span class="bv-player-flag" title="${esc(pProf.nationality || '')}">${renderFlagBadgeHtml(pProf.nationality, pProf.countryCode)}</span>`
@@ -562,7 +568,7 @@
             <span class="bv-pos-pill">${esc(dispPos)}</span>
             <div class="bv-player-ident">
               <div class="bv-player-name-line">
-                <span class="bv-player-name" title="${esc(dispName)}">${esc(dispName)}${pl.mine ? ' (BOT)' : ''}${promoHtml}</span>
+                <span class="bv-player-name" title="${esc(dispName)}">${esc(dispName)}${pl.mine ? ' (BOT)' : ''}${promoHtml}</span>${skullsHtml}
                 ${pFlagHtml}
               </div>
               ${pCarHtml}
@@ -2548,7 +2554,7 @@
                 ? renderFlagBadgeHtml(winProf.nationality, winProf.countryCode)
                 : '';
               const banBadge = (race.banAlert && race.banAlert.active)
-                ? ' <span class="bv-promoted-tag" style="background:rgba(245,158,11,.15);border-color:rgba(245,158,11,.45);color:#fde68a;">BAN DQ</span>'
+                ? '<span class="bv-skull-medal is-silver" title="Bounty Hunt race: ex-communicado player present" aria-label="Ex-communicado race"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5a8 8 0 0 0-5 14.25V20a1.5 1.5 0 0 0 1.5 1.5h7A1.5 1.5 0 0 0 17 20v-3.25A8 8 0 0 0 12 2.5Zm-2.6 7.2a1.55 1.55 0 1 1 0 3.1 1.55 1.55 0 0 1 0-3.1Zm5.2 0a1.55 1.55 0 1 1 0 3.1 1.55 1.55 0 0 1 0-3.1ZM10 15.2h4v2h-4zM9.5 19h5v1h-5z"/></svg></span>'
                 : '';
               const raceBanBox = (isOpen && race.banAlert && race.banAlert.active)
                 ? `<div class="bv-ban-banner" style="margin:0 12px 8px;">⚠ ${esc(race.banAlert.message || 'Banned player censored & disqualified.')}</div>`
@@ -2562,10 +2568,10 @@
               const podiumHtml = [renderMiniRunner(p2, 2), renderMiniRunner(p3, 3)].filter(Boolean).join('');
               return `
                 <tr class="bv-race-item ${isOpen ? 'is-open' : ''}">
-                  <td class="bv-race-num">#${esc(num)}</td>
+                  <td class="bv-race-num"><span>#${esc(num)}</span>${banBadge}</td>
                   <td class="bv-race-clock">${renderUtcTimeNode(race.finishedAt || race.updatedAt, { seconds: false })}</td>
                   <td class="bv-race-drv-count">${esc(race.totalRows || rPlayers.length)}</td>
-                  <td><span class="bv-race-winner">${winFlag}<span class="bv-race-win-name">${esc(race.winner || '--')}</span>${banBadge}</span></td>
+                  <td><span class="bv-race-winner">${winFlag}<span class="bv-race-win-name">${esc(race.winner || '--')}</span></span></td>
                   <td class="bv-race-win-time">${esc(race.winnerTime || '--')}</td>
                   <td class="bv-prize bv-race-bounty">${esc(race.winnerPrize || '$0')}</td>
                   <td class="bv-race-col-p2">${renderMiniRunner(p2, 2) || '<span class="bv-race-place-empty">—</span>'}</td>
@@ -2575,7 +2581,7 @@
                     <button type="button" class="bv-race-expand-btn" data-race-toggle="${esc(rId)}" aria-expanded="${isOpen ? 'true' : 'false'}">${isOpen ? '▲ LESS' : 'MORE'}</button>
                   </td>
                 </tr>
-                ${isOpen ? `<tr class="bv-race-detail-row"><td colspan="9">${raceBanBox}${renderPlayersGrid(race.players, 20, getDriverProfile)}</td></tr>` : ''}
+                ${isOpen ? `<tr class="bv-race-detail-row"><td colspan="9">${raceBanBox}${renderPlayersGrid(race.players, 20, getDriverProfile, Boolean(race.banAlert && race.banAlert.active))}</td></tr>` : ''}
               `;
               }).join('')}</tbody>
             </table>`
@@ -3626,3 +3632,4 @@
     }
   }
 })();
+
