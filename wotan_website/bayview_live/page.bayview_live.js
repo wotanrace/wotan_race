@@ -1006,20 +1006,17 @@
       return k && state.profiles ? (state.profiles[k] || null) : null;
     }
 
-    let profileArchivePromise = null;
-    async function loadProfileArchive() {
-      if (!profileArchivePromise) profileArchivePromise = (async () => {
-        try {
-          const session = await fetch(WORKER_BASE + '/session', { cache: 'no-store' }).then(r => r.json());
-          if (!session || !session.token) return state.archiveRaces || [];
-          const response = await fetch(WORKER_BASE + '/archive?limit=500', { cache: 'no-store', headers: { 'X-Wotan-Session': session.token } });
-          if (!response.ok) return state.archiveRaces || [];
-          const payload = await response.json();
-          const archived = hydrateBoardPayload(payload);
-          return Array.isArray(archived.races) ? archived.races : (state.archiveRaces || []);
-        } catch (_) { return state.archiveRaces || []; }
-      })();
-      return profileArchivePromise;
+    async function loadPlayerRecords(name) {
+      try {
+        const session = await fetch(WORKER_BASE + '/session', { cache: 'no-store' }).then(r => r.json());
+        if (!session || !session.token) return null;
+        const response = await fetch(WORKER_BASE + '/player-records?nickname=' + encodeURIComponent(String(name || '')), {
+          cache: 'no-store', headers: { 'X-Wotan-Session': session.token }
+        });
+        if (!response.ok) return null;
+        const payload = await response.json();
+        return payload && payload.ok ? payload : null;
+      } catch (_) { return null; }
     }
 
     if (window.WotanBayviewProfilePopup) {
@@ -1027,7 +1024,7 @@
         getProfile: getDriverProfile,
         getData: () => state.data || {},
         getArchive: () => state.archiveRaces || [],
-        loadArchive: loadProfileArchive
+        loadPlayerRecords
       });
     }
 

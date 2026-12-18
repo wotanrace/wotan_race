@@ -178,6 +178,14 @@ function expandRaceV2(rec, drivers) {
   return out;
 }
 
+function raceTimeMilliseconds(value) {
+  const text = String(value || "").trim();
+  const match = text.match(/^(\d+):(\d+(?:\.\d+)?)$/);
+  if (match) return Number(match[1]) * 60000 + Number(match[2]) * 1000;
+  const seconds = text.match(/^(\d+(?:\.\d+)?)$/);
+  return seconds ? Number(seconds[1]) * 1000 : 0;
+}
+
 function expandBoardV2(board) {
   if (!board || board.v !== 2) return board;
   const drivers = Array.isArray(board.d) ? board.d : [];
@@ -208,6 +216,7 @@ function expandBoardV2(board) {
     revision: Number(board.revision) || 0,
     totalRaces: Number.isFinite(board.n) ? board.n : races.length,
     uniqueWinners: Number.isFinite(board.uw) ? board.uw : ranking.length,
+    uniquePlayers: Number.isFinite(board.up) ? board.up : 0,
     lastRace,
     ranking,
     races,
@@ -233,6 +242,7 @@ function sanitizeBoard(raw) {
       updatedAt: typeof obj.updatedAt === "string" ? obj.updatedAt : new Date(uMs).toISOString(),
       n: Number.isFinite(obj.n) ? obj.n : obj.r.length,
       uw: Number.isFinite(obj.uw) ? obj.uw : (Array.isArray(obj.rk) ? obj.rk.length : 0),
+      up: Number.isFinite(obj.up) ? obj.up : 0,
       d: obj.d.slice(0, 2000),
       rk: Array.isArray(obj.rk) ? obj.rk.slice(0, 500) : [],
       lr: obj.lr || null,
@@ -245,6 +255,7 @@ function sanitizeBoard(raw) {
     updatedAt: typeof obj.updatedAt === "string" ? obj.updatedAt : new Date().toISOString(),
     totalRaces: Number.isFinite(obj.totalRaces) ? obj.totalRaces : races.length,
     uniqueWinners: Number.isFinite(obj.uniqueWinners) ? obj.uniqueWinners : ranking.length,
+    uniquePlayers: Number.isFinite(obj.uniquePlayers) ? obj.uniquePlayers : 0,
     lastRace: obj.lastRace && typeof obj.lastRace === "object" ? obj.lastRace : (races[0] || null),
     ranking,
     races,
@@ -744,6 +755,27 @@ export class BayviewLive extends DurableObject {
           finished_at INTEGER NOT NULL,
           payload TEXT NOT NULL
         );
+        CREATE TABLE IF NOT EXISTS player_race_records (
+          player_key TEXT NOT NULL,
+          nickname TEXT NOT NULL,
+          race_id TEXT NOT NULL,
+          race_number INTEGER NOT NULL,
+          finished_at INTEGER NOT NULL,
+          is_winner INTEGER NOT NULL DEFAULT 0,
+          position TEXT NOT NULL DEFAULT '',
+          race_time TEXT NOT NULL DEFAULT '',
+          winner_time TEXT NOT NULL DEFAULT '',
+          PRIMARY KEY (player_key, race_id)
+        );
+        CREATE INDEX IF NOT EXISTS player_race_records_latest
+          ON player_race_records (player_key, finished_at DESC, race_number DESC);
+        CREATE INDEX IF NOT EXISTS player_race_records_best
+          ON player_race_records (player_key, is_winner, winner_time);
+        CREATE TABLE IF NOT EXISTS player_record_index_state (
+          id TEXT PRIMARY KEY,
+          ready INTEGER NOT NULL DEFAULT 0,
+          updated_at INTEGER NOT NULL DEFAULT 0
+        );
         CREATE TABLE IF NOT EXISTS live_timer (
           id TEXT PRIMARY KEY,
           payload TEXT NOT NULL
@@ -794,6 +826,74 @@ export class BayviewLive extends DurableObject {
 
   getSigningSecret() {
     return this.env.WIDGET_KEY || this.env.PUSH_TOKEN || "";
+  }
+
+  storePlayerRaceRecords(rec, drivers, fallbackId = "") {
+    const race = expandRaceV2(rec, drivers);
+    if (!race || !race.id) race.id = String(fallbackId || "");
+    if (!race.id) return 0;
+    const byPlayer = new Map();
+    (Array.isArray(race.players) ? race.players : []).forEach((player) => {
+      if (!player || player.censored || player.banned) return;
+      const nickname = String(player.name || "").trim();
+      const key = nickname.toLocaleLowerCase("en-US");
+      if (!key) return;
+      byPlayer.set(key, {
+        nickname,
+        position: String(player.pos || ""),
+        time: String(player.time || ""),
+        winner: key === String(race.winner || "").trim().toLocaleLowerCase("en-US"),
+      });
+    });
+    const winner = String(race.winner || "").trim();
+    if (winner) {
+      const key = winner.toLocaleLowerCase("en-US");
+      const existing = byPlayer.get(key) || { nickname: winner, position: "1", time: "", winner: true };
+      existing.winner = true;
+      if (!existing.position) existing.position = "1";
+      byPlayer.set(key, existing);
+    }
+    let stored = 0;
+    for (const [playerKey, player] of byPlayer) {
+      this.ctx.storage.sql.exec(
+        `INSERT INTO player_race_records
+          (player_key, nickname, race_id, race_number, finished_at, is_winner, position, race_time, winner_time)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(player_key, race_id) DO UPDATE SET
+          nickname=excluded.nickname, race_number=excluded.race_number, finished_at=excluded.finished_at,
+          is_winner=excluded.is_winner, position=excluded.position, race_time=excluded.race_time,
+          winner_time=excluded.winner_time`,
+        playerKey, player.nickname, String(race.id), Number(race.raceNumber) || 0,
+        Number(race.finishedAt) || 0, player.winner ? 1 : 0, player.position,
+        player.time, player.winner ? String(race.winnerTime || player.time || "") : ""
+      );
+      stored++;
+    }
+    return stored;
+  }
+
+  ensurePlayerRecordIndex() {
+    const state = this.ctx.storage.sql.exec(
+      "SELECT ready FROM player_record_index_state WHERE id = 'v1'"
+    ).toArray();
+    if (state.length && Number(state[0].ready) === 1) return;
+    const rows = this.ctx.storage.sql.exec(
+      "SELECT id, payload FROM archived_races ORDER BY race_number ASC, finished_at ASC"
+    ).toArray();
+    for (const row of rows) {
+      try {
+        const payload = JSON.parse(row.payload || "{}");
+        if (Array.isArray(payload.rRec) && Array.isArray(payload.rDrv)) {
+          this.storePlayerRaceRecords(payload.rRec, payload.rDrv, row.id);
+        }
+      } catch (error) {
+        console.error("player_record_backfill_row_failed", row.id, String(error));
+      }
+    }
+    this.ctx.storage.sql.exec(
+      "INSERT OR REPLACE INTO player_record_index_state (id, ready, updated_at) VALUES ('v1', 1, ?)",
+      Date.now()
+    );
   }
 
   async fetch(request) {
@@ -1021,6 +1121,68 @@ export class BayviewLive extends DurableObject {
       return new Response(null, { status: 101, webSocket: client });
     }
 
+    if (request.method === "GET" && url.pathname === "/player-records") {
+      const sessionToken = request.headers.get("X-Wotan-Session") || "";
+      const valid = origin && sessionToken ? await verifySignedToken(sessionToken, this.getSigningSecret(), "pub") : false;
+      if (!valid) {
+        return Response.json({ ok: false, error: "Forbidden" }, { status: 403, headers: { ...cors, "Cache-Control": "no-store" } });
+      }
+      const nickname = String(url.searchParams.get("nickname") || "").trim().slice(0, 80);
+      const playerKey = nickname.toLocaleLowerCase("en-US");
+      if (!playerKey) {
+        return Response.json({ ok: false, error: "Nickname is required" }, { status: 400, headers: { ...cors, "Cache-Control": "no-store" } });
+      }
+      this.ensurePlayerRecordIndex();
+      const aggregate = this.ctx.storage.sql.exec(
+        `SELECT COUNT(*) AS total_races,
+          SUM(CASE WHEN is_winner = 1 THEN 1 ELSE 0 END) AS wins,
+          MAX(finished_at) AS updated_at
+         FROM player_race_records WHERE player_key = ?`, playerKey
+      ).toArray()[0] || {};
+      const allWins = this.ctx.storage.sql.exec(
+        "SELECT race_id, race_number, finished_at, position, winner_time, nickname FROM player_race_records WHERE player_key = ? AND is_winner = 1",
+        playerKey
+      ).toArray();
+      const best = allWins.map((row) => ({
+        id: String(row.race_id), number: Number(row.race_number) || 0,
+        finishedAt: Number(row.finished_at) || 0, pos: String(row.position || "1"),
+        time: String(row.winner_time || ""), winner: true,
+      })).filter((row) => raceTimeMilliseconds(row.time) > 0)
+        .sort((a, b) => raceTimeMilliseconds(a.time) - raceTimeMilliseconds(b.time) || b.finishedAt - a.finishedAt)
+        .slice(0, 10);
+      const latestRows = this.ctx.storage.sql.exec(
+        `SELECT race_id, race_number, finished_at, is_winner, position, race_time, winner_time, nickname
+         FROM player_race_records WHERE player_key = ?
+         ORDER BY finished_at DESC, race_number DESC LIMIT 10`, playerKey
+      ).toArray();
+      const latest = latestRows.map((row) => ({
+        id: String(row.race_id), number: Number(row.race_number) || 0,
+        finishedAt: Number(row.finished_at) || 0, pos: String(row.position || ""),
+        time: Number(row.is_winner) ? String(row.winner_time || row.race_time || "") : String(row.race_time || ""),
+        winner: Number(row.is_winner) === 1,
+      }));
+      const activeDays = new Map();
+      allWins.forEach((row) => {
+        const ms = raceTimeMilliseconds(row.winner_time);
+        const at = Number(row.finished_at) || 0;
+        if (!ms || !at) return;
+        const day = new Date(at).toISOString().slice(0, 10);
+        activeDays.set(day, (activeDays.get(day) || 0) + ms);
+      });
+      const average = activeDays.size
+        ? Math.round(Array.from(activeDays.values()).reduce((sum, ms) => sum + ms, 0) / activeDays.size)
+        : 0;
+      const avgMinutes = Math.floor(average / 60000);
+      const avgSeconds = Math.round((average % 60000) / 1000);
+      return Response.json({
+        ok: true, nickname: latestRows[0]?.nickname || allWins[0]?.nickname || nickname,
+        totalRaces: Number(aggregate.total_races) || 0, wins: Number(aggregate.wins) || 0,
+        bestTime: best[0]?.time || "", latest, best,
+        avgRaceTimePerActiveDay: activeDays.size ? `${avgMinutes}m ${String(avgSeconds).padStart(2, "0")}s` : "—",
+        updatedAt: Number(aggregate.updated_at) || Date.now(),
+      }, { headers: { ...cors, "Cache-Control": "no-store" } });
+    }
+
     if (request.method === "GET" && url.pathname === "/archive") {
       const providedKey = url.searchParams.get("k") || "";
       const sessionToken = request.headers.get("X-Wotan-Session") || "";
@@ -1099,19 +1261,22 @@ export class BayviewLive extends DurableObject {
       const drivers = Array.isArray(raw && raw.d) ? raw.d : [];
       const races = Array.isArray(raw && raw.r) ? raw.r : [];
       let stored = 0;
+      this.ensurePlayerRecordIndex();
       for (const rec of races) {
         if (!Array.isArray(rec) || rec.length < 3) continue;
         const rnum = Number(rec[0]) || 0;
         const rid = String(rec[1] || "").trim();
         const finAt = Number(rec[2]) || 0;
         if (!rid) continue;
+        const archivedPayload = JSON.stringify({ rDrv: drivers, rRec: rec });
         this.ctx.storage.sql.exec(
           "INSERT OR REPLACE INTO archived_races (id, race_number, finished_at, payload) VALUES (?, ?, ?, ?)",
           rid,
           rnum,
           finAt,
-          JSON.stringify({ rDrv: drivers, rRec: rec })
+          archivedPayload
         );
+        this.storePlayerRaceRecords(rec, drivers, rid);
         stored++;
       }
       const cntRow = this.ctx.storage.sql.exec("SELECT COUNT(*) AS cnt FROM archived_races").toArray();

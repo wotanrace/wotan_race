@@ -6,14 +6,16 @@
   let currentName = '';
   let activeTab = 'overview';
   let chatTimer = 0;
-  let profileArchive = [];
+  let profileRefreshTimer = 0;
+  let profileRecords = null;
   let profileRaceMode = 'latest';
 
   function authState() { return window.WotanApp && window.WotanApp.getVaultState ? window.WotanApp.getVaultState() : {}; }
   function getRaceList(name) {
     if (!provider) return [];
+    if (profileRecords && String(profileRecords.nickname || '').trim().toLowerCase() === String(name || '').trim().toLowerCase() && Array.isArray(profileRecords.latest)) return profileRecords.latest;
     const data = provider.getData() || {};
-    const all = [].concat(data.recentRaces || [], data.races || [], profileArchive, provider.getArchive() || [], data.lastRace ? [data.lastRace] : []);
+    const all = [].concat(data.recentRaces || [], data.races || [], provider.getArchive() || [], data.lastRace ? [data.lastRace] : []);
     const key = String(name || '').trim().toLowerCase();
     const unique = new Map();
     all.forEach(race => {
@@ -67,15 +69,15 @@
     const profile = provider && provider.getProfile(name) || {};
     const ranking = (provider && provider.getData().ranking || []).find(row => String(row.winner || '').trim().toLowerCase() === name.trim().toLowerCase());
     const races = getRaceList(name);
-    const wins = Number(ranking && ranking.wins || races.filter(r => r.winner).length || 0);
+    const wins = Number(profileRecords && profileRecords.wins != null ? profileRecords.wins : (ranking && ranking.wins || races.filter(r => r.winner).length || 0));
     const observedBest = races.filter(r => r.winner && timeMs(r.time)).map(r => r.time).sort((a,b) => timeMs(a)-timeMs(b))[0] || '';
-    const bestTime = String((ranking && ranking.bestTime) || observedBest || '—');
+    const bestTime = String((profileRecords && profileRecords.bestTime) || (ranking && ranking.bestTime) || observedBest || '—');
     const bestMs = timeMs(bestTime);
     const flagCode = profile.countryCode || (window.WotanApp && window.WotanApp.resolveCountryCode ? window.WotanApp.resolveCountryCode(profile.nationality) : '');
     const flag = flagCode ? `<img class="bv-profile-flag" src="https://flagcdn.com/w40/${esc(String(flagCode).toLowerCase())}.png" alt="${esc(profile.nationality || '')}">` : '';
     const gallery = Array.isArray((social && social.carShowcase)) ? social.carShowcase : ['', '', ''];
     return `<div class="bv-profile-content-columns"><section class="bv-profile-left-column"><div class="bv-profile-identity">${flag}<div><h2>${esc(name)}</h2><p>${esc(profile.nationality || 'Nationality not set')} <span>//</span> ${esc(profile.car || 'Car not set')}</p></div></div>
-      <div class="bv-profile-stats"><div><span>NATIONALITY</span><strong>${esc(profile.nationality || '—')}</strong></div><div><span>MAIN CAR</span><strong>${esc(profile.car || '—')}</strong></div><div><span>TOTAL WINS</span><strong>${wins.toLocaleString()}</strong></div><div><span>AVG. RACE TIME / ACTIVE DAY</span><strong>${esc(avgTimePerDay(name))}</strong></div><div><span>PERSONAL BEST</span><strong>${esc(bestTime)}</strong></div></div>
+      <div class="bv-profile-stats"><div><span>NATIONALITY</span><strong>${esc(profile.nationality || '—')}</strong></div><div><span>MAIN CAR</span><strong>${esc(profile.car || '—')}</strong></div><div><span>TOTAL WINS</span><strong>${wins.toLocaleString()}</strong></div><div><span>AVG. RACE TIME / ACTIVE DAY</span><strong>${esc(profileRecords && profileRecords.avgRaceTimePerActiveDay || avgTimePerDay(name))}</strong></div><div><span>PERSONAL BEST</span><strong>${esc(bestTime)}</strong></div></div>
       <div class="bv-profile-cars">${[0,1,2].map((index)=>`<div class="bv-profile-car-tile">${gallery[index] ? `<img data-profile-car-key="${esc(gallery[index])}" alt="${esc(name)} car photo ${index+1}">` : '<span>COMING<br>SOON</span>'}</div>`).join('')}</div>
       ${renderReactionInline(name)}</section>
       <section class="bv-profile-right-column">${profileRaceFrame(name)}${renderWallPreview()}</section></div>`;
@@ -84,9 +86,9 @@
     const profile = provider && provider.getProfile(name) || {};
     const ranking = (provider && provider.getData().ranking || []).find(row => String(row.winner || '').trim().toLowerCase() === name.trim().toLowerCase());
     const races = getRaceList(name);
-    const bestTime = String((ranking && ranking.bestTime) || races.filter(r => r.winner && timeMs(r.time)).map(r => r.time).sort((a,b)=>timeMs(a)-timeMs(b))[0] || '—');
+    const bestTime = String((profileRecords && profileRecords.bestTime) || (ranking && ranking.bestTime) || races.filter(r => r.winner && timeMs(r.time)).map(r => r.time).sort((a,b)=>timeMs(a)-timeMs(b))[0] || '—');
     const bestMs = timeMs(bestTime);
-    const bestRaces = races.filter(r=>r.winner && timeMs(r.time)).sort((a,b)=>timeMs(a.time)-timeMs(b.time)).slice(0,10);
+    const bestRaces = profileRecords && Array.isArray(profileRecords.best) ? profileRecords.best : races.filter(r=>r.winner && timeMs(r.time)).sort((a,b)=>timeMs(a.time)-timeMs(b.time)).slice(0,10);
     const rows = profileRaceMode === 'best' ? bestRaces : races.slice(0,10);
     const title = profileRaceMode === 'best' ? '10 BEST WINS' : 'LAST 10 RACES';
     const detail = profileRaceMode === 'best' ? 'LOWEST WIN TIME' : 'NEWEST FIRST';
@@ -153,7 +155,7 @@
     if (!currentName || !apiUrl()) return;
     activeTab = 'overview';
     profileRaceMode = 'latest';
-    profileArchive = [];
+    profileRecords = null;
     document.getElementById('bvDriverProfileModal')?.remove();
     const modal = document.createElement('div');
     modal.id = 'bvDriverProfileModal';
@@ -174,7 +176,7 @@
       else panel.innerHTML = renderChat(await getChat());
     }
     modal.addEventListener('click', async event => {
-      if (event.target === modal || event.target.closest('.bv-profile-close')) { modal.remove(); clearInterval(chatTimer); return; }
+      if (event.target === modal || event.target.closest('.bv-profile-close')) { modal.remove(); clearInterval(chatTimer); clearInterval(profileRefreshTimer); return; }
       const tab = event.target.closest('[data-profile-tab]');
       if (tab) { activeTab = tab.dataset.profileTab; renderTab(); return; }
       if (event.target.closest('[data-profile-race-toggle]')) { profileRaceMode = profileRaceMode === 'best' ? 'latest' : 'best'; await renderTab(); return; }
@@ -215,10 +217,18 @@
         await renderTab();
       } catch(error) { status.textContent = error.message || 'Message could not be sent.'; }
     });
-    const closeOnEscape = event => { if(event.key==='Escape' && document.body.contains(modal)){modal.remove();clearInterval(chatTimer);document.removeEventListener('keydown',closeOnEscape);} };
+    const closeOnEscape = event => { if(event.key==='Escape' && document.body.contains(modal)){modal.remove();clearInterval(chatTimer);clearInterval(profileRefreshTimer);document.removeEventListener('keydown',closeOnEscape);} };
     document.addEventListener('keydown',closeOnEscape);
-    Promise.all([getProfileSocial().catch(()=>{social={comments:[],commentsCount:0,likes:0,dislikes:0,userReaction:null};}),provider.loadArchive ? provider.loadArchive() : Promise.resolve(provider.getArchive() || [])]).then(results=>{profileArchive=Array.isArray(results[1])?results[1]:[];return renderTab();}).catch(()=>renderTab());
+    Promise.all([getProfileSocial().catch(()=>{social={comments:[],commentsCount:0,likes:0,dislikes:0,userReaction:null};}),provider.loadPlayerRecords ? provider.loadPlayerRecords(currentName) : Promise.resolve(null)]).then(results=>{profileRecords=results[1];return renderTab();}).catch(()=>renderTab());
     chatTimer = window.setInterval(() => { if (activeTab==='chat' && document.body.contains(modal)) renderTab(); },6000);
+    clearInterval(profileRefreshTimer);
+    profileRefreshTimer = window.setInterval(async () => {
+      if (!document.body.contains(modal) || activeTab !== 'overview' || !provider.loadPlayerRecords) return;
+      const next = await provider.loadPlayerRecords(currentName);
+      if (!next || Number(next.updatedAt || 0) <= Number(profileRecords && profileRecords.updatedAt || 0)) return;
+      profileRecords = next;
+      await renderTab();
+    },30000);
   }
 
   // Ranking rows are rebuilt during live refreshes. Capture at document level so
