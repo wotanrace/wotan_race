@@ -1305,11 +1305,207 @@ export class BayviewLive extends DurableObject {
   }
 }
 
+function rotationPeerUrls(env) {
+  return String(env.ROTATION_PEERS || "")
+    .split(/[\s,;]+/)
+    .map((value) => value.trim().replace(/\/$/, ""))
+    .filter((value) => /^https:\/\//i.test(value));
+}
+
+function stableShardIndex(value, count) {
+  let hash = 2166136261;
+  for (const char of String(value || "")) {
+    hash ^= char.charCodeAt(0);
+    hash = Math.imul(hash, 16777619);
+  }
+  return (hash >>> 0) % Math.max(1, count);
+}
+
+async function rotationForward(url, request, body) {
+  const headers = new Headers(request.headers);
+  headers.delete("host");
+  headers.delete("content-length");
+  const init = { method: request.method, headers, redirect: "manual" };
+  if (request.method !== "GET" && request.method !== "HEAD") init.body = body;
+  return fetch(url, init);
+}
+
+async function rotationFetch(request, env, stub) {
+  const url = new URL(request.url);
+  const origin = isAllowedOrigin(request);
+  const cors = baseCorsHeaders(origin);
+  const peers = rotationPeerUrls(env);
+  const isCoordinator = String(env.ROTATION_ROLE || "primary").toLowerCase() !== "shard";
+
+  if (request.method === "OPTIONS") {
+    if (!origin) return new Response("Forbidden", { status: 403, headers: { "X-Robots-Tag": "noindex" } });
+    return new Response(null, { status: 204, headers: cors });
+  }
+
+  // These two routes do not need SQLite and remain available while one account
+  // is at its daily Durable Object write limit.
+  if (request.method === "GET" && url.pathname === "/health") {
+    return Response.json({ ok: true, worker: "wotan-bayview-live", rotation: isCoordinator ? "coordinator" : "shard", peers: peers.length }, {
+      headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" },
+    });
+  }
+  if (request.method === "GET" && url.pathname === "/session") {
+    if (!origin) return Response.json({ ok: false, error: "Forbidden origin" }, { status: 403, headers: cors });
+    const secret = env.WIDGET_KEY || env.PUSH_TOKEN || "";
+    if (!secret) return Response.json({ ok: false, error: "Session signing secret is not configured" }, { status: 503, headers: cors });
+    const token = await signToken(secret, "pub", PUB_TOKEN_TTL_SEC);
+    return Response.json({ ok: true, token, expiresIn: PUB_TOKEN_TTL_SEC }, { headers: { ...cors, "Cache-Control": "no-store" } });
+  }
+
+  if (!isCoordinator || !peers.length) return stub.fetch(request);
+
+  if (request.method === "GET" && url.pathname === "/data") {
+    if (!origin) return Response.json({ ok: false, error: "Forbidden origin" }, { status: 403, headers: cors });
+    const token = request.headers.get("X-Wotan-Session") || "";
+    if (!(await verifySignedToken(token, env.WIDGET_KEY || env.PUSH_TOKEN || "", "pub"))) {
+      return Response.json({ ok: false, error: "Invalid or expired session" }, { status: 403, headers: cors });
+    }
+    const candidates = await Promise.all([stub.fetch(request.clone()).catch(() => null), ...peers.map((peer) => rotationForward(peer + url.pathname + url.search, request, null).catch(() => null))]);
+    const snapshots = [];
+    for (const response of candidates) {
+      if (!response || !response.ok) continue;
+      try { snapshots.push(await response.json()); } catch {}
+    }
+    if (!snapshots.length) return Response.json({ ok: false, error: "All rotation stores are unavailable" }, { status: 503, headers: cors });
+    snapshots.sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0) || Number(b.revision || 0) - Number(a.revision || 0));
+    return Response.json(snapshots[0], { headers: { ...cors, "Cache-Control": "no-store" } });
+  }
+
+  if (request.method === "GET" && url.pathname === "/player-records") {
+    if (!origin) return Response.json({ ok: false, error: "Forbidden origin" }, { status: 403, headers: cors });
+    const token = request.headers.get("X-Wotan-Session") || "";
+    if (!(await verifySignedToken(token, env.WIDGET_KEY || env.PUSH_TOKEN || "", "pub"))) return Response.json({ ok: false, error: "Invalid or expired session" }, { status: 403, headers: cors });
+    const candidates = await Promise.all([stub.fetch(request.clone()).catch(() => null), ...peers.map((peer) => rotationForward(peer + url.pathname + url.search, request, null).catch(() => null))]);
+    const records = [];
+    for (const response of candidates) {
+      if (!response || !response.ok) continue;
+      try { const item = await response.json(); if (item && item.ok) records.push(item); } catch {}
+    }
+    if (!records.length) return Response.json({ ok: false, error: "No rotation store has player records" }, { status: 503, headers: cors });
+    const latestById = new Map();
+    const bestById = new Map();
+    for (const record of records) {
+      for (const race of Array.isArray(record.latest) ? record.latest : []) if (race && race.id) latestById.set(String(race.id), race);
+      for (const race of Array.isArray(record.best) ? record.best : []) if (race && race.id) bestById.set(String(race.id), race);
+    }
+    const latest = [...latestById.values()].sort((a, b) => Number(b.finishedAt || 0) - Number(a.finishedAt || 0) || Number(b.number || 0) - Number(a.number || 0)).slice(0, 10);
+    const best = [...bestById.values()].sort((a, b) => raceTimeMilliseconds(a.time) - raceTimeMilliseconds(b.time) || Number(b.finishedAt || 0) - Number(a.finishedAt || 0)).slice(0, 10);
+    return Response.json({ ...records[0], totalRaces: records.reduce((sum, record) => sum + (Number(record.totalRaces) || 0), 0), wins: records.reduce((sum, record) => sum + (Number(record.wins) || 0), 0), bestTime: best[0]?.time || records[0].bestTime || "", latest, best, updatedAt: Math.max(...records.map((record) => Number(record.updatedAt) || 0)) }, { headers: { ...cors, "Cache-Control": "no-store" } });
+  }
+
+  if (request.method === "GET" && url.pathname === "/archive") {
+    const candidates = await Promise.all([stub.fetch(request.clone()).catch(() => null), ...peers.map((peer) => rotationForward(peer + url.pathname + url.search, request, null).catch(() => null))]);
+    const allDrivers = [];
+    const driverIds = new Map();
+    const allRaces = new Map();
+    for (const response of candidates) {
+      if (!response || !response.ok) continue;
+      try {
+        const archive = await response.json();
+        if (!archive || archive.v !== 2 || !Array.isArray(archive.r)) continue;
+        const remap = (index) => {
+          const name = Array.isArray(archive.d) ? archive.d[Number(index)] : "";
+          if (!name) return -1;
+          if (!driverIds.has(name)) { driverIds.set(name, allDrivers.length); allDrivers.push(name); }
+          return driverIds.get(name);
+        };
+        for (const sourceRace of archive.r) {
+          if (!Array.isArray(sourceRace)) continue;
+          const race = sourceRace.map((value) => Array.isArray(value) ? value.map((item) => Array.isArray(item) ? item.map((cell) => cell) : item) : value);
+          race[3] = remap(race[3]);
+          if (Array.isArray(race[9])) race[9] = race[9].map((player) => { if (!Array.isArray(player)) return player; const copy = player.slice(); copy[1] = remap(player[1]); return copy; });
+          allRaces.set(String(race[1] || race[0]), race);
+        }
+      } catch {}
+    }
+    const limit = Math.max(1, Math.min(500, Number(url.searchParams.get("limit")) || 200));
+    const races = [...allRaces.values()].sort((a, b) => Number(b[0]) - Number(a[0]) || Number(b[2]) - Number(a[2])).slice(0, limit);
+    return new Response(JSON.stringify({ v: 2, d: allDrivers, r: races }), { headers: { ...cors, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
+  }
+
+  if (request.method === "POST" && url.pathname === "/push") {
+    if (!(await verifyBearerToken(request.headers.get("Authorization"), env.PUSH_TOKEN))) {
+      return Response.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+    }
+    const body = await request.clone().arrayBuffer();
+    const results = await Promise.all([stub.fetch(request.clone()), ...peers.map((peer) => rotationForward(peer + "/push", request, body).catch(() => null))]);
+    for (const response of results) if (response && response.ok) return response;
+    return Response.json({ ok: false, error: "No rotation store accepted the board snapshot" }, { status: 503 });
+  }
+
+  if (request.method === "POST" && url.pathname === "/archive-batch") {
+    if (!(await verifyBearerToken(request.headers.get("Authorization"), env.PUSH_TOKEN))) {
+      return Response.json({ ok: false, error: "Unauthorized" }, { status: 401 });
+    }
+    let payload;
+    try { payload = await request.clone().json(); }
+    catch { return Response.json({ ok: false, error: "Invalid archive JSON body" }, { status: 400 }); }
+    const drivers = Array.isArray(payload && payload.d) ? payload.d : [];
+    const races = Array.isArray(payload && payload.r) ? payload.r : [];
+    if (!races.length) return Response.json({ ok: true, stored: 0, totalArchived: 0 });
+    const groups = Array.from({ length: peers.length + 1 }, () => []);
+    for (const race of races) {
+      const raceId = String(Array.isArray(race) ? race[1] : "");
+      const idx = stableShardIndex(raceId || (race && race[0]), groups.length);
+      groups[idx].push(race);
+    }
+    const batches = groups.map((group, shardIndex) => ({ shardIndex, d: drivers, r: group })).filter((group) => group.r.length);
+    let stored = 0;
+    let failed = 0;
+    for (const batch of batches) {
+      const destination = batch.shardIndex === 0 ? "" : peers[batch.shardIndex - 1];
+      const payloadText = JSON.stringify({ d: batch.d, r: batch.r });
+      let response = null;
+      try {
+        if (destination) response = await rotationForward(destination + "/archive-batch", request, payloadText);
+        else response = await stub.fetch(new Request(request.url, { method: "POST", headers: request.headers, body: payloadText }));
+      } catch {}
+      if (!response || !response.ok) {
+        const fallback = peers.find((peer) => peer !== destination);
+        if (fallback) {
+          try { response = await rotationForward(fallback + "/archive-batch", request, payloadText); } catch {}
+        }
+        if ((!response || !response.ok) && batch.shardIndex !== 0) {
+          try { response = await stub.fetch(new Request(request.url, { method: "POST", headers: request.headers, body: payloadText })); } catch {}
+        }
+      }
+      if (response && response.ok) {
+        try { stored += Number((await response.json()).stored) || batch.r.length; } catch { stored += batch.r.length; }
+      } else failed += batch.r.length;
+    }
+    return Response.json({ ok: failed === 0, stored, failed, totalRaces: races.length, strategy: "stable-race-shard" }, { status: failed ? 503 : 200 });
+  }
+
+  if (url.pathname === "/timer") {
+    if (request.method === "GET") {
+      if (!origin) return Response.json({ ok: false, error: "Forbidden origin" }, { status: 403, headers: cors });
+      const token = request.headers.get("X-Wotan-Session") || "";
+      if (!(await verifySignedToken(token, env.WIDGET_KEY || env.PUSH_TOKEN || "", "pub"))) return Response.json({ ok: false, error: "Invalid or expired session" }, { status: 403, headers: cors });
+      const candidates = await Promise.all([stub.fetch(request.clone()).catch(() => null), ...peers.map((peer) => rotationForward(peer + url.pathname + url.search, request, null).catch(() => null))]);
+      for (const response of candidates) if (response && response.ok) return response;
+      return Response.json({ ok: false, error: "All rotation stores are unavailable" }, { status: 503, headers: cors });
+    }
+    if (request.method === "POST" && await verifyBearerToken(request.headers.get("Authorization"), env.PUSH_TOKEN)) {
+      const body = await request.clone().arrayBuffer();
+      const results = await Promise.all([stub.fetch(request.clone()).catch(() => null), ...peers.map((peer) => rotationForward(peer + "/timer", request, body).catch(() => null))]);
+      for (const response of results) if (response && response.ok) return response;
+      return Response.json({ ok: false, error: "No rotation store accepted the timer" }, { status: 503 });
+    }
+  }
+
+  return stub.fetch(request);
+}
+
 export default {
   async fetch(request, env) {
     try {
       const stub = env.BAYVIEW_LIVE.getByName("bayview-global");
-      return await stub.fetch(request);
+      return await rotationFetch(request, env, stub);
     } catch (error) {
       const msg = error instanceof Error ? error.message : String(error);
       console.error(JSON.stringify({ event: "worker_error", error: msg }));
