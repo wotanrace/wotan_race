@@ -2375,6 +2375,7 @@
           <div class="admin-tabs" role="tablist" style="margin-top:16px;">
             <button type="button" class="admin-tab-btn" data-prof-tab="info">01 // PERFIL</button>
             <button type="button" class="admin-tab-btn" data-prof-tab="avatar">02 // AVATAR &amp; GARAGEM</button>
+          <button type="button" class="admin-tab-btn" data-prof-tab="tuning">03 // NFS MW TUNING</button>
             <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
               <span id="profAdminLinkWrap"></span>
               <a class="admin-action-btn" href="${linkBase}inventory/">VER LOJA FANTASMA &amp; INVENTÁRIO &gt;&gt;&gt;</a>
@@ -2387,7 +2388,7 @@
       `;
 
       const tabBody = document.getElementById('profileTabBody');
-      let activeProfTab = window.location.hash === '#avatar' ? 'avatar' : 'info';
+      let activeProfTab = window.location.hash === '#avatar' ? 'avatar' : (window.location.hash === '#tuning' ? 'tuning' : 'info');
       let lastProfEmail = (vaultState.user && vaultState.user.email) || '';
       let lastProfSig = JSON.stringify((vaultState.user && vaultState.user.avatarConfig) || null);
       let lastProfAuth = canEditOwnAvatar(vaultState.user);
@@ -2442,6 +2443,11 @@
               <div class="hud-card-body">
                 <div id="profileAvatarGate"></div>
                 <div id="profileAvatarStudioRoot"></div>
+                <section class="profile-car-showcase-settings" aria-label="Car profile photos">
+                  <div class="profile-car-showcase-head"><h3>CAR SHOWCASE PHOTOS</h3><span>3 SQUARE SLOTS // JPG / PNG / WEBP</span></div>
+                  <div id="profileCarShowcaseGrid" class="profile-car-showcase-grid"></div>
+                  <div id="profileCarShowcaseStatus" class="comment-feedback" role="status" aria-live="polite"></div>
+                </section>
               </div>
             </section>
           `;
@@ -2464,6 +2470,77 @@
               onSaveUser: editable ? saveUserAvatarAction : null
             });
           }
+          const showcaseGrid = document.getElementById('profileCarShowcaseGrid');
+          const showcaseStatus = document.getElementById('profileCarShowcaseStatus');
+          const showcaseKeys = Array.isArray(user && user.avatarConfig && user.avatarConfig.carShowcase) ? user.avatarConfig.carShowcase.slice(0, 3) : ['', '', ''];
+          while (showcaseKeys.length < 3) showcaseKeys.push('');
+          const renderShowcase = media => {
+            if (!showcaseGrid) return;
+            showcaseGrid.innerHTML = [0,1,2].map(index => {
+              const key = showcaseKeys[index];
+              const src = key && media && media[key] ? media[key] : '';
+              return `<label class="profile-car-showcase-slot">${src ? `<img src="${escapeHtml(src)}" alt="Car showcase ${index + 1}">` : '<span class="profile-car-coming-soon">COMING<br>SOON</span>'}<span class="profile-car-slot-label">${index === 0 ? 'MAIN CAR' : 'CAR ' + (index + 1)}</span><input type="file" accept="image/jpeg,image/png,image/webp" data-car-photo-slot="${index}" ${editable ? '' : 'disabled'} aria-label="Upload car photo ${index + 1}"></label>`;
+            }).join('');
+          };
+          const loadShowcase = async () => {
+            const keys = showcaseKeys.filter(Boolean);
+            if (!keys.length || !getApiUrl()) { renderShowcase({}); return; }
+            try {
+              const response = await fetch(getApiUrl() + '?action=magazineMedia&keys=' + encodeURIComponent(keys.join(',')) + '&_=' + Date.now(), { cache:'no-store' });
+              const data = await response.json();
+              renderShowcase(data && data.media || {});
+            } catch (_) { renderShowcase({}); }
+          };
+          const resizePhoto = file => new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onerror = reject;
+            reader.onload = () => {
+              const image = new Image();
+              image.onerror = reject;
+              image.onload = () => {
+                const canvas = document.createElement('canvas');
+                canvas.width = 600; canvas.height = 600;
+                const ctx = canvas.getContext('2d');
+                const side = Math.min(image.width, image.height);
+                ctx.drawImage(image, (image.width - side) / 2, (image.height - side) / 2, side, side, 0, 0, 600, 600);
+                resolve(canvas.toDataURL('image/jpeg', 0.82));
+              };
+              image.src = String(reader.result || '');
+            };
+            reader.readAsDataURL(file);
+          });
+          if (showcaseGrid && editable) showcaseGrid.addEventListener('change', async event => {
+            const input = event.target.closest('[data-car-photo-slot]');
+            const file = input && input.files && input.files[0];
+            if (!file) return;
+            if (file.size > 12 * 1024 * 1024) { showcaseStatus.textContent = 'Choose an image under 12 MB.'; input.value = ''; return; }
+            const slot = Number(input.dataset.carPhotoSlot);
+            input.disabled = true;
+            showcaseStatus.textContent = 'Resizing and saving photo…';
+            try {
+              const encoded = await resizePhoto(file);
+              const images = ['', '', ''];
+              const preserve = [true, true, true];
+              images[slot] = encoded; preserve[slot] = false;
+              const saved = await apiPostAction({ action:'saveProfileCarImages', sessionToken:vaultState.sessionToken, images:images, preserve:preserve });
+              if (!saved || !saved.ok) throw new Error((saved && saved.error) || 'Could not save this photo.');
+              showcaseKeys.splice(0, 3, ...(saved.carShowcase || ['', '', '']));
+              if (saved.user) saveStoredSession(vaultState.sessionToken, saved.user);
+              showcaseStatus.textContent = 'Photo saved to your profile.';
+              await loadShowcase();
+            } catch (error) { showcaseStatus.textContent = error.message || 'Could not save this photo.'; }
+            finally { const current = showcaseGrid.querySelector(`[data-car-photo-slot="${slot}"]`); if (current) current.disabled = false; }
+          });
+          loadShowcase();
+          return;
+        }
+
+        if (activeProfTab === 'tuning') {
+          const editable = canEditOwnAvatar(user);
+          tabBody.innerHTML = `<section class="hud-card"><div class="hud-card-header"><span class="hud-header-accent">03 //</span> NFS MOST WANTED SAVE TUNING</div><div class="hud-card-body"><div id="nfsmwTuningGate"></div><div id="nfsmwTuningRoot"></div></div></section>`;
+          if (!editable) mountReadonlyLoginGate(document.getElementById('nfsmwTuningGate'), 'Sign in to inspect your own local NFS Most Wanted save file. The save is parsed in this browser and is never uploaded.');
+          const tuningRoot = document.getElementById('nfsmwTuningRoot');
+          if (editable && tuningRoot && window.WotanNfsmwTuning) window.WotanNfsmwTuning.mount(tuningRoot);
           return;
         }
 
@@ -2589,7 +2666,7 @@
       document.querySelectorAll('[data-prof-tab]').forEach(btn => {
         btn.addEventListener('click', () => {
           activeProfTab = btn.dataset.profTab;
-          window.location.hash = activeProfTab === 'avatar' ? '#avatar' : '';
+          window.location.hash = activeProfTab === 'avatar' || activeProfTab === 'tuning' ? '#' + activeProfTab : '';
           renderProfileTabView();
         });
       });

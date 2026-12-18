@@ -4504,6 +4504,7 @@ function renderMediaComingSoonPage(appEl, opts) {
     else if (pageType === 'dvds') renderDvdsPage(appEl);
     else if (pageType === 'magazines') renderMagazinesPage(appEl);
     else if (pageType === 'bvtv') renderBvtvPage(appEl);
+    else if (pageType === 'community' && window.WotanCommunityPage) window.WotanCommunityPage.render(appEl, { root:getRootPrefix(), renderNav:renderNav, renderFooter:renderFooter });
     else if (pageType === 'socials') renderSocialsPage(appEl);
     else if (pageType === 'suggestions') renderSuggestionsPage(appEl);
     else if (pageType === 'profile') mountVaultPage('renderProfilePage', appEl);

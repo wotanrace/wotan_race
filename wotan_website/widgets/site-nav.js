@@ -22,6 +22,7 @@
       { key: 'dvds', label: 'DVD', href: linkBase + 'dvds/' },
       { key: 'magazines', label: 'MAG', href: linkBase + 'magazines/' },
       { key: 'bvtv', label: 'LIVE', href: linkBase + 'bvtv/', live: true },
+      { key: 'community', label: 'COMMUNITY', href: linkBase + 'community/' },
       { key: 'socials', label: 'LINKS', href: linkBase + 'socials/' },
       { key: 'suggestions', label: 'SUGGESTIONS', href: linkBase + 'suggestions/' },
       { key: 'reward', label: 'REWARD', href: linkBase + 'reward/' }

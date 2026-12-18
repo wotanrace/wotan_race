@@ -1006,6 +1006,14 @@
       return k && state.profiles ? (state.profiles[k] || null) : null;
     }
 
+    if (window.WotanBayviewProfilePopup) {
+      window.WotanBayviewProfilePopup.configure({
+        getProfile: getDriverProfile,
+        getData: () => state.data || {},
+        getArchive: () => state.archiveRaces || []
+      });
+    }
+
     function isDiscordRegistrationProfile(profile) {
       const source = String((profile && profile.source) || '').trim().toUpperCase();
       return source === 'DISCORD' || source.startsWith('DISCORD_REG_');
@@ -2296,7 +2304,7 @@
                 return `<tr class="bv-recent-race-row">
                   <td class="bv-td-pos"><span class="bv-rank-badge">#${esc(raceNum || '--')}</span></td>
                   <td class="bv-td-flag">${flagCellHtml}</td>
-                  <td class="bv-driver-cell"><span class="bv-driver-name-only" title="${esc(winner)}">${esc(winner)}</span></td>
+                  <td class="bv-driver-cell"><button type="button" class="bv-driver-name-only" data-player-profile="${esc(winner)}" title="Open ${esc(winner)} profile">${esc(winner)}</button></td>
                   <td class="bv-table-prof-td bv-td-nat">${natTdHtml}</td>
                   <td class="bv-table-prof-td bv-td-car">${carTdHtml}</td>
                   <td class="bv-mono bv-td-recent-time">${esc(bestTime)}</td>
@@ -2331,7 +2339,7 @@
                 <tr class="${rCls}">
                   <td class="bv-td-pos"><span class="bv-rank-badge ${badgeCls}">${esc('#' + r)}</span></td>
                   <td class="bv-td-flag">${flagCellHtml}</td>
-                  <td class="bv-driver-cell"><span class="bv-driver-name-only" title="${esc(p.winner)}">${esc(p.winner)}</span></td>
+                  <td class="bv-driver-cell"><button type="button" class="bv-driver-name-only" data-player-profile="${esc(p.winner)}" title="Open ${esc(p.winner)} profile">${esc(p.winner)}</button></td>
                   <td class="bv-table-prof-td bv-td-nat">${natTdHtml}</td>
                   <td class="bv-table-prof-td bv-td-car">${carTdHtml}</td>
                   <td>
@@ -2391,7 +2399,7 @@
                   const reportRaceNum = raceNum || totalRacesCount || 1;
                   return `<div class="bv-mob-rank-row bv-mob-recent-race-row">
                     <span class="bv-mob-pos">#${esc(raceNum || '--')}</span><span class="bv-mob-nat">${flagDotHtml}</span>
-                    <span class="bv-mob-driver" title="${esc(winner)}">${esc(winner)}</span><span class="bv-mob-car-col">${carCellHtml}</span>
+                    <button type="button" class="bv-mob-driver bv-player-profile-trigger" data-player-profile="${esc(winner)}" title="Open ${esc(winner)} profile">${esc(winner)}</button><span class="bv-mob-car-col">${carCellHtml}</span>
                     <span class="bv-mob-time bv-mono">${esc(bestTime)}</span>
                     <span class="bv-mono bv-recent-diff ${diffClass}">${esc(diffText)}</span>
                     <span class="bv-mob-wins bv-mono">${esc(race.winnerTime || '--')}</span><span class="bv-mob-time bv-mono">${timeText}</span>
@@ -2416,7 +2424,7 @@
                   <div class="bv-mob-rank-row ${rCls}">
                     <span class="bv-mob-pos"><span class="bv-rank-badge ${rCls}">${esc('#' + r)}</span></span>
                     <span class="bv-mob-nat">${flagDotHtml}</span>
-                    <span class="bv-mob-driver" title="${esc(p.winner)}">${esc(p.winner)}</span>
+                    <button type="button" class="bv-mob-driver bv-player-profile-trigger" data-player-profile="${esc(p.winner)}" title="Open ${esc(p.winner)} profile">${esc(p.winner)}</button>
                     <span class="bv-mob-car-col">${carCellHtml}</span>
                     <span class="bv-mob-wins bv-mono">${esc(p.wins)}</span>
                     <span class="bv-mob-time bv-mono">${esc(p.bestTime || '--')}</span>
@@ -2568,6 +2576,13 @@
     }
 
     appEl.addEventListener('click', ev => {
+      const profileBtn = ev.target && ev.target.closest ? ev.target.closest('[data-player-profile]') : null;
+      if (profileBtn && window.WotanBayviewProfilePopup) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        window.WotanBayviewProfilePopup.open(profileBtn.getAttribute('data-player-profile') || '');
+        return;
+      }
       const claimBtn = ev.target && ev.target.closest ? ev.target.closest('[data-claim-open]') : null;
       if (claimBtn) {
         ev.preventDefault();
