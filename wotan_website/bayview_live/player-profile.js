@@ -5,7 +5,6 @@
   let social = null;
   let currentName = '';
   let activeTab = 'overview';
-  let chatTimer = 0;
   let profileRefreshTimer = 0;
   let profileRecords = null;
   let profileRaceMode = 'latest';
@@ -67,20 +66,21 @@
   }
   function profileHtml(name) {
     const profile = provider && provider.getProfile(name) || {};
-    const ranking = (provider && provider.getData().ranking || []).find(row => String(row.winner || '').trim().toLowerCase() === name.trim().toLowerCase());
+    const rankingList = provider && provider.getData().ranking || [];
+    const rankIndex = rankingList.findIndex(row => String(row.winner || '').trim().toLowerCase() === name.trim().toLowerCase());
+    const ranking = rankIndex >= 0 ? rankingList[rankIndex] : null;
+    const rank = ranking ? Number(ranking.rank || rankIndex + 1) : 0;
     const races = getRaceList(name);
     const wins = Number(profileRecords && profileRecords.wins != null ? profileRecords.wins : (ranking && ranking.wins || races.filter(r => r.winner).length || 0));
     const observedBest = races.filter(r => r.winner && timeMs(r.time)).map(r => r.time).sort((a,b) => timeMs(a)-timeMs(b))[0] || '';
     const bestTime = String((profileRecords && profileRecords.bestTime) || (ranking && ranking.bestTime) || observedBest || '—');
-    const bestMs = timeMs(bestTime);
     const flagCode = profile.countryCode || (window.WotanApp && window.WotanApp.resolveCountryCode ? window.WotanApp.resolveCountryCode(profile.nationality) : '');
     const flag = flagCode ? `<img class="bv-profile-flag" src="https://flagcdn.com/w40/${esc(String(flagCode).toLowerCase())}.png" alt="${esc(profile.nationality || '')}">` : '';
     const gallery = Array.isArray((social && social.carShowcase)) ? social.carShowcase : ['', '', ''];
-    return `<div class="bv-profile-content-columns"><section class="bv-profile-left-column"><div class="bv-profile-identity">${flag}<div><h2>${esc(name)}</h2><p>${esc(profile.nationality || 'Nationality not set')} <span>//</span> ${esc(profile.car || 'Car not set')}</p></div></div>
-      <div class="bv-profile-stats"><div><span>NATIONALITY</span><strong>${esc(profile.nationality || '—')}</strong></div><div><span>MAIN CAR</span><strong>${esc(profile.car || '—')}</strong></div><div><span>TOTAL WINS</span><strong>${wins.toLocaleString()}</strong></div><div><span>AVG. RACE TIME / ACTIVE DAY</span><strong>${esc(profileRecords && profileRecords.avgRaceTimePerActiveDay || avgTimePerDay(name))}</strong></div><div><span>PERSONAL BEST</span><strong>${esc(bestTime)}</strong></div></div>
+    return `<div class="bv-profile-content-columns"><section class="bv-profile-left-column"><div class="bv-profile-identity">${flag}<div class="bv-profile-identity-main"><div class="bv-profile-title-line"><h2>${esc(name)}</h2><strong class="bv-profile-top-wins">${wins.toLocaleString()} WINS</strong><strong class="bv-profile-rank">${rank ? '#' + rank : 'UNRANKED'}</strong></div><p>${esc(profile.nationality || 'Nationality not set')} <span>//</span> ${esc(profile.car || 'Car not set')}</p></div>${renderReactionInline(name)}</div>
+      <div class="bv-profile-stats"><div><span>NATIONALITY</span><strong>${esc(profile.nationality || '—')}</strong></div><div><span>MAIN CAR</span><strong>${esc(profile.car || '—')}</strong></div><div><span>AVG. RACE TIME / ACTIVE DAY</span><strong>${esc(profileRecords && profileRecords.avgRaceTimePerActiveDay || avgTimePerDay(name))}</strong></div><div><span>PERSONAL BEST</span><strong>${esc(bestTime)}</strong></div></div>
       <div class="bv-profile-cars">${[0,1,2].map((index)=>`<div class="bv-profile-car-tile">${gallery[index] ? `<img data-profile-car-key="${esc(gallery[index])}" alt="${esc(name)} car photo ${index+1}">` : '<span>COMING<br>SOON</span>'}</div>`).join('')}</div>
-      ${renderReactionInline(name)}</section>
-      <section class="bv-profile-right-column">${profileRaceFrame(name)}${renderWallPreview()}</section></div>`;
+      </section><section class="bv-profile-right-column">${profileRaceFrame(name)}${renderWallPreview()}</section></div>`;
   }
   function profileRaceFrame(name) {
     const profile = provider && provider.getProfile(name) || {};
@@ -110,8 +110,7 @@
       <div class="bv-profile-comment-list">${comments.length ? comments.map(c=>`<article><strong>${esc(c.nickname || 'Driver')}</strong><time>${esc(c.createdAt ? new Date(c.createdAt).toLocaleString() : '')}</time><p>${esc(c.text || '')}</p></article>`).join('') : '<div class="bv-profile-no-races">No comments yet.</div>'}</div>`;
   }
   function renderReactionInline(name) {
-    const state = authState();
-    return `<section class="bv-profile-social-inline"><div class="bv-profile-reaction-buttons"><button type="button" data-profile-reaction="like" class="${social && social.userReaction==='like'?'active':''}">♥ LIKE <b>${Number(social && social.likes || 0)}</b></button><button type="button" data-profile-reaction="dislike" class="${social && social.userReaction==='dislike'?'active':''}">▼ DISLIKE <b>${Number(social && social.dislikes || 0)}</b></button></div>${state && state.sessionToken ? '' : '<span>Sign in to react.</span>'}</section>`;
+    return `<div class="bv-profile-reaction-buttons" aria-label="Likes and dislikes"><button type="button" data-profile-reaction="like" class="${social && social.userReaction==='like'?'active':''}">♥ <b>${Number(social && social.likes || 0)}</b></button><button type="button" data-profile-reaction="dislike" class="${social && social.userReaction==='dislike'?'active':''}">▼ <b>${Number(social && social.dislikes || 0)}</b></button></div>`;
   }
   function renderWallPreview() {
     const comments = social && Array.isArray(social.comments) ? social.comments : [];
@@ -121,13 +120,6 @@
   function profileSkeletonHtml(name) {
     const labels=['NATIONALITY','MAIN CAR','TOTAL WINS','AVG. RACE TIME / ACTIVE DAY','PERSONAL BEST'];
     return `<div class="bv-profile-content-columns is-loading" aria-busy="true"><section class="bv-profile-left-column"><div class="bv-profile-identity"><i class="bv-profile-skel-flag"></i><div><h2>${esc(name)}</h2><p><span class="bv-profile-skel-inline"></span></p></div></div><div class="bv-profile-stats">${labels.map(label=>`<div><span>${label}</span><strong class="bv-profile-skel-value"></strong></div>`).join('')}</div><div class="bv-profile-cars">${Array.from({length:3},()=>'<div class="bv-profile-car-tile bv-profile-skel-tile"></div>').join('')}</div><div class="bv-profile-social-inline"><i class="bv-profile-skel-action"></i><i class="bv-profile-skel-action"></i></div></section><section class="bv-profile-right-column"><section class="bv-profile-race-frame"><div class="bv-profile-race-frame-head"><div><h3>LAST 10 RACES</h3><span>// NEWEST FIRST</span></div><i class="bv-profile-skel-toggle"></i></div><div class="bv-profile-race-column-head"><span>#</span><span>RACE</span><span>DATE</span><span>RESULT</span><span>BEST</span><span>DIFF</span><span>TIME/GAP</span></div><div class="bv-profile-skel-races">${Array.from({length:10},()=>'<i></i>').join('')}</div></section><section class="bv-profile-wall-preview"><div class="bv-profile-wall-heading"><h3>MURAL</h3><i class="bv-profile-skel-toggle"></i></div><div class="bv-profile-wall-empty bv-profile-skel-message"></div></section></section></div>`;
-  }
-  function renderChat(data) {
-    if (!data || data.authRequired) return '<div class="bv-profile-no-races">Sign in to read and join this driver’s chat.</div>';
-    if (!data.ok) return `<div class="bv-profile-no-races">${esc(data.error || 'Chat unavailable.')}</div>`;
-    if (data.isBanned) return '<div class="bv-profile-no-races">Your access to chat is blocked.</div>';
-    const items = Array.isArray(data.messages) ? data.messages : [];
-    return `<div class="bv-profile-chat-list">${items.map(m=>`<article><strong>${esc(m.nickname)}</strong><time>${esc(m.createdAt ? new Date(m.createdAt).toLocaleString() : '')}</time><p>${esc(m.text)}</p>${data.isAdmin && m.authorEmail ? `<button type="button" data-profile-chat-ban="${esc(m.authorEmail)}" data-chat-author="${esc(m.nickname)}">BAN MEMBER</button>` : ''}</article>`).join('') || '<div class="bv-profile-no-races">No chat messages yet.</div>'}</div><form class="bv-profile-chat-form"><textarea maxlength="500" placeholder="Message this driver…" aria-label="Profile chat message"></textarea><button type="submit">SEND</button></form>`;
   }
   async function getProfileSocial() {
     const state = authState();
@@ -142,14 +134,6 @@
     const [likes, dislikes] = await Promise.all([getCommunity(target), getCommunity('driver-dislike:' + currentName.toLowerCase())]);
     social = { ok:true, comments:likes.comments || [], commentsCount:likes.commentsCount || 0, likes:Number(likes.pageLikes || 0), dislikes:Number(dislikes.pageLikes || 0), userReaction:likes.userLiked ? 'like' : (dislikes.userLiked ? 'dislike' : null), carShowcase:social && social.carShowcase || [] };
   }
-  async function getChat() {
-    const state = authState();
-    if (!state || !state.sessionToken) return { authRequired:true };
-    const room = 'profile:' + currentName.toLowerCase();
-    const query = new URLSearchParams({ action:'communityChat', room:room, session:state.sessionToken, _:String(Date.now()) });
-    const response = await fetch(apiUrl() + '?' + query.toString(), { cache:'no-store' });
-    return response.json();
-  }
   function open(name) {
     currentName = String(name || '').trim();
     if (!currentName || !apiUrl()) return;
@@ -160,7 +144,7 @@
     const modal = document.createElement('div');
     modal.id = 'bvDriverProfileModal';
     modal.className = 'bv-player-profile-modal';
-    modal.innerHTML = `<section class="bv-player-profile-dialog" role="dialog" aria-modal="true" aria-label="${esc(currentName)} profile"><header><div><span>WOTAN RACE // DRIVER PROFILE</span><a class="bv-profile-community-link" href="${esc((window.WotanApp && window.WotanApp.getRootPrefix && window.WotanApp.getRootPrefix()) || '../')}community/">COMMUNITY CHAT</a><button type="button" class="bv-profile-close" aria-label="Close profile">×</button></div><nav role="tablist"><button type="button" data-profile-tab="overview" class="active">PROFILE</button><button type="button" data-profile-tab="mural">MURAL</button><button type="button" data-profile-tab="chat">DRIVER CHAT</button></nav></header><div id="bvProfilePanel" class="bv-player-profile-body">${profileSkeletonHtml(currentName)}</div><div id="bvProfileStatus" class="bv-profile-status" role="status" aria-live="polite"></div></section>`;
+    modal.innerHTML = `<section class="bv-player-profile-dialog" role="dialog" aria-modal="true" aria-label="${esc(currentName)} profile"><header><div><span>WOTAN RACE // DRIVER PROFILE</span><a class="bv-profile-community-link" href="${esc((window.WotanApp && window.WotanApp.getRootPrefix && window.WotanApp.getRootPrefix()) || '../')}community/">COMMUNITY CHAT</a><button type="button" class="bv-profile-close" aria-label="Close profile">×</button></div><nav role="tablist"><button type="button" data-profile-tab="overview" class="active">PROFILE</button><button type="button" data-profile-tab="mural">MURAL</button></nav></header><div id="bvProfilePanel" class="bv-player-profile-body">${profileSkeletonHtml(currentName)}</div><div id="bvProfileStatus" class="bv-profile-status" role="status" aria-live="polite"></div></section>`;
     document.body.appendChild(modal);
     const panel = modal.querySelector('#bvProfilePanel');
     const status = modal.querySelector('#bvProfileStatus');
@@ -172,11 +156,10 @@
         const keys = (social && Array.isArray(social.carShowcase) ? social.carShowcase : []).filter(Boolean);
         const media = await mediaUrl(keys);
         panel.querySelectorAll('[data-profile-car-key]').forEach(img=>{ if(media[img.dataset.profileCarKey]) img.src=media[img.dataset.profileCarKey]; else img.parentElement.innerHTML='<span>COMING<br>SOON</span>'; });
-      } else if (activeTab === 'mural') panel.innerHTML = renderComments();
-      else panel.innerHTML = renderChat(await getChat());
+      } else panel.innerHTML = renderComments();
     }
     modal.addEventListener('click', async event => {
-      if (event.target === modal || event.target.closest('.bv-profile-close')) { modal.remove(); clearInterval(chatTimer); clearInterval(profileRefreshTimer); return; }
+      if (event.target === modal || event.target.closest('.bv-profile-close')) { modal.remove(); clearInterval(profileRefreshTimer); return; }
       const tab = event.target.closest('[data-profile-tab]');
       if (tab) { activeTab = tab.dataset.profileTab; renderTab(); return; }
       if (event.target.closest('[data-profile-race-toggle]')) { profileRaceMode = profileRaceMode === 'best' ? 'latest' : 'best'; await renderTab(); return; }
@@ -189,38 +172,31 @@
         catch(error) { status.textContent = error.message || 'Reaction failed.'; }
         return;
       }
-      const ban = event.target.closest('[data-profile-chat-ban]');
-      if (ban) {
-        if (!window.confirm('Block ' + (ban.dataset.chatAuthor || 'this member') + ' from community chat?')) return;
-        try { await window.WotanApp.apiPostAction({action:'communityChatBan',room:'profile:'+currentName.toLowerCase(),email:ban.dataset.profileChatBan,banned:true,sessionToken:authState().sessionToken}); await renderTab(); }
-        catch(error) { status.textContent = error.message || 'Moderation action failed.'; }
-      }
     });
     modal.addEventListener('submit', async event => {
       const form = event.target;
-      if (!form.matches('.bv-profile-comment-form,.bv-profile-chat-form')) return;
+      if (!form.matches('.bv-profile-comment-form')) return;
       event.preventDefault();
       const state = authState();
       if (!state || !state.sessionToken) { window.WotanApp?.openAuthModal(null,'Sign in to join driver profiles.'); return; }
       const textarea = form.querySelector('textarea');
       const text = String(textarea.value || '').trim();
       if (!text) return;
-      const action = form.matches('.bv-profile-comment-form') ? 'postComment' : 'communityChatSend';
-      const payload = action === 'postComment'
-        ? { action:action, targetId:'driver:'+currentName.toLowerCase(), text:text, sessionToken:state.sessionToken }
-        : { action:action, room:'profile:'+currentName.toLowerCase(), text:text, sessionToken:state.sessionToken };
+      const action = 'postComment';
+      const payload = { action:action, targetId:'driver:'+currentName.toLowerCase(), text:text, sessionToken:state.sessionToken };
       try {
         const result = await window.WotanApp.apiPostAction(payload);
         if (!result || !result.ok) throw new Error((result && result.error) || 'Message could not be sent.');
-        if (action === 'postComment') await getProfileSocial();
+        await getProfileSocial();
         textarea.value = '';
         await renderTab();
       } catch(error) { status.textContent = error.message || 'Message could not be sent.'; }
     });
-    const closeOnEscape = event => { if(event.key==='Escape' && document.body.contains(modal)){modal.remove();clearInterval(chatTimer);clearInterval(profileRefreshTimer);document.removeEventListener('keydown',closeOnEscape);} };
+    const closeOnEscape = event => { if(event.key==='Escape' && document.body.contains(modal)){modal.remove();clearInterval(profileRefreshTimer);document.removeEventListener('keydown',closeOnEscape);} };
     document.addEventListener('keydown',closeOnEscape);
-    Promise.all([getProfileSocial().catch(()=>{social={comments:[],commentsCount:0,likes:0,dislikes:0,userReaction:null};}),provider.loadPlayerRecords ? provider.loadPlayerRecords(currentName) : Promise.resolve(null)]).then(results=>{profileRecords=results[1];return renderTab();}).catch(()=>renderTab());
-    chatTimer = window.setInterval(() => { if (activeTab==='chat' && document.body.contains(modal)) renderTab(); },6000);
+    renderTab();
+    getProfileSocial().then(renderTab).catch(()=>{social={comments:[],commentsCount:0,likes:0,dislikes:0,userReaction:null};renderTab();});
+    if (provider.loadPlayerRecords) provider.loadPlayerRecords(currentName).then(records=>{if(!records)return;profileRecords=records;return renderTab();}).catch(()=>{});
     clearInterval(profileRefreshTimer);
     profileRefreshTimer = window.setInterval(async () => {
       if (!document.body.contains(modal) || activeTab !== 'overview' || !provider.loadPlayerRecords) return;

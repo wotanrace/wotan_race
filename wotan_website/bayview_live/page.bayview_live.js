@@ -1006,12 +1006,18 @@
       return k && state.profiles ? (state.profiles[k] || null) : null;
     }
 
+    let playerRecordSession = '';
+    let playerRecordSessionExpiresAt = 0;
     async function loadPlayerRecords(name) {
       try {
-        const session = await fetch(WORKER_BASE + '/session', { cache: 'no-store' }).then(r => r.json());
-        if (!session || !session.token) return null;
+        if (!playerRecordSession || Date.now() >= playerRecordSessionExpiresAt) {
+          const session = await fetch(WORKER_BASE + '/session', { cache: 'no-store' }).then(r => r.json());
+          playerRecordSession = session && session.token || '';
+          playerRecordSessionExpiresAt = Date.now() + Math.max(15, Number(session && session.expiresIn || 120) - 10) * 1000;
+        }
+        if (!playerRecordSession) return null;
         const response = await fetch(WORKER_BASE + '/player-records?nickname=' + encodeURIComponent(String(name || '')), {
-          cache: 'no-store', headers: { 'X-Wotan-Session': session.token }
+          cache: 'no-store', headers: { 'X-Wotan-Session': playerRecordSession }
         });
         if (!response.ok) return null;
         const payload = await response.json();

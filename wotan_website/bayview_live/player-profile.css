@@ -76,3 +76,24 @@
 .bv-profile-content-columns.is-loading .bv-profile-skel-races i{height:35px;border-radius:6px}
 @media(max-width:900px){.bv-profile-right-column{gap:12px}.bv-profile-race-frame{padding:10px}.bv-profile-race-list{overflow-x:auto}.bv-profile-race-column-head,.bv-profile-race-list{min-width:560px}.bv-profile-wall-preview{min-width:0}}
 @media(prefers-reduced-motion:reduce){.bv-profile-content-columns.is-loading *{animation-duration:2.5s!important}}
+
+/* Keep the profile and mural panel stable while live data arrives. */
+.bv-player-profile-dialog{height:min(790px,92vh)}
+.bv-player-profile-body{flex:1 1 auto}
+.bv-profile-identity{align-items:flex-start;min-width:0}
+.bv-profile-identity-main{flex:1 1 auto;min-width:0}
+.bv-profile-title-line{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.bv-profile-title-line h2{max-width:100%}
+.bv-profile-top-wins,.bv-profile-rank{display:inline-flex;align-items:center;min-height:24px;padding:4px 8px;border:1px solid #74591c;border-radius:5px;background:#2b2415;color:#ffd35c;font:800 9px Orbitron,sans-serif;white-space:nowrap}
+.bv-profile-rank{border-color:#424753;background:#20232b;color:#dce2ec}
+.bv-profile-identity>.bv-profile-reaction-buttons{flex:none;margin-left:auto}
+.bv-profile-identity .bv-profile-reaction-buttons button{min-width:44px;padding:7px 9px}
+.bv-profile-identity .bv-profile-reaction-buttons button b{margin-left:3px}
+.bv-profile-wall-preview{display:flex;height:190px;min-height:190px;flex:0 0 190px;flex-direction:column;overflow:hidden;margin:0;padding:12px;box-sizing:border-box}
+.bv-profile-wall-preview article,.bv-profile-wall-empty{min-height:0;flex:1 1 auto;overflow:auto}
+.bv-profile-wall-preview article p{max-height:96px;overflow:auto}
+.bv-profile-comment-list{height:460px;min-height:460px;overflow:auto;overscroll-behavior:contain}
+.bv-profile-comment-list article{margin-bottom:9px}
+.bv-profile-comment-list>.bv-profile-no-races{display:grid;height:100%;place-items:center}
+.bv-profile-social-inline{display:none}
+@media(max-width:640px){.bv-player-profile-dialog{height:95vh}.bv-profile-identity{flex-wrap:wrap}.bv-profile-identity>.bv-profile-reaction-buttons{margin-left:auto}.bv-profile-wall-preview{height:170px;min-height:170px;flex-basis:170px}.bv-profile-comment-list{height:52vh;min-height:260px}}
