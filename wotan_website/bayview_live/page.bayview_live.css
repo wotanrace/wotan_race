@@ -2222,6 +2222,11 @@
   gap: 4px;
   min-width: 0;
 }
+.bv-skull-medal { display:inline-flex; width:16px; height:16px; flex:0 0 16px; align-items:center; justify-content:center; vertical-align:middle; filter:drop-shadow(0 0 4px currentColor); }
+.bv-skull-medal svg { width:100%; height:100%; fill:currentColor; }
+.bv-skull-medal.is-silver { color:#d8e1ef; }
+.bv-skull-medal.is-gold { color:#ffd34e; filter:drop-shadow(0 0 5px #ffc72caa); }
+.bv-player-name-line .bv-skull-medal { margin-left:2px; }
 
 .bv-player-flag {
   display: inline-flex;
@@ -5348,6 +5353,8 @@ html[data-samsung-mobile="true"] .bv-claim-popover {
   font: 800 0.9rem var(--font-display);
   letter-spacing: 0.035em;
 }
+.bv-history-table .bv-race-num { white-space:nowrap; }
+.bv-history-table .bv-race-num .bv-skull-medal { margin-left:5px; width:14px; height:14px; }
 
 .bv-history-table .bv-race-clock,
 .bv-history-table .bv-race-drv-count,
@@ -5401,3 +5408,4 @@ html[data-samsung-mobile="true"] .bv-claim-popover {
   .bv-history-table .bv-race-head-actions .bv-replay-btn,
   .bv-history-table .bv-race-head-actions .bv-race-expand-btn { min-height: 25px; min-width: 0; margin: 0 2px; padding: 4px 6px; font-size: 0.53rem; letter-spacing: 0; }
 }
+
