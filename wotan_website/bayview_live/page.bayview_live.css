@@ -1976,12 +1976,15 @@
 }
 
 .bv-mob-rank-table.is-recent .bv-mob-rank-thead,
-.bv-mob-rank-table.is-recent .bv-mob-rank-row { grid-template-columns:36px 24px minmax(0,1fr) minmax(42px,.7fr) 44px 40px 44px 46px 44px 22px; }
-.bv-recent-diff { font-weight:800; white-space:nowrap; }
-.bv-recent-diff.is-better { color:#19dc91; }
-.bv-recent-diff.is-worse { color:#f0a04a; }
+.bv-mob-rank-table.is-recent .bv-mob-rank-row {
+  grid-template-columns: 34px 22px minmax(0, 1fr) minmax(38px, 0.7fr) 42px 42px 38px 44px 40px 20px;
+}
+
+.bv-recent-diff { font-weight: 800; white-space: nowrap; }
+.bv-recent-diff.is-better { color: #19dc91; }
+.bv-recent-diff.is-worse { color: #f0a04a; }
 .bv-table th.bv-th-recent-time,
-.bv-table td.bv-td-recent-time { text-align:center; }
+.bv-table td.bv-td-recent-time { text-align: center; }
 
 .bv-mob-rank-thead > span,
 .bv-mob-rank-row > span {
@@ -5265,3 +5268,136 @@ html[data-samsung-mobile="true"] .bv-claim-popover {
     bottom: auto;
     top: calc(100% + 8px);
   }
+
+/* Local-only preview marker for the Bayview sample dataset. */
+.bv-local-sample-notice {
+  margin: 10px 0 14px;
+  padding: 9px 12px;
+  border: 1px dashed rgba(255, 215, 0, 0.55);
+  border-radius: 8px;
+  background: rgba(255, 215, 0, 0.08);
+  color: #ffe082;
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  line-height: 1.5;
+}
+
+.bv-conn-pill.is-sample {
+  background: rgba(255, 215, 0, 0.08);
+  border-color: rgba(255, 215, 0, 0.55);
+  color: #ffe082;
+}
+
+/* Recent races: one compact desktop row in the requested reading order. */
+.bv-history-list .bv-race-head {
+  display: flex !important;
+  flex-wrap: nowrap !important;
+  align-items: center;
+  gap: clamp(10px, 1.15vw, 18px);
+  min-width: 0;
+  overflow: hidden;
+  padding: 10px 14px;
+}
+
+.bv-history-list .bv-race-num {
+  flex: 0 0 auto;
+  color: var(--white) !important;
+  font-size: 0.88rem;
+  letter-spacing: 0.035em;
+}
+
+.bv-history-list .bv-race-clock,
+.bv-history-list .bv-race-drv-count,
+.bv-history-list .bv-race-win-time {
+  flex: 0 0 auto;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.025em;
+}
+
+.bv-history-list .bv-race-clock { color: var(--silver); }
+.bv-history-list .bv-race-drv-count { color: #8f98ad; font-size: 0.72rem; }
+
+.bv-history-list .bv-race-main,
+.bv-history-list .bv-race-primary-line {
+  display: contents !important;
+}
+
+.bv-history-list .bv-race-winner {
+  flex: 0 1 auto;
+  max-width: 24%;
+  gap: 7px;
+  font-size: 0.94rem;
+  white-space: nowrap;
+}
+
+.bv-history-list .bv-race-win-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bv-history-list .bv-race-meta {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 9px;
+  white-space: nowrap;
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+.bv-history-list .bv-race-podium-line {
+  flex: 1 1 320px;
+  gap: clamp(10px, 1.2vw, 18px);
+  flex-wrap: nowrap;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.bv-history-list .bv-race-podium-chip {
+  flex: 0 1 48%;
+  gap: 6px;
+  min-width: 0;
+  font-size: 0.76rem;
+}
+
+.bv-history-list .bv-race-podium-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.bv-history-list .bv-race-head-actions {
+  flex: 0 0 auto;
+  margin-left: auto;
+}
+
+.bv-history-list .bv-race-expand-btn {
+  min-height: 30px;
+  padding: 5px 12px;
+  font-size: 0.64rem;
+}
+
+.bv-history-list .bv-race-item.is-open .bv-race-expanded-meta {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px;
+}
+
+@media (max-width: 760px) {
+  .bv-history-list .bv-race-head { gap: 8px; padding: 8px 10px; }
+  .bv-history-list .bv-race-num { font-size: 0.76rem; }
+  .bv-history-list .bv-race-clock,
+  .bv-history-list .bv-race-win-time { font-size: 0.72rem; }
+  .bv-history-list .bv-race-drv-count { font-size: 0.62rem; }
+  .bv-history-list .bv-race-winner { max-width: 26%; font-size: 0.78rem; }
+  .bv-history-list .bv-race-meta { gap: 5px; font-size: 0.68rem; }
+  .bv-history-list .bv-race-podium-line { gap: 7px; }
+  .bv-history-list .bv-race-podium-chip { gap: 4px; font-size: 0.62rem; }
+  .bv-history-list .bv-race-expand-btn { min-height: 25px; padding: 3px 7px; font-size: 0.54rem; }
+}
