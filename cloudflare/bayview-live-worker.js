@@ -877,19 +877,9 @@ export class BayviewLive extends DurableObject {
       "SELECT ready FROM player_record_index_state WHERE id = 'v1'"
     ).toArray();
     if (state.length && Number(state[0].ready) === 1) return;
-    const rows = this.ctx.storage.sql.exec(
-      "SELECT id, payload FROM archived_races ORDER BY race_number ASC, finished_at ASC"
-    ).toArray();
-    for (const row of rows) {
-      try {
-        const payload = JSON.parse(row.payload || "{}");
-        if (Array.isArray(payload.rRec) && Array.isArray(payload.rDrv)) {
-          this.storePlayerRaceRecords(payload.rRec, payload.rDrv, row.id);
-        }
-      } catch (error) {
-        console.error("player_record_backfill_row_failed", row.id, String(error));
-      }
-    }
+    // Historical backfill wrote one row per driver per race and could exhaust
+    // the free Durable Object daily write quota. New races are indexed by the
+    // archive ingest path; leave old archive rows in their original table.
     this.ctx.storage.sql.exec(
       "INSERT OR REPLACE INTO player_record_index_state (id, ready, updated_at) VALUES ('v1', 1, ?)",
       Date.now()
