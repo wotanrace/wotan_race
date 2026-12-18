@@ -1269,6 +1269,7 @@ export class BayviewLive extends DurableObject {
         const finAt = Number(rec[2]) || 0;
         if (!rid) continue;
         const archivedPayload = JSON.stringify({ rDrv: drivers, rRec: rec });
+        this.ctx.storage.sql.exec("DELETE FROM player_race_records WHERE race_id = ?", rid);
         this.ctx.storage.sql.exec(
           "INSERT OR REPLACE INTO archived_races (id, race_number, finished_at, payload) VALUES (?, ?, ?, ?)",
           rid,
