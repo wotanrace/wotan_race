@@ -7,6 +7,7 @@
   let activeTab = 'overview';
   let chatTimer = 0;
   let profileArchive = [];
+  let profileRaceMode = 'latest';
 
   function authState() { return window.WotanApp && window.WotanApp.getVaultState ? window.WotanApp.getVaultState() : {}; }
   function getRaceList(name) {
@@ -70,21 +71,35 @@
     const observedBest = races.filter(r => r.winner && timeMs(r.time)).map(r => r.time).sort((a,b) => timeMs(a)-timeMs(b))[0] || '';
     const bestTime = String((ranking && ranking.bestTime) || observedBest || '—');
     const bestMs = timeMs(bestTime);
-    const bestRaces = races.filter(r => r.winner && timeMs(r.time)).sort((a,b) => timeMs(a.time)-timeMs(b.time)).slice(0,10);
     const flagCode = profile.countryCode || (window.WotanApp && window.WotanApp.resolveCountryCode ? window.WotanApp.resolveCountryCode(profile.nationality) : '');
     const flag = flagCode ? `<img class="bv-profile-flag" src="https://flagcdn.com/w40/${esc(String(flagCode).toLowerCase())}.png" alt="${esc(profile.nationality || '')}">` : '';
     const gallery = Array.isArray((social && social.carShowcase)) ? social.carShowcase : ['', '', ''];
-    const raceRows = (items, bestList) => items.map(race => {
-      const ms = race.winner ? timeMs(race.time) : 0;
-      const diff = ms && bestMs ? ms-bestMs : 0;
-      const diffText = ms && bestMs ? (diff===0?'0.00s':`${diff>0?'+':'−'}${(Math.abs(diff)/1000).toFixed(2)}s`) : '—';
-      return `<div class="bv-profile-race"><b>#${esc(race.number)}</b><time>${esc(race.finishedAt ? new Date(epoch(race.finishedAt)).toLocaleString() : '—')}</time><span>${race.winner ? 'WIN' : 'PLACE ' + esc(race.pos || '—')}</span><em>${esc(bestTime)}</em><i class="${diff<0?'is-faster':diff>0?'is-slower':''}">${esc(diffText)}</i><strong>${esc(race.time || '—')}</strong></div>`;
-    }).join('');
     return `<div class="bv-profile-content-columns"><section class="bv-profile-left-column"><div class="bv-profile-identity">${flag}<div><h2>${esc(name)}</h2><p>${esc(profile.nationality || 'Nationality not set')} <span>//</span> ${esc(profile.car || 'Car not set')}</p></div></div>
       <div class="bv-profile-stats"><div><span>NATIONALITY</span><strong>${esc(profile.nationality || '—')}</strong></div><div><span>MAIN CAR</span><strong>${esc(profile.car || '—')}</strong></div><div><span>TOTAL WINS</span><strong>${wins.toLocaleString()}</strong></div><div><span>AVG. RACE TIME / ACTIVE DAY</span><strong>${esc(avgTimePerDay(name))}</strong></div><div><span>PERSONAL BEST</span><strong>${esc(bestTime)}</strong></div></div>
       <div class="bv-profile-cars">${[0,1,2].map((index)=>`<div class="bv-profile-car-tile">${gallery[index] ? `<img data-profile-car-key="${esc(gallery[index])}" alt="${esc(name)} car photo ${index+1}">` : '<span>COMING<br>SOON</span>'}</div>`).join('')}</div>
-      ${renderReactionInline(name)}${renderWallPreview()}</section>
-      <section class="bv-profile-races"><div class="bv-profile-race-section"><h3>LAST 10 RACES <span>// NEWEST FIRST</span></h3><div class="bv-profile-race-head"><span>RACE</span><span>DATE</span><span>RESULT</span><span>BEST</span><span>DIFF</span><span>TIME/GAP</span></div>${races.length ? `<div class="bv-profile-race-list">${raceRows(races.slice(0,10), false)}</div>` : '<div class="bv-profile-no-races">No race history recorded.</div>'}</div><div class="bv-profile-race-section"><h3>10 BEST WINS <span>// LOWEST WIN TIME</span></h3><div class="bv-profile-race-head"><span>RACE</span><span>DATE</span><span>RESULT</span><span>BEST</span><span>DIFF</span><span>WIN TIME</span></div>${bestRaces.length ? `<div class="bv-profile-race-list">${raceRows(bestRaces, true)}</div>` : '<div class="bv-profile-no-races">No archived win times available.</div>'}</div></section></div>`;
+      ${renderReactionInline(name)}</section>
+      <section class="bv-profile-right-column">${profileRaceFrame(name)}${renderWallPreview()}</section></div>`;
+  }
+  function profileRaceFrame(name) {
+    const profile = provider && provider.getProfile(name) || {};
+    const ranking = (provider && provider.getData().ranking || []).find(row => String(row.winner || '').trim().toLowerCase() === name.trim().toLowerCase());
+    const races = getRaceList(name);
+    const bestTime = String((ranking && ranking.bestTime) || races.filter(r => r.winner && timeMs(r.time)).map(r => r.time).sort((a,b)=>timeMs(a)-timeMs(b))[0] || '—');
+    const bestMs = timeMs(bestTime);
+    const bestRaces = races.filter(r=>r.winner && timeMs(r.time)).sort((a,b)=>timeMs(a.time)-timeMs(b.time)).slice(0,10);
+    const rows = profileRaceMode === 'best' ? bestRaces : races.slice(0,10);
+    const title = profileRaceMode === 'best' ? '10 BEST WINS' : 'LAST 10 RACES';
+    const detail = profileRaceMode === 'best' ? 'LOWEST WIN TIME' : 'NEWEST FIRST';
+    const rowsHtml = Array.from({length:10},(_,index)=>{
+      const race=rows[index];
+      if(!race) return `<div class="bv-profile-race is-empty"><b>${index+1}</b><span>—</span><time>—</time><span>—</span><em>—</em><i>—</i><strong>—</strong></div>`;
+      const ms = race.winner ? timeMs(race.time) : 0;
+      const diff = ms && bestMs ? ms-bestMs : 0;
+      const diffText = ms && bestMs ? (diff===0?'0.00s':`${diff>0?'+':'−'}${(Math.abs(diff)/1000).toFixed(2)}s`) : '—';
+      const date = race.finishedAt ? new Date(epoch(race.finishedAt)).toLocaleString() : '—';
+      return `<div class="bv-profile-race"><b>${index+1}</b><span class="bv-profile-race-number">#${esc(race.number)}</span><time>${esc(date)}</time><span>${race.winner?'WIN':'PLACE '+esc(race.pos||'—')}</span><em>${esc(bestTime)}</em><i class="${diff<0?'is-faster':diff>0?'is-slower':''}">${esc(diffText)}</i><strong>${esc(race.time||'—')}</strong></div>`;
+    }).join('');
+    return `<section class="bv-profile-race-frame"><div class="bv-profile-race-frame-head"><div><h3>${title}</h3><span>// ${detail}</span></div><button type="button" data-profile-race-toggle>${profileRaceMode==='best'?'SHOW LAST 10':'SHOW BEST 10'}</button></div><div class="bv-profile-race-column-head"><span>#</span><span>RACE</span><span>DATE</span><span>RESULT</span><span>BEST</span><span>DIFF</span><span>${profileRaceMode==='best'?'WIN TIME':'TIME/GAP'}</span></div><div class="bv-profile-race-list">${rowsHtml}</div></section>`;
   }
   function renderComments() {
     const comments = social && Array.isArray(social.comments) ? social.comments : [];
@@ -101,8 +116,9 @@
     const latest = comments[0];
     return `<section class="bv-profile-wall-preview"><div class="bv-profile-wall-heading"><h3>MURAL</h3><button type="button" data-profile-view-mural>VIEW FULL MURAL</button></div>${latest ? `<article><strong>${esc(latest.nickname || 'Driver')}</strong><time>${esc(latest.createdAt ? new Date(latest.createdAt).toLocaleString() : '')}</time><p>${esc(latest.text || '')}</p></article>` : '<div class="bv-profile-wall-empty">No mural messages yet.</div>'}</section>`;
   }
-  function profileSkeletonHtml() {
-    return `<div class="bv-profile-content-columns is-loading"><section class="bv-profile-left-column"><div class="bv-profile-skel-identity"><i></i><span></span></div><div class="bv-profile-skel-stats">${Array.from({length:5},()=>'<i></i>').join('')}</div><div class="bv-profile-skel-cars">${Array.from({length:3},()=>'<i></i>').join('')}</div><div class="bv-profile-skel-social"><i></i><i></i></div><div class="bv-profile-skel-wall"><i></i><i></i></div></section><section class="bv-profile-races"><div class="bv-profile-skel-title"></div><div class="bv-profile-skel-races">${Array.from({length:10},()=>'<i></i>').join('')}</div><div class="bv-profile-skel-title"></div><div class="bv-profile-skel-races">${Array.from({length:10},()=>'<i></i>').join('')}</div></section></div>`;
+  function profileSkeletonHtml(name) {
+    const labels=['NATIONALITY','MAIN CAR','TOTAL WINS','AVG. RACE TIME / ACTIVE DAY','PERSONAL BEST'];
+    return `<div class="bv-profile-content-columns is-loading" aria-busy="true"><section class="bv-profile-left-column"><div class="bv-profile-identity"><i class="bv-profile-skel-flag"></i><div><h2>${esc(name)}</h2><p><span class="bv-profile-skel-inline"></span></p></div></div><div class="bv-profile-stats">${labels.map(label=>`<div><span>${label}</span><strong class="bv-profile-skel-value"></strong></div>`).join('')}</div><div class="bv-profile-cars">${Array.from({length:3},()=>'<div class="bv-profile-car-tile bv-profile-skel-tile"></div>').join('')}</div><div class="bv-profile-social-inline"><i class="bv-profile-skel-action"></i><i class="bv-profile-skel-action"></i></div></section><section class="bv-profile-right-column"><section class="bv-profile-race-frame"><div class="bv-profile-race-frame-head"><div><h3>LAST 10 RACES</h3><span>// NEWEST FIRST</span></div><i class="bv-profile-skel-toggle"></i></div><div class="bv-profile-race-column-head"><span>#</span><span>RACE</span><span>DATE</span><span>RESULT</span><span>BEST</span><span>DIFF</span><span>TIME/GAP</span></div><div class="bv-profile-skel-races">${Array.from({length:10},()=>'<i></i>').join('')}</div></section><section class="bv-profile-wall-preview"><div class="bv-profile-wall-heading"><h3>MURAL</h3><i class="bv-profile-skel-toggle"></i></div><div class="bv-profile-wall-empty bv-profile-skel-message"></div></section></section></div>`;
   }
   function renderChat(data) {
     if (!data || data.authRequired) return '<div class="bv-profile-no-races">Sign in to read and join this driver’s chat.</div>';
@@ -136,12 +152,13 @@
     currentName = String(name || '').trim();
     if (!currentName || !apiUrl()) return;
     activeTab = 'overview';
+    profileRaceMode = 'latest';
     profileArchive = [];
     document.getElementById('bvDriverProfileModal')?.remove();
     const modal = document.createElement('div');
     modal.id = 'bvDriverProfileModal';
     modal.className = 'bv-player-profile-modal';
-    modal.innerHTML = `<section class="bv-player-profile-dialog" role="dialog" aria-modal="true" aria-label="${esc(currentName)} profile"><header><div><span>WOTAN RACE // DRIVER PROFILE</span><a class="bv-profile-community-link" href="${esc((window.WotanApp && window.WotanApp.getRootPrefix && window.WotanApp.getRootPrefix()) || '../')}community/">COMMUNITY CHAT</a><button type="button" class="bv-profile-close" aria-label="Close profile">×</button></div><nav role="tablist"><button type="button" data-profile-tab="overview" class="active">PROFILE</button><button type="button" data-profile-tab="mural">MURAL</button><button type="button" data-profile-tab="chat">DRIVER CHAT</button></nav></header><div id="bvProfilePanel" class="bv-player-profile-body">${profileSkeletonHtml()}</div><div id="bvProfileStatus" class="bv-profile-status" role="status" aria-live="polite"></div></section>`;
+    modal.innerHTML = `<section class="bv-player-profile-dialog" role="dialog" aria-modal="true" aria-label="${esc(currentName)} profile"><header><div><span>WOTAN RACE // DRIVER PROFILE</span><a class="bv-profile-community-link" href="${esc((window.WotanApp && window.WotanApp.getRootPrefix && window.WotanApp.getRootPrefix()) || '../')}community/">COMMUNITY CHAT</a><button type="button" class="bv-profile-close" aria-label="Close profile">×</button></div><nav role="tablist"><button type="button" data-profile-tab="overview" class="active">PROFILE</button><button type="button" data-profile-tab="mural">MURAL</button><button type="button" data-profile-tab="chat">DRIVER CHAT</button></nav></header><div id="bvProfilePanel" class="bv-player-profile-body">${profileSkeletonHtml(currentName)}</div><div id="bvProfileStatus" class="bv-profile-status" role="status" aria-live="polite"></div></section>`;
     document.body.appendChild(modal);
     const panel = modal.querySelector('#bvProfilePanel');
     const status = modal.querySelector('#bvProfileStatus');
@@ -160,6 +177,7 @@
       if (event.target === modal || event.target.closest('.bv-profile-close')) { modal.remove(); clearInterval(chatTimer); return; }
       const tab = event.target.closest('[data-profile-tab]');
       if (tab) { activeTab = tab.dataset.profileTab; renderTab(); return; }
+      if (event.target.closest('[data-profile-race-toggle]')) { profileRaceMode = profileRaceMode === 'best' ? 'latest' : 'best'; await renderTab(); return; }
       if (event.target.closest('[data-profile-view-mural]')) { activeTab = 'mural'; renderTab(); return; }
       const reaction = event.target.closest('[data-profile-reaction]');
       if (reaction) {
