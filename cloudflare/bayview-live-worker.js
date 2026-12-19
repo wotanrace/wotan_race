@@ -760,7 +760,7 @@ export class BayviewLive extends DurableObject {
             player_key TEXT NOT NULL, nickname TEXT NOT NULL, race_id TEXT NOT NULL,
             race_number INTEGER NOT NULL, finished_at INTEGER NOT NULL, is_winner INTEGER NOT NULL DEFAULT 0,
             position TEXT NOT NULL DEFAULT '', race_time TEXT NOT NULL DEFAULT '', winner_time TEXT NOT NULL DEFAULT '',
-            silver_skull INTEGER NOT NULL DEFAULT 0, gold_skull INTEGER NOT NULL DEFAULT 0,
+            silver_skull INTEGER NOT NULL DEFAULT 0, gold_skull INTEGER NOT NULL DEFAULT 0, car_model TEXT NOT NULL DEFAULT '',
             PRIMARY KEY (player_key, race_id)
           );
           CREATE INDEX IF NOT EXISTS player_race_records_latest
@@ -776,6 +776,8 @@ export class BayviewLive extends DurableObject {
         const names = new Set(columns.map((column) => String(column.name || "")));
         if (!names.has("silver_skull")) this.ctx.storage.sql.exec("ALTER TABLE player_race_records ADD COLUMN silver_skull INTEGER NOT NULL DEFAULT 0");
         if (!names.has("gold_skull")) this.ctx.storage.sql.exec("ALTER TABLE player_race_records ADD COLUMN gold_skull INTEGER NOT NULL DEFAULT 0");
+        if (!names.has("car_model")) this.ctx.storage.sql.exec("ALTER TABLE player_race_records ADD COLUMN car_model TEXT NOT NULL DEFAULT ''");
+        this.ctx.storage.sql.exec("CREATE INDEX IF NOT EXISTS player_race_records_car_best ON player_race_records (car_model, race_time)");
       });
     } else {
       // Add the medal fields to the existing primary index without replacing records.
@@ -784,12 +786,15 @@ export class BayviewLive extends DurableObject {
           player_key TEXT NOT NULL, nickname TEXT NOT NULL, race_id TEXT NOT NULL,
           race_number INTEGER NOT NULL, finished_at INTEGER NOT NULL, is_winner INTEGER NOT NULL DEFAULT 0,
           position TEXT NOT NULL DEFAULT '', race_time TEXT NOT NULL DEFAULT '', winner_time TEXT NOT NULL DEFAULT '',
+          silver_skull INTEGER NOT NULL DEFAULT 0, gold_skull INTEGER NOT NULL DEFAULT 0, car_model TEXT NOT NULL DEFAULT '',
           PRIMARY KEY (player_key, race_id)
         )`);
         const columns = this.ctx.storage.sql.exec("PRAGMA table_info('player_race_records')").toArray();
         const names = new Set(columns.map((column) => String(column.name || "")));
         if (!names.has("silver_skull")) this.ctx.storage.sql.exec("ALTER TABLE player_race_records ADD COLUMN silver_skull INTEGER NOT NULL DEFAULT 0");
         if (!names.has("gold_skull")) this.ctx.storage.sql.exec("ALTER TABLE player_race_records ADD COLUMN gold_skull INTEGER NOT NULL DEFAULT 0");
+        if (!names.has("car_model")) this.ctx.storage.sql.exec("ALTER TABLE player_race_records ADD COLUMN car_model TEXT NOT NULL DEFAULT ''");
+        this.ctx.storage.sql.exec("CREATE INDEX IF NOT EXISTS player_race_records_car_best ON player_race_records (car_model, race_time)");
       });
     }
   }
@@ -838,7 +843,31 @@ export class BayviewLive extends DurableObject {
     return this.env.WIDGET_KEY || this.env.PUSH_TOKEN || "";
   }
 
-  storePlayerRaceRecords(rec, drivers, fallbackId = "") {
+  async getPlayerCarMap() {
+    const cacheKey = "player-car-map-v1";
+    try {
+      const cached = await this.ctx.storage.get(cacheKey);
+      if (cached && Date.now() - Number(cached.updatedAt || 0) < 6 * 60 * 60 * 1000 && cached.cars) return cached.cars;
+    } catch {}
+    try {
+      const response = await fetch("https://www.wotanrace.org/data/driver_profiles.json", { cf: { cacheTtl: 300, cacheEverything: true } });
+      if (response.ok) {
+        const payload = await response.json();
+        const cars = {};
+        const profiles = payload && payload.profiles && typeof payload.profiles === "object" ? payload.profiles : {};
+        for (const profile of Object.values(profiles)) {
+          const nickname = String(profile && profile.nickname || "").trim().toLocaleLowerCase("en-US");
+          const car = String(profile && profile.car || "").trim();
+          if (nickname && car) cars[nickname] = car.slice(0, 80);
+        }
+        await this.ctx.storage.put(cacheKey, { updatedAt: Date.now(), cars });
+        return cars;
+      }
+    } catch {}
+    try { return (await this.ctx.storage.get(cacheKey))?.cars || {}; } catch { return {}; }
+  }
+
+  async storePlayerRaceRecords(rec, drivers, fallbackId = "") {
     const race = expandRaceV2(rec, drivers);
     if (!race || !race.id) race.id = String(fallbackId || "");
     if (!race.id) return 0;
@@ -852,6 +881,7 @@ export class BayviewLive extends DurableObject {
         nickname,
         position: String(player.pos || ""),
         time: String(player.time || ""),
+        car: String(player.car || ""),
         winner: key === String(race.winner || "").trim().toLocaleLowerCase("en-US"),
         silverSkull: Boolean(player.silverSkullEarned),
         goldSkull: Boolean(player.goldSkullEarned),
@@ -865,20 +895,22 @@ export class BayviewLive extends DurableObject {
       if (!existing.position) existing.position = "1";
       byPlayer.set(key, existing);
     }
+    const carMap = await this.getPlayerCarMap();
     let stored = 0;
     for (const [playerKey, player] of byPlayer) {
+      const carModel = String(player.car || carMap[playerKey] || "").trim().slice(0, 80);
       this.ctx.storage.sql.exec(
         `INSERT INTO player_race_records
-          (player_key, nickname, race_id, race_number, finished_at, is_winner, position, race_time, winner_time, silver_skull, gold_skull)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+          (player_key, nickname, race_id, race_number, finished_at, is_winner, position, race_time, winner_time, silver_skull, gold_skull, car_model)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
          ON CONFLICT(player_key, race_id) DO UPDATE SET
           nickname=excluded.nickname, race_number=excluded.race_number, finished_at=excluded.finished_at,
           is_winner=excluded.is_winner, position=excluded.position, race_time=excluded.race_time,
-          winner_time=excluded.winner_time, silver_skull=excluded.silver_skull, gold_skull=excluded.gold_skull`,
+          winner_time=excluded.winner_time, silver_skull=excluded.silver_skull, gold_skull=excluded.gold_skull, car_model=excluded.car_model`,
         playerKey, player.nickname, String(race.id), Number(race.raceNumber) || 0,
         Number(race.finishedAt) || 0, player.winner ? 1 : 0, player.position,
         player.time, player.winner ? String(race.winnerTime || player.time || "") : "",
-        player.silverSkull ? 1 : 0, player.goldSkull ? 1 : 0
+        player.silverSkull ? 1 : 0, player.goldSkull ? 1 : 0, carModel
       );
       stored++;
     }
@@ -1124,6 +1156,46 @@ export class BayviewLive extends DurableObject {
       return new Response(null, { status: 101, webSocket: client });
     }
 
+    if (request.method === "GET" && url.pathname === "/skull-ranking") {
+      const sessionToken = request.headers.get("X-Wotan-Session") || "";
+      const valid = origin && sessionToken ? await verifySignedToken(sessionToken, this.getSigningSecret(), "pub") : false;
+      if (!valid) return Response.json({ ok: false, error: "Forbidden" }, { status: 403, headers: { ...cors, "Cache-Control": "no-store" } });
+      this.ensurePlayerRecordIndex();
+      const rows = this.ctx.storage.sql.exec("SELECT player_key, nickname, race_id, silver_skull, gold_skull FROM player_race_records WHERE silver_skull = 1 OR gold_skull = 1").toArray();
+      const players = new Map();
+      for (const row of rows) {
+        const key = String(row.player_key || "");
+        if (!key) continue;
+        if (!players.has(key)) players.set(key, { playerKey: key, nickname: String(row.nickname || key), silverSkullRaceIds: [], goldSkullRaceIds: [] });
+        const player = players.get(key);
+        if (Number(row.silver_skull) === 1) player.silverSkullRaceIds.push(String(row.race_id));
+        if (Number(row.gold_skull) === 1) player.goldSkullRaceIds.push(String(row.race_id));
+      }
+      const ranking = [...players.values()].map((player) => ({ ...player, silverSkulls: player.silverSkullRaceIds.length, goldSkulls: player.goldSkullRaceIds.length }))
+        .sort((a, b) => b.goldSkulls - a.goldSkulls || b.silverSkulls - a.silverSkulls || a.nickname.localeCompare(b.nickname)).slice(0, 500);
+      return Response.json({ ok: true, ranking, updatedAt: Date.now() }, { headers: { ...cors, "Cache-Control": "no-store" } });
+    }
+
+    if (request.method === "GET" && url.pathname === "/car-records") {
+      const sessionToken = request.headers.get("X-Wotan-Session") || "";
+      const valid = origin && sessionToken ? await verifySignedToken(sessionToken, this.getSigningSecret(), "pub") : false;
+      if (!valid) return Response.json({ ok: false, error: "Forbidden" }, { status: 403, headers: { ...cors, "Cache-Control": "no-store" } });
+      const car = String(url.searchParams.get("car") || "").trim().slice(0, 80);
+      if (!car) return Response.json({ ok: false, error: "Car is required" }, { status: 400, headers: { ...cors, "Cache-Control": "no-store" } });
+      this.ensurePlayerRecordIndex();
+      const rows = this.ctx.storage.sql.exec(`SELECT player_key, nickname, race_id, race_number, finished_at, position, race_time, car_model FROM player_race_records WHERE lower(car_model) = lower(?) LIMIT 10000`, car).toArray();
+      const bestByRace = new Map();
+      for (const row of rows) {
+        const ms = raceTimeMilliseconds(row.race_time);
+        const key = String(row.player_key || "");
+        if (!key || !ms) continue;
+        const record = { playerKey: key, nickname: String(row.nickname || key), car: String(row.car_model || car), raceId: String(row.race_id || ""), raceNumber: Number(row.race_number) || 0, finishedAt: Number(row.finished_at) || 0, position: String(row.position || ""), time: String(row.race_time || ""), timeMs: ms };
+        bestByRace.set(key + "|" + record.raceId, record);
+      }
+      const records = [...bestByRace.values()].sort((a, b) => a.timeMs - b.timeMs || b.finishedAt - a.finishedAt).slice(0, 100);
+      return Response.json({ ok: true, car, records, updatedAt: Date.now() }, { headers: { ...cors, "Cache-Control": "no-store" } });
+    }
+
     if (request.method === "GET" && url.pathname === "/player-records") {
       const sessionToken = request.headers.get("X-Wotan-Session") || "";
       const valid = origin && sessionToken ? await verifySignedToken(sessionToken, this.getSigningSecret(), "pub") : false;
@@ -1293,7 +1365,7 @@ export class BayviewLive extends DurableObject {
           finAt,
           archivedPayload
         );
-        this.storePlayerRaceRecords(rec, drivers, rid);
+        await this.storePlayerRaceRecords(rec, drivers, rid);
         stored++;
       }
       const cntRow = this.ctx.storage.sql.exec("SELECT COUNT(*) AS cnt FROM archived_races").toArray();
@@ -1500,6 +1572,58 @@ async function rotationFetch(request, env, stub) {
     const latest = [...latestById.values()].sort((a, b) => Number(b.finishedAt || 0) - Number(a.finishedAt || 0) || Number(b.number || 0) - Number(a.number || 0)).slice(0, 10);
     const best = [...bestById.values()].sort((a, b) => raceTimeMilliseconds(a.time) - raceTimeMilliseconds(b.time) || Number(b.finishedAt || 0) - Number(a.finishedAt || 0)).slice(0, 10);
     return Response.json({ ...records[0], totalRaces: records.reduce((sum, record) => sum + (Number(record.totalRaces) || 0), 0), wins: records.reduce((sum, record) => sum + (Number(record.wins) || 0), 0), silverSkulls: silverSkullRaceIds.size || records.reduce((sum, record) => sum + (Number(record.silverSkulls) || 0), 0), goldSkulls: goldSkullRaceIds.size || records.reduce((sum, record) => sum + (Number(record.goldSkulls) || 0), 0), bestTime: best[0]?.time || records[0].bestTime || "", latest, best, updatedAt: Math.max(...records.map((record) => Number(record.updatedAt) || 0)) }, { headers: { ...cors, "Cache-Control": "no-store" } });
+  }
+
+  if (request.method === "GET" && url.pathname === "/skull-ranking") {
+    if (!origin) return Response.json({ ok: false, error: "Forbidden origin" }, { status: 403, headers: cors });
+    const token = request.headers.get("X-Wotan-Session") || "";
+    if (!(await verifySignedToken(token, env.WIDGET_KEY || env.PUSH_TOKEN || "", "pub"))) return Response.json({ ok: false, error: "Invalid or expired session" }, { status: 403, headers: cors });
+    const candidates = await Promise.all([stub.fetch(request.clone()).catch(() => null), ...readPeers.map((peer) => rotationForward(peer + url.pathname + url.search, request, null).catch(() => null))]);
+    const players = new Map();
+    for (const response of candidates) {
+      if (!response || !response.ok) continue;
+      try {
+        const payload = await response.json();
+        for (const item of Array.isArray(payload && payload.ranking) ? payload.ranking : []) {
+          const key = String(item.playerKey || "").trim().toLowerCase();
+          if (!key) continue;
+          if (!players.has(key)) players.set(key, { nickname: String(item.nickname || key), silverIds: new Set(), goldIds: new Set() });
+          const player = players.get(key);
+          for (const id of item.silverSkullRaceIds || []) player.silverIds.add(String(id));
+          for (const id of item.goldSkullRaceIds || []) player.goldIds.add(String(id));
+        }
+      } catch {}
+    }
+    const ranking = [...players.values()].map((player) => ({ nickname: player.nickname, silverSkulls: player.silverIds.size, goldSkulls: player.goldIds.size }))
+      .filter((player) => player.silverSkulls || player.goldSkulls)
+      .sort((a, b) => b.goldSkulls - a.goldSkulls || b.silverSkulls - a.silverSkulls || a.nickname.localeCompare(b.nickname)).slice(0, 500);
+    return Response.json({ ok: true, ranking, updatedAt: Date.now() }, { headers: { ...cors, "Cache-Control": "no-store" } });
+  }
+
+  if (request.method === "GET" && url.pathname === "/car-records") {
+    if (!origin) return Response.json({ ok: false, error: "Forbidden origin" }, { status: 403, headers: cors });
+    const token = request.headers.get("X-Wotan-Session") || "";
+    if (!(await verifySignedToken(token, env.WIDGET_KEY || env.PUSH_TOKEN || "", "pub"))) return Response.json({ ok: false, error: "Invalid or expired session" }, { status: 403, headers: cors });
+    const car = String(url.searchParams.get("car") || "").trim().slice(0, 80);
+    if (!car) return Response.json({ ok: false, error: "Car is required" }, { status: 400, headers: cors });
+    const candidates = await Promise.all([stub.fetch(request.clone()).catch(() => null), ...readPeers.map((peer) => rotationForward(peer + url.pathname + url.search, request, null).catch(() => null))]);
+    const bestByRace = new Map();
+    for (const response of candidates) {
+      if (!response || !response.ok) continue;
+      try {
+        const payload = await response.json();
+        for (const row of Array.isArray(payload && payload.records) ? payload.records : []) {
+          const key = String(row.playerKey || "").trim().toLowerCase();
+          const ms = raceTimeMilliseconds(row.time);
+          if (!key || !ms) continue;
+          const raceKey = key + "|" + String(row.raceId || "");
+          const previous = bestByRace.get(raceKey);
+          if (!previous || ms < raceTimeMilliseconds(previous.time)) bestByRace.set(raceKey, { ...row, timeMs: ms });
+        }
+      } catch {}
+    }
+    const records = [...bestByRace.values()].sort((a, b) => a.timeMs - b.timeMs || Number(b.finishedAt || 0) - Number(a.finishedAt || 0)).slice(0, 10);
+    return Response.json({ ok: true, car, records, updatedAt: Date.now() }, { headers: { ...cors, "Cache-Control": "no-store" } });
   }
 
   if (request.method === "GET" && url.pathname === "/archive") {
@@ -1974,4 +2098,3 @@ export default {
     }
   },
 };
-

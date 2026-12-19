@@ -787,6 +787,7 @@
                 <button type="button" class="bv-sort-btn active" data-sort="wins">Wins</button>
                 <button type="button" class="bv-sort-btn" data-sort="recent">Most Recent</button>
                 <button type="button" class="bv-sort-btn" data-sort="bestTime">Best Time</button>
+                <button type="button" class="bv-sort-btn bv-skulls-open-btn" data-sort="skulls">Skulls</button>
               </div>
             </div>
           </div>
@@ -1036,12 +1037,57 @@
       } catch (_) { return null; }
     }
 
+    async function loadSignedWorkerJson(path) {
+      try {
+        if (!playerRecordSession || Date.now() >= playerRecordSessionExpiresAt) {
+          const session = await fetch(WORKER_BASE + '/session', { cache: 'no-store' }).then(r => r.json());
+          playerRecordSession = session && session.token || '';
+          playerRecordSessionExpiresAt = Date.now() + Math.max(15, Number(session && session.expiresIn || 120) - 10) * 1000;
+        }
+        if (!playerRecordSession) return null;
+        const response = await fetch(WORKER_BASE + path, { cache: 'no-store', headers: { 'X-Wotan-Session': playerRecordSession } });
+        if (!response.ok) return null;
+        const payload = await response.json();
+        return payload && payload.ok ? payload : null;
+      } catch (_) { return null; }
+    }
+    async function loadSkullRanking() { return loadSignedWorkerJson('/skull-ranking'); }
+    async function loadCarRecords(car) { return loadSignedWorkerJson('/car-records?car=' + encodeURIComponent(String(car || ''))); }
+    let carSeedPromise = null;
+    async function loadCarSeed() {
+      if (!carSeedPromise) {
+        const prefix = document.body.dataset.depth === '1' ? '../' : (document.body.dataset.depth === '2' ? '../../' : './');
+        carSeedPromise = fetch(prefix + 'data/car_best_times_seed.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null).catch(() => null);
+      }
+      return carSeedPromise;
+    }
+
+    function openSkullRankingModal() {
+      document.getElementById('bvSkullRankingModal')?.remove();
+      const modal = document.createElement('div');
+      modal.id = 'bvSkullRankingModal';
+      modal.className = 'bv-skull-ranking-modal';
+      modal.innerHTML = `<section class="bv-skull-ranking-dialog" role="dialog" aria-modal="true" aria-labelledby="bvSkullRankingTitle"><header><h2 id="bvSkullRankingTitle">SKULLS // DRIVER RANKING</h2><button type="button" data-skulls-close aria-label="Close">×</button></header><div class="bv-skull-ranking-body" aria-live="polite">Loading skull ranking…</div></section>`;
+      document.body.appendChild(modal);
+      const close = () => modal.remove();
+      modal.addEventListener('click', event => { if (event.target === modal || event.target.closest('[data-skulls-close]')) close(); });
+      const body = modal.querySelector('.bv-skull-ranking-body');
+      loadSkullRanking().then(payload => {
+        if (!document.body.contains(modal)) return;
+        const rows = payload && Array.isArray(payload.ranking) ? payload.ranking : null;
+        if (!rows) { body.innerHTML = '<p class="bv-skull-ranking-empty">Skull ranking is temporarily unavailable.</p>'; return; }
+        body.innerHTML = rows.length ? `<div class="bv-skull-ranking-table-wrap"><table><thead><tr><th>#</th><th>DRIVER</th><th>SILVER SKULLS</th><th>GOLD SKULLS</th></tr></thead><tbody>${rows.map((row,index)=>`<tr><td>${index+1}</td><td><button type="button" data-player-profile="${esc(row.nickname)}">${esc(row.nickname)}</button></td><td><span class="bv-skull-ranking-count is-silver">☠ ${Number(row.silverSkulls)||0}</span></td><td><span class="bv-skull-ranking-count is-gold">☠ ${Number(row.goldSkulls)||0}</span></td></tr>`).join('')}</tbody></table></div>` : '<p class="bv-skull-ranking-empty">No skulls recorded yet.</p>';
+      });
+    }
+
     if (window.WotanBayviewProfilePopup) {
       window.WotanBayviewProfilePopup.configure({
         getProfile: getDriverProfile,
         getData: () => state.data || {},
         getArchive: () => state.archiveRaces || [],
-        loadPlayerRecords
+        loadPlayerRecords,
+        loadCarRecords,
+        loadCarSeed
       });
     }
 
@@ -2719,7 +2765,9 @@
 
     appEl.querySelectorAll('[data-sort]').forEach(btn => {
       btn.addEventListener('click', () => {
-        state.sortBy = btn.getAttribute('data-sort') || 'wins';
+        const selectedSort = btn.getAttribute('data-sort') || 'wins';
+        if (selectedSort === 'skulls') { openSkullRankingModal(); return; }
+        state.sortBy = selectedSort;
         state.page = 1;
         appEl.querySelectorAll('[data-sort]').forEach(b => b.classList.toggle('active', b === btn));
         renderRankingViews();
@@ -3637,4 +3685,3 @@
     }
   }
 })();
-

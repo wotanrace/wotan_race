@@ -99,3 +99,19 @@
 .bv-profile-social-inline{display:none}
 @media(max-width:640px){.bv-player-profile-dialog{height:95vh}.bv-profile-identity{flex-wrap:wrap}.bv-profile-identity>.bv-profile-reaction-buttons{margin-left:auto}.bv-profile-wall-preview{height:170px;min-height:170px;flex-basis:170px}.bv-profile-comment-list{height:52vh;min-height:260px}}
 
+.bv-profile-car-link{max-width:100%;padding:0;border:0;background:transparent;color:inherit;font:inherit;text-align:left;text-decoration:underline;text-decoration-color:#35c8e9aa;text-underline-offset:3px;cursor:pointer}
+.bv-profile-car-link:hover{color:#42dafa}.bv-profile-car-link:disabled{text-decoration:none;cursor:default}
+.bv-profile-compare-car{justify-self:start;min-height:32px;margin:-5px 0 6px;padding:7px 11px;border:1px solid #28647a;border-radius:6px;background:#111b22;color:#53dfff;font:800 9px Orbitron,sans-serif;letter-spacing:.04em;cursor:pointer}
+.bv-profile-compare-car:hover{border-color:#42dafa;box-shadow:0 0 12px #27d4fb33}
+.bv-profile-data-modal{position:fixed;inset:0;z-index:10060;display:grid;place-items:center;padding:18px;background:#000b;backdrop-filter:blur(5px)}
+.bv-profile-data-dialog{display:flex;width:min(860px,96vw);max-height:min(82vh,720px);flex-direction:column;overflow:hidden;border:1px solid #343946;border-radius:13px;background:#111319;box-shadow:0 24px 90px #000b}
+.bv-profile-data-dialog>header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:15px 19px;border-bottom:1px solid #343946}
+.bv-profile-data-dialog>header>div{display:grid;gap:5px;min-width:0}.bv-profile-data-dialog>header span{color:#42dafa;font:800 9px Orbitron,sans-serif;letter-spacing:.08em}.bv-profile-data-dialog>header strong{overflow:hidden;color:#f4f5f8;font:700 15px 'Exo 2',sans-serif;text-overflow:ellipsis;white-space:nowrap}
+.bv-profile-data-dialog>header button{width:34px;height:34px;flex:none;border:1px solid #424753;border-radius:50%;background:#1c1f27;color:#fff;font-size:21px;cursor:pointer}
+.bv-profile-data-body{min-height:110px;overflow:auto;padding:12px 16px 17px}.bv-profile-data-table-wrap{overflow:auto}
+.bv-profile-data-table-wrap table{width:100%;border-collapse:collapse;font:600 12px 'Exo 2',sans-serif}
+.bv-profile-data-table-wrap th,.bv-profile-data-table-wrap td{padding:10px 9px;border-bottom:1px solid #2e323c;text-align:left;white-space:nowrap}
+.bv-profile-data-table-wrap thead th{color:#ff3341;font:700 8px Orbitron,sans-serif;letter-spacing:.04em}
+.bv-profile-data-table-wrap tbody th{color:#42dafa;font-weight:700}.bv-profile-data-table-wrap tbody tr:hover{background:#1b1e26}
+.bv-profile-data-note,.bv-profile-data-empty{margin:12px 4px 2px;color:#aeb4c0;font-size:12px}.bv-profile-data-empty{display:grid;min-height:120px;place-items:center;text-align:center}
+@media(max-width:600px){.bv-profile-data-modal{padding:8px}.bv-profile-data-dialog{width:100%;max-height:91vh}.bv-profile-data-table-wrap th,.bv-profile-data-table-wrap td{padding:8px 5px;font-size:9px}.bv-profile-data-table-wrap thead th{font-size:6px}}

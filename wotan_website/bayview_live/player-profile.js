@@ -78,7 +78,8 @@
     const flag = flagCode ? `<img class="bv-profile-flag" src="https://flagcdn.com/w40/${esc(String(flagCode).toLowerCase())}.png" alt="${esc(profile.nationality || '')}">` : '';
     const gallery = Array.isArray((social && social.carShowcase)) ? social.carShowcase : ['', '', ''];
     return `<div class="bv-profile-content-columns"><section class="bv-profile-left-column"><div class="bv-profile-identity">${flag}<div class="bv-profile-identity-main"><div class="bv-profile-title-line"><h2>${esc(name)}</h2><strong class="bv-profile-top-wins">${wins.toLocaleString()} WINS</strong><strong class="bv-profile-rank">${rank ? '#' + rank : 'UNRANKED'}</strong></div><p>${esc(profile.nationality || 'Nationality not set')} <span>//</span> ${esc(profile.car || 'Car not set')}</p></div>${renderReactionInline(name)}</div>
-      <div class="bv-profile-stats"><div><span>NATIONALITY</span><strong>${esc(profile.nationality || '—')}</strong></div><div><span>MAIN CAR</span><strong>${esc(profile.car || '—')}</strong></div><div><span>AVG. RACE TIME / ACTIVE DAY</span><strong>${esc(profileRecords && profileRecords.avgRaceTimePerActiveDay || avgTimePerDay(name))}</strong></div><div><span>PERSONAL BEST</span><strong>${esc(bestTime)}</strong></div></div>
+      <div class="bv-profile-stats"><div><span>NATIONALITY</span><strong>${esc(profile.nationality || '—')}</strong></div><div><span>MAIN CAR</span><strong><button type="button" class="bv-profile-car-link" data-profile-car="${esc(profile.car || '')}" ${profile.car ? '' : 'disabled'}>${esc(profile.car || '—')}</button></strong></div><div><span>AVG. RACE TIME / ACTIVE DAY</span><strong>${esc(profileRecords && profileRecords.avgRaceTimePerActiveDay || avgTimePerDay(name))}</strong></div><div><span>PERSONAL BEST</span><strong>${esc(bestTime)}</strong></div></div>
+      <button type="button" class="bv-profile-compare-car" data-profile-compare>COMPARE WITH MY CAR</button>
       <div class="bv-profile-cars">${[0,1,2].map((index)=>`<div class="bv-profile-car-tile">${gallery[index] ? `<img data-profile-car-key="${esc(gallery[index])}" alt="${esc(name)} car photo ${index+1}">` : '<span>COMING<br>SOON</span>'}</div>`).join('')}</div>
       </section><section class="bv-profile-right-column">${profileRaceFrame(name)}${renderWallPreview()}</section></div>`;
   }
@@ -103,6 +104,71 @@
       return `<div class="bv-profile-race"><b>${index+1}</b><span class="bv-profile-race-number">#${esc(race.number)}${skull}</span><time>${esc(date)}</time><span>${race.winner?'WIN':'PLACE '+esc(race.pos||'—')}</span><em>${esc(bestTime)}</em><i class="${diff<0?'is-faster':diff>0?'is-slower':''}">${esc(diffText)}</i><strong>${esc(race.time||'—')}</strong></div>`;
     }).join('');
     return `<section class="bv-profile-race-frame"><div class="bv-profile-race-frame-head"><div><h3>${title}</h3><span>// ${detail}</span></div><button type="button" data-profile-race-toggle>${profileRaceMode==='best'?'SHOW LAST 10':'SHOW BEST 10'}</button></div><div class="bv-profile-race-column-head"><span>#</span><span>RACE</span><span>DATE</span><span>RESULT</span><span>BEST</span><span>DIFF</span><span>${profileRaceMode==='best'?'WIN TIME':'TIME/GAP'}</span></div><div class="bv-profile-race-list">${rowsHtml}</div></section>`;
+  }
+  function openCarRanking(car) {
+    const model = String(car || '').trim();
+    if (!model || !provider) return;
+    document.getElementById('bvCarRankingModal')?.remove();
+    const modal = document.createElement('div');
+    modal.id = 'bvCarRankingModal';
+    modal.className = 'bv-profile-data-modal';
+    modal.innerHTML = `<section class="bv-profile-data-dialog" role="dialog" aria-modal="true" aria-label="${esc(model)} top times"><header><div><span>CAR RECORDS // TOP 10</span><strong>${esc(model)}</strong></div><button type="button" data-profile-data-close aria-label="Close">×</button></header><div class="bv-profile-data-body" aria-live="polite">Loading car records…</div></section>`;
+    document.body.appendChild(modal);
+    modal.addEventListener('click', event => { if (event.target === modal || event.target.closest('[data-profile-data-close]')) modal.remove(); });
+    Promise.all([provider.loadCarSeed ? provider.loadCarSeed() : null, provider.loadCarRecords ? provider.loadCarRecords(model) : null]).then(([seed, live]) => {
+      if (!document.body.contains(modal)) return;
+      const seedRows = ((seed && seed.cars) || []).find(item => String(item.car || '').toLowerCase() === model.toLowerCase())?.records || [];
+      const liveRows = live && Array.isArray(live.records) ? live.records : [];
+      const bestByPlayer = new Map();
+      [...seedRows, ...liveRows].forEach(row => {
+        const nickname = String(row.nickname || '').trim();
+        const ms = timeMs(row.time);
+        if (!nickname || !ms) return;
+        const rowKey = nickname.toLowerCase() + '|' + String(row.raceId || row.raceNumber || row.finishedAt || row.time);
+        const previous = bestByPlayer.get(rowKey);
+        if (!previous || ms < timeMs(previous.time)) bestByPlayer.set(rowKey, { ...row, nickname, timeMs: ms });
+      });
+      const rows = [...bestByPlayer.values()].sort((a,b)=>a.timeMs-b.timeMs || Number(b.finishedAt||0)-Number(a.finishedAt||0)).slice(0,10);
+      const body = modal.querySelector('.bv-profile-data-body');
+      body.innerHTML = rows.length ? `<div class="bv-profile-data-table-wrap"><table><thead><tr><th>#</th><th>DRIVER</th><th>BEST TIME</th><th>RACE</th></tr></thead><tbody>${rows.map((row,index)=>`<tr><td>${index+1}</td><td>${esc(row.nickname)}</td><td>${esc(row.time)}</td><td>#${esc(row.raceNumber || '—')}</td></tr>`).join('')}</tbody></table></div><p class="bv-profile-data-note">Top 10 unique drivers. New race results are added as they are recorded.</p>` : '<p class="bv-profile-data-empty">No recorded times for this car yet.</p>';
+    }).catch(() => { if (document.body.contains(modal)) modal.querySelector('.bv-profile-data-body').innerHTML = '<p class="bv-profile-data-empty">Car records are temporarily unavailable.</p>'; });
+  }
+  async function openCompareWithMe() {
+    const state = authState();
+    if (!state || !state.sessionToken || !state.user || state.user.needsNickname) {
+      window.WotanApp?.openAuthModal(null, 'Sign in to compare driver profiles.');
+      return;
+    }
+    const myName = String(state.user.nickname || '').trim();
+    if (!myName) { window.WotanApp?.openAuthModal(null, 'Set your in-game nickname to compare cars.'); return; }
+    if (myName.toLowerCase() === currentName.toLowerCase()) return;
+    document.getElementById('bvCompareProfileModal')?.remove();
+    const modal = document.createElement('div');
+    modal.id = 'bvCompareProfileModal';
+    modal.className = 'bv-profile-data-modal';
+    modal.innerHTML = `<section class="bv-profile-data-dialog" role="dialog" aria-modal="true" aria-label="Compare ${esc(currentName)} with ${esc(myName)}"><header><div><span>DRIVER COMPARISON</span><strong>${esc(currentName)} vs ${esc(myName)}</strong></div><button type="button" data-profile-data-close aria-label="Close">×</button></header><div class="bv-profile-data-body" aria-live="polite">Loading both driver profiles…</div></section>`;
+    document.body.appendChild(modal);
+    modal.addEventListener('click', event => { if (event.target === modal || event.target.closest('[data-profile-data-close]')) modal.remove(); });
+    const [targetRecords, myRecords] = await Promise.all([provider?.loadPlayerRecords?.(currentName), provider?.loadPlayerRecords?.(myName)]);
+    if (!document.body.contains(modal)) return;
+    const targetProfile = provider?.getProfile?.(currentName) || {};
+    const myProfile = provider?.getProfile?.(myName) || {};
+    const targetRank = (provider?.getData?.().ranking || []).find(row=>String(row.winner||'').toLowerCase()===currentName.toLowerCase());
+    const myRank = (provider?.getData?.().ranking || []).find(row=>String(row.winner||'').toLowerCase()===myName.toLowerCase());
+    const timeDelta = timeMs(targetRecords?.bestTime) && timeMs(myRecords?.bestTime) ? `${((timeMs(targetRecords.bestTime)-timeMs(myRecords.bestTime))/1000>0?'+':'')}${((timeMs(targetRecords.bestTime)-timeMs(myRecords.bestTime))/1000).toFixed(2)}s` : '—';
+    const numericDelta = (a,b) => Number(a||0)-Number(b||0);
+    const rows = [
+      ['Country',targetProfile.nationality||'—',myProfile.nationality||'—','—'],
+      ['Main car',targetProfile.car||'—',myProfile.car||'—',String(targetProfile.car||'').toLowerCase()===String(myProfile.car||'').toLowerCase()?'SAME':'DIFFERENT'],
+      ['Ranking',targetRank?.rank?'#'+targetRank.rank:'—',myRank?.rank?'#'+myRank.rank:'—','—'],
+      ['Total races',targetRecords?.totalRaces??'—',myRecords?.totalRaces??'—',targetRecords&&myRecords?numericDelta(targetRecords.totalRaces,myRecords.totalRaces):'—'],
+      ['Wins',targetRecords?.wins??targetRank?.wins??'—',myRecords?.wins??myRank?.wins??'—',targetRecords&&myRecords?numericDelta(targetRecords.wins,myRecords.wins):'—'],
+      ['Personal best',targetRecords?.bestTime||targetRank?.bestTime||'—',myRecords?.bestTime||myRank?.bestTime||'—',timeDelta],
+      ['Silver skulls',targetRecords?.silverSkulls??'—',myRecords?.silverSkulls??'—',targetRecords&&myRecords?numericDelta(targetRecords.silverSkulls,myRecords.silverSkulls):'—'],
+      ['Gold skulls',targetRecords?.goldSkulls??'—',myRecords?.goldSkulls??'—',targetRecords&&myRecords?numericDelta(targetRecords.goldSkulls,myRecords.goldSkulls):'—'],
+      ['Avg. race time / active day',targetRecords?.avgRaceTimePerActiveDay||'—',myRecords?.avgRaceTimePerActiveDay||'—','—']
+    ];
+    modal.querySelector('.bv-profile-data-body').innerHTML = `<div class="bv-profile-data-table-wrap"><table><thead><tr><th>STAT</th><th>${esc(currentName)}</th><th>${esc(myName)} (YOU)</th><th>DIFFERENCE</th></tr></thead><tbody>${rows.map(row=>`<tr><th>${esc(row[0])}</th><td>${esc(row[1])}</td><td>${esc(row[2])}</td><td>${esc(row[3])}</td></tr>`).join('')}</tbody></table></div>`;
   }
   function renderComments() {
     const comments = social && Array.isArray(social.comments) ? social.comments : [];
@@ -168,6 +234,9 @@
       if (tab) { activeTab = tab.dataset.profileTab; renderTab(); return; }
       if (event.target.closest('[data-profile-race-toggle]')) { profileRaceMode = profileRaceMode === 'best' ? 'latest' : 'best'; await renderTab(); return; }
       if (event.target.closest('[data-profile-view-mural]')) { activeTab = 'mural'; renderTab(); return; }
+      const carButton = event.target.closest('[data-profile-car]');
+      if (carButton && !carButton.disabled) { openCarRanking(carButton.dataset.profileCar || ''); return; }
+      if (event.target.closest('[data-profile-compare]')) { openCompareWithMe(); return; }
       const reaction = event.target.closest('[data-profile-reaction]');
       if (reaction) {
         const state = authState();
@@ -224,4 +293,3 @@
 
   window.WotanBayviewProfilePopup = { configure:config=>{provider=config;}, open:open };
 })();
-
