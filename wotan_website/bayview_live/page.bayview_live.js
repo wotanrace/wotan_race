@@ -556,8 +556,9 @@
       const dispPos = isDq ? 'DQ' : (pl.pos || '–');
       const promoHtml = pl.promotedFromBan ? '<span class="bv-promoted-tag">PROMOTED</span>' : '';
       const skullsHtml = [
-        (pl.silverSkullEarned || (bountyHuntActive && !isDq)) ? '<span class="bv-skull-medal is-silver" title="Silver skull: raced alongside an ex-communicado player" aria-label="Silver skull earned"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5a8 8 0 0 0-5 14.25V20a1.5 1.5 0 0 0 1.5 1.5h7A1.5 1.5 0 0 0 17 20v-3.25A8 8 0 0 0 12 2.5Zm-2.6 7.2a1.55 1.55 0 1 1 0 3.1 1.55 1.55 0 0 1 0-3.1Zm5.2 0a1.55 1.55 0 1 1 0 3.1 1.55 1.55 0 0 1 0-3.1ZM10 15.2h4v2h-4zM9.5 19h5v1h-5z"/></svg></span>' : '',
-        pl.goldSkullEarned ? '<span class="bv-skull-medal is-gold" title="Gold skull: beat the ex-communicado time" aria-label="Gold skull earned"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5a8 8 0 0 0-5 14.25V20a1.5 1.5 0 0 0 1.5 1.5h7A1.5 1.5 0 0 0 17 20v-3.25A8 8 0 0 0 12 2.5Zm-2.6 7.2a1.55 1.55 0 1 1 0 3.1 1.55 1.55 0 0 1 0-3.1Zm5.2 0a1.55 1.55 0 1 1 0 3.1 1.55 1.55 0 0 1 0-3.1ZM10 15.2h4v2h-4zM9.5 19h5v1h-5z"/></svg></span>' : ''
+        (pl.silverSkullEarned || (bountyHuntActive && !isDq)) ? '<span class="bv-skull-medal is-silver" title="Silver skull: raced alongside an ex-communicado player" aria-label="Silver skull earned">💀</span>' : '',
+        pl.goldSkullEarned ? '<span class="bv-skull-medal is-gold" title="Gold skull: beat the ex-communicado time" aria-label="Gold skull earned">💀</span>' : '',
+        pl.bronzeSkullEarned ? '<span class="bv-skull-medal is-bronze" title="Bronze skull earned" aria-label="Bronze skull earned">💀</span>' : ''
       ].join('');
       const pProf = (!isDq && pl.name && typeof profileLookup === 'function') ? profileLookup(pl.name) : null;
       const pFlagHtml = pProf && (pProf.nationality || pProf.countryCode)
@@ -2300,7 +2301,7 @@
           <th class="bv-th-pos">POS</th><th class="bv-th-flag">FLAG</th><th>DRIVER</th>
           <th class="bv-th-nat">NATIONALITY</th><th class="bv-th-car">CAR</th>
           ${skullsMode
-            ? '<th class="bv-th-skull is-gold">GOLD ☠</th><th class="bv-th-skull is-silver">SILVER ☠</th><th class="bv-th-skull is-bronze">BRONZE ☠</th><th>BEST TIME</th><th class="bv-th-bounty">TOTAL BOUNTY</th>'
+            ? '<th class="bv-th-skull is-gold">GOLD <span class="bv-skull-emoji is-gold" aria-hidden="true">💀</span></th><th class="bv-th-skull is-silver">SILVER <span class="bv-skull-emoji is-silver" aria-hidden="true">💀</span></th><th class="bv-th-skull is-bronze">BRONZE <span class="bv-skull-emoji is-bronze" aria-hidden="true">💀</span></th><th>BEST TIME</th><th class="bv-th-bounty">TOTAL BOUNTY</th>'
             : '<th>WINS</th><th>WIN %</th><th>BEST TIME</th><th class="bv-th-lastwin">LAST WIN (<span data-time-zone-heading>' + esc(getSelectedTimeZone().tag) + '</span>)</th><th class="bv-th-bounty">TOTAL BOUNTY</th>'}
           <th class="bv-report-th">REPORT</th>`;
       }
@@ -2387,7 +2388,7 @@
                       <span class="bv-win-bar-track"><span class="bv-win-bar-fill" style="width:${widthPct}%"></span></span>
                     </div>
                   </td>` : ''}
-                  ${skullsMode ? `<td class="bv-skull-cell is-gold">☠ ${esc(displaySkullCount(skullCounts.goldSkulls))}</td><td class="bv-skull-cell is-silver">☠ ${esc(displaySkullCount(skullCounts.silverSkulls))}</td><td class="bv-skull-cell is-bronze">☠ ${esc(displaySkullCount(skullCounts.bronzeSkulls))}</td>` : ''}
+                  ${skullsMode ? `<td class="bv-skull-cell is-gold"><span class="bv-skull-emoji is-gold" aria-hidden="true">💀</span> ${esc(displaySkullCount(skullCounts.goldSkulls))}</td><td class="bv-skull-cell is-silver"><span class="bv-skull-emoji is-silver" aria-hidden="true">💀</span> ${esc(displaySkullCount(skullCounts.silverSkulls))}</td><td class="bv-skull-cell is-bronze"><span class="bv-skull-emoji is-bronze" aria-hidden="true">💀</span> ${esc(displaySkullCount(skullCounts.bronzeSkulls))}</td>` : ''}
                   ${!skullsMode ? `<td class="bv-mono">${esc(sharePct)}</td>` : ''}
                   <td class="bv-mono">${esc(p.bestTime || '--')}</td>
                   ${!skullsMode ? `<td class="bv-mono bv-td-lastwin">${renderUtcTimeNode(p.lastAt, { seconds: false, tabularClock: true })}</td>` : ''}
@@ -2409,7 +2410,7 @@
                 <span>FLG</span>
                 <span>${recentMode ? 'WINNER' : 'DRIVER'}</span>
                 <span>CAR</span>
-                ${recentMode ? '<span>BEST</span><span>DIFF</span><span>WIN</span>' : skullsMode ? '<span class="is-gold">GOLD ☠</span><span class="is-silver">SILVER ☠</span><span class="is-bronze">BRONZE ☠</span>' : '<span>WINS</span>'}
+                ${recentMode ? '<span>BEST</span><span>DIFF</span><span>WIN</span>' : skullsMode ? '<span class="is-gold">GOLD <span class="bv-skull-emoji is-gold" aria-hidden="true">💀</span></span><span class="is-silver">SILVER <span class="bv-skull-emoji is-silver" aria-hidden="true">💀</span></span><span class="is-bronze">BRONZE <span class="bv-skull-emoji is-bronze" aria-hidden="true">💀</span></span>' : '<span>WINS</span>'}
                 ${recentMode ? '<span>FIN.</span><span>PRIZE</span>' : '<span>BEST</span><span>BOUNTY</span>'}
                 <span></span>
               </div>
@@ -2466,7 +2467,7 @@
                     <span class="bv-mob-nat">${flagDotHtml}</span>
                     <button type="button" class="bv-mob-driver bv-player-profile-trigger" data-player-profile="${esc(p.winner)}" title="Open ${esc(p.winner)} profile">${esc(p.winner)}</button>
                     <span class="bv-mob-car-col">${carCellHtml}</span>
-                    ${skullsMode ? `<span class="bv-mob-skull is-gold">☠ ${esc(displaySkullCount(skullCounts.goldSkulls))}</span><span class="bv-mob-skull is-silver">☠ ${esc(displaySkullCount(skullCounts.silverSkulls))}</span><span class="bv-mob-skull is-bronze">☠ ${esc(displaySkullCount(skullCounts.bronzeSkulls))}</span>` : `<span class="bv-mob-wins bv-mono">${esc(p.wins)}</span>`}
+                    ${skullsMode ? `<span class="bv-mob-skull is-gold"><span class="bv-skull-emoji is-gold" aria-hidden="true">💀</span> ${esc(displaySkullCount(skullCounts.goldSkulls))}</span><span class="bv-mob-skull is-silver"><span class="bv-skull-emoji is-silver" aria-hidden="true">💀</span> ${esc(displaySkullCount(skullCounts.silverSkulls))}</span><span class="bv-mob-skull is-bronze"><span class="bv-skull-emoji is-bronze" aria-hidden="true">💀</span> ${esc(displaySkullCount(skullCounts.bronzeSkulls))}</span>` : `<span class="bv-mob-wins bv-mono">${esc(p.wins)}</span>`}
                     <span class="bv-mob-time bv-mono">${esc(p.bestTime || '--')}</span>
                     <span class="bv-mob-prize bv-prize" title="${esc(skullsMode ? skullCounts.totalBounty : (p.totalPrize || compactPrize))}">${esc(skullsMode ? formatCompactMoney(skullCounts.totalBountyValue) : compactPrize)}</span>
                     <span class="bv-mob-rep"><button type="button" class="bv-report-btn is-mini" data-report-driver="${esc(p.winner)}" data-report-race-id="${esc(rIdStr)}" data-report-race-num="${esc(rNum)}" aria-label="Report ${esc(p.winner)}">${reportIconSvg}</button></span>
@@ -2566,7 +2567,7 @@
                 ? renderFlagBadgeHtml(winProf.nationality, winProf.countryCode)
                 : '';
               const banBadge = (race.banAlert && race.banAlert.active)
-                ? '<span class="bv-skull-medal is-silver" title="Bounty Hunt race: ex-communicado player present" aria-label="Ex-communicado race"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5a8 8 0 0 0-5 14.25V20a1.5 1.5 0 0 0 1.5 1.5h7A1.5 1.5 0 0 0 17 20v-3.25A8 8 0 0 0 12 2.5Zm-2.6 7.2a1.55 1.55 0 1 1 0 3.1 1.55 1.55 0 0 1 0-3.1Zm5.2 0a1.55 1.55 0 1 1 0 3.1 1.55 1.55 0 0 1 0-3.1ZM10 15.2h4v2h-4zM9.5 19h5v1h-5z"/></svg></span>'
+                ? '<span class="bv-skull-medal is-silver" title="Bounty Hunt race: ex-communicado player present" aria-label="Ex-communicado race">💀</span>'
                 : '';
               const raceBanBox = (isOpen && race.banAlert && race.banAlert.active)
                 ? `<div class="bv-ban-banner" style="margin:0 12px 8px;">⚠ ${esc(race.banAlert.message || 'Banned player censored & disqualified.')}</div>`
