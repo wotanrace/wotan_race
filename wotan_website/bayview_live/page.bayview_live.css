@@ -1839,6 +1839,22 @@
   text-align: center;
 }
 
+.bv-table th.bv-th-skull,
+.bv-table td.bv-skull-cell {
+  min-width: 72px;
+  text-align: center;
+  font-family: var(--font-display);
+  font-size: 0.68rem;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.bv-table th.bv-th-skull.is-silver,
+.bv-table td.bv-skull-cell.is-silver,
+.bv-mob-rank-table .is-silver { color: #d8e1ef; }
+.bv-table th.bv-th-skull.is-gold,
+.bv-table td.bv-skull-cell.is-gold,
+.bv-mob-rank-table .is-gold { color: #ffd34e; }
+
 .bv-table th:not(:last-child),
 .bv-table td:not(:last-child) {
   border-right: 1px solid #2e3142;
@@ -1979,6 +1995,12 @@
 .bv-mob-rank-table.is-recent .bv-mob-rank-row {
   grid-template-columns: 34px 22px minmax(0, 1fr) minmax(38px, 0.7fr) 42px 42px 38px 44px 40px 20px;
 }
+
+.bv-mob-rank-table.is-skulls .bv-mob-rank-thead,
+.bv-mob-rank-table.is-skulls .bv-mob-rank-row {
+  grid-template-columns: 26px 24px minmax(0, 1.18fr) minmax(44px, 0.72fr) 32px 38px 38px 46px 42px 22px;
+}
+.bv-mob-skull { justify-content: center; font: 800 0.58rem var(--font-display); white-space: nowrap; }
 
 .bv-recent-diff { font-weight: 800; white-space: nowrap; }
 .bv-recent-diff.is-better { color: #19dc91; }
@@ -5409,19 +5431,4 @@ html[data-samsung-mobile="true"] .bv-claim-popover {
   .bv-history-table .bv-race-head-actions .bv-race-expand-btn { min-height: 25px; min-width: 0; margin: 0 2px; padding: 4px 6px; font-size: 0.53rem; letter-spacing: 0; }
 }
 
-.bv-skull-ranking-modal{position:fixed;inset:0;z-index:10040;display:grid;place-items:center;padding:18px;background:#000b;backdrop-filter:blur(5px)}
-.bv-skull-ranking-dialog{display:flex;width:min(820px,96vw);max-height:min(82vh,760px);flex-direction:column;overflow:hidden;border:1px solid #343946;border-radius:14px;background:#111319;box-shadow:0 24px 90px #000b}
-.bv-skull-ranking-dialog>header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 20px;border-bottom:1px solid #343946}
-.bv-skull-ranking-dialog h2{margin:0;color:#42dafa;font:800 13px Orbitron,sans-serif;letter-spacing:.07em}
-.bv-skull-ranking-dialog>header button{width:34px;height:34px;border:1px solid #424753;border-radius:50%;background:#1c1f27;color:#fff;font-size:21px;cursor:pointer}
-.bv-skull-ranking-body{min-height:100px;overflow:auto;padding:12px 18px 18px}
-.bv-skull-ranking-table-wrap{overflow:auto}
-.bv-skull-ranking-table-wrap table{width:100%;border-collapse:collapse;font:600 13px 'Exo 2',sans-serif}
-.bv-skull-ranking-table-wrap th,.bv-skull-ranking-table-wrap td{padding:10px 12px;border-bottom:1px solid #2e323c;text-align:left;white-space:nowrap}
-.bv-skull-ranking-table-wrap th{color:#ff3341;font:700 9px Orbitron,sans-serif;letter-spacing:.05em}
-.bv-skull-ranking-table-wrap td:first-child{color:#ffd34e;font-weight:800}
-.bv-skull-ranking-table-wrap [data-player-profile]{padding:0;border:0;background:none;color:#f3f4f6;font:700 13px 'Exo 2',sans-serif;cursor:pointer}
-.bv-skull-ranking-count{display:inline-flex;align-items:center;gap:6px;font:800 12px Orbitron,sans-serif;filter:drop-shadow(0 0 5px currentColor)}
-.bv-skull-ranking-count.is-silver{color:#d8e1ef}.bv-skull-ranking-count.is-gold{color:#ffd34e}
-.bv-skull-ranking-empty{display:grid;min-height:140px;place-items:center;color:#aeb4c0;text-align:center}
-@media(max-width:600px){.bv-skull-ranking-modal{padding:8px}.bv-skull-ranking-dialog{width:100%;max-height:90vh}.bv-skull-ranking-table-wrap th,.bv-skull-ranking-table-wrap td{padding:8px 5px;font-size:10px}.bv-skull-ranking-table-wrap th{font-size:7px}}
+
