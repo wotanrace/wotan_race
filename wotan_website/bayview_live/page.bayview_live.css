@@ -1854,6 +1854,9 @@
 .bv-table th.bv-th-skull.is-gold,
 .bv-table td.bv-skull-cell.is-gold,
 .bv-mob-rank-table .is-gold { color: #ffd34e; }
+.bv-table th.bv-th-skull.is-bronze,
+.bv-table td.bv-skull-cell.is-bronze,
+.bv-mob-rank-table .is-bronze { color: #d99862; }
 
 .bv-table th:not(:last-child),
 .bv-table td:not(:last-child) {
@@ -1998,7 +2001,7 @@
 
 .bv-mob-rank-table.is-skulls .bv-mob-rank-thead,
 .bv-mob-rank-table.is-skulls .bv-mob-rank-row {
-  grid-template-columns: 26px 24px minmax(0, 1.18fr) minmax(44px, 0.72fr) 32px 38px 38px 46px 42px 22px;
+  grid-template-columns: 26px 24px minmax(0, 1.18fr) minmax(44px, 0.72fr) 38px 42px 42px 48px 54px 22px;
 }
 .bv-mob-skull { justify-content: center; font: 800 0.58rem var(--font-display); white-space: nowrap; }
 
