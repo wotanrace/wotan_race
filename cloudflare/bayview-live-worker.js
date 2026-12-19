@@ -782,6 +782,9 @@ export class BayviewLive extends DurableObject {
     } else {
       // Add the medal fields to the existing primary index without replacing records.
       ctx.blockConcurrencyWhile(async () => {
+        this.ctx.storage.sql.exec(`CREATE TABLE IF NOT EXISTS player_record_index_state (
+          id TEXT PRIMARY KEY, ready INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL DEFAULT 0
+        )`);
         this.ctx.storage.sql.exec(`CREATE TABLE IF NOT EXISTS player_race_records (
           player_key TEXT NOT NULL, nickname TEXT NOT NULL, race_id TEXT NOT NULL,
           race_number INTEGER NOT NULL, finished_at INTEGER NOT NULL, is_winner INTEGER NOT NULL DEFAULT 0,
@@ -1357,7 +1360,30 @@ export class BayviewLive extends DurableObject {
         const finAt = Number(rec[2]) || 0;
         if (!rid) continue;
         const archivedPayload = JSON.stringify({ rDrv: drivers, rRec: rec });
-        this.ctx.storage.sql.exec("DELETE FROM player_race_records WHERE race_id = ?", rid);
+        // The primary key starts with player_key. A delete by race_id alone
+        // scans the entire player index on every archived race.
+        const previous = this.ctx.storage.sql.exec(
+          "SELECT payload FROM archived_races WHERE id = ?", rid
+        ).toArray()[0];
+        if (previous) {
+          try {
+            const old = JSON.parse(previous.payload);
+            const race = expandRaceV2(old.rRec, old.rDrv || []);
+            const keys = new Set((race.players || [])
+              .filter((p) => !p.censored && !p.banned)
+              .map((p) => String(p.name || "").trim().toLocaleLowerCase("en-US"))
+              .filter(Boolean));
+            const winner = String(race.winner || "").trim().toLocaleLowerCase("en-US");
+            if (winner) keys.add(winner);
+            for (const key of keys) {
+              this.ctx.storage.sql.exec(
+                "DELETE FROM player_race_records WHERE player_key = ? AND race_id = ?", key, rid
+              );
+            }
+          } catch {
+            return Response.json({ ok: false, error: "Invalid previous archive record" }, { status: 500 });
+          }
+        }
         this.ctx.storage.sql.exec(
           "INSERT OR REPLACE INTO archived_races (id, race_number, finished_at, payload) VALUES (?, ?, ?, ?)",
           rid,
@@ -1368,8 +1394,7 @@ export class BayviewLive extends DurableObject {
         await this.storePlayerRaceRecords(rec, drivers, rid);
         stored++;
       }
-      const cntRow = this.ctx.storage.sql.exec("SELECT COUNT(*) AS cnt FROM archived_races").toArray();
-      return Response.json({ ok: true, stored, totalArchived: Number(cntRow[0]?.cnt || 0) });
+      return Response.json({ ok: true, stored });
     }
 
     if (request.method === "POST" && url.pathname === "/push") {
@@ -1491,7 +1516,7 @@ async function rotationFetch(request, env, stub) {
   // These two routes do not need SQLite and remain available while one account
   // is at its daily Durable Object write limit.
   if (request.method === "GET" && url.pathname === "/health") {
-    return Response.json({ ok: true, worker: "wotan-bayview-live", rotation: isCoordinator ? "coordinator" : "shard", peers: peers.length, readPeers: readPeers.length }, {
+    return Response.json({ ok: true, worker: "wotan-bayview-live", rotation: isCoordinator ? "coordinator" : "shard", peers: peers.length, readPeers: readPeers.length, archiveRouting: "stable-id-v1" }, {
       headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex, nofollow" },
     });
   }
@@ -1628,14 +1653,21 @@ async function rotationFetch(request, env, stub) {
 
   if (request.method === "GET" && url.pathname === "/archive") {
     const candidates = await Promise.all([stub.fetch(request.clone()).catch(() => null), ...readPeers.map((peer) => rotationForward(peer + url.pathname + url.search, request, null).catch(() => null))]);
+    const requireComplete = url.searchParams.get("reconcile") === "1";
     const allDrivers = [];
     const driverIds = new Map();
     const allRaces = new Map();
     for (const response of candidates) {
-      if (!response || !response.ok) continue;
+      if (!response || !response.ok) {
+        if (requireComplete) return Response.json({ ok: false, error: "Archive store unavailable" }, { status: 503 });
+        continue;
+      }
       try {
         const archive = await response.json();
-        if (!archive || archive.v !== 2 || !Array.isArray(archive.r)) continue;
+        if (!archive || archive.v !== 2 || !Array.isArray(archive.r)) {
+          if (requireComplete) return Response.json({ ok: false, error: "Invalid archive response" }, { status: 503 });
+          continue;
+        }
         const remap = (index) => {
           const name = Array.isArray(archive.d) ? archive.d[Number(index)] : "";
           if (!name) return -1;
@@ -1649,11 +1681,13 @@ async function rotationFetch(request, env, stub) {
           if (Array.isArray(race[9])) race[9] = race[9].map((player) => { if (!Array.isArray(player)) return player; const copy = player.slice(); copy[1] = remap(player[1]); return copy; });
           allRaces.set(String(race[1] || race[0]), race);
         }
-      } catch {}
+      } catch {
+        if (requireComplete) return Response.json({ ok: false, error: "Invalid archive response" }, { status: 503 });
+      }
     }
     const limit = Math.max(1, Math.min(500, Number(url.searchParams.get("limit")) || 200));
     const races = [...allRaces.values()].sort((a, b) => Number(b[0]) - Number(a[0]) || Number(b[2]) - Number(a[2])).slice(0, limit);
-    return new Response(JSON.stringify({ v: 2, d: allDrivers, r: races }), { headers: { ...cors, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
+    return new Response(JSON.stringify({ v: 2, d: allDrivers, r: races, ...(requireComplete ? { complete: true } : {}) }), { headers: { ...cors, "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" } });
   }
 
   if (request.method === "POST" && url.pathname === "/push") {
@@ -1694,33 +1728,56 @@ async function rotationFetch(request, env, stub) {
     const groups = Array.from({ length: peers.length + 1 }, () => []);
     for (const race of races) {
       const raceId = String(Array.isArray(race) ? race[1] : "");
-      const idx = stableShardIndex(raceId || (race && race[0]), groups.length);
+      const finishedAt = Number(Array.isArray(race) ? race[2] : 0) || 0;
+      // The primary exhausted its daily SQL read allowance. Only races
+      // finished after this deployment use the available race shard.
+      // Older IDs retain their original destination on every retry.
+      const temporaryShardWindow = peers.length > 0
+        && finishedAt >= Date.parse("2026-12-19T19:50:00Z")
+        && finishedAt < Date.parse("2026-12-20T00:00:00Z");
+      const idx = temporaryShardWindow ? 1 : stableShardIndex(raceId || (race && race[0]), groups.length);
       groups[idx].push(race);
     }
     const batches = groups.map((group, shardIndex) => ({ shardIndex, d: drivers, r: group })).filter((group) => group.r.length);
     let stored = 0;
     let failed = 0;
+    const failures = [];
+    const acceptedIds = [];
     for (const batch of batches) {
       const destinationIndex = batch.shardIndex;
       const payloadText = JSON.stringify({ d: batch.d, r: batch.r });
+      // A lost response may follow a successful write. Never retry the same
+      // race on another shard, which would create a second copy.
       let response = null;
-      const orderedDestinations = [
-        destinationIndex,
-        ...Array.from({ length: peers.length + 1 }, (_, index) => index).filter((index) => index !== destinationIndex),
-      ];
-      for (const shardIndex of orderedDestinations) {
-        try {
-          response = shardIndex === 0
-            ? await stub.fetch(new Request(request.url, { method: "POST", headers: request.headers, body: payloadText }))
-            : await rotationForward(peers[shardIndex - 1] + "/archive-batch", request, payloadText);
-          if (response && response.ok) break;
-        } catch { response = null; }
+      let failureReason = "";
+      try {
+        const localHeaders = new Headers(request.headers);
+        localHeaders.delete("content-length");
+        localHeaders.delete("host");
+        response = destinationIndex === 0
+          ? await stub.fetch(new Request(request.url, { method: "POST", headers: localHeaders, body: payloadText }))
+          : await rotationForward(peers[destinationIndex - 1] + "/archive-batch", request, payloadText);
+      } catch (error) {
+        failureReason = String(error).slice(0, 250);
+        console.error(JSON.stringify({ event: "archive_shard_failed", shard: destinationIndex, error: String(error).slice(0, 250) }));
+        response = null;
       }
       if (response && response.ok) {
-        try { stored += Number((await response.json()).stored) || batch.r.length; } catch { stored += batch.r.length; }
-      } else failed += batch.r.length;
+        let receipt = null;
+        try { receipt = await response.json(); } catch {}
+        if (receipt && receipt.ok === true && Number(receipt.stored) === batch.r.length) {
+          stored += batch.r.length;
+          acceptedIds.push(...batch.r.map((race) => String(race[1])));
+          continue;
+        }
+        failed += batch.r.length;
+        failures.push({ shard: destinationIndex, status: 502 });
+      } else {
+        failed += batch.r.length;
+        failures.push({ shard: destinationIndex, status: response?.status || 0, ...(failureReason ? { reason: failureReason } : {}) });
+      }
     }
-    return Response.json({ ok: failed === 0, stored, failed, totalRaces: races.length, strategy: "stable-race-shard" }, { status: failed ? 503 : 200 });
+    return Response.json({ ok: failed === 0, stored, failed, failures, acceptedIds, totalRaces: races.length, strategy: "stable-race-shard" }, { status: failed ? 503 : 200 });
   }
 
   if (url.pathname === "/timer") {
@@ -2098,4 +2155,3 @@ export default {
     }
   },
 };
-
