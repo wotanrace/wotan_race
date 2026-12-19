@@ -600,7 +600,7 @@
     async function fetchSnapshot() {
       if (destroyed || inFlight) return;
       inFlight = true;
-      onStatus('connecting', 'GITHUB SYNC');
+      if (!lastRevision) onStatus('connecting', 'GITHUB SYNC');
       try {
         const [current, overall, last, timer] = await Promise.all([
           fetchTracker('current.json'),
@@ -611,6 +611,11 @@
         if (!current || current.v !== 2 || !overall || !Array.isArray(overall.ranking) || !last || !last.race) {
           throw new Error('RACE_TRACKER incompleto');
         }
+        const revision = Number(current.revision || current.u || 0);
+        if (!revision || Number(overall.updatedAt) !== revision || Number(last.updatedAt) !== revision) {
+          throw new Error('RACE_TRACKER em atualização');
+        }
+        if (revision < lastRevision) return;
         const payload = hydrateBoardPayload(current);
         payload.ranking = overall.ranking;
         payload.totalRaces = Number(overall.totalRaces) || payload.totalRaces;
@@ -618,12 +623,12 @@
         payload.uniquePlayers = Number(overall.uniquePlayers) || payload.uniquePlayers;
         payload.lastRace = last.race;
         payload.revision = Number(current.revision || current.u || 0);
-        const changed = payload.revision > lastRevision;
-        lastRevision = Math.max(lastRevision, payload.revision);
+        const changed = payload.revision !== lastRevision;
+        lastRevision = payload.revision;
         if (timer && typeof timer === 'object') onData(null, 'timer', timer, Date.now());
-        onData(payload, 'github', null, Date.now());
+        if (changed) onData(payload, 'github', null, Date.now());
         onStatus('live', 'LIVE');
-        if (!changed) lastRevision = payload.revision;
+
       } catch (err) {
         onStatus('error', 'GitHub sync: ' + (err && err.message ? err.message : 'failed'));
       } finally {
