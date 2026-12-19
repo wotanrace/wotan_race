@@ -2247,10 +2247,41 @@
   gap: 4px;
   min-width: 0;
 }
-.bv-skull-medal { display:inline-flex; width:16px; height:16px; flex:0 0 16px; align-items:center; justify-content:center; vertical-align:middle; filter:drop-shadow(0 0 4px currentColor); }
-.bv-skull-medal svg { width:100%; height:100%; fill:currentColor; }
-.bv-skull-medal.is-silver { color:#d8e1ef; }
-.bv-skull-medal.is-gold { color:#ffd34e; filter:drop-shadow(0 0 5px #ffc72caa); }
+.bv-skull-medal,
+.bv-skull-emoji {
+  --skull-glow: #d8e1ef;
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 1.15em;
+  height: 1.15em;
+  line-height: 1;
+  vertical-align: middle;
+  font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  font-variant-emoji: emoji;
+  font-weight: normal;
+  letter-spacing: normal;
+  overflow: visible;
+}
+.bv-skull-medal { font-size: 16px; }
+.bv-skull-medal::before,
+.bv-skull-emoji::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: -40%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, var(--skull-glow) 0%, transparent 70%);
+  filter: blur(3px);
+  opacity: 0.95;
+  pointer-events: none;
+}
+.bv-skull-medal.is-gold, .bv-skull-emoji.is-gold { --skull-glow: #ffbf00; }
+.bv-skull-medal.is-silver, .bv-skull-emoji.is-silver { --skull-glow: #d8e5fa; }
+.bv-skull-medal.is-bronze, .bv-skull-emoji.is-bronze { --skull-glow: #cd7939; }
 .bv-player-name-line .bv-skull-medal { margin-left:2px; }
 
 .bv-player-flag {
