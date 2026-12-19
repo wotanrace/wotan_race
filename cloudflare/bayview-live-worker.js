@@ -1161,17 +1161,40 @@ export class BayviewLive extends DurableObject {
       const valid = origin && sessionToken ? await verifySignedToken(sessionToken, this.getSigningSecret(), "pub") : false;
       if (!valid) return Response.json({ ok: false, error: "Forbidden" }, { status: 403, headers: { ...cors, "Cache-Control": "no-store" } });
       this.ensurePlayerRecordIndex();
-      const rows = this.ctx.storage.sql.exec("SELECT player_key, nickname, race_id, silver_skull, gold_skull FROM player_race_records WHERE silver_skull = 1 OR gold_skull = 1").toArray();
       const players = new Map();
-      for (const row of rows) {
-        const key = String(row.player_key || "");
-        if (!key) continue;
-        if (!players.has(key)) players.set(key, { playerKey: key, nickname: String(row.nickname || key), silverSkullRaceIds: [], goldSkullRaceIds: [] });
+      const addSkull = (nickname, raceId, silver, gold) => {
+        const name = String(nickname || "").trim();
+        const key = name.toLocaleLowerCase("en-US");
+        const id = String(raceId || "");
+        if (!key || !id || (!silver && !gold)) return;
+        if (!players.has(key)) players.set(key, { playerKey: key, nickname: name, silverSkullRaceIds: new Set(), goldSkullRaceIds: new Set() });
         const player = players.get(key);
-        if (Number(row.silver_skull) === 1) player.silverSkullRaceIds.push(String(row.race_id));
-        if (Number(row.gold_skull) === 1) player.goldSkullRaceIds.push(String(row.race_id));
+        if (silver) player.silverSkullRaceIds.add(id);
+        if (gold) player.goldSkullRaceIds.add(id);
+      };
+      const archivedRows = this.ctx.storage.sql.exec("SELECT payload FROM archived_races").toArray();
+      for (const row of archivedRows) {
+        try {
+          const archived = JSON.parse(String(row.payload || ""));
+          const race = expandRaceV2(archived && archived.rRec, archived && archived.rDrv);
+          if (!race || !race.id || race.final === false) continue;
+          const bountyHuntActive = Boolean(race.banAlert && race.banAlert.active);
+          const bountyTarget = bountyHuntActive ? (race.players || []).find(racer => racer.censored || racer.banned) : null;
+          const bountyTargetTime = raceTimeMilliseconds(bountyTarget && bountyTarget.time);
+          for (const racer of race.players || []) {
+            if (racer.censored || racer.banned || racer.state === "dq") continue;
+            const racerTime = raceTimeMilliseconds(racer.time);
+            const earnedSilver = Boolean(racer.silverSkullEarned || bountyHuntActive);
+            const earnedGold = Boolean(racer.goldSkullEarned || (bountyTargetTime && racerTime && racerTime < bountyTargetTime));
+            addSkull(racer.name, race.id, earnedSilver, earnedGold);
+          }
+        } catch {}
       }
-      const ranking = [...players.values()].map((player) => ({ ...player, silverSkulls: player.silverSkullRaceIds.length, goldSkulls: player.goldSkullRaceIds.length }))
+      const indexedRows = this.ctx.storage.sql.exec("SELECT player_key, nickname, race_id, silver_skull, gold_skull FROM player_race_records WHERE silver_skull = 1 OR gold_skull = 1").toArray();
+      for (const row of indexedRows) {
+        addSkull(row.nickname || row.player_key, row.race_id, Number(row.silver_skull) === 1, Number(row.gold_skull) === 1);
+      }
+      const ranking = [...players.values()].map((player) => ({ playerKey: player.playerKey, nickname: player.nickname, silverSkulls: player.silverSkullRaceIds.size, goldSkulls: player.goldSkullRaceIds.size }))
         .sort((a, b) => b.goldSkulls - a.goldSkulls || b.silverSkulls - a.silverSkulls || a.nickname.localeCompare(b.nickname)).slice(0, 500);
       return Response.json({ ok: true, ranking, updatedAt: Date.now() }, { headers: { ...cors, "Cache-Control": "no-store" } });
     }
@@ -2098,3 +2121,4 @@ export default {
     }
   },
 };
+
