@@ -824,6 +824,21 @@ export class BayviewLive extends DurableObject {
     }
   }
 
+  ensureArchiveOrderIndex() {
+    if (this.archiveOrderIndexReady) return true;
+    if (Date.now() < (this.archiveOrderIndexRetryAt || 0)) return false;
+    try {
+      this.ctx.storage.sql.exec(
+        "CREATE INDEX IF NOT EXISTS archived_races_order ON archived_races (race_number DESC, finished_at DESC)"
+      );
+      this.archiveOrderIndexReady = true;
+      return true;
+    } catch {
+      this.archiveOrderIndexRetryAt = Date.now() + 60000;
+      return false;
+    }
+  }
+
   readCurrentBoard() {
     const rows = this.ctx.storage.sql.exec(
       "SELECT revision, updated_at, payload FROM live_board WHERE id = 'current'"
@@ -1281,6 +1296,9 @@ export class BayviewLive extends DurableObject {
       const validKey = providedKey ? await verifyStaticSecret(providedKey, this.env.WIDGET_KEY) : false;
       if (!validSess && !validKey) {
         return Response.json({ ok: false, error: "Forbidden" }, { status: 403, headers: { ...cors, "Cache-Control": "no-store" } });
+      }
+      if (!this.ensureArchiveOrderIndex()) {
+        return Response.json({ ok: false, error: "Archive index temporarily unavailable" }, { status: 503 });
       }
       const limit = Math.max(1, Math.min(500, Number(url.searchParams.get("limit")) || 200));
       const rows = this.ctx.storage.sql.exec(
