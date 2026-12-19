@@ -2,6 +2,7 @@
   const TRACKER_RAW_BASE = 'https://raw.githubusercontent.com/wotanrace/wotan_race/main/RACE_TRACKER';
   const DISCORD_REPORT_URL = 'https://discord.com/channels/1568238397317718148/1582110813949264043';
   const PAGE_SIZE = 50;
+  const SNAPSHOT_CACHE_KEY = 'bayview-live-last-good-snapshot-v1';
   const MOBILE_PODIUM_VERTICAL = false; // Toggle mobile Top 3 layout: false = horizontal stacked cards, true = F1 3-column vertical backup
   const CENSORED_LABEL = '\u2588\u2588\u2588\u2588\u2588\u2588\u2588\u2588 [BANNED]';
 
@@ -593,6 +594,8 @@
     let inFlight = false;
     let destroyed = false;
     let lastRevision = 0;
+    let hasCachedSnapshot = false;
+    let retryTimer = null;
     const fetchTracker = async (path) => {
       const response = await fetch(`${TRACKER_RAW_BASE}/${path}?_=${Date.now()}`, { cache: 'no-store' });
       if (!response.ok) throw new Error(`${path} HTTP ${response.status}`);
@@ -625,17 +628,35 @@
         payload.lastRace = last.race;
         payload.revision = Number(current.revision || current.u || 0);
         const changed = payload.revision !== lastRevision;
-        lastRevision = payload.revision;
         if (timer && typeof timer === 'object') onData(null, 'timer', timer, Date.now());
         if (changed) onData(payload, 'github', null, Date.now());
+        lastRevision = payload.revision;
+        try { localStorage.setItem(SNAPSHOT_CACHE_KEY, JSON.stringify(payload)); } catch (_) {}
+        hasCachedSnapshot = true;
         onStatus('live', 'LIVE');
 
       } catch (err) {
-        onStatus('error', 'GitHub sync: ' + (err && err.message ? err.message : 'failed'));
+        onStatus(hasCachedSnapshot ? 'stale' : 'error',
+          hasCachedSnapshot ? 'GitHub offline · showing saved scoreboard' :
+            'GitHub sync: ' + (err && err.message ? err.message : 'failed'));
+        if (!destroyed) {
+          if (retryTimer) clearTimeout(retryTimer);
+          retryTimer = setTimeout(fetchSnapshot, 1500);
+        }
       } finally {
         inFlight = false;
       }
     }
+    try {
+      const cached = JSON.parse(localStorage.getItem(SNAPSHOT_CACHE_KEY) || 'null');
+      if (cached && Array.isArray(cached.ranking) && cached.lastRace &&
+          Number(cached.revision) > 0 && Number(cached.totalRaces) > 0) {
+        lastRevision = Number(cached.revision);
+        hasCachedSnapshot = true;
+        onData(cached, 'cache', null, Date.now());
+        onStatus('stale', 'Showing saved scoreboard · syncing GitHub');
+      }
+    } catch (_) {}
     fetchSnapshot();
     pollTimer = setInterval(fetchSnapshot, 10000);
 
@@ -644,6 +665,7 @@
       destroy: function () {
         destroyed = true;
         if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+        if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
       }
     };
   }
@@ -2766,7 +2788,7 @@
             updateRaceTimers();
           }
           if (!rawPayload) return;
-          const payload = hydrateBoardPayload(rawPayload);
+          const payload = source === 'cache' ? rawPayload : hydrateBoardPayload(rawPayload);
           const nextRev = Number(payload && payload.revision != null ? payload.revision : 0);
           const changed = state.revSeen >= 0 && nextRev > state.revSeen;
           state.data = payload;
