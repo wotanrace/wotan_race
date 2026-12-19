@@ -3,6 +3,9 @@ name: Deploy wotan_website to GitHub Pages
 on:
   push:
     branches: ["main"]
+    paths:
+      - "wotan_website/**"
+      - ".github/workflows/pages.yml"
   workflow_dispatch:
 
 permissions:
