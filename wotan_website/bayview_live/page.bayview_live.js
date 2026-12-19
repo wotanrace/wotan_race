@@ -1072,6 +1072,7 @@
         const key = String(row && row.nickname || '').trim().toLowerCase();
         if (!key) return;
         ranking[key] = {
+          nickname: String(row.nickname || '').trim(),
           silverSkulls: Math.max(0, Number(row.silverSkulls) || 0),
           goldSkulls: Math.max(0, Number(row.goldSkulls) || 0)
         };
@@ -2287,23 +2288,35 @@
     }
 
     function sortedRanking(list) {
+      const source = Array.isArray(list) ? list.filter(p => p && p.winner) : [];
+      if (state.sortBy === 'skulls') {
+        const byName = new Map();
+        source.forEach(player => byName.set(String(player.winner).trim().toLowerCase(), player));
+        Object.values(state.skullRanking || {}).forEach(player => {
+          const nickname = String(player && player.nickname || '').trim();
+          const key = nickname.toLowerCase();
+          if (!key || byName.has(key)) return;
+          byName.set(key, { rank: 0, winner: nickname, wins: 0, bestTime: '', lastAt: 0, totalPrize: '$0', totalPrizeValue: 0 });
+        });
+        const q = String(state.filter || '').trim().toLowerCase();
+        const skullRows = Array.from(byName.values()).filter(p => !q || String(p.winner).toLowerCase().includes(q));
+        skullRows.sort((a, b) => {
+          const aSkulls = getSkullCounts(a.winner), bSkulls = getSkullCounts(b.winner);
+          return (bSkulls.goldSkulls - aSkulls.goldSkulls) || (bSkulls.silverSkulls - aSkulls.silverSkulls) ||
+            (Number(b.wins || 0) - Number(a.wins || 0)) || String(a.winner).localeCompare(String(b.winner));
+        });
+        return skullRows.map((player, index) => ({ ...player, rank: index + 1 }));
+      }
       const q = String(state.filter || '').trim().toLowerCase();
-      const base = Array.isArray(list) ? list.filter(p => {
-        if (!p || !p.winner) return false;
+      const base = source.filter(p => {
         if (!q) return true;
         return String(p.winner).toLowerCase().includes(q);
-      }) : [];
+      });
       const out = base.slice();
       if (state.sortBy === 'recent') {
         out.sort((a, b) => (Number(b.lastAt || 0) - Number(a.lastAt || 0)) || (Number(b.wins || 0) - Number(a.wins || 0)));
       } else if (state.sortBy === 'bestTime') {
         out.sort((a, b) => (parseRaceMs(a.bestTime) - parseRaceMs(b.bestTime)) || (Number(b.wins || 0) - Number(a.wins || 0)));
-      } else if (state.sortBy === 'skulls') {
-        out.sort((a, b) => {
-          const aSkulls = getSkullCounts(a.winner), bSkulls = getSkullCounts(b.winner);
-          return (bSkulls.goldSkulls - aSkulls.goldSkulls) || (bSkulls.silverSkulls - aSkulls.silverSkulls) ||
-            (Number(b.wins || 0) - Number(a.wins || 0)) || String(a.winner).localeCompare(String(b.winner));
-        });
       } else {
         out.sort((a, b) => (Number(b.wins || 0) - Number(a.wins || 0)) || (Number(a.rank || 9999) - Number(b.rank || 9999)));
       }
