@@ -573,7 +573,7 @@
             <span class="bv-pos-pill">${esc(dispPos)}</span>
             <div class="bv-player-ident">
               <div class="bv-player-name-line">
-                <span class="bv-player-name" title="${esc(dispName)}">${esc(dispName)}${pl.mine ? ' (BOT)' : ''}${promoHtml}</span>${skullsHtml}
+                <span class="bv-player-name bv-profile-clickable" title="${esc(dispName)}"${!isDq && pl.name ? ` data-player-profile="${esc(pl.name)}" tabindex="0" role="button" aria-label="Open ${esc(pl.name)} profile"` : ''}>${esc(dispName)}${pl.mine ? ' (BOT)' : ''}${promoHtml}</span>${skullsHtml}
                 ${pFlagHtml}
               </div>
               ${pCarHtml}
@@ -604,7 +604,7 @@
     async function fetchSnapshot() {
       if (destroyed || inFlight) return;
       inFlight = true;
-      if (!lastRevision) onStatus('connecting', 'GITHUB SYNC');
+      if (!lastRevision) onStatus('updating', 'UPDATING');
       try {
         const [current, overall, last, timer] = await Promise.all([
           fetchTracker('current.json'),
@@ -636,9 +636,10 @@
         onStatus('live', 'LIVE');
 
       } catch (err) {
-        onStatus(hasCachedSnapshot ? 'stale' : 'error',
-          hasCachedSnapshot ? 'GitHub offline · showing saved scoreboard' :
-            'GitHub sync: ' + (err && err.message ? err.message : 'failed'));
+        const updating = Boolean(err && err.message === 'RACE_TRACKER em atualização');
+        onStatus(updating ? 'updating' : 'error',
+          updating ? 'UPDATING · GITHUB SYNC' :
+            'GitHub sync error: ' + (err && err.message ? err.message : 'failed'));
         if (!destroyed) {
           if (retryTimer) clearTimeout(retryTimer);
           retryTimer = setTimeout(fetchSnapshot, 1500);
@@ -654,7 +655,7 @@
         lastRevision = Number(cached.revision);
         hasCachedSnapshot = true;
         onData(cached, 'cache', null, Date.now());
-        onStatus('stale', 'Showing saved scoreboard · syncing GitHub');
+        onStatus('updating', 'UPDATING · SHOWING SAVED SCOREBOARD');
       }
     } catch (_) {}
     fetchSnapshot();
@@ -1687,7 +1688,7 @@
 
     function updateStatusPillOnly() {
       if (topStatusPill) {
-        topStatusPill.className = 'bv-conn-pill bv-inline-live-pill ' + (state.connKind === 'live' ? '' : (state.connKind === 'sample' ? 'is-sample' : (state.connKind === 'error' ? 'is-error' : 'is-connecting')));
+        topStatusPill.className = 'bv-conn-pill bv-inline-live-pill ' + (state.connKind === 'live' ? '' : (state.connKind === 'sample' ? 'is-sample' : (state.connKind === 'error' ? 'is-error' : 'is-updating')));
       }
       if (topStatusText) {
         topStatusText.textContent = state.connText === 'LIVE · WebSocket' ? 'LIVE' : state.connText;
@@ -2054,7 +2055,7 @@
             <div class="bv-lw-runner-top">
               <span class="bv-rank-badge bv-rank-${posNum}">#${posNum}</span>
               <span class="bv-flag-slot bv-runner-flag" title="${esc(rNat)}">${rFlag}</span>
-              <span class="bv-lw-runner-name" title="${esc(rName)}">${esc(rName)}</span>
+              <span class="bv-lw-runner-name bv-profile-clickable" data-player-profile="${esc(rName)}" tabindex="0" role="button" aria-label="Open ${esc(rName)} profile" title="${esc(rName)}">${esc(rName)}</span>
             </div>
             <div class="bv-lw-runner-squares">
               ${makeSquareBox('NAT', rNat, rNat, 'is-nat-sq')}
@@ -2089,7 +2090,7 @@
                 <div class="bv-lw-winner-row">
                   <span class="bv-lw-rank1-sq" aria-label="#1 Winner">${lwTrophyWatermark}<span class="bv-lw-rank1-num">#1</span></span>
                   <span class="bv-flag-slot" data-flag-slot="true" title="${esc((prof && prof.nationality) || 'Player flag')}">${flagHtml}</span>
-                  <div id="bvLwWinnerName" class="bv-lw-name" title="${esc(lastRace.winner)}">${esc(lastRace.winner || '--')}</div>
+                  <div id="bvLwWinnerName" class="bv-lw-name bv-profile-clickable" data-player-profile="${esc(lastRace.winner || '')}" tabindex="0" role="button" aria-label="Open ${esc(lastRace.winner || 'winner')} profile" title="${esc(lastRace.winner)}">${esc(lastRace.winner || '--')}</div>
                 </div>
                 <div class="bv-lw-claim-stack">
                   ${natBoxHtml}
@@ -2189,7 +2190,7 @@
                   <div class="bv-podium-driver-row">
                     <span class="bv-trophy-box" aria-hidden="true">${trophySvg(p.rank)}</span>
                     <div class="bv-podium-name-row">
-                      <div class="bv-podium-name" title="${esc(p.winner)}">${esc(p.winner)}</div>
+                      <div class="bv-podium-name bv-profile-clickable" data-player-profile="${esc(p.winner)}" tabindex="0" role="button" aria-label="Open ${esc(p.winner)} profile" title="${esc(p.winner)}">${esc(p.winner)}</div>
                       <span class="bv-flag-slot bv-podium-flag" title="${esc((prof && prof.nationality) || 'Unknown nationality')}">${flagHtml}</span>
                     </div>
                   </div>
@@ -2598,7 +2599,7 @@
                 if (!pl || !pl.name) return '';
                 const pf = getDriverProfile(pl.name);
                 const fl = pf && (pf.nationality || pf.countryCode) ? renderFlagBadgeHtml(pf.nationality, pf.countryCode) : '';
-                return `<span class="bv-race-podium-chip is-p${posNum}"><b>#${posNum}</b><span class="bv-race-podium-name">${esc(pl.name)}</span>${fl}${pl.time ? `<em>${esc(pl.time)}</em>` : ''}</span>`;
+                return `<span class="bv-race-podium-chip is-p${posNum}"><b>#${posNum}</b><span class="bv-race-podium-name bv-profile-clickable" data-player-profile="${esc(pl.name)}" tabindex="0" role="button" aria-label="Open ${esc(pl.name)} profile">${esc(pl.name)}</span>${fl}${pl.time ? `<em>${esc(pl.time)}</em>` : ''}</span>`;
               };
               const podiumHtml = [renderMiniRunner(p2, 2), renderMiniRunner(p3, 3)].filter(Boolean).join('');
               return `
@@ -2606,7 +2607,7 @@
                   <td class="bv-race-num"><span>#${esc(num)}</span>${banBadge}</td>
                   <td class="bv-race-clock">${renderUtcTimeNode(race.finishedAt || race.updatedAt, { seconds: false })}</td>
                   <td class="bv-race-drv-count">${esc(race.totalRows || rPlayers.length)}</td>
-                  <td><span class="bv-race-winner">${winFlag}<span class="bv-race-win-name">${esc(race.winner || '--')}</span></span></td>
+                  <td><span class="bv-race-winner">${winFlag}<span class="bv-race-win-name bv-profile-clickable" data-player-profile="${esc(race.winner || '')}" tabindex="0" role="button" aria-label="Open ${esc(race.winner || 'winner')} profile">${esc(race.winner || '--')}</span></span></td>
                   <td class="bv-race-win-time">${esc(race.winnerTime || '--')}</td>
                   <td class="bv-prize bv-race-bounty">${esc(race.winnerPrize || '$0')}</td>
                   <td class="bv-race-col-p2">${renderMiniRunner(p2, 2) || '<span class="bv-race-place-empty">—</span>'}</td>
@@ -2635,6 +2636,15 @@
         });
       }
     }
+
+    appEl.addEventListener('keydown', ev => {
+      if (ev.key !== 'Enter' && ev.key !== ' ') return;
+      const profileTarget = ev.target && ev.target.closest ? ev.target.closest('[data-player-profile]') : null;
+      if (!profileTarget || !window.WotanBayviewProfilePopup) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      window.WotanBayviewProfilePopup.open(profileTarget.getAttribute('data-player-profile') || '');
+    });
 
     appEl.addEventListener('click', ev => {
       const profileBtn = ev.target && ev.target.closest ? ev.target.closest('[data-player-profile]') : null;
