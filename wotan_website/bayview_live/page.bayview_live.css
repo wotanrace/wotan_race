@@ -340,10 +340,12 @@
 }
 
 .bv-conn-pill.is-reconnecting,
-.bv-conn-pill.is-connecting {
-  background: #1a120a;
-  border-color: rgba(255, 220, 120, 0.5);
-  color: var(--gold);
+.bv-conn-pill.is-connecting,
+.bv-conn-pill.is-updating,
+.bv-conn-pill.is-stale {
+  background: rgba(249, 115, 22, 0.12);
+  border-color: rgba(249, 115, 22, 0.62);
+  color: #fdba74;
 }
 
 .bv-conn-pill.is-error {
@@ -678,6 +680,24 @@
   align-items: center;
   justify-content: center;
   overflow: hidden;
+}
+
+.bv-profile-clickable {
+  cursor: pointer;
+  border-radius: 3px;
+  transition: color 120ms ease, text-decoration-color 120ms ease;
+}
+
+.bv-profile-clickable:hover {
+  color: var(--gold);
+  text-decoration: underline;
+  text-decoration-color: rgba(255, 190, 70, 0.8);
+  text-underline-offset: 3px;
+}
+
+.bv-profile-clickable:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
 }
 
 .bv-lw-name {
