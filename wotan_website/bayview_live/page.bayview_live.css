@@ -2338,6 +2338,7 @@
 }
 
 .bv-player-time { color: var(--silver); }
+.bv-player-gap { color: #f4a340; font-size: .9em; }
 .bv-player-pay { color: #4ade80; font-weight: 800; }
 
 /* Race History List */
@@ -5430,5 +5431,4 @@ html[data-samsung-mobile="true"] .bv-claim-popover {
   .bv-history-table .bv-race-head-actions .bv-replay-btn,
   .bv-history-table .bv-race-head-actions .bv-race-expand-btn { min-height: 25px; min-width: 0; margin: 0 2px; padding: 4px 6px; font-size: 0.53rem; letter-spacing: 0; }
 }
-
 

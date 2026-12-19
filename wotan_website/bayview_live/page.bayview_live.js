@@ -1,5 +1,5 @@
 (function () {
-  const WORKER_BASE = 'https://wotan-bayview-live.wotanrace.workers.dev';
+  const TRACKER_RAW_BASE = 'https://raw.githubusercontent.com/wotanrace/wotan_race/main/RACE_TRACKER';
   const DISCORD_REPORT_URL = 'https://discord.com/channels/1568238397317718148/1582110813949264043';
   const PAGE_SIZE = 50;
   const MOBILE_PODIUM_VERTICAL = false; // Toggle mobile Top 3 layout: false = horizontal stacked cards, true = F1 3-column vertical backup
@@ -576,6 +576,7 @@
           </div>
           <div class="bv-player-right">
             <span class="bv-player-time">${esc(isDq ? 'DQ' : (pl.time || ''))}</span>
+            ${!isDq && pl.gap ? `<span class="bv-player-gap">${esc(pl.gap)}</span>` : ''}
             ${!isDq && pl.pay ? `<span class="bv-player-pay">${esc(pl.pay)}</span>` : ''}
           </div>
         </div>
@@ -584,166 +585,56 @@
   }
 
   function createLiveFeedClient(onData, onStatus) {
-    const wsUrl = WORKER_BASE.replace(/^https:/i, 'wss:').replace(/^http:/i, 'ws:');
-    let ws = null;
-    let pingTimer = null;
-    let reconnectTimer = null;
-    let fallbackPollTimer = null;
-    let retryMs = 1200;
+    let pollTimer = null;
+    let inFlight = false;
     let destroyed = false;
-    let cachedToken = '';
-    let tokenExpiresAt = 0;
-    let lastWsSnapshotAt = 0;
-    let lastHttpSnapshotAt = 0;
-    let httpSnapshotInFlight = false;
-
-    async function ensureSessionToken(forceRefresh) {
-      const now = Date.now();
-      if (!forceRefresh && cachedToken && now < tokenExpiresAt - 15000) {
-        return cachedToken;
-      }
-      const res = await fetch(WORKER_BASE + '/session', { cache: 'no-store' });
-      if (!res.ok) throw new Error('Session HTTP ' + res.status);
-      const json = await res.json();
-      if (!json || !json.token) throw new Error('Missing session token');
-      cachedToken = String(json.token);
-      tokenExpiresAt = now + (Number(json.expiresIn || 120) * 1000);
-      return cachedToken;
-    }
-
-    async function fetchSnapshot(forceToken) {
-      if (httpSnapshotInFlight) return;
-      httpSnapshotInFlight = true;
-      try {
-        let token = await ensureSessionToken(Boolean(forceToken));
-        let res = await fetch(WORKER_BASE + '/data', {
-          cache: 'no-store',
-          headers: { 'X-Wotan-Session': token }
-        });
-        if (res.status === 403 && !forceToken) {
-          token = await ensureSessionToken(true);
-          res = await fetch(WORKER_BASE + '/data', {
-            cache: 'no-store',
-            headers: { 'X-Wotan-Session': token }
-          });
-        }
-        if (!res.ok) throw new Error('HTTP ' + res.status);
-        const json = await res.json();
-        if (json && typeof json === 'object') onData(json, 'http');
-      } catch (err) {
-        onStatus('error', 'Sync error: ' + (err && err.message ? err.message : 'failed'));
-      } finally {
-        httpSnapshotInFlight = false;
-      }
-    }
-
-    function clearTimers() {
-      if (pingTimer) { clearInterval(pingTimer); pingTimer = null; }
-      if (reconnectTimer) { clearTimeout(reconnectTimer); reconnectTimer = null; }
-    }
-
-    async function connectWs() {
-      if (destroyed) return;
-      clearTimers();
-      onStatus('connecting', 'Connecting WebSocket...');
-      let token;
-      try {
-        token = await ensureSessionToken(false);
-      } catch (_) {
-        scheduleReconnect();
-        return;
-      }
-
-      try {
-        ws = new WebSocket(wsUrl + '/ws?st=' + encodeURIComponent(token));
-      } catch (_) {
-        scheduleReconnect();
-        return;
-      }
-
-      ws.addEventListener('open', () => {
-        retryMs = 1200;
-        onStatus('live', 'LIVE');
-        pingTimer = setInterval(() => {
-          if (ws && ws.readyState === WebSocket.OPEN) {
-            try { ws.send('ping'); } catch (_) {}
-          }
-        }, 25000);
-      });
-
-      ws.addEventListener('message', ev => {
-        try {
-          const msg = JSON.parse(String(ev.data || ''));
-          if (msg && msg.type === 'snapshot' && msg.data) {
-            lastWsSnapshotAt = Date.now();
-            onData(msg.data, 'ws', msg.timer || null, msg.serverNow || null);
-            onStatus('live', 'LIVE');
-          } else if (msg && msg.type === 'timer' && msg.timer) {
-            onData(null, 'timer', msg.timer, msg.serverNow || null);
-          }
-        } catch (_) {}
-      });
-
-      ws.addEventListener('close', () => {
-        if (destroyed) return;
-        cachedToken = '';
-        onStatus('reconnecting', 'Reconnecting WS...');
-        scheduleReconnect();
-      });
-
-      ws.addEventListener('error', () => {
-        if (destroyed) return;
-        onStatus('reconnecting', 'Reconnecting WS...');
-      });
-    }
-
-    function scheduleReconnect() {
-      if (destroyed || reconnectTimer) return;
-      const wait = retryMs;
-      retryMs = Math.min(12000, Math.round(retryMs * 1.6));
-      reconnectTimer = setTimeout(() => {
-        reconnectTimer = null;
-        connectWs();
-      }, wait);
-    }
-
-    fetchSnapshot(false);
-    connectWs();
-    const fetchTimer = async () => {
-      try {
-        const token = await ensureSessionToken(false);
-        const res = await fetch(WORKER_BASE + '/timer', {
-          cache: 'no-store',
-          headers: { 'X-Wotan-Session': token }
-        });
-        if (!res.ok) return;
-        const json = await res.json();
-        if (json && json.ok && json.timer) onData(null, 'timer', json.timer, json.serverNow || null);
-      } catch (_) {}
+    let lastRevision = 0;
+    const fetchTracker = async (path) => {
+      const response = await fetch(`${TRACKER_RAW_BASE}/${path}?_=${Date.now()}`, { cache: 'no-store' });
+      if (!response.ok) throw new Error(`${path} HTTP ${response.status}`);
+      return response.json();
     };
-    fetchTimer();
-    fallbackPollTimer = setInterval(() => {
-      const now = Date.now();
-      const wsOpen = Boolean(ws && ws.readyState === WebSocket.OPEN);
-      const snapshotStale = !lastWsSnapshotAt || now - lastWsSnapshotAt >= 30000;
-      if (!wsOpen || snapshotStale) {
-        if (!wsOpen || now - lastHttpSnapshotAt >= 8000) {
-          lastHttpSnapshotAt = now;
-          fetchSnapshot(false);
+    async function fetchSnapshot() {
+      if (destroyed || inFlight) return;
+      inFlight = true;
+      onStatus('connecting', 'GITHUB SYNC');
+      try {
+        const [current, overall, last, timer] = await Promise.all([
+          fetchTracker('current.json'),
+          fetchTracker('overall.json'),
+          fetchTracker('last-winner.json'),
+          fetchTracker('timer.json').catch(() => null),
+        ]);
+        if (!current || current.v !== 2 || !overall || !Array.isArray(overall.ranking) || !last || !last.race) {
+          throw new Error('RACE_TRACKER incompleto');
         }
+        const payload = hydrateBoardPayload(current);
+        payload.ranking = overall.ranking;
+        payload.totalRaces = Number(overall.totalRaces) || payload.totalRaces;
+        payload.uniqueWinners = Number(overall.uniqueWinners) || payload.uniqueWinners;
+        payload.uniquePlayers = Number(overall.uniquePlayers) || payload.uniquePlayers;
+        payload.lastRace = last.race;
+        payload.revision = Number(current.revision || current.u || 0);
+        const changed = payload.revision > lastRevision;
+        lastRevision = Math.max(lastRevision, payload.revision);
+        if (timer && typeof timer === 'object') onData(null, 'timer', timer, Date.now());
+        onData(payload, 'github', null, Date.now());
+        onStatus('live', 'LIVE');
+        if (!changed) lastRevision = payload.revision;
+      } catch (err) {
+        onStatus('error', 'GitHub sync: ' + (err && err.message ? err.message : 'failed'));
+      } finally {
+        inFlight = false;
       }
-      if (!wsOpen) {
-        fetchTimer();
-      }
-    }, 8000);
+    }
+    fetchSnapshot();
+    pollTimer = setInterval(fetchSnapshot, 10000);
 
     return {
-      refresh: () => fetchSnapshot(true),
+      refresh: fetchSnapshot,
       destroy: function () {
         destroyed = true;
-        clearTimers();
-        if (fallbackPollTimer) { clearInterval(fallbackPollTimer); fallbackPollTimer = null; }
-        if (ws) { try { ws.close(); } catch (_) {} }
+        if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
       }
     };
   }
@@ -1020,41 +911,46 @@
       return k && state.profiles ? (state.profiles[k] || null) : null;
     }
 
-    let playerRecordSession = '';
-    let playerRecordSessionExpiresAt = 0;
+    let trackerDriverIndexPromise = null;
+    let trackerCarIndexPromise = null;
+    async function fetchTrackerFile(path) {
+      const response = await fetch(`${TRACKER_RAW_BASE}/${path}?_=${Date.now()}`, { cache: 'no-store' });
+      if (!response.ok) return null;
+      return response.json();
+    }
+    async function getTrackerDriverSlug(name) {
+      if (!trackerDriverIndexPromise) trackerDriverIndexPromise = fetchTrackerFile('drivers/index.json');
+      const index = await trackerDriverIndexPromise;
+      const key = String(name || '').trim().toLowerCase();
+      const row = (index && Array.isArray(index.drivers) ? index.drivers : []).find((item) => String(item.nickname || '').trim().toLowerCase() === key);
+      return row ? String(row.slug || '') : '';
+    }
+    async function getTrackerCarPath(car) {
+      if (!trackerCarIndexPromise) trackerCarIndexPromise = fetchTrackerFile('cars/index.json');
+      const index = await trackerCarIndexPromise;
+      const key = String(car || '').trim().toLowerCase();
+      const row = (index && Array.isArray(index.cars) ? index.cars : []).find((item) => String(item.car || '').trim().toLowerCase() === key);
+      return row ? String(row.records || '') : '';
+    }
     async function loadPlayerRecords(name) {
       try {
-        if (!playerRecordSession || Date.now() >= playerRecordSessionExpiresAt) {
-          const session = await fetch(WORKER_BASE + '/session', { cache: 'no-store' }).then(r => r.json());
-          playerRecordSession = session && session.token || '';
-          playerRecordSessionExpiresAt = Date.now() + Math.max(15, Number(session && session.expiresIn || 120) - 10) * 1000;
-        }
-        if (!playerRecordSession) return null;
-        const response = await fetch(WORKER_BASE + '/player-records?nickname=' + encodeURIComponent(String(name || '')), {
-          cache: 'no-store', headers: { 'X-Wotan-Session': playerRecordSession }
-        });
-        if (!response.ok) return null;
-        const payload = await response.json();
-        return payload && payload.ok ? payload : null;
+        const slug = await getTrackerDriverSlug(name);
+        return slug ? await fetchTrackerFile(`drivers/${slug}/profile.json`) : null;
       } catch (_) { return null; }
     }
 
-    async function loadSignedWorkerJson(path) {
+    async function loadSkullRanking() {
       try {
-        if (!playerRecordSession || Date.now() >= playerRecordSessionExpiresAt) {
-          const session = await fetch(WORKER_BASE + '/session', { cache: 'no-store' }).then(r => r.json());
-          playerRecordSession = session && session.token || '';
-          playerRecordSessionExpiresAt = Date.now() + Math.max(15, Number(session && session.expiresIn || 120) - 10) * 1000;
-        }
-        if (!playerRecordSession) return null;
-        const response = await fetch(WORKER_BASE + path, { cache: 'no-store', headers: { 'X-Wotan-Session': playerRecordSession } });
-        if (!response.ok) return null;
-        const payload = await response.json();
-        return payload && payload.ok ? payload : null;
+        const payload = await fetchTrackerFile('skulls.json');
+        return payload && Array.isArray(payload.ranking) ? payload : null;
       } catch (_) { return null; }
     }
-    async function loadSkullRanking() { return loadSignedWorkerJson('/skull-ranking'); }
-    async function loadCarRecords(car) { return loadSignedWorkerJson('/car-records?car=' + encodeURIComponent(String(car || ''))); }
+    async function loadCarRecords(car) {
+      try {
+        const path = await getTrackerCarPath(car);
+        return path ? await fetchTrackerFile(path.replace(/^RACE_TRACKER\//, '')) : null;
+      } catch (_) { return null; }
+    }
     let carSeedPromise = null;
     async function loadCarSeed() {
       if (!carSeedPromise) {
@@ -1164,7 +1060,7 @@
     async function fetchArchiveFallback() {
       const depthPrefix = document.body.dataset.depth === '1' ? '../' : (document.body.dataset.depth === '2' ? '../../' : './');
       try {
-        const res = await fetch(depthPrefix + 'data/bayview_archive.json?_=' + Date.now(), { cache: 'no-store' });
+        const res = await fetch(TRACKER_RAW_BASE + '/archive.json?_=' + Date.now(), { cache: 'no-store' });
         if (!res.ok) return;
         const json = await res.json();
         if (json && json.v === 2 && Array.isArray(json.r)) {
@@ -1179,6 +1075,8 @@
           renderTelemetry();
           renderLastRaceAndHistory();
         }
+        trackerDriverIndexPromise = fetchTrackerFile('drivers/index.json');
+        trackerCarIndexPromise = fetchTrackerFile('cars/index.json');
       } catch (_) {}
     }
 
@@ -3720,4 +3618,3 @@
     }
   }
 })();
-
