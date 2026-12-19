@@ -787,7 +787,7 @@
                 <button type="button" class="bv-sort-btn active" data-sort="wins">Wins</button>
                 <button type="button" class="bv-sort-btn" data-sort="recent">Most Recent</button>
                 <button type="button" class="bv-sort-btn" data-sort="bestTime">Best Time</button>
-                <button type="button" class="bv-sort-btn bv-skulls-open-btn" data-sort="skulls">Skulls</button>
+                <button type="button" class="bv-sort-btn" data-sort="skulls">Skulls</button>
               </div>
             </div>
           </div>
@@ -967,6 +967,8 @@
       connText: 'SYNCING',
       filter: '',
       sortBy: 'wins',
+      skullRanking: Object.create(null),
+      skullRankingLoaded: false,
       page: 1,
       rankingCollapsed: false,
       lastRaceCollapsed: false,
@@ -1062,22 +1064,29 @@
       return carSeedPromise;
     }
 
-    function openSkullRankingModal() {
-      document.getElementById('bvSkullRankingModal')?.remove();
-      const modal = document.createElement('div');
-      modal.id = 'bvSkullRankingModal';
-      modal.className = 'bv-skull-ranking-modal';
-      modal.innerHTML = `<section class="bv-skull-ranking-dialog" role="dialog" aria-modal="true" aria-labelledby="bvSkullRankingTitle"><header><h2 id="bvSkullRankingTitle">SKULLS // DRIVER RANKING</h2><button type="button" data-skulls-close aria-label="Close">×</button></header><div class="bv-skull-ranking-body" aria-live="polite">Loading skull ranking…</div></section>`;
-      document.body.appendChild(modal);
-      const close = () => modal.remove();
-      modal.addEventListener('click', event => { if (event.target === modal || event.target.closest('[data-skulls-close]')) close(); });
-      const body = modal.querySelector('.bv-skull-ranking-body');
-      loadSkullRanking().then(payload => {
-        if (!document.body.contains(modal)) return;
-        const rows = payload && Array.isArray(payload.ranking) ? payload.ranking : null;
-        if (!rows) { body.innerHTML = '<p class="bv-skull-ranking-empty">Skull ranking is temporarily unavailable.</p>'; return; }
-        body.innerHTML = rows.length ? `<div class="bv-skull-ranking-table-wrap"><table><thead><tr><th>#</th><th>DRIVER</th><th>SILVER SKULLS</th><th>GOLD SKULLS</th></tr></thead><tbody>${rows.map((row,index)=>`<tr><td>${index+1}</td><td><button type="button" data-player-profile="${esc(row.nickname)}">${esc(row.nickname)}</button></td><td><span class="bv-skull-ranking-count is-silver">☠ ${Number(row.silverSkulls)||0}</span></td><td><span class="bv-skull-ranking-count is-gold">☠ ${Number(row.goldSkulls)||0}</span></td></tr>`).join('')}</tbody></table></div>` : '<p class="bv-skull-ranking-empty">No skulls recorded yet.</p>';
+    async function refreshSkullRanking() {
+      const payload = await loadSkullRanking();
+      if (!payload || !Array.isArray(payload.ranking)) return;
+      const ranking = Object.create(null);
+      payload.ranking.forEach(row => {
+        const key = String(row && row.nickname || '').trim().toLowerCase();
+        if (!key) return;
+        ranking[key] = {
+          silverSkulls: Math.max(0, Number(row.silverSkulls) || 0),
+          goldSkulls: Math.max(0, Number(row.goldSkulls) || 0)
+        };
       });
+      state.skullRanking = ranking;
+      state.skullRankingLoaded = true;
+      renderRankingViews();
+    }
+
+    function getSkullCounts(nickname) {
+      return state.skullRanking[String(nickname || '').trim().toLowerCase()] || { silverSkulls: 0, goldSkulls: 0 };
+    }
+
+    function displaySkullCount(count) {
+      return state.skullRankingLoaded ? String(count) : '…';
     }
 
     if (window.WotanBayviewProfilePopup) {
@@ -2289,6 +2298,12 @@
         out.sort((a, b) => (Number(b.lastAt || 0) - Number(a.lastAt || 0)) || (Number(b.wins || 0) - Number(a.wins || 0)));
       } else if (state.sortBy === 'bestTime') {
         out.sort((a, b) => (parseRaceMs(a.bestTime) - parseRaceMs(b.bestTime)) || (Number(b.wins || 0) - Number(a.wins || 0)));
+      } else if (state.sortBy === 'skulls') {
+        out.sort((a, b) => {
+          const aSkulls = getSkullCounts(a.winner), bSkulls = getSkullCounts(b.winner);
+          return (bSkulls.goldSkulls - aSkulls.goldSkulls) || (bSkulls.silverSkulls - aSkulls.silverSkulls) ||
+            (Number(b.wins || 0) - Number(a.wins || 0)) || String(a.winner).localeCompare(String(b.winner));
+        });
       } else {
         out.sort((a, b) => (Number(b.wins || 0) - Number(a.wins || 0)) || (Number(a.rank || 9999) - Number(b.rank || 9999)));
       }
@@ -2322,6 +2337,7 @@
       const d = state.data || { totalRaces: 0, ranking: [] };
       const allRanking = d.ranking || [];
       const recentMode = state.sortBy === 'recent';
+      const skullsMode = state.sortBy === 'skulls';
       const totalRacesCount = Math.max(0, Number(d.totalRaces || 0));
       const totalWinsMax = Math.max(1, Number((allRanking[0] && allRanking[0].wins) || 1));
       const rows = recentMode ? sortedRecentRaceRows() : sortedRanking(allRanking);
@@ -2340,6 +2356,7 @@
         rankingHeadRow.innerHTML = `
           <th class="bv-th-pos">POS</th><th class="bv-th-flag">FLAG</th><th>DRIVER</th>
           <th class="bv-th-nat">NATIONALITY</th><th class="bv-th-car">CAR</th><th>WINS</th>
+          ${skullsMode ? '<th class="bv-th-skull is-silver">SILVER ☠</th><th class="bv-th-skull is-gold">GOLD ☠</th>' : ''}
           <th>WIN %</th><th>BEST TIME</th><th class="bv-th-lastwin">LAST WIN (<span data-time-zone-heading>${esc(getSelectedTimeZone().tag)}</span>)</th>
           <th class="bv-th-bounty">TOTAL BOUNTY</th><th class="bv-report-th">REPORT</th>`;
       }
@@ -2397,6 +2414,7 @@
               const badgeCls = rankClass(r);
               const widthPct = Math.max(8, Math.round((Number(p.wins || 0) / totalWinsMax) * 100));
               const sharePct = totalRacesCount > 0 ? ((Number(p.wins || 0) / totalRacesCount) * 100).toFixed(1) + '%' : '--';
+              const skullCounts = getSkullCounts(p.winner);
               const prof = getDriverProfile(p.winner);
               const flagBadge = prof && (prof.nationality || prof.countryCode)
                 ? renderFlagBadgeHtml(prof.nationality, prof.countryCode)
@@ -2425,6 +2443,7 @@
                       <span class="bv-win-bar-track"><span class="bv-win-bar-fill" style="width:${widthPct}%"></span></span>
                     </div>
                   </td>
+                  ${skullsMode ? `<td class="bv-skull-cell is-silver">☠ ${esc(displaySkullCount(skullCounts.silverSkulls))}</td><td class="bv-skull-cell is-gold">☠ ${esc(displaySkullCount(skullCounts.goldSkulls))}</td>` : ''}
                   <td class="bv-mono">${esc(sharePct)}</td>
                   <td class="bv-mono">${esc(p.bestTime || '--')}</td>
                   <td class="bv-mono bv-td-lastwin">${renderUtcTimeNode(p.lastAt, { seconds: false, tabularClock: true })}</td>
@@ -2435,20 +2454,20 @@
                 </tr>
               `;
             }).join('')
-          : '<tr><td colspan="11" class="bv-empty">No drivers match this filter.</td></tr>';
+          : `<tr><td colspan="${skullsMode ? 13 : 11}" class="bv-empty">No drivers match this filter.</td></tr>`;
       }
 
       if (mobileCardsEl) {
         mobileCardsEl.innerHTML = pageRows.length
-          ? `<div class="bv-mob-rank-table${recentMode ? ' is-recent' : ''}">
+          ? `<div class="bv-mob-rank-table${recentMode ? ' is-recent' : (skullsMode ? ' is-skulls' : '')}">
               <div class="bv-mob-rank-thead">
                 <span>${recentMode ? 'RACE' : '#'}</span>
                 <span>FLG</span>
                 <span>${recentMode ? 'WINNER' : 'DRIVER'}</span>
                 <span>CAR</span>
-                ${recentMode ? '<span>BEST</span><span>DIFF</span><span>WIN</span>' : '<span>WINS</span><span>BEST</span><span>BOUNTY</span>'}
-                ${recentMode ? '<span>FIN.</span>' : ''}
-                ${recentMode ? '<span>PRIZE</span>' : ''}
+                ${recentMode ? '<span>BEST</span><span>DIFF</span><span>WIN</span>' : '<span>WINS</span>'}
+                ${!recentMode && skullsMode ? '<span class="is-silver">SILVER ☠</span><span class="is-gold">GOLD ☠</span>' : ''}
+                ${recentMode ? '<span>FIN.</span><span>PRIZE</span>' : '<span>BEST</span><span>BOUNTY</span>'}
                 <span></span>
               </div>
               ${pageRows.map(p => {
@@ -2495,6 +2514,7 @@
                   ? `<span class="bv-mob-car" title="${esc(prof.car)}">${esc(shortCar)}</span>`
                   : `<button type="button" class="bv-mob-unk-car" data-claim-hover="${esc(p.winner || '')}">?</button>`;
                 const compactPrize = formatCompactMoney(p.totalPrizeValue);
+                const skullCounts = getSkullCounts(p.winner);
                 const rIdStr = p.lastRaceId || (d.lastRace && d.lastRace.id) || '';
                 const rNum = p.lastRaceNumber || totalRacesCount || 1;
                 return `
@@ -2504,6 +2524,7 @@
                     <button type="button" class="bv-mob-driver bv-player-profile-trigger" data-player-profile="${esc(p.winner)}" title="Open ${esc(p.winner)} profile">${esc(p.winner)}</button>
                     <span class="bv-mob-car-col">${carCellHtml}</span>
                     <span class="bv-mob-wins bv-mono">${esc(p.wins)}</span>
+                    ${skullsMode ? `<span class="bv-mob-skull is-silver">☠ ${esc(displaySkullCount(skullCounts.silverSkulls))}</span><span class="bv-mob-skull is-gold">☠ ${esc(displaySkullCount(skullCounts.goldSkulls))}</span>` : ''}
                     <span class="bv-mob-time bv-mono">${esc(p.bestTime || '--')}</span>
                     <span class="bv-mob-prize bv-prize" title="${esc(p.totalPrize || compactPrize)}">${esc(compactPrize)}</span>
                     <span class="bv-mob-rep"><button type="button" class="bv-report-btn is-mini" data-report-driver="${esc(p.winner)}" data-report-race-id="${esc(rIdStr)}" data-report-race-num="${esc(rNum)}" aria-label="Report ${esc(p.winner)}">${reportIconSvg}</button></span>
@@ -2766,7 +2787,6 @@
     appEl.querySelectorAll('[data-sort]').forEach(btn => {
       btn.addEventListener('click', () => {
         const selectedSort = btn.getAttribute('data-sort') || 'wins';
-        if (selectedSort === 'skulls') { openSkullRankingModal(); return; }
         state.sortBy = selectedSort;
         state.page = 1;
         appEl.querySelectorAll('[data-sort]').forEach(b => b.classList.toggle('active', b === btn));
@@ -2793,6 +2813,8 @@
       if (topBar) topBar.after(previewBanner);
       renderAllDataViews();
     } else {
+      refreshSkullRanking();
+      window.setInterval(refreshSkullRanking, 5 * 60 * 1000);
       createLiveFeedClient(
         (rawPayload, source, timerPayload, serverNowMs) => {
           if (Number.isFinite(Number(serverNowMs)) && Number(serverNowMs) > 0) {
@@ -3685,3 +3707,4 @@
     }
   }
 })();
+
