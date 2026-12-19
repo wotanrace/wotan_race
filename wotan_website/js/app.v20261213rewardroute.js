@@ -3442,7 +3442,8 @@ function renderMediaComingSoonPage(appEl, opts) {
         const backupCar = String(item.backupCar || '');
         const discord = String(item.discord || '');
         const bestUtc = String(item.bestUtc || '');
-        const typeReg = String(item.typeReg || 'WEBSITE').toUpperCase() === 'DISCORD' ? 'DISCORD' : 'WEBSITE';
+        const typeSource = String(item.typeReg || 'WEBSITE').toUpperCase();
+        const typeReg = typeSource === 'INGAME' ? 'INGAME' : (typeSource === 'DISCORD' ? 'DISCORD' : 'WEBSITE');
         return `
         <tr>
           <td><div class="roster-nick-wrap">${badgeFor(item, idx)}<strong class="roster-nickname" title="${escapeHtml(nickname)}">${escapeHtml(shownNickname)}</strong></div></td>
