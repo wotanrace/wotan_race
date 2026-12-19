@@ -2255,6 +2255,27 @@
           (Number(b.raceNumber || 0) - Number(a.raceNumber || 0)));
     }
 
+    function rankingPageItems(total, current, recent) {
+      if (recent) {
+        const start = Math.max(1, Math.min(current - 2, total - 4));
+        return Array.from({ length: Math.min(5, total) }, (_, i) => start + i);
+      }
+      if (total <= 9) return Array.from({ length: total }, (_, i) => i + 1);
+      const pages = new Set([1, total]);
+      const start = current <= 4 ? 1 : current >= total - 3 ? total - 4 : current - 2;
+      const end = current <= 4 ? 5 : current >= total - 3 ? total : current + 2;
+      for (let page = start; page <= end; page++) pages.add(page);
+      const sorted = [...pages].sort((a, b) => a - b);
+      const items = [];
+      for (const page of sorted) {
+        const previous = items[items.length - 1];
+        if (typeof previous === 'number' && page - previous === 2) items.push(previous + 1);
+        else if (typeof previous === 'number' && page - previous > 2) items.push(null);
+        items.push(page);
+      }
+      return items;
+    }
+
     function renderRankingViews() {
       const d = state.data || { totalRaces: 0, ranking: [] };
       const allRanking = d.ranking || [];
@@ -2460,21 +2481,19 @@
         if (!rows.length) {
           paginationEl.innerHTML = '';
         } else {
-          const fromNum = startIdx + 1;
-          const toNum = Math.min(rows.length, startIdx + pageRows.length);
-          const pageButtons = [];
-          for (let pg = 1; pg <= totalPages; pg++) {
-            pageButtons.push(`<button type="button" class="bv-page-btn ${pg === state.page ? 'active' : ''}" data-bv-page="${pg}">${pg}</button>`);
-          }
+          const compact = !recentMode && totalPages > 9;
+          const pageButtons = rankingPageItems(totalPages, state.page, recentMode).map(pg => pg === null
+            ? '<span class="bv-page-meta" aria-hidden="true">…</span>'
+            : `<button type="button" class="bv-page-btn ${pg === state.page ? 'active' : ''}" data-bv-page="${pg}" aria-label="Page ${pg}" ${pg === state.page ? 'aria-current="page"' : ''}>${pg}</button>`
+          );
           paginationEl.innerHTML = `
-            <span class="bv-page-meta">SHOWING ${fromNum}–${toNum} OF ${rows.length} (MAX 50 / PAGE)</span>
-            <div class="bv-page-btns">
-              <button type="button" class="bv-page-btn" data-bv-page="${Math.max(1, state.page - 1)}" ${state.page <= 1 ? 'disabled' : ''}>◀ PREV</button>
+            <div class="bv-page-btns" role="navigation" aria-label="Pagination, page ${state.page} of ${totalPages}">
+              <button type="button" class="bv-page-btn" data-bv-page="${Math.max(1, state.page - 1)}" aria-label="Previous page" ${state.page <= 1 ? 'disabled' : ''}>${compact ? '&lt;' : '◀ PREV'}</button>
               ${pageButtons.join('')}
-              <button type="button" class="bv-page-btn" data-bv-page="${Math.min(totalPages, state.page + 1)}" ${state.page >= totalPages ? 'disabled' : ''}>NEXT ▶</button>
+              <button type="button" class="bv-page-btn" data-bv-page="${Math.min(totalPages, state.page + 1)}" aria-label="Next page" ${state.page >= totalPages ? 'disabled' : ''}>${compact ? '&gt;' : 'NEXT ▶'}</button>
             </div>
           `;
-        }
+       }
       }
     }
 
