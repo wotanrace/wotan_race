@@ -179,6 +179,7 @@
           if (hash.indexOf('#registrations') === 0) return 'registrations';
           if (hash.indexOf('#books') === 0) return 'books';
           if (hash.indexOf('#home-hero') === 0) return 'home-hero';
+          if (hash.indexOf('#display-live') === 0) return 'display-live';
           if (hash.indexOf('#parallax') === 0) return 'parallax';
           if (hash.indexOf('#magazines') === 0) return 'magazines';
           if (hash.indexOf('#dvds') === 0) return 'dvds';
@@ -447,6 +448,7 @@
             <button type="button" class="admin-tab-btn ${adminState.activeTab === 'crews' ? 'active' : ''}" data-adm-tab="crews">04 // CREW LOGOS</button>
             <button type="button" class="admin-tab-btn ${adminState.activeTab === 'parallax' ? 'active' : ''}" data-adm-tab="parallax">04 // PARALLAX RIG (WEB / MOBILE)</button>
             <button type="button" class="admin-tab-btn ${adminState.activeTab === 'home-hero' ? 'active' : ''}" data-adm-tab="home-hero">05 // HOME HERO EFFECTS</button>
+          <button type="button" class="admin-tab-btn ${adminState.activeTab === 'display-live' ? 'active' : ''}" data-adm-tab="display-live">LIVE // DISPLAY LIVE</button>
             <button type="button" class="admin-tab-btn ${adminState.activeTab === 'magazines' ? 'active' : ''}" data-adm-tab="magazines">05 // MAGAZINES STUDIO CMS</button>
             <button type="button" class="admin-tab-btn ${adminState.activeTab === 'dvds' ? 'active' : ''}" data-adm-tab="dvds">06 // DVDS YOUTUBE</button>
             <button type="button" class="admin-tab-btn ${adminState.activeTab === 'save-codes' ? 'active' : ''}" data-adm-tab="save-codes">09 // REWARD CODES</button>
@@ -462,6 +464,7 @@
           ${adminState.activeTab === 'books' ? renderAdminBooksTab() : ''}
           ${adminState.activeTab === 'crews' ? renderAdminCrewsTab() : ''}
           ${adminState.activeTab === 'home-hero' ? renderAdminHomeHeroTab() : ''}
+          ${adminState.activeTab === 'display-live' ? renderAdminDisplayLiveTab() : ''}
           ${adminState.activeTab === 'parallax' ? '<section class="hud-card"><div class="hud-card-body"><div id="adminParallaxStudioRoot"></div></div></section>' : ''}
           ${adminState.activeTab === 'magazines' ? '<section class="hud-card"><div class="hud-card-body"><div id="adminMagazinesStudioRoot"></div></div></section>' : ''}
           ${adminState.activeTab === 'dvds' ? renderAdminDvdsTab() : ''}
@@ -481,6 +484,12 @@
           canvasTabs.appendChild(indicator);
         }
         wireAdminTabEvents(rounds, selectedRound, pointSystems);
+      }
+
+      function renderAdminDisplayLiveTab() {
+        const enabled = Boolean(adminState.parallaxRig && adminState.parallaxRig.bayviewLive && adminState.parallaxRig.bayviewLive.displayLive === true);
+        const googleOwner = Boolean(vaultState.user && String(vaultState.user.email || '').toLowerCase() === 'wotanrace@gmail.com' && String(vaultState.user.provider || '').toLowerCase() === 'google');
+        return `<section class="hud-card"><div class="hud-card-header"><span class="hud-header-accent">BAYVIEW //</span> DISPLAY LIVE</div><div class="hud-card-body"><label class="admin-live-toggle"><input id="admDisplayLiveToggle" type="checkbox" ${enabled ? 'checked' : ''} ${googleOwner ? '' : 'disabled'}><span>Mostrar widget Twitch em Bayview Live</span></label><p class="auth-modal-desc">${googleOwner ? (enabled ? 'Display live: true — widget visível.' : 'Display live: false — widget oculto.') : 'Entre com wotanrace@gmail.com via Google para alterar esta configuração.'}</p><button id="admSaveDisplayLiveBtn" type="button" class="submit-btn" ${googleOwner ? '' : 'disabled'}>SALVAR CONFIGURAÇÃO &gt;&gt;&gt;</button></div></section>`;
       }
 
       function renderAdminRegistrationsTab() {
@@ -1149,10 +1158,34 @@
       }
 
       function wireAdminTabEvents(rounds, selectedRound, pointSystems) {
+        if (adminState.activeTab === 'display-live') {
+          const saveBtn = document.getElementById('admSaveDisplayLiveBtn');
+          if (saveBtn) saveBtn.addEventListener('click', async () => {
+            const checkbox = document.getElementById('admDisplayLiveToggle');
+            if (!checkbox) return;
+            saveBtn.disabled = true;
+            saveBtn.textContent = 'SALVANDO...';
+            try {
+              const result = await apiPostAction({ action:'saveBayviewLiveDisplay', sessionToken:vaultState.sessionToken, displayLive:checkbox.checked === true });
+              if (!result || !result.ok) throw new Error((result && result.error) || 'Could not save Bayview Live display settings.');
+              adminState.parallaxRig = result.parallaxRig;
+              adminState.parallaxRigLoaded = true;
+              if (window.WotanCacheParallaxRigConfig) window.WotanCacheParallaxRigConfig(result.parallaxRig);
+              renderAdminView();
+              setAdminStatus('success', 'Bayview Live display setting saved.');
+            } catch (error) {
+              setAdminStatus('error', error.message || 'Could not save Bayview Live display setting.');
+            } finally {
+              if (saveBtn.isConnected) { saveBtn.disabled = false; saveBtn.textContent = 'SALVAR CONFIGURAÇÃO >>>'; }
+            }
+          });
+        }
+
         wsRoot.querySelectorAll('[data-adm-tab]').forEach(btn => {
           btn.addEventListener('click', () => {
             adminState.activeTab = btn.dataset.admTab;
             if (adminState.activeTab === 'save-codes') window.history.replaceState(null, '', '#save-codes');
+            if (adminState.activeTab === 'display-live') window.history.replaceState(null, '', '#display-live');
             renderAdminView();
           });
         });
