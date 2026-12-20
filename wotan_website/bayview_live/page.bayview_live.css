@@ -14,6 +14,18 @@
 .bv-goat-live-broadcast { margin: 0 0 16px; }
 .bv-goat-live-tag { display:inline-flex; align-items:center; gap:6px; padding:3px 9px; border:1px solid rgba(34,197,94,.65); border-radius:999px; color:#86efac; font-size:.72em; }
 .bv-goat-live-tag .bv-conn-dot { width:8px; height:8px; border-radius:50%; background:#22c55e; box-shadow:0 0 9px rgba(34,197,94,.85); }
+.bv-event-title[hidden] { display:none !important; }
+.bv-top-heading.bv-event-heading { width:100%; min-height:84px; flex:1 1 100%; justify-content:center; gap:18px; font-size:clamp(1.35rem,2.55vw,2.35rem); line-height:1.25; text-align:center; }
+.bv-event-title { display:inline-flex; align-items:center; justify-content:center; gap:18px; flex-wrap:wrap; }
+.bv-event-heading .bv-goat-live-tag { padding:6px 13px; font-size:.66em; letter-spacing:.08em; }
+.bv-goat-live-broadcast .bvtv-feed-header { min-height:78px; height:auto; padding:16px 24px !important; justify-content:center; text-align:center; white-space:normal; font-size:clamp(1.1rem,2vw,1.75rem); line-height:1.3; letter-spacing:.07em; }
+.bv-goat-live-broadcast .bvtv-feed-header > span { display:block; white-space:normal; }
+
+@media (max-width:720px) {
+  .bv-top-heading.bv-event-heading { min-height:70px; gap:10px; font-size:clamp(1.05rem,5vw,1.55rem); }
+  .bv-event-title { gap:10px; }
+  .bv-goat-live-broadcast .bvtv-feed-header { min-height:66px; padding:13px 10px !important; font-size:clamp(.9rem,4.2vw,1.2rem); letter-spacing:.025em; }
+}
 
 .bv-live-hero .hero-badge.bv-live-badge .dot {
   background: var(--green);

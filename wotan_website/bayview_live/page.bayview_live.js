@@ -40,6 +40,21 @@
     return '';
   }
 
+  function normalizeCountryName(countryName, explicitCode) {
+    const raw = String(countryName || '').trim();
+    if (!raw) return '';
+    const cfg = window.WOTAN_CONFIG || {};
+    const countries = Array.isArray(cfg.COUNTRIES) ? cfg.COUNTRIES : [];
+    let code = String(explicitCode || '').trim().toLowerCase();
+    if (!code) {
+      const aliases = cfg.COUNTRY_ALIASES || {};
+      code = String(aliases[raw.toLowerCase()] || '').trim().toLowerCase();
+    }
+    if (!code && ['turquia', 'turquía', 'türkiye', 'turkiye'].includes(raw.toLowerCase())) code = 'tr';
+    const canonical = countries.find(country => country && String(country.code || '').trim().toLowerCase() === code);
+    return canonical && canonical.name ? String(canonical.name) : raw;
+  }
+
   function expandBanAlertV2(compact) {
     if (!compact) return null;
     if (!Array.isArray(compact)) return compact;
@@ -241,8 +256,8 @@
     'sao tome and principe': 'Sao Tome'
   };
 
-  function minifyCountryName(country) {
-    const raw = String(country || '').trim();
+  function minifyCountryName(country, countryCode) {
+    const raw = normalizeCountryName(country, countryCode);
     if (!raw) return '';
     const mapped = COUNTRY_SHORT_MAP[raw.toLowerCase()];
     if (mapped) return mapped;
@@ -634,7 +649,6 @@
         try { localStorage.setItem(SNAPSHOT_CACHE_KEY, JSON.stringify(payload)); } catch (_) {}
         hasCachedSnapshot = true;
         onStatus('live', 'LIVE');
-
       } catch (err) {
         const updating = Boolean(err && err.message === 'RACE_TRACKER em atualização');
         onStatus(updating ? 'updating' : 'error',
@@ -674,30 +688,43 @@
   function buildDashboardSectionsMarkup() {
     return `
       <div class="bv-top-bar">
-        <h1 class="upcoming-events-heading bv-top-heading">
+        <h1 class="upcoming-events-heading bv-top-heading bv-event-heading">
+          <span id="bvGoatCupTitle" class="bv-event-title" hidden>
           <span>GOAT CUP 2026</span>
           <span class="upcoming-events-slash" aria-hidden="true">//</span>
           <span class="bv-goat-live-tag"><span class="bv-conn-dot"></span>LIVE</span>
           <span>SEASON 1</span>
+          </span>
+          <span id="bvBayviewTitle" class="bv-event-title">
+            <span>BAYVIEW HIGHWAY</span>
+            <span class="upcoming-events-slash" aria-hidden="true">//</span>
           <span id="bvTopStatusPill" class="bv-conn-pill bv-inline-live-pill is-connecting">
             <span class="bv-conn-dot"></span>
             <span id="bvTopStatusText">SYNCING</span>
+          </span>
+            <span>SCOREBOARD</span>
           </span>
         </h1>
       </div>
 
       <section id="bvGoatLiveBroadcast" class="hud-card bv-goat-live-broadcast" hidden aria-label="GOAT CUP 2026 live Twitch broadcast">
-        <div class="hud-card-header bvtv-feed-header"><span>BVTV BROADCAST FEED <span class="hud-header-accent">//</span> TWITCH.TV/WOTAN_RACE</span></div>
+        <div class="hud-card-header bvtv-feed-header">
+          <span>BVTV BROADCAST FEED <span class="hud-header-accent">//</span> TWITCH.TV/WOTAN_RACE</span>
+        </div>
         <div class="hud-card-body">
           <div id="bvGoatLiveGrid" class="bvtv-grid">
             <div class="bvtv-player-column">
-              <div class="bvtv-player-frame"><iframe id="bvGoatLivePlayer" allowfullscreen scrolling="no" title="GOAT CUP 2026 Twitch live broadcast"></iframe></div>
+              <div class="bvtv-player-frame">
+                <iframe id="bvGoatLivePlayer" allowfullscreen scrolling="no" title="GOAT CUP 2026 Twitch live broadcast"></iframe>
+              </div>
               <div class="bvtv-feed-actions">
                 <button id="bvGoatLiveToggleChat" type="button" class="social-btn-secondary" aria-expanded="true">TOGGLE CHAT</button>
                 <a class="submit-btn" href="https://www.twitch.tv/wotan_race" target="_blank" rel="noopener noreferrer">OPEN TWITCH &gt;&gt;&gt;</a>
               </div>
             </div>
-            <div id="bvGoatLiveChatWrap" class="bvtv-chat-frame"><iframe id="bvGoatLiveChat" scrolling="no" title="GOAT CUP 2026 Twitch chat"></iframe></div>
+            <div id="bvGoatLiveChatWrap" class="bvtv-chat-frame">
+              <iframe id="bvGoatLiveChat" scrolling="no" title="GOAT CUP 2026 Twitch chat"></iframe>
+            </div>
           </div>
         </div>
       </section>
@@ -958,7 +985,10 @@
 
     function getDriverProfile(name) {
       const k = String(name || '').trim().toLowerCase();
-      return k && state.profiles ? (state.profiles[k] || null) : null;
+      const profile = k && state.profiles ? (state.profiles[k] || null) : null;
+      if (!profile || !profile.nationality) return profile;
+      const nationality = normalizeCountryName(profile.nationality, profile.countryCode);
+      return nationality === profile.nationality ? profile : { ...profile, nationality };
     }
 
     let trackerDriverIndexPromise = null;
@@ -2368,7 +2398,7 @@
                   ? `<span class="bv-flag-sq" title="${esc(prof.nationality || 'Driver Flag')}">${flagBadge}</span>`
                   : `<button type="button" class="bv-flag-sq is-unk" data-claim-hover="${esc(winner)}" title="Claim nationality &amp; car">?</button>`;
                 const natTdHtml = prof && prof.nationality
-                  ? `<span class="bv-table-nat-val" title="${esc(prof.nationality)}">${esc(minifyCountryName(prof.nationality))}</span>`
+                  ? `<span class="bv-table-nat-val" title="${esc(prof.nationality)}">${esc(minifyCountryName(prof.nationality, prof.countryCode))}</span>`
                   : buildTableUnknownClaimHtml(winner);
                 const carTdHtml = prof && prof.car
                   ? `<span class="bv-table-car-val" title="${esc(prof.car)}">${esc(minifyCarName(prof.car) || prof.car)}</span>`
@@ -2409,7 +2439,7 @@
                 ? `<span class="bv-flag-sq" title="${esc(prof.nationality || 'Driver Flag')}">${flagBadge}</span>`
                 : `<button type="button" class="bv-flag-sq is-unk" data-claim-hover="${esc(p.winner || '')}" title="Claim nationality &amp; car">?</button>`;
               const natTdHtml = (prof && prof.nationality)
-                ? `<span class="bv-table-nat-val" title="${esc(prof.nationality)}">${esc(minifyCountryName(prof.nationality))}</span>`
+                ? `<span class="bv-table-nat-val" title="${esc(prof.nationality)}">${esc(minifyCountryName(prof.nationality, prof.countryCode))}</span>`
                 : buildTableUnknownClaimHtml(p.winner);
               const carTdHtml = (prof && prof.car)
                 ? `<span class="bv-table-car-val" title="${esc(prof.car)}">${esc(minifyCarName(prof.car) || prof.car)}</span>`
@@ -2535,7 +2565,7 @@
               <button type="button" class="bv-page-btn" data-bv-page="${Math.min(totalPages, state.page + 1)}" aria-label="Next page" ${state.page >= totalPages ? 'disabled' : ''}>${compact ? '&gt;' : 'NEXT ▶'}</button>
             </div>
           `;
-       }
+        }
       }
     }
 
@@ -2852,8 +2882,15 @@
     const chatWrap = document.getElementById('bvGoatLiveChatWrap');
     const toggle = document.getElementById('bvGoatLiveToggleChat');
     if (!section || !grid || !chatWrap) return;
+
     const applyConfig = rig => {
-      const enabled = Boolean(rig && rig.bayviewLive && rig.bayviewLive.displayLive === true);
+      const bayviewConfig = rig && rig.bayviewLive || {};
+      const goatCupTitle = bayviewConfig.titleMode !== 'bayview';
+      const goatTitle = document.getElementById('bvGoatCupTitle');
+      const bayviewTitle = document.getElementById('bvBayviewTitle');
+      if (goatTitle) goatTitle.hidden = !goatCupTitle;
+      if (bayviewTitle) bayviewTitle.hidden = goatCupTitle;
+      const enabled = bayviewConfig.displayLive === true;
       section.hidden = !enabled;
       if (!enabled) return;
       const host = window.location.hostname || '';
