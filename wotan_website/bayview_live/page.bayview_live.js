@@ -752,7 +752,7 @@
               </div>
               <div class="bv-sort-group" role="group" aria-label="Sort order">
                 <button type="button" class="bv-sort-btn active" data-sort="wins">Wins</button>
-                <button type="button" class="bv-sort-btn" data-sort="recent">Most Recent</button>
+                <button type="button" class="bv-sort-btn" data-sort="recent">Recent</button>
                 <button type="button" class="bv-sort-btn" data-sort="bestTime">Best Time</button>
                 <button type="button" class="bv-sort-btn" data-sort="skulls">Skulls</button>
               </div>
