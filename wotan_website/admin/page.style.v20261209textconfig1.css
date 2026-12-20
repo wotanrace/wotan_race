@@ -6303,3 +6303,5 @@ html[data-samsung-mobile="true"] .mag-gallery-track .mag-card-live { flex-basis:
 html[data-samsung-mobile="true"] .roster-header-desktop-stats { display: none !important; }
 html[data-samsung-mobile="true"] .roster-header-title .roster-driver-count-badge { display: inline-flex; }
 
+.admin-live-title-setting { display:flex; flex-direction:column; gap:8px; max-width:620px; margin:18px 0; color:var(--text-primary,#f8fafc); font:800 .82rem var(--font-display,Orbitron,sans-serif); letter-spacing:.07em; }
+.admin-live-title-setting select { width:100%; min-height:48px; padding:10px 14px; border:1px solid var(--border-subtle,#343541); border-radius:10px; background:#111218; color:#f8fafc; font:700 .95rem var(--font-body,'Exo 2',sans-serif); }
