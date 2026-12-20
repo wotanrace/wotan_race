@@ -675,15 +675,32 @@
     return `
       <div class="bv-top-bar">
         <h1 class="upcoming-events-heading bv-top-heading">
-          <span>BAYVIEW HIGHWAY</span>
+          <span>GOAT CUP 2026</span>
           <span class="upcoming-events-slash" aria-hidden="true">//</span>
+          <span class="bv-goat-live-tag"><span class="bv-conn-dot"></span>LIVE</span>
+          <span>SEASON 1</span>
           <span id="bvTopStatusPill" class="bv-conn-pill bv-inline-live-pill is-connecting">
             <span class="bv-conn-dot"></span>
             <span id="bvTopStatusText">SYNCING</span>
           </span>
-          <span>SCOREBOARD</span>
         </h1>
       </div>
+
+      <section id="bvGoatLiveBroadcast" class="hud-card bv-goat-live-broadcast" hidden aria-label="GOAT CUP 2026 live Twitch broadcast">
+        <div class="hud-card-header bvtv-feed-header"><span>BVTV BROADCAST FEED <span class="hud-header-accent">//</span> TWITCH.TV/WOTAN_RACE</span></div>
+        <div class="hud-card-body">
+          <div id="bvGoatLiveGrid" class="bvtv-grid">
+            <div class="bvtv-player-column">
+              <div class="bvtv-player-frame"><iframe id="bvGoatLivePlayer" allowfullscreen scrolling="no" title="GOAT CUP 2026 Twitch live broadcast"></iframe></div>
+              <div class="bvtv-feed-actions">
+                <button id="bvGoatLiveToggleChat" type="button" class="social-btn-secondary" aria-expanded="true">TOGGLE CHAT</button>
+                <a class="submit-btn" href="https://www.twitch.tv/wotan_race" target="_blank" rel="noopener noreferrer">OPEN TWITCH &gt;&gt;&gt;</a>
+              </div>
+            </div>
+            <div id="bvGoatLiveChatWrap" class="bvtv-chat-frame"><iframe id="bvGoatLiveChat" scrolling="no" title="GOAT CUP 2026 Twitch chat"></iframe></div>
+          </div>
+        </div>
+      </section>
 
       <section id="bvLastWinnerSpotlight" class="bv-last-winner-hero" aria-label="Last Race Winner"></section>
 
@@ -860,6 +877,7 @@
     };
   }
   function wireDashboardLogic(appEl) {
+    wireGoatCupLiveBroadcast();
     ensureTzTooltipDelegation();
 
     const PROFILES_CACHE_KEY = 'wotan_bv_driver_profiles_v1';
@@ -2826,6 +2844,43 @@
       fetchClaimedProfiles();
       fetchArchiveFallback();
     }
+  }
+
+  function wireGoatCupLiveBroadcast() {
+    const section = document.getElementById('bvGoatLiveBroadcast');
+    const grid = document.getElementById('bvGoatLiveGrid');
+    const chatWrap = document.getElementById('bvGoatLiveChatWrap');
+    const toggle = document.getElementById('bvGoatLiveToggleChat');
+    if (!section || !grid || !chatWrap) return;
+    const applyConfig = rig => {
+      const enabled = Boolean(rig && rig.bayviewLive && rig.bayviewLive.displayLive === true);
+      section.hidden = !enabled;
+      if (!enabled) return;
+      const host = window.location.hostname || '';
+      const parents = Array.from(new Set([host,'www.wotanrace.org','wotanrace.github.io','127.0.0.1','localhost'].filter(Boolean)));
+      const parentQuery = parents.map(parent => 'parent=' + encodeURIComponent(parent)).join('&');
+      const player = document.getElementById('bvGoatLivePlayer');
+      const chat = document.getElementById('bvGoatLiveChat');
+      if (player && !player.src) player.src = 'https://player.twitch.tv/?channel=wotan_race&' + parentQuery + '&muted=false';
+      if (chat && !chat.src) chat.src = 'https://www.twitch.tv/embed/wotan_race/chat?darkpopout&' + parentQuery;
+    };
+    const refresh = async () => {
+      const apiUrl = getAppsScriptUrl();
+      if (!apiUrl) return applyConfig(null);
+      try {
+        const response = await fetch(apiUrl + '?action=parallaxRig&_=' + Date.now(), { cache:'no-store' });
+        const result = await response.json();
+        if (response.ok && result && result.ok) applyConfig(result.parallaxRig || {});
+      } catch (_) {}
+    };
+    if (toggle) toggle.addEventListener('click', () => {
+      const hidden = chatWrap.style.display === 'none';
+      chatWrap.style.display = hidden ? '' : 'none';
+      toggle.setAttribute('aria-expanded', String(hidden));
+      grid.classList.toggle('chat-hidden', !hidden);
+    });
+    refresh();
+    window.setInterval(refresh, 60000);
   }
 
   function enhancePortalPage() {
