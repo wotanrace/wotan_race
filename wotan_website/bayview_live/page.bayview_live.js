@@ -696,13 +696,11 @@
           <span>SEASON 1</span>
           </span>
           <span id="bvBayviewTitle" class="bv-event-title">
-            <span>BAYVIEW HIGHWAY</span>
-            <span class="upcoming-events-slash" aria-hidden="true">//</span>
-          <span id="bvTopStatusPill" class="bv-conn-pill bv-inline-live-pill is-connecting">
-            <span class="bv-conn-dot"></span>
-            <span id="bvTopStatusText">SYNCING</span>
-          </span>
-            <span>SCOREBOARD</span>
+            <span>WOTAN RACE BAYVIEW SCOREBOARD</span>
+            <span id="bvTopStatusPill" class="bv-conn-pill bv-inline-live-pill is-connecting">
+              <span class="bv-conn-dot"></span>
+              <span id="bvTopStatusText">SYNCING</span>
+            </span>
           </span>
         </h1>
       </div>
