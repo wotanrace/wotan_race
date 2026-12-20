@@ -10,6 +10,11 @@
   backdrop-filter: blur(6px);
 }
 
+.bv-goat-live-broadcast[hidden] { display: none !important; }
+.bv-goat-live-broadcast { margin: 0 0 16px; }
+.bv-goat-live-tag { display:inline-flex; align-items:center; gap:6px; padding:3px 9px; border:1px solid rgba(34,197,94,.65); border-radius:999px; color:#86efac; font-size:.72em; }
+.bv-goat-live-tag .bv-conn-dot { width:8px; height:8px; border-radius:50%; background:#22c55e; box-shadow:0 0 9px rgba(34,197,94,.85); }
+
 .bv-live-hero .hero-badge.bv-live-badge .dot {
   background: var(--green);
   box-shadow: 0 0 10px rgba(34, 197, 94, 0.9);
