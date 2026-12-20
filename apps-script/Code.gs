@@ -2859,6 +2859,23 @@ function handleSaveParallaxRig(data) {
   return jsonResponse({ ok: true, parallaxRig: rigConfig });
 }
 
+
+function handleSaveBayviewLiveDisplay(data) {
+  var vault = getVaultSpreadsheet();
+  var auth = requireAdminUser(vault, data.sessionToken || '');
+  if (!auth.ok) return auth.response;
+  if (String(auth.user.provider || '').trim().toLowerCase() !== 'google') {
+    return jsonResponse({ ok: false, adminRequired: true, error: 'Google OAuth owner session required to change Bayview Live display.' });
+  }
+  if (typeof data.displayLive !== 'boolean') {
+    return jsonResponse({ ok: false, error: 'displayLive must be a boolean.' });
+  }
+  var rigConfig = getParallaxRigConfig(vault) || {};
+  rigConfig.bayviewLive = Object.assign({}, rigConfig.bayviewLive || {}, { displayLive: data.displayLive });
+  var saved = JSON.parse(handleSaveParallaxRig({ sessionToken: data.sessionToken, parallaxRig: rigConfig }).getContent());
+  return jsonResponse(saved);
+}
+
 function getMagazinesPayload(vault) {
   var sh = vault.getSheetByName('Magazines');
   var last = sh ? sh.getLastRow() : 1;
@@ -3223,6 +3240,7 @@ function doPost(e) {
     if (action === 'setNickname') return handleSetNicknamePost(data);
     if (action === 'saveUserAvatar') return handleSaveUserAvatar(data);
     if (action === 'saveParallaxRig') return handleSaveParallaxRig(data);
+    if (action === 'saveBayviewLiveDisplay') return handleSaveBayviewLiveDisplay(data);
     if (action === 'toggleLike') return handleToggleLikePost(data);
     if (action === 'postComment') return handlePostComment(data);
     if (action === 'toggleCommentLike') return handleToggleCommentLike(data);
