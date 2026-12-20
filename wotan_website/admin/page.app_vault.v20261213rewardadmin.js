@@ -486,12 +486,6 @@
         wireAdminTabEvents(rounds, selectedRound, pointSystems);
       }
 
-      function renderAdminDisplayLiveTab() {
-        const enabled = Boolean(adminState.parallaxRig && adminState.parallaxRig.bayviewLive && adminState.parallaxRig.bayviewLive.displayLive === true);
-        const googleOwner = Boolean(vaultState.user && String(vaultState.user.email || '').toLowerCase() === 'wotanrace@gmail.com' && String(vaultState.user.provider || '').toLowerCase() === 'google');
-        return `<section class="hud-card"><div class="hud-card-header"><span class="hud-header-accent">BAYVIEW //</span> DISPLAY LIVE</div><div class="hud-card-body"><label class="admin-live-toggle"><input id="admDisplayLiveToggle" type="checkbox" ${enabled ? 'checked' : ''} ${googleOwner ? '' : 'disabled'}><span>Mostrar widget Twitch em Bayview Live</span></label><p class="auth-modal-desc">${googleOwner ? (enabled ? 'Display live: true — widget visível.' : 'Display live: false — widget oculto.') : 'Entre com wotanrace@gmail.com via Google para alterar esta configuração.'}</p><button id="admSaveDisplayLiveBtn" type="button" class="submit-btn" ${googleOwner ? '' : 'disabled'}>SALVAR CONFIGURAÇÃO &gt;&gt;&gt;</button></div></section>`;
-      }
-
       function renderAdminRegistrationsTab() {
         const r = adminState.registrations;
         const events = [
@@ -533,6 +527,14 @@
                 </div>`}
             </div>
           </section>`;
+      }
+
+      function renderAdminDisplayLiveTab() {
+        const bayviewLiveConfig = adminState.parallaxRig && adminState.parallaxRig.bayviewLive || {};
+        const enabled = bayviewLiveConfig.displayLive === true;
+        const titleMode = bayviewLiveConfig.titleMode === 'bayview' ? 'bayview' : 'goatCup';
+        const googleOwner = Boolean(vaultState.user && String(vaultState.user.email || '').toLowerCase() === 'wotanrace@gmail.com' && String(vaultState.user.provider || '').toLowerCase() === 'google');
+        return `<section class="hud-card"><div class="hud-card-header"><span class="hud-header-accent">BAYVIEW //</span> DISPLAY LIVE</div><div class="hud-card-body"><label class="admin-live-toggle"><input id="admDisplayLiveToggle" type="checkbox" ${enabled ? 'checked' : ''} ${googleOwner ? '' : 'disabled'}><span>Mostrar widget Twitch em Bayview Live</span></label><label class="admin-live-title-setting" for="admDisplayLiveTitle"><span>TÍTULO DA LIVE</span><select id="admDisplayLiveTitle" ${googleOwner ? '' : 'disabled'}><option value="goatCup" ${titleMode === 'goatCup' ? 'selected' : ''}>GOAT CUP 2026 // LIVE SEASON 1</option><option value="bayview" ${titleMode === 'bayview' ? 'selected' : ''}>BAYVIEW HIGHWAY // LIVE SCOREBOARD</option></select></label><p class="auth-modal-desc">${googleOwner ? (enabled ? 'Display live: true — widget visível.' : 'Display live: false — widget oculto.') : 'Entre com wotanrace@gmail.com via Google para alterar esta configuração.'}</p><button id="admSaveDisplayLiveBtn" type="button" class="submit-btn" ${googleOwner ? '' : 'disabled'}>SALVAR CONFIGURAÇÃO &gt;&gt;&gt;</button></div></section>`;
       }
 
       function renderAdminCrewsTab() {
@@ -1158,15 +1160,25 @@
       }
 
       function wireAdminTabEvents(rounds, selectedRound, pointSystems) {
+        wsRoot.querySelectorAll('[data-adm-tab]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            adminState.activeTab = btn.dataset.admTab;
+            if (adminState.activeTab === 'save-codes') window.history.replaceState(null, '', '#save-codes');
+            if (adminState.activeTab === 'display-live') window.history.replaceState(null, '', '#display-live');
+            renderAdminView();
+          });
+        });
+
         if (adminState.activeTab === 'display-live') {
           const saveBtn = document.getElementById('admSaveDisplayLiveBtn');
           if (saveBtn) saveBtn.addEventListener('click', async () => {
             const checkbox = document.getElementById('admDisplayLiveToggle');
-            if (!checkbox) return;
+            const titleSelect = document.getElementById('admDisplayLiveTitle');
+            if (!checkbox || !titleSelect) return;
             saveBtn.disabled = true;
             saveBtn.textContent = 'SALVANDO...';
             try {
-              const result = await apiPostAction({ action:'saveBayviewLiveDisplay', sessionToken:vaultState.sessionToken, displayLive:checkbox.checked === true });
+              const result = await apiPostAction({ action:'saveBayviewLiveDisplay', sessionToken:vaultState.sessionToken, displayLive:checkbox.checked === true, titleMode:titleSelect.value });
               if (!result || !result.ok) throw new Error((result && result.error) || 'Could not save Bayview Live display settings.');
               adminState.parallaxRig = result.parallaxRig;
               adminState.parallaxRigLoaded = true;
@@ -1180,15 +1192,6 @@
             }
           });
         }
-
-        wsRoot.querySelectorAll('[data-adm-tab]').forEach(btn => {
-          btn.addEventListener('click', () => {
-            adminState.activeTab = btn.dataset.admTab;
-            if (adminState.activeTab === 'save-codes') window.history.replaceState(null, '', '#save-codes');
-            if (adminState.activeTab === 'display-live') window.history.replaceState(null, '', '#display-live');
-            renderAdminView();
-          });
-        });
 
         if (adminState.activeTab === 'save-codes') {
           const createBtn = document.getElementById('admCreateSaveCodesBtn');
