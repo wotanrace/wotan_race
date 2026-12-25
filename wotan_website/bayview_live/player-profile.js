@@ -1609,13 +1609,19 @@
           merged[nk] = Object.assign({}, merged[nk] || {}, map[k]);
         });
       });
-      return { cars: merged, _loadedAt: Date.now() };
+      return {
+        cars: merged,
+        doomCollection: (liveObj && Array.isArray(liveObj.doomCollection) && liveObj.doomCollection.length)
+          ? liveObj.doomCollection
+          : ((baseObj && Array.isArray(baseObj.doomCollection)) ? baseObj.doomCollection : []),
+        _loadedAt: Date.now(),
+      };
     };
     const p = (async () => {
       let staticData = null;
       let liveData = null;
       try {
-        const sr = await fetch(root + 'data/player_cars.json?v=20261225pc1', { cache: 'no-cache' });
+        const sr = await fetch(root + 'data/player_cars.json?v=20261225pc2', { cache: 'no-cache' });
         if (sr.ok) staticData = await sr.json();
       } catch (_) {}
       const base = apiUrl();
@@ -2047,8 +2053,11 @@
     if (infInfo && Array.isArray(infInfo.relicCars)) infInfo.relicCars.forEach(c => addRelic(c && (c.model || c.car), c && (c.fromNick || c.from), c && c.cycle, c && (c.frozenAt || c.at), c && c.garageSlug));
     souls.forEach(s => { if (s.car) addRelic(s.car, s.target, s.cycle, s.collectedAt, s.garageSlug); });
     const vaultCollection = (playerCarsData && Array.isArray(playerCarsData.doomCollection)) ? playerCarsData.doomCollection : [];
+    const wotanAliases = new Set(['wotan', 'wotan_race', 'wotan__race', 'wotan_lineup', 'wotan_33', 'wotan_youtube']);
     vaultCollection.forEach(dc => {
-      if (!dc || String(dc.collector || 'wotan').trim().toLowerCase() !== key) return;
+      if (!dc) return;
+      const collKey = String(dc.collector || 'wotan').trim().toLowerCase();
+      if (collKey !== key && !(wotanAliases.has(collKey) && wotanAliases.has(key))) return;
       const nick = String(dc.nickname || '').trim();
       const model = String(dc.carLabel || dc.carId || '').trim();
       if (!nick || !model) return;
@@ -2729,6 +2738,7 @@
       loadContinental(false).catch(() => {});
       loadKhan(false).catch(() => {});
       loadDoom(false).catch(() => {});
+      loadPlayerCars(false).catch(() => {});
       loadClaimedDrivers(false).catch(() => {});
       loadAchievements(false).then(data => {
         const defs = (data && Array.isArray(data.definitions)) ? data.definitions : [];
@@ -2744,8 +2754,18 @@
     }, 0);
   }
 
+  let autoQueryOpened = false;
   window.WotanBayviewProfilePopup = {
-    configure: config => { provider = config; },
+    configure: config => {
+      provider = config;
+      if (!autoQueryOpened && typeof window !== 'undefined') {
+        autoQueryOpened = true;
+        try {
+          const qp = (new URLSearchParams(window.location.search).get('player') || '').trim();
+          if (qp) window.setTimeout(() => open(qp), 80);
+        } catch (_) {}
+      }
+    },
     open: open,
     renderDoomVaultHtml: renderDoomTabHtml,
     loadDoom: loadDoom,
