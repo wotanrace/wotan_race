@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T22:31:58.285092+00:00",
+  "updatedAt": "2026-12-25T22:42:35.239831+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -11711,6 +11711,27 @@
         },
         "polifpv": {
           "nickname": "polifpv"
+        },
+        "alejo_92": {
+          "nickname": "Alejo_92"
+        },
+        "genor": {
+          "nickname": "GENOR"
+        },
+        "gunnar_gale": {
+          "nickname": "Gunnar_Gale"
+        },
+        "jay619": {
+          "nickname": "Jay619"
+        },
+        "l1ght5pe3d2": {
+          "nickname": "L1ght5pe3d2"
+        },
+        "stefan04": {
+          "nickname": "STEFAN04"
+        },
+        "xbangle": {
+          "nickname": "Xbangle"
         }
       }
     }
