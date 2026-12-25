@@ -133,7 +133,14 @@
     }
   }
 
-  function buildWidgetNode(defaultTabId, collapsible) {
+  function isBayviewLivePage() {
+    return Boolean(
+      (document.body && document.body.dataset && document.body.dataset.liveRoute === 'bayview-live') ||
+      /\/bayview_live(?:\/|$)/i.test(location.pathname)
+    );
+  }
+
+  function buildWidgetNode(defaultTabId, collapsible, allowExtensionDownloads) {
     const wrap = document.createElement('section');
     wrap.id = 'horusCrossDisplay';
     wrap.className = 'hlx-wrap';
@@ -159,8 +166,8 @@
             ${TABS.map(t => `<button type="button" class="hlx-tab ${t.id === startTab.id ? 'is-active' : ''}" data-hlx-tab="${t.id}">${t.label}</button>`).join('')}
           </div>
           <div class="hlx-links">
-            <a class="hlx-btn" href="${HORUS_ORIGIN}/downloads/wotan-khan-live-chromium-v1.1.0.zip" download>EXT. CHROME v1.1.0</a>
-            <a class="hlx-btn" href="${HORUS_ORIGIN}/downloads/wotan-khan-live-firefox-v1.1.0.zip" download style="border-color:#fb923c;color:#fed7aa;">EXT. FIREFOX v1.1.0</a>
+            ${allowExtensionDownloads ? `<a class="hlx-btn" href="${HORUS_ORIGIN}/downloads/wotan-khan-live-chromium-v1.1.0.zip" download>EXT. CHROME v1.1.0</a>
+            <a class="hlx-btn" href="${HORUS_ORIGIN}/downloads/wotan-khan-live-firefox-v1.1.0.zip" download style="border-color:#fb923c;color:#fed7aa;">EXT. FIREFOX v1.1.0</a>` : ''}
             <a id="hlxPopout" class="hlx-btn" href="${HORUS_ORIGIN}${startTab.path.replace('?embed=1', '')}" target="_blank" rel="noopener">ABRIR FULLSCREEN ↗</a>
           </div>
         </div>
@@ -224,15 +231,15 @@
   }
 
   function tryMount() {
+    if (isBayviewLivePage()) return true;
     if (document.getElementById('horusCrossDisplay')) return true;
     const page = (document.body && document.body.dataset && document.body.dataset.page) || '';
-    const isBayview = (document.body && document.body.dataset && document.body.dataset.liveRoute === 'bayview-live') || /\/bayview_live(?:\/|$)/i.test(location.pathname);
 
     if (page === 'bvtv') {
       const bvtvSection = document.querySelector('section.hud-card.portal-page-content');
       if (!bvtvSection || !bvtvSection.parentNode) return false;
       injectStyles();
-      bvtvSection.parentNode.insertBefore(buildWidgetNode('full', false), bvtvSection.nextSibling);
+      bvtvSection.parentNode.insertBefore(buildWidgetNode('full', false, false), bvtvSection.nextSibling);
       return true;
     }
 
@@ -240,24 +247,15 @@
       const target = document.getElementById('twitch-live');
       if (!target || !target.parentNode) return false;
       injectStyles();
-      target.parentNode.insertBefore(buildWidgetNode('full', false), target.nextSibling);
+      target.parentNode.insertBefore(buildWidgetNode('full', false, true), target.nextSibling);
       return true;
     }
 
-    if (isBayview) {
-      const shell = document.querySelector('.page-shell');
-      const footer = document.querySelector('.site-footer');
-      if (!shell) return false;
-      injectStyles();
-      const node = buildWidgetNode('outer', true);
-      if (footer && footer.parentNode === shell) shell.insertBefore(node, footer);
-      else shell.appendChild(node);
-      return true;
-    }
     return false;
   }
 
   function boot() {
+    if (isBayviewLivePage()) return;
     if (tryMount()) return;
     const obs = new MutationObserver(() => {
       if (tryMount()) obs.disconnect();
