@@ -1,0 +1,27 @@
+{
+  "ok": true,
+  "version": 1,
+  "cooldownDays": 7,
+  "updatedAt": "2026-12-25T21:10:00.000Z",
+  "defaultCar": {
+    "carId": "HUMMER",
+    "carLabel": "Hummer H2",
+    "plate": "WOTAN",
+    "owner": "Wotan",
+    "image": "assets/wotan_hummer.png",
+    "garageUrl": "garage/?car=hummer"
+  },
+  "cars": {
+    "wotan": {
+      "nickname": "Wotan",
+      "main": {
+        "carId": "HUMMER",
+        "carLabel": "Hummer H2",
+        "plate": "WOTAN",
+        "rating": 19,
+        "source": "DEFAULT_SHOWCASE",
+        "presetSlug": "hummer"
+      }
+    }
+  }
+}

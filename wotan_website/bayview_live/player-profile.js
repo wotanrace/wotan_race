@@ -21,6 +21,9 @@
   let khanPromise = null;
   let doomData = null;
   let doomPromise = null;
+  let playerCarsData = null;
+  let playerCarsPromise = null;
+  let garageUploadFeedback = { slot: '', type: '', text: '' };
   let claimedSet = null;
   let claimedPromise = null;
   const CLAIMED_CACHE_KEY = 'wotan_bv_claimed_drivers_v1';
@@ -1353,11 +1356,11 @@
                 <small>Paste track URL → Save → Live Player Active</small>
               </div>
             </div>
-            <p class="bv-spotify-tut-desc">Once signed in, open your <strong>Profile</strong> page, paste any valid Spotify track link into the <strong>Spotify Track</strong> field, and save. Your embedded player goes live immediately.</p>
+            <p class="bv-spotify-tut-desc">Once signed in, open your <strong>Profile</strong> page to upload your <strong>MAIN &amp; BACKUP</strong> cars (<code>.nfsbuild.json</code>, 7-day cooldown — or Discord <code>/main_car</code> &amp; <code>/backup_car</code>) and set your <strong>Spotify Track</strong>.</p>
             <ul class="bv-spotify-tut-list">
-              <li>Go to the <strong>Profile</strong> page while logged in.</li>
-              <li>Copy a song link from Spotify (<code>.../track/...</code>).</li>
-              <li>Paste into <strong>Spotify Track</strong> and save changes.</li>
+              <li>Go to the <strong>Profile</strong> page or <strong>GARAGE</strong> tab while logged in.</li>
+              <li>Upload standardized <code>.nfsbuild.json</code> (max 64 KB, 7-day lock).</li>
+              <li>Paste a Spotify song link (<code>.../track/...</code>) and save.</li>
             </ul>
             <a class="bv-spotify-tut-cta is-spotify" href="${esc(rootPrefix)}profile/">OPEN PROFILE PAGE ↗</a>
           </article>
@@ -1589,13 +1592,123 @@
       ${earnedHtml}
     </section>`;
   }
+  function loadPlayerCars(forceFresh) {
+    if (!forceFresh && playerCarsData && (Date.now() - Number(playerCarsData._loadedAt || 0)) < 60000) {
+      return Promise.resolve(playerCarsData);
+    }
+    if (!forceFresh && playerCarsPromise) return playerCarsPromise;
+    const root = (window.WotanApp && window.WotanApp.getRootPrefix && window.WotanApp.getRootPrefix()) || '../';
+    const mergeCars = (baseObj, liveObj) => {
+      const merged = {};
+      const src = [baseObj && baseObj.cars, liveObj && liveObj.cars];
+      src.forEach(map => {
+        if (!map || typeof map !== 'object') return;
+        Object.keys(map).forEach(k => {
+          const nk = String(k || '').toLowerCase();
+          if (!nk || !map[k] || typeof map[k] !== 'object') return;
+          merged[nk] = Object.assign({}, merged[nk] || {}, map[k]);
+        });
+      });
+      return { cars: merged, _loadedAt: Date.now() };
+    };
+    const p = (async () => {
+      let staticData = null;
+      let liveData = null;
+      try {
+        const sr = await fetch(root + 'data/player_cars.json?v=20261225pc1', { cache: 'no-cache' });
+        if (sr.ok) staticData = await sr.json();
+      } catch (_) {}
+      const base = apiUrl();
+      if (base) {
+        try {
+          const lr = await fetch(base + '?action=playerCars&_=' + (forceFresh ? Date.now() : Math.floor(Date.now() / 60000)), { cache: forceFresh ? 'no-store' : 'default' });
+          if (lr.ok) {
+            const j = await lr.json();
+            if (j && j.ok && j.cars) liveData = j;
+          }
+        } catch (_) {}
+      }
+      playerCarsData = mergeCars(staticData, liveData);
+      return playerCarsData;
+    })().finally(() => { playerCarsPromise = null; });
+    playerCarsPromise = p;
+    return p;
+  }
+  function validateNfsBuildClient_(rawText) {
+    if (typeof rawText !== 'string' || !rawText.trim()) return { ok: false, error: 'Empty JSON file.' };
+    if (new TextEncoder().encode(rawText).length > 65536) return { ok: false, error: 'File exceeds 64 KB limit.' };
+    if (/"(?:__proto__|constructor|prototype)"\s*:/i.test(rawText)) return { ok: false, error: 'Forbidden JSON key detected.' };
+    let p;
+    try { p = JSON.parse(rawText); } catch (_) { return { ok: false, error: 'Invalid JSON syntax.' }; }
+    if (!p || typeof p !== 'object' || Array.isArray(p)) return { ok: false, error: 'Root JSON must be an object.' };
+    if (p.format !== 'nfsu2-car-blueprint' || p.v !== 1 || p.game !== 'ug2') return { ok: false, error: 'Only standardized NFSU2 .nfsbuild.json (v1) files are accepted.' };
+    const allowed = new Set(['HUMMER','ESCALADE','NAVIGATOR','240SX','350Z','SKYLINE','SUPRA','COROLLA','RX7','RX8','MIATA','CIVIC','RSX','S2000','G35','IS300','IMPREZAWRX','LANCEREVO8','ECLIPSE','3000GT','MUSTANGGT','GTO','SENTRA','CELICA','GOLF','FOCUS','TT','A3','PEUGOT','PEUGOT106','CORSA','TIBURON']);
+    const carId = String((p.carModel && p.carModel.id) || '').trim().toUpperCase();
+    if (!allowed.has(carId)) return { ok: false, error: 'Unsupported NFSU2 car model: ' + carId.slice(0, 24) };
+    if (/[<>]/.test(rawText) || /(?:javascript:|vbscript:|<script)/i.test(rawText)) return { ok: false, error: 'Unsafe markup detected in JSON.' };
+    return { ok: true, carId, blueprint: p };
+  }
   function renderGarageTabHtml(name) {
     const profile = provider && provider.getProfile(name) || {};
     const carLabel = profile.car || 'Car not set';
+    const rootPfx = (window.WotanApp && window.WotanApp.getRootPrefix && window.WotanApp.getRootPrefix()) || '../';
+    const nickKey = String(name || '').trim().toLowerCase();
+    const record = (playerCarsData && playerCarsData.cars && playerCarsData.cars[nickKey]) || {};
+    const st = authState();
+    const loggedNick = String((st && st.user && (st.user.displayNick || st.user.nickname)) || '').trim().toLowerCase();
+    const isLoggedOwner = Boolean((social && social.isOwner) || (st && st.sessionToken && loggedNick && loggedNick === nickKey));
     const gallery = Array.isArray(social && social.carShowcase) ? social.carShowcase : ['', '', ''];
     const targetCar = (social && social.carShowcaseTargetCar) || carLabel;
     const arc = getPlayerDoomArchive(name);
     const carSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M3 14l2-5c.4-1 1.4-1.7 2.5-1.7h9c1.1 0 2.1.7 2.5 1.7l2 5v4h-2v-1.5H5V18H3v-4Z"/><circle cx="7" cy="14.5" r="1.4" fill="currentColor"/><circle cx="17" cy="14.5" r="1.4" fill="currentColor"/></svg>`;
+    const nowMs = Date.now();
+    const renderBlueprintSlot = (slotKey, title) => {
+      const entry = record[slotKey] || null;
+      const isCustom = Boolean(entry && entry.carId);
+      const nextMs = Number((entry && entry.nextChangeAtMs) || 0);
+      const locked = isCustom && nextMs > nowMs;
+      const lockDate = locked ? String(entry.nextChangeAt || new Date(nextMs).toISOString()).slice(0, 16).replace('T', ' ') + ' UTC' : '';
+      const garageHref = isCustom
+        ? (entry.presetSlug ? `${rootPfx}garage/?car=${encodeURIComponent(entry.presetSlug)}` : `${rootPfx}garage/?driver=${encodeURIComponent(name)}&slot=${slotKey}`)
+        : `${rootPfx}garage/?car=hummer`;
+      const srcLabel = isCustom ? String(entry.source || 'SITE').replace(/_/g, ' ') : 'DEFAULT';
+      const modelTxt = isCustom ? (entry.carLabel || entry.carId) : 'Wotan Hummer H2';
+      const plateTxt = isCustom ? (entry.plate || entry.carId) : 'WOTAN';
+      const ratingTxt = isCustom && Number.isFinite(Number(entry.rating)) ? `${Number(entry.rating)}/27` : 'DEFAULT';
+      const fb = garageUploadFeedback.slot === slotKey && garageUploadFeedback.text
+        ? `<div class="bv-gr-fb ${garageUploadFeedback.type === 'err' ? 'is-err' : 'is-ok'}" role="status">${esc(garageUploadFeedback.text)}</div>`
+        : '';
+      const uploadCtrl = isLoggedOwner
+        ? `<div class="bv-gr-upload-row">
+            <label class="bv-gr-upload-btn${locked ? ' is-locked' : ''}" title="${locked ? '7-day cooldown active' : 'Upload standardized .nfsbuild.json (max 64 KB)'}">
+              ${locked ? `LOCKED (${esc(lockDate)})` : `UPLOAD .NFSBUILD.JSON`}
+              <input type="file" accept=".json,.nfsbuild" data-garage-upload-input="${slotKey}" ${locked ? 'disabled' : ''} hidden>
+            </label>
+            <small>Discord: <code>/${slotKey === 'backup' ? 'backup_car' : 'main_car'}</code> · 7-day lock</small>
+          </div>${fb}`
+        : `<small class="bv-gr-slot-hint">${isCustom ? (locked ? `Next update: ${esc(lockDate)}` : `Updated via ${esc(srcLabel)}`) : 'Default Wotan Hummer H2 — owner can upload .nfsbuild.json.'}</small>`;
+      return `<article class="bv-gr-slot-card${isCustom ? ' is-custom' : ' is-default'}">
+        <div class="bv-gr-slot-media">
+          ${slotKey === 'main' && !isCustom
+            ? `<img src="${esc(rootPfx)}assets/wotan_hummer.png" alt="Default Wotan Hummer H2" loading="lazy">`
+            : `<img src="${esc(rootPfx)}assets/wotan_hummer.png" alt="${esc(modelTxt)}" loading="lazy" class="${isCustom ? 'is-placeholder-thumb' : ''}">`}
+          <span class="bv-gr-slot-kicker">${esc(title)}</span>
+          <span class="bv-gr-slot-src${isCustom ? ' is-live' : ''}">${esc(srcLabel)}</span>
+        </div>
+        <div class="bv-gr-slot-body">
+          <div class="bv-gr-slot-title">
+            <strong>${esc(modelTxt)}</strong>
+            <span class="bv-gr-plate">${esc(plateTxt)}</span>
+          </div>
+          <div class="bv-gr-slot-meta">
+            <span>${esc(ratingTxt)}</span>
+            ${entry && entry.updatedAt ? `<span>${esc(String(entry.updatedAt).slice(0, 10))}</span>` : '<span>SHOWCASE</span>'}
+          </div>
+          <a class="bv-tab-action-link bv-gr-view-btn" href="${esc(garageHref)}">VIEW IN 3D GARAGE →</a>
+          ${uploadCtrl}
+        </div>
+      </article>`;
+    };
     const showcaseTiles = [0, 1, 2].map(index => {
       const key = gallery[index];
       return `<div class="bv-profile-car-tile bv-garage-photo-tile">${key ? `<img data-profile-car-key="${esc(key)}" alt="${esc(name)} ${esc(targetCar)} photo ${index + 1}">` : '<span>COMING<br>SOON</span>'}<small class="bv-garage-slot-tag">${index === 0 ? 'MAIN SHOWCASE' : `ANGLE #${index + 1}`}</small></div>`;
@@ -1606,16 +1719,37 @@
     return `<section class="bv-tab-section bv-garage-tab-wrap" aria-label="${esc(name)} Garage">
       <header class="bv-tab-hero-bar">
         <div>
-          <span>NFSU2 BAYVIEW GARAGE // ACTIVE MACHINE</span>
+          <span>NFSU2 BAYVIEW GARAGE // MAIN &amp; BACKUP BLUEPRINTS</span>
           <h3>${esc(carLabel)}</h3>
-          <p>${social && social.carShowcaseTargetCar ? `Featured showcase model: ${esc(social.carShowcaseTargetCar)}` : 'Active registered street build for Bayview Live.'}</p>
+          <p>${social && social.carShowcaseTargetCar ? `Featured showcase model: ${esc(social.carShowcaseTargetCar)}` : 'Standardized .nfsbuild.json blueprints · 7-day cooldown per slot.'}</p>
         </div>
         <div class="bv-garage-actions">
-          <a class="bv-tab-action-link" href="${esc(rootPrefix)}garage/">OPEN 3D GARAGE →</a>
+          <a class="bv-tab-action-link" href="${esc(rootPfx)}garage/">OPEN 3D GARAGE →</a>
+          <a class="bv-tab-action-link" href="${esc(rootPfx)}cemetery/">CEMETERY 3D →</a>
           ${profile.car ? `<button type="button" class="bv-tab-action-link" data-profile-car="${esc(profile.car)}">CAR RECORDS TOP 10</button>` : ''}
           <button type="button" class="bv-profile-compare-car" data-profile-compare style="margin:0;">COMPARE WITH MY CAR</button>
         </div>
       </header>
+      <div class="bv-tab-subhead"><h4>MAIN &amp; BACKUP CARS (3D BLUEPRINTS)</h4><span>MAX 64 KB · 7-DAY LOCK</span></div>
+      <div class="bv-gr-slots-grid">
+        ${renderBlueprintSlot('main', 'MAIN CAR')}
+        ${renderBlueprintSlot('backup', 'BACKUP CAR')}
+      </div>
+      <aside class="bv-gr-onboard-card" aria-label="Driver License & Profile Setup">
+        <div class="bv-gr-onboard-head">
+          <div>
+            <small>HOW TO UNLOCK YOUR GARAGE &amp; SPOTIFY</small>
+            <h4>ISSUE DRIVER LICENSE → LOGIN → MANAGE PROFILE</h4>
+          </div>
+          <button type="button" class="bv-tab-action-link" data-spotify-tutorial>OPEN SETUP GUIDE ↗</button>
+        </div>
+        <div class="bv-gr-onboard-steps">
+          <div><b>01</b><span>Join <a href="https://discord.gg/exwPFsSKb" target="_blank" rel="noopener">Wotan Race Discord</a> &amp; run <code>/gametag</code>, <code>/nationality</code>, <code>/car</code>.</span></div>
+          <div><b>02</b><span>Issue your official <strong>Driver License</strong> (<code>VISA PASS</code> / <code>WR-XXXX</code>).</span></div>
+          <div><b>03</b><span>Run <code>/reset_my_password</code> in <code>#reset_password</code> &amp; sign in on <strong>wotanrace.org</strong>.</span></div>
+          <div><b>04</b><span>Upload <strong>MAIN / BACKUP</strong> (<code>.nfsbuild.json</code> or Discord <code>/main_car</code> &amp; <code>/backup_car</code>) &amp; set your <strong>Spotify Track</strong>.</span></div>
+        </div>
+      </aside>
       <div class="bv-tab-subhead"><h4>CAR PHOTO SHOWCASE</h4><span>${gallery.filter(Boolean).length} / 3 PHOTOS</span></div>
       <div class="bv-garage-showcase-grid">${showcaseTiles}</div>
       <section class="bv-garage-relics-box">
@@ -1982,6 +2116,7 @@
           <div class="bv-vault-seq-actions">
             <button type="button" class="bv-tab-action-link is-infernal-mini" data-profile-tab="infernal">NEXT // TIER 6 INFERNAL TAB →</button>
             <a class="bv-tab-action-link is-doom-mini" href="${esc(root)}doom/">OPEN DOOM HUB ↗</a>
+            <a class="bv-tab-action-link is-doom-mini" href="${esc(root)}cemetery/">CEMETERY 3D ↗</a>
           </div>
           ${omenHtml}
         </div>
@@ -2197,6 +2332,7 @@
     activeTab = 'overview';
     profileRaceMode = 'latest';
     selectedProfileCar = '';
+    garageUploadFeedback = { slot: '', type: '', text: '' };
     profileRecords = peekRecords(currentName);
     social = (cachedSoc && (Date.now() - cachedSoc.at) < SOCIAL_TTL_MS) ? cachedSoc.data : null;
     socialLoaded = Boolean(social);
@@ -2312,6 +2448,7 @@
       } else if (activeTab === 'garage') {
         panel.innerHTML = renderGarageTabHtml(currentName);
         await hydrateCarAndPhotoMedia();
+        loadPlayerCars(false).then(() => { if (isAlive() && activeTab === 'garage') { panel.innerHTML = renderGarageTabHtml(currentName); hydrateCarAndPhotoMedia(); } }).catch(() => {});
       } else if (!socialLoaded) {
         panel.innerHTML = renderCommentsLoading();
       } else {
@@ -2325,6 +2462,40 @@
         panel.querySelectorAll('[data-mural-photo-key]').forEach(img=>{ if(media[img.dataset.muralPhotoKey]) img.src=media[img.dataset.muralPhotoKey]; else img.remove(); });
       }
     }
+    modal.addEventListener('change', async event => {
+      const inp = event.target && event.target.closest ? event.target.closest('[data-garage-upload-input]') : null;
+      if (!inp || !inp.files || !inp.files[0]) return;
+      const slotKey = inp.dataset.garageUploadInput === 'backup' ? 'backup' : 'main';
+      const file = inp.files[0];
+      inp.value = '';
+      const st = authState();
+      if (!st || !st.sessionToken) {
+        window.WotanApp?.openAuthModal(null, 'Sign in to upload your car blueprint.');
+        return;
+      }
+      garageUploadFeedback = { slot: slotKey, type: 'ok', text: 'Validating .nfsbuild.json…' };
+      panel.innerHTML = renderGarageTabHtml(currentName);
+      try {
+        const text = await file.text();
+        const checked = validateNfsBuildClient_(text);
+        if (!checked.ok) throw new Error(checked.error);
+        const res = await window.WotanApp.apiPostAction({
+          action: 'savePlayerCarBlueprint',
+          sessionToken: st.sessionToken,
+          slot: slotKey,
+          blueprint: checked.blueprint,
+        });
+        if (!res || !res.ok) throw new Error((res && res.error) || 'Upload rejected.');
+        garageUploadFeedback = { slot: slotKey, type: 'ok', text: `Saved ${res.entry ? res.entry.carLabel : checked.carId}! ${res.alert || '7-day cooldown active.'}` };
+        await loadPlayerCars(true);
+      } catch (err) {
+        garageUploadFeedback = { slot: slotKey, type: 'err', text: String((err && err.message) || err || 'Upload failed.') };
+      }
+      if (isAlive() && activeTab === 'garage') {
+        panel.innerHTML = renderGarageTabHtml(currentName);
+        hydrateCarAndPhotoMedia();
+      }
+    });
     modal.addEventListener('click', async event => {
       if (event.target === modal || event.target.closest('.bv-profile-close')) { modal.remove(); clearInterval(profileRefreshTimer); return; }
       const tab = event.target.closest('[data-profile-tab]');

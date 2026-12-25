@@ -2514,6 +2514,7 @@
               <div class="hud-card-header"><span class="hud-header-accent">02 //</span> ${editable ? 'AVATAR &amp; GARAGE PARALLAX STUDIO' : 'AVATAR &amp; GARAGE PREVIEW (VIEW ONLY)'}</div>
               <div class="hud-card-body">
                 <div id="profileAvatarGate"></div>
+                <section id="profileBlueprintGarageBox" class="bv-gr-onboard-card" style="margin-bottom:16px;" aria-label="Main and Backup 3D Car Blueprints"></section>
                 <div id="profileAvatarStudioRoot"></div>
                 <section class="profile-car-showcase-settings" aria-label="Car profile photos">
                   <div class="profile-car-showcase-head"><h3>CAR SHOWCASE PHOTOS</h3><span>3 SQUARE SLOTS // JPG / PNG / WEBP</span></div>
@@ -2571,6 +2572,82 @@
           };
           if (showcaseStatus) showcaseStatus.textContent = 'Profile photos are managed by an admin.';
           loadShowcase();
+
+          const bpBox = document.getElementById('profileBlueprintGarageBox');
+          const mountBlueprintBox = async (fbSlot = '', fbType = '', fbText = '') => {
+            if (!bpBox) return;
+            const nick = String((user && user.nickname) || '').trim();
+            const nickKey = nick.toLowerCase();
+            let carsMap = {};
+            try {
+              const sr = await fetch(root + 'data/player_cars.json?v=20261225pc1', { cache: 'no-cache' });
+              if (sr.ok) { const sj = await sr.json(); if (sj && sj.cars) Object.assign(carsMap, sj.cars); }
+            } catch (_) {}
+            if (getApiUrl()) {
+              try {
+                const lr = await fetch(getApiUrl() + '?action=playerCars&_=' + Date.now(), { cache: 'no-store' });
+                if (lr.ok) {
+                  const lj = await lr.json();
+                  if (lj && lj.ok && lj.cars) {
+                    Object.keys(lj.cars).forEach(k => { carsMap[k.toLowerCase()] = Object.assign({}, carsMap[k.toLowerCase()] || {}, lj.cars[k]); });
+                  }
+                }
+              } catch (_) {}
+            }
+            const rec = carsMap[nickKey] || {};
+            const nowMs = Date.now();
+            const slotHtml = (slotKey, title) => {
+              const ent = rec[slotKey] || null;
+              const isCustom = Boolean(ent && ent.carId);
+              const nextMs = Number((ent && ent.nextChangeAtMs) || 0);
+              const locked = isCustom && nextMs > nowMs;
+              const lockDate = locked ? String(ent.nextChangeAt || new Date(nextMs).toISOString()).slice(0, 16).replace('T', ' ') + ' UTC' : '';
+              const modelTxt = isCustom ? (ent.carLabel || ent.carId) : 'Wotan Hummer H2';
+              const plateTxt = isCustom ? (ent.plate || ent.carId) : 'WOTAN';
+              const href = isCustom ? (ent.presetSlug ? `${linkBase}garage/?car=${encodeURIComponent(ent.presetSlug)}` : `${linkBase}garage/?driver=${encodeURIComponent(nick)}&slot=${slotKey}`) : `${linkBase}garage/?car=hummer`;
+              const fb = fbSlot === slotKey && fbText ? `<div class="bv-gr-fb ${fbType === 'err' ? 'is-err' : 'is-ok'}">${escapeHtml(fbText)}</div>` : '';
+              return `<article class="bv-gr-slot-card${isCustom ? ' is-custom' : ' is-default'}">
+                <div class="bv-gr-slot-media"><img src="${escapeHtml(root)}assets/wotan_hummer.png" alt="${escapeHtml(modelTxt)}"><span class="bv-gr-slot-kicker">${title}</span><span class="bv-gr-slot-src${isCustom ? ' is-live' : ''}">${isCustom ? escapeHtml(String(ent.source || 'SITE').replace(/_/g, ' ')) : 'DEFAULT'}</span></div>
+                <div class="bv-gr-slot-body">
+                  <div class="bv-gr-slot-title"><strong>${escapeHtml(modelTxt)}</strong><span class="bv-gr-plate">${escapeHtml(plateTxt)}</span></div>
+                  <a class="bv-tab-action-link bv-gr-view-btn" href="${escapeHtml(href)}">VIEW IN 3D GARAGE →</a>
+                  ${editable ? `<div class="bv-gr-upload-row"><label class="bv-gr-upload-btn${locked ? ' is-locked' : ''}">${locked ? `LOCKED (${escapeHtml(lockDate)})` : 'UPLOAD .NFSBUILD.JSON'}<input type="file" accept=".json,.nfsbuild" data-prof-bp-slot="${slotKey}" ${locked ? 'disabled' : ''} hidden></label><small>Discord: <code>/${slotKey === 'backup' ? 'backup_car' : 'main_car'}</code> · 7-day lock</small></div>${fb}` : '<small class="bv-gr-slot-hint">Sign in to upload your .nfsbuild.json (7-day lock).</small>'}
+                </div>
+              </article>`;
+            };
+            bpBox.innerHTML = `<div class="bv-gr-onboard-head"><div><small>MAIN &amp; BACKUP 3D BLUEPRINTS (.NFSBUILD.JSON · MAX 64 KB)</small><h4>YOUR GARAGE — 7-DAY COOLDOWN PER SLOT</h4></div><a class="bv-tab-action-link" href="${linkBase}cemetery/">CEMETERY 3D →</a></div>
+              <div class="bv-gr-slots-grid">${slotHtml('main', 'MAIN CAR')}${slotHtml('backup', 'BACKUP CAR')}</div>
+              <div class="bv-gr-onboard-steps">
+                <div><b>01</b><span>Join <a href="https://discord.gg/exwPFsSKb" target="_blank" rel="noopener">Discord</a> &amp; run <code>/gametag</code>, <code>/nationality</code>, <code>/car</code>.</span></div>
+                <div><b>02</b><span>Issue your <strong>Driver License</strong> (<code>VISA PASS</code> / <code>WR-XXXX</code>).</span></div>
+                <div><b>03</b><span>Run <code>/reset_my_password</code> in <code>#reset_password</code> &amp; sign in on site.</span></div>
+                <div><b>04</b><span>Upload cars here or via <code>/main_car</code> &amp; <code>/backup_car</code> and set Spotify.</span></div>
+              </div>`;
+            bpBox.querySelectorAll('[data-prof-bp-slot]').forEach(inp => {
+              inp.addEventListener('change', async ev => {
+                const file = ev.target.files && ev.target.files[0];
+                const slotKey = inp.dataset.profBpSlot === 'backup' ? 'backup' : 'main';
+                inp.value = '';
+                if (!file) return;
+                try {
+                  const text = await file.text();
+                  if (text.length > 65536 || /"(?:__proto__|constructor|prototype)"\s*:/i.test(text) || /[<>]/.test(text)) {
+                    throw new Error('Rejected: invalid size or unsafe content.');
+                  }
+                  const bp = JSON.parse(text);
+                  if (!bp || bp.format !== 'nfsu2-car-blueprint' || bp.v !== 1 || bp.game !== 'ug2') {
+                    throw new Error('Only standardized NFSU2 .nfsbuild.json (v1) files are accepted.');
+                  }
+                  const res = await apiPostAction({ action: 'savePlayerCarBlueprint', sessionToken: vaultState.sessionToken, slot: slotKey, blueprint: bp });
+                  if (!res || !res.ok) throw new Error((res && res.error) || 'Upload rejected.');
+                  await mountBlueprintBox(slotKey, 'ok', `Saved ${res.entry?.carLabel || bp.carModel?.id}! ${res.alert || '7-day cooldown active.'}`);
+                } catch (err) {
+                  await mountBlueprintBox(slotKey, 'err', String((err && err.message) || err));
+                }
+              });
+            });
+          };
+          mountBlueprintBox();
           return;
         }
 
