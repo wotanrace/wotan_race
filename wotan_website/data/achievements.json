@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T23:23:53.824245+00:00",
+  "updatedAt": "2026-12-25T23:34:17.266770+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -11870,6 +11870,33 @@
         },
         "rickaraara": {
           "nickname": "RiCkaraara"
+        },
+        "ale_pons": {
+          "nickname": "Ale_Pons"
+        },
+        "gioni": {
+          "nickname": "Gioni"
+        },
+        "n1lon": {
+          "nickname": "n1lon"
+        },
+        "sebaa2230": {
+          "nickname": "Sebaa2230"
+        },
+        "spenna2": {
+          "nickname": "Spenna2"
+        },
+        "trashpanda0": {
+          "nickname": "trashpanda0"
+        },
+        "urzad_skarbowy": {
+          "nickname": "Urzad_Skarbowy"
+        },
+        "washedlulx7": {
+          "nickname": "washedlulx7"
+        },
+        "x_kazixx_x": {
+          "nickname": "x_KaZiXx_x"
         }
       }
     }
