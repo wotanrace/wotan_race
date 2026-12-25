@@ -1621,7 +1621,7 @@
       let staticData = null;
       let liveData = null;
       try {
-        const sr = await fetch(root + 'data/player_cars.json?v=20261225pc2', { cache: 'no-cache' });
+        const sr = await fetch(root + 'data/player_cars.json?v=20261225pc3', { cache: 'no-cache' });
         if (sr.ok) staticData = await sr.json();
       } catch (_) {}
       const base = apiUrl();

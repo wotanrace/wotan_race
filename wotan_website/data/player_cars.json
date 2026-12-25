@@ -84,6 +84,21 @@
       "collector": "wotan",
       "collectorDisplay": "Wotan",
       "garageSlug": "nicolas_wushoo"
+    },
+    {
+      "id": "collection:reign",
+      "nickname": "Reign",
+      "country": "United States",
+      "countryCode": "us",
+      "carId": "ESCALADE",
+      "carLabel": "Cadillac Escalade",
+      "plate": "W0MPW0MP",
+      "rating": 27,
+      "trophies": 111,
+      "collectedAt": "2026-12-25",
+      "collector": "wotan",
+      "collectorDisplay": "Wotan",
+      "garageSlug": "reign"
     }
   ]
 }
