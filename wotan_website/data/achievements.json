@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T23:34:17.266770+00:00",
+  "updatedAt": "2026-12-25T23:44:39.109259+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -11897,6 +11897,12 @@
         },
         "x_kazixx_x": {
           "nickname": "x_KaZiXx_x"
+        },
+        "mkm": {
+          "nickname": "MKM"
+        },
+        "xenny60": {
+          "nickname": "Xenny60"
         }
       }
     }
