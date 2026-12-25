@@ -1,0 +1,120 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <radialGradient id="khanBgGlow" cx="50%" cy="46%" r="55%">
+      <stop offset="0%" stop-color="#ff3b1f" stop-opacity="0.95"/>
+      <stop offset="34%" stop-color="#b80600" stop-opacity="0.88"/>
+      <stop offset="68%" stop-color="#2a0306" stop-opacity="0.98"/>
+      <stop offset="100%" stop-color="#070709" stop-opacity="1"/>
+    </radialGradient>
+    <radialGradient id="khanSunDisc" cx="50%" cy="44%" r="50%">
+      <stop offset="0%" stop-color="#fff0a8"/>
+      <stop offset="38%" stop-color="#ffb830"/>
+      <stop offset="76%" stop-color="#e12800"/>
+      <stop offset="100%" stop-color="#8b0000"/>
+    </radialGradient>
+    <linearGradient id="khanGold" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ffe78f"/>
+      <stop offset="45%" stop-color="#d49b28"/>
+      <stop offset="100%" stop-color="#6e480a"/>
+    </linearGradient>
+    <linearGradient id="khanCrimson" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ff303c"/>
+      <stop offset="60%" stop-color="#c40400"/>
+      <stop offset="100%" stop-color="#5e0202"/>
+    </linearGradient>
+    <linearGradient id="khanSteel" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#2c2e38"/>
+      <stop offset="50%" stop-color="#111218"/>
+      <stop offset="100%" stop-color="#050507"/>
+    </linearGradient>
+    <clipPath id="khanCircleClip">
+      <circle cx="256" cy="256" r="224"/>
+    </clipPath>
+  </defs>
+
+  <!-- Outer Backdrop -->
+  <rect width="512" height="512" fill="#070709"/>
+  <circle cx="256" cy="256" r="244" fill="#070709" stroke="url(#khanCrimson)" stroke-width="8"/>
+  <circle cx="256" cy="256" r="230" fill="#08080c" stroke="url(#khanGold)" stroke-width="5"/>
+
+  <!-- Clipped Inner Emblem -->
+  <g clip-path="url(#khanCircleClip)">
+    <rect x="0" y="0" width="512" height="512" fill="url(#khanBgGlow)"/>
+
+    <!-- Eastern Rising Sun Rays (Sol Oriental) -->
+    <g transform="translate(256 218)" opacity="0.9">
+      <polygon points="0,0 -26,-260 26,-260" fill="url(#khanSunDisc)" opacity="0.72"/>
+      <polygon points="0,0 -26,-260 26,-260" transform="rotate(22.5)" fill="#ff4824" opacity="0.65"/>
+      <polygon points="0,0 -24,-260 24,-260" transform="rotate(45)" fill="url(#khanSunDisc)" opacity="0.72"/>
+      <polygon points="0,0 -24,-260 24,-260" transform="rotate(67.5)" fill="#ff4824" opacity="0.65"/>
+      <polygon points="0,0 -24,-260 24,-260" transform="rotate(90)" fill="url(#khanSunDisc)" opacity="0.68"/>
+      <polygon points="0,0 -22,-260 22,-260" transform="rotate(112.5)" fill="#ff2a14" opacity="0.45"/>
+      <polygon points="0,0 -22,-260 22,-260" transform="rotate(157.5)" fill="#ff2a14" opacity="0.35"/>
+      <polygon points="0,0 -22,-260 22,-260" transform="rotate(202.5)" fill="#ff2a14" opacity="0.35"/>
+      <polygon points="0,0 -22,-260 22,-260" transform="rotate(247.5)" fill="#ff2a14" opacity="0.45"/>
+      <polygon points="0,0 -24,-260 24,-260" transform="rotate(270)" fill="url(#khanSunDisc)" opacity="0.68"/>
+      <polygon points="0,0 -24,-260 24,-260" transform="rotate(292.5)" fill="#ff4824" opacity="0.65"/>
+      <polygon points="0,0 -24,-260 24,-260" transform="rotate(315)" fill="url(#khanSunDisc)" opacity="0.72"/>
+      <polygon points="0,0 -26,-260 26,-260" transform="rotate(337.5)" fill="#ff4824" opacity="0.65"/>
+    </g>
+
+    <!-- Core Glowing Eastern Sun Disc -->
+    <circle cx="256" cy="212" r="124" fill="url(#khanSunDisc)"/>
+    <circle cx="256" cy="212" r="134" fill="none" stroke="#ffd86b" stroke-width="3" opacity="0.55"/>
+
+    <!-- Subtle Horizon Mist -->
+    <rect x="0" y="328" width="512" height="184" fill="#09070a" opacity="0.88"/>
+
+    <!-- Ornate Stepped Imperial Throne Backrest -->
+    <path d="M136 392 L124 236 L146 218 L142 184 L172 198 L184 134 L218 148 L256 108 L294 148 L328 134 L340 198 L370 184 L366 218 L388 236 L376 392 Z"
+          fill="url(#khanSteel)" stroke="url(#khanGold)" stroke-width="5" stroke-linejoin="round"/>
+    <!-- Inner Throne Halo Arch -->
+    <path d="M168 350 L166 226 C166 184 206 154 256 154 C306 154 346 184 346 226 L344 350 Z"
+          fill="#10060a" stroke="url(#khanCrimson)" stroke-width="3.5"/>
+
+    <!-- Throne Dragon Armrests & Lion Posts -->
+    <path d="M104 396 L108 310 L132 292 L176 292 L182 326 L160 396 Z"
+          fill="#0b0b10" stroke="url(#khanGold)" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M408 396 L404 310 L380 292 L336 292 L330 326 L352 396 Z"
+          fill="#0b0b10" stroke="url(#khanGold)" stroke-width="4" stroke-linejoin="round"/>
+    <circle cx="122" cy="306" r="10" fill="url(#khanGold)"/>
+    <circle cx="390" cy="306" r="10" fill="url(#khanGold)"/>
+
+    <!-- Stepped Dais Platform -->
+    <rect x="92" y="394" width="328" height="22" rx="4" fill="#0d0d12" stroke="url(#khanGold)" stroke-width="3.5"/>
+    <rect x="64" y="416" width="384" height="24" rx="4" fill="#09090d" stroke="url(#khanCrimson)" stroke-width="3.5"/>
+    <rect x="38" y="440" width="436" height="40" fill="#060609"/>
+
+    <!-- Emperor / Khan Seated Silhouette + Armor Details -->
+    <path d="M164 394 L182 316 L166 254 L208 230 L256 238 L304 230 L346 254 L330 316 L348 394 L298 394 L292 342 L256 346 L220 342 L214 394 Z"
+          fill="#050507" stroke="url(#khanGold)" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M214 282 L298 282 L290 316 L222 316 Z" fill="url(#khanCrimson)" stroke="url(#khanGold)" stroke-width="2.5"/>
+    <circle cx="256" cy="298" r="11" fill="url(#khanGold)" stroke="#050507" stroke-width="2"/>
+
+    <path d="M158 262 C164 232 192 222 220 232 L212 272 C188 272 170 270 158 262 Z"
+          fill="#12131a" stroke="url(#khanGold)" stroke-width="3"/>
+    <path d="M354 262 C348 232 320 222 292 232 L300 272 C324 272 342 270 354 262 Z"
+          fill="#12131a" stroke="url(#khanGold)" stroke-width="3"/>
+
+    <path d="M228 228 L234 198 L278 198 L284 228 Z" fill="#050507"/>
+    <path d="M234 192 C234 176 244 166 256 166 C268 166 278 176 278 192 L272 214 C264 224 248 224 240 214 Z"
+          fill="#08080c" stroke="url(#khanGold)" stroke-width="2.5"/>
+    <polygon points="242,190 252,193 244,196" fill="#ff303c"/>
+    <polygon points="270,190 260,193 268,196" fill="#ff303c"/>
+
+    <path d="M222 184 L230 152 L256 122 L282 152 L290 184 Z"
+          fill="#0a0a0f" stroke="url(#khanGold)" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M210 170 L226 156 L228 182 Z" fill="url(#khanCrimson)" stroke="url(#khanGold)" stroke-width="2"/>
+    <path d="M302 170 L286 156 L284 182 Z" fill="url(#khanCrimson)" stroke="url(#khanGold)" stroke-width="2"/>
+    <polygon points="256,96 263,132 256,144 249,132" fill="url(#khanGold)"/>
+    <circle cx="256" cy="164" r="7" fill="url(#khanCrimson)" stroke="url(#khanGold)" stroke-width="2"/>
+
+    <path d="M352 396 L352 178 L360 152 L368 178 L368 396 Z" fill="#171922" stroke="url(#khanGold)" stroke-width="2.5"/>
+    <rect x="342" y="294" width="36" height="9" rx="3" fill="url(#khanGold)"/>
+    <circle cx="152" cy="306" r="14" fill="#0d0d12" stroke="url(#khanGold)" stroke-width="3"/>
+    <circle cx="352" cy="306" r="14" fill="#0d0d12" stroke="url(#khanGold)" stroke-width="3"/>
+  </g>
+
+  <circle cx="256" cy="256" r="224" fill="none" stroke="url(#khanGold)" stroke-width="4.5"/>
+  <circle cx="256" cy="256" r="244" fill="none" stroke="#ff2430" stroke-width="4" opacity="0.9"/>
+</svg>

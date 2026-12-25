@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>WOTAN RACE // KHAN Telemetry Results</title>
+  <meta name="theme-color" content="#E10600">
+  <meta property="og:title" content="WOTAN RACE // KHAN Telemetry Results">
+  <meta property="og:description" content="Interactive GPS track heatmaps, synchronized pedal/G-force/angle traces, and 500m sector splits for Wotan Race KHAN CSV telemetry.">
+  <meta property="og:url" content="https://www.wotanrace.org/khan/results/">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&family=Orbitron:wght@700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../bayview_live/page.style.v20261209textconfig1.css?v=20261222codeauth3">
+  <link rel="stylesheet" href="../khan.css?v=20261224apis1">
+</head>
+<body class="khan-page" data-page="khan-results" data-depth="2">
+  <script src="../khan-gate.js?v=20261223khan3"></script>
+  <div id="khanNavMount"></div>
+
+  <main class="khp-shell">
+    <nav class="khp-subnav" aria-label="KHAN sections">
+      <div class="khp-subnav-links">
+        <a class="khp-subpill" href="../">01 // OVERVIEW &amp; DOWNLOAD</a>
+        <a class="khp-subpill" href="../upload/">02 // UPLOAD CSV</a>
+        <a class="khp-subpill is-active" href="./">03 // RESULTS<span id="khpSavedCount"></span></a>
+        <a class="khp-subpill is-apis" href="../apis/">04 // APIS &amp; KEYS</a>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <a class="khp-btn is-primary" href="../upload/">← UPLOAD MORE CSV</a>
+        <button type="button" class="khp-btn" id="khpExportJson" disabled>EXPORT JSON</button>
+        <button type="button" class="khp-btn is-danger" id="khpClearRuns" disabled>CLEAR ALL</button>
+      </div>
+    </nav>
+
+    <section class="khp-panel">
+      <div class="khp-panel-head">
+        <h2><span>03 //</span> TELEMETRY RESULTS &amp; HEATMAPS</h2>
+      </div>
+
+      <div id="khpEmptyState" class="khp-empty-state is-hidden">
+        <h3>NO TELEMETRY RUNS LOADED</h3>
+        <p>Upload a <code>.csv</code> exported from the KHAN Recorder extension on the Upload Portal, or launch a built-in demo right now to inspect the heatmaps and sector splits.</p>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;justify-content:center;">
+          <a class="khp-btn is-primary" href="../upload/">OPEN UPLOAD PORTAL →</a>
+          <button type="button" class="khp-btn" id="khpQuickDemoBtn">LOAD 2-RUN DEMO</button>
+        </div>
+      </div>
+
+      <div id="khpAnalyzerBody" class="khp-analyzer-body is-empty">
+        <div id="khpRunBar" class="khp-run-bar"></div>
+        <div id="khpKpis" class="khp-kpis"></div>
+
+        <div class="khp-grid-2">
+          <div class="khp-viz-card">
+            <div class="khp-viz-head">
+              <h3>TRACK HEATMAP (GPS)</h3>
+              <div class="khp-mode-group" id="khpMapModes">
+                <button type="button" class="khp-mode-btn is-active" data-mode="speed">SPEED</button>
+                <button type="button" class="khp-mode-btn" data-mode="brake">BRAKE</button>
+                <button type="button" class="khp-mode-btn" data-mode="nitro">NITRO</button>
+                <button type="button" class="khp-mode-btn" data-mode="throttle">THROTTLE</button>
+                <button type="button" class="khp-mode-btn" data-mode="slip">ANGLE</button>
+              </div>
+            </div>
+            <div class="khp-canvas-wrap">
+              <canvas id="khpMapCanvas" class="khp-map-canvas" width="900" height="780"></canvas>
+            </div>
+            <div class="khp-legend"><span id="khpLegMin">LOW</span><div id="khpLegBar" class="khp-legend-bar"></div><span id="khpLegMax">HIGH</span></div>
+            <div id="khpScrubReadout" class="khp-scrub-readout">Hover map or charts to inspect frame telemetry.</div>
+          </div>
+
+          <div class="khp-charts-stack">
+            <div class="khp-viz-card">
+              <div class="khp-viz-head"><h3>SPEED VS DISTANCE (KM/H)</h3></div>
+              <canvas id="khpChartSpeed" class="khp-chart-canvas" width="1000" height="310"></canvas>
+            </div>
+            <div class="khp-viz-card">
+              <div class="khp-viz-head"><h3>THROTTLE / BRAKE / NITRO (%)</h3></div>
+              <canvas id="khpChartPedals" class="khp-chart-canvas" width="1000" height="310"></canvas>
+            </div>
+            <div class="khp-viz-card">
+              <div class="khp-viz-head"><h3>G-FORCE (LONG X / LAT Y)</h3></div>
+              <canvas id="khpChartG" class="khp-chart-canvas" width="1000" height="310"></canvas>
+            </div>
+            <div class="khp-viz-card">
+              <div class="khp-viz-head"><h3>STEER ANGLE &amp; SLIP ANGLE (°)</h3></div>
+              <canvas id="khpChartAngles" class="khp-chart-canvas" width="1000" height="310"></canvas>
+            </div>
+          </div>
+        </div>
+
+        <div class="khp-viz-card">
+          <div class="khp-viz-head"><h3>RUN COMPARISON SUMMARY</h3></div>
+          <div class="khp-table-wrap">
+            <table class="khp-table" id="khpSummaryTable"></table>
+          </div>
+        </div>
+
+        <div class="khp-viz-card">
+          <div class="khp-viz-head"><h3>500M SECTOR SPLITS &amp; DELTAS</h3></div>
+          <div class="khp-table-wrap">
+            <table class="khp-table" id="khpSectorTable"></table>
+          </div>
+        </div>
+
+        <div class="khp-viz-card" id="khpOtherVaultWrap" style="display:none;">
+          <div class="khp-viz-head"><h3>ADD / TOGGLE SAVED RUNS FROM VAULT</h3></div>
+          <div id="khpOtherVaultChips" class="khp-run-bar"></div>
+        </div>
+      </div>
+    </section>
+
+    <p class="khp-footer">WOTAN RACE // KHAN RESULTS ANALYZER — CLANDESTINE STREETS 2027</p>
+  </main>
+
+  <script src="../../widgets/site-nav.js?v=20261224seq1"></script>
+  <script src="../khan-core.js?v=20261223khan2"></script>
+  <script src="results.js?v=20261223khan2"></script>
+</body>
+</html>

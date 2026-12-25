@@ -1,0 +1,621 @@
+/* WOTAN RACE // Dedicated Tier 7 VALHALLA (Asgard Immortal Gold) Page */
+body.valhalla-page {
+  margin: 0;
+  min-height: 100vh;
+  background: #040301;
+  color: #fbf5df;
+  font-family: 'Exo 2', sans-serif;
+  overflow-x: hidden;
+}
+
+.val-backdrop-art {
+  position: fixed;
+  inset: -24px;
+  z-index: 0;
+  pointer-events: none;
+  background: url('/assets/licenses/valhalla_yggdrasil_bg.webp?v=20261224val3') center 24% / cover no-repeat;
+  transform: translate3d(0, 0, 0) scale(1.04);
+  transition: transform 0.2s ease-out;
+  filter: saturate(1.1) contrast(1.06);
+}
+.val-backdrop-vignette {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(circle at 50% 34%, rgba(6, 4, 1, 0.28) 0%, rgba(4, 3, 1, 0.72) 72%, rgba(3, 2, 1, 0.92) 100%),
+    linear-gradient(180deg, rgba(4, 3, 1, 0.56) 0%, rgba(4, 3, 1, 0.26) 44%, rgba(4, 3, 1, 0.78) 100%);
+}
+.val-asgard-fg {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 25;
+  pointer-events: none;
+  display: block;
+}
+
+#valhallaNavMount {
+  position: relative;
+  z-index: 40;
+}
+#navMobileMenu {
+  z-index: 50 !important;
+}
+
+.val-shell {
+  position: relative;
+  z-index: 2;
+  width: min(1180px, 94vw);
+  margin: 0 auto;
+  padding: 6px 0 72px;
+  display: grid;
+  gap: 20px;
+}
+
+.val-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 16px;
+  padding: 36px 28px 34px;
+  border: 1px solid rgba(255, 215, 0, 0.56);
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(255, 215, 0, 0.18), transparent 64%),
+    rgba(10, 7, 2, 0.52);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  box-shadow:
+    0 24px 64px rgba(0, 0, 0, 0.94),
+    0 0 48px rgba(255, 215, 0, 0.18),
+    inset 0 0 32px rgba(255, 215, 0, 0.06);
+  overflow: visible;
+}
+
+.val-card-stage {
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  min-height: 360px;
+  padding: 72px 58px 66px;
+  overflow: visible;
+}
+.val-hero-hummers {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: 14px;
+}
+.val-hummer-slot {
+  position: absolute;
+  top: 54%;
+  width: clamp(190px, 35%, 405px);
+  line-height: 0;
+  will-change: transform;
+}
+.val-hummer-slot.is-left {
+  right: calc(50% + 52px);
+  transform: translateY(-50%);
+}
+.val-hummer-slot.is-right {
+  left: calc(50% + 52px);
+  transform: translateY(-50%) scaleX(-1);
+}
+.val-hero-hummer {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: none;
+  object-fit: contain;
+  opacity: 0.96;
+  filter: brightness(0.95) contrast(1.06) drop-shadow(0 18px 28px rgba(0, 0, 0, 0.95));
+  z-index: 2;
+}
+.val-wheel-neon {
+  position: absolute;
+  left: 24.3%;
+  width: 50.6%;
+  top: 88.2%;
+  z-index: 3;
+  height: 3px;
+  border-radius: 50%;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 208, 0, 0.48) 10%, rgba(255, 245, 148, 1) 50%, rgba(255, 208, 0, 0.48) 90%, transparent 100%);
+  box-shadow: 0 0 5px rgba(255, 215, 0, 0.95), 0 0 13px rgba(255, 180, 0, 0.68), 0 4px 18px rgba(255, 215, 0, 0.46);
+  animation: val-wheel-neon-pulse 1.8s ease-in-out infinite alternate;
+  pointer-events: none;
+  will-change: opacity;
+}
+.val-wheel-neon::after {
+  content: "";
+  position: absolute;
+  left: -8%;
+  right: -8%;
+  top: 0;
+  height: 22px;
+  border-radius: 50%;
+  background: radial-gradient(ellipse 65% 100% at 50% 0%, rgba(255, 215, 0, 0.58) 0%, rgba(255, 175, 0, 0.24) 48%, transparent 100%);
+  filter: blur(4px);
+  pointer-events: none;
+}
+@keyframes val-wheel-neon-pulse { from { opacity: 0.65; } to { opacity: 1; } }
+.val-card-scale { position: relative; z-index: 3; transform: scale(1.14); transform-origin: center; }
+
+.val-kicker-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+}
+.val-kicker {
+  margin: 0;
+  color: #ffe27a;
+  font: 800 11px Orbitron, sans-serif;
+  letter-spacing: 0.18em;
+  text-shadow: 0 0 12px rgba(255, 215, 0, 0.72);
+}
+.val-void-badge {
+  padding: 3px 10px;
+  border: 1px solid rgba(255, 215, 0, 0.36);
+  border-radius: 999px;
+  background: rgba(16, 12, 3, 0.88);
+  color: #d7be72;
+  font: 800 8.5px Orbitron, sans-serif;
+  letter-spacing: 0.1em;
+  font-variant-numeric: tabular-nums;
+}
+
+.val-hero-copy {
+  max-width: 720px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.val-hero-copy h1 {
+  margin: 0 0 10px;
+  font: 900 clamp(32px, 5vw, 54px) Orbitron, sans-serif;
+  letter-spacing: 0.1em;
+  color: #fff6c9;
+  text-shadow: 0 0 30px rgba(255, 215, 0, 0.72), 0 4px 12px rgba(0, 0, 0, 0.96);
+}
+.val-lead {
+  margin: 0;
+  color: #eadfbc;
+  font-size: 16px;
+  line-height: 1.55;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+}
+.val-lead strong { color: #ffe785; }
+.val-cta-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
+
+.val-btn {
+  display: inline-flex;
+  align-items: center;
+  padding: 10px 15px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 215, 0, 0.38);
+  background: rgba(20, 14, 3, 0.84);
+  color: #f8e8b0;
+  font: 800 10px Orbitron, sans-serif;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+  transition: transform 0.14s ease, border-color 0.14s ease, box-shadow 0.14s ease;
+}
+.val-btn:hover {
+  transform: translateY(-1px);
+  border-color: #ffd700;
+  box-shadow: 0 0 16px rgba(255, 215, 0, 0.35);
+}
+.val-btn.is-primary {
+  border-color: #ffe26a;
+  background: linear-gradient(135deg, rgba(168, 120, 10, 0.9), rgba(66, 44, 2, 0.96));
+  color: #fffbe0;
+  box-shadow: 0 0 18px rgba(255, 215, 0, 0.32);
+}
+
+/* Einherjar Trial Panel */
+.val-trial-wrap {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: 20px;
+  padding: 20px 24px;
+  border: 1px solid rgba(255, 215, 0, 0.56);
+  border-radius: 12px;
+  background:
+    radial-gradient(circle at 14% 50%, rgba(255, 215, 0, 0.16), transparent 44%),
+    linear-gradient(135deg, rgba(18, 13, 3, 0.78), rgba(6, 4, 1, 0.88));
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-shadow: 0 0 32px rgba(255, 215, 0, 0.16), inset 0 0 24px rgba(0, 0, 0, 0.65);
+  overflow: hidden;
+}
+
+.val-dial-stage {
+  position: relative;
+  width: 142px;
+  height: 142px;
+  margin: 0 auto;
+  display: grid;
+  place-items: center;
+  z-index: 2;
+}
+.val-dial-seal {
+  position: absolute;
+  inset: 2px;
+  border-radius: 50%;
+  border: 1px dashed rgba(255, 215, 0, 0.45);
+  box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.94), 0 0 18px rgba(255, 215, 0, 0.24);
+  animation: val-seal-spin 22s linear infinite;
+}
+@keyframes val-seal-spin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+
+.val-dial-svg {
+  position: relative;
+  width: 128px;
+  height: 128px;
+  z-index: 2;
+  filter: drop-shadow(0 0 14px rgba(255, 215, 0, 0.38));
+}
+
+.val-trial-center {
+  position: relative;
+  z-index: 2;
+  min-width: 0;
+  display: grid;
+  gap: 10px;
+}
+.val-head-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.val-trial-kicker {
+  color: #ffe27a;
+  font: 800 10px Orbitron, sans-serif;
+  letter-spacing: 0.16em;
+}
+.val-inline-btn {
+  margin-left: auto;
+  padding: 5px 11px;
+  border: 1px solid rgba(255, 215, 0, 0.55);
+  border-radius: 6px;
+  background: rgba(24, 17, 3, 0.9);
+  color: #fff2b2;
+  font: 800 9px Orbitron, sans-serif;
+  letter-spacing: 0.08em;
+  text-decoration: none;
+}
+.val-inline-btn:hover { background: rgba(255, 215, 0, 0.2); color: #fff; }
+.val-headline strong {
+  color: #ffffff;
+  font: 900 clamp(17px, 2.5vw, 24px) Orbitron, sans-serif;
+  letter-spacing: 0.04em;
+  text-shadow: 0 0 14px rgba(255, 215, 0, 0.48);
+}
+
+.val-chips-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.val-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid rgba(255, 215, 0, 0.35);
+  border-radius: 7px;
+  background: rgba(22, 16, 4, 0.88);
+  font-size: 11px;
+}
+.val-chip.is-complete { border-color: #ffd700; box-shadow: 0 0 12px rgba(255, 215, 0, 0.32); }
+.val-chip em { font-style: normal; color: #ffcf56; font: 800 8px Orbitron, sans-serif; }
+.val-chip strong { color: #fff8db; font-weight: 800; }
+.val-chip span { color: #bfa868; font-family: Orbitron, sans-serif; font-size: 9px; }
+
+.val-bars-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.val-bar-box { display: grid; gap: 4px; }
+.val-bar-meta { display: flex; justify-content: space-between; font-size: 10.5px; color: #cfba7c; }
+.val-bar-meta strong { color: #ffe785; font-family: Orbitron, sans-serif; font-size: 10px; }
+.val-track {
+  height: 7px;
+  border-radius: 999px;
+  background: #080602;
+  border: 1px solid rgba(255, 215, 0, 0.28);
+  overflow: hidden;
+}
+.val-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #b8860b, #ffd700, #fff4b8);
+  box-shadow: 0 0 12px rgba(255, 215, 0, 0.65);
+  transition: width 0.35s ease;
+}
+
+.val-rules-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.val-rule-card {
+  padding: 18px 20px;
+  border: 1px solid rgba(255, 215, 0, 0.34);
+  border-left: 3px solid #d4af37;
+  border-radius: 12px;
+  background: linear-gradient(145deg, rgba(20, 15, 4, 0.7), rgba(6, 5, 1, 0.84));
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.62);
+}
+.val-rule-card.is-gold { border-left-color: #ffd700; }
+.val-rule-card small {
+  display: block;
+  color: #ffe074;
+  font: 800 9.5px Orbitron, sans-serif;
+  letter-spacing: 0.12em;
+  margin-bottom: 6px;
+}
+.val-rule-card h2 {
+  margin: 0 0 8px;
+  color: #fff8de;
+  font: 900 18px Orbitron, sans-serif;
+  letter-spacing: 0.04em;
+  text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+}
+.val-rule-card p {
+  margin: 0;
+  color: #e4d9bc;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.val-rule-card strong { color: #ffe785; }
+.val-rule-card code {
+  padding: 1px 6px;
+  border-radius: 4px;
+  background: rgba(255, 215, 0, 0.14);
+  color: #fff0a8;
+  font-size: 12.5px;
+}
+
+.val-panel {
+  padding: 22px;
+  border: 1px solid rgba(212, 175, 55, 0.45);
+  border-radius: 12px;
+  background: linear-gradient(145deg, rgba(18, 13, 3, 0.72), rgba(5, 4, 1, 0.84));
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.68);
+  overflow-x: auto;
+}
+.val-panel-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.val-panel-head h2 {
+  margin: 0;
+  color: #ffe27a;
+  font: 800 14px Orbitron, sans-serif;
+  letter-spacing: 0.1em;
+}
+.val-panel-head span {
+  padding: 3px 10px;
+  border: 1px solid rgba(255, 215, 0, 0.46);
+  border-radius: 999px;
+  color: #ffe27a;
+  font: 800 9px Orbitron, sans-serif;
+}
+.val-holders-empty {
+  padding: 20px;
+  border: 1px dashed rgba(255, 215, 0, 0.36);
+  border-radius: 8px;
+  text-align: center;
+  color: #bfa972;
+  font-size: 13.5px;
+}
+.val-holders-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.val-holders-table th, .val-holders-table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid rgba(212, 175, 55, 0.24);
+  text-align: left;
+  white-space: nowrap;
+}
+.val-holders-table th {
+  color: #ffd700;
+  font: 800 9.5px Orbitron, sans-serif;
+  letter-spacing: 0.08em;
+}
+
+.val-footer {
+  text-align: center;
+  color: #a68e50;
+  font: 700 10px Orbitron, sans-serif;
+  letter-spacing: 0.12em;
+  margin: 8px 0 0;
+  text-shadow: 0 1px 4px #000;
+}
+
+@media (max-width: 860px) {
+  .val-hero { padding: 24px 16px; gap: 12px; }
+  .val-card-stage { min-height: 325px; padding: 78px 24px 68px; }
+  .val-hummer-slot { width: clamp(118px, 36%, 240px); top: 55%; }
+  .val-hummer-slot.is-left { right: calc(50% + 36px); }
+  .val-hummer-slot.is-right { left: calc(50% + 36px); }
+  .val-card-scale { transform: scale(0.96); }
+  .val-rules-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .val-trial-wrap { grid-template-columns: 1fr; text-align: center; padding: 18px 14px; }
+  .val-head-row { justify-content: center; }
+  .val-inline-btn { margin-left: 0; }
+  .val-chips-row { justify-content: center; }
+  .val-bars-grid { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .val-dial-seal { animation: none; }
+}
+
+.val-seq-rail {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  padding: 10px;
+  border: 1px solid rgba(255, 215, 0, 0.36);
+  border-radius: 10px;
+  background: rgba(14, 10, 2, 0.78);
+  font: 900 11px Orbitron, sans-serif;
+  letter-spacing: 0.1em;
+}
+.val-seq-rail .seq-node {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 215, 0, 0.4);
+  color: #ffe27a;
+  text-decoration: none;
+  text-align: center;
+  transition: border-color 0.15s, box-shadow 0.15s, color 0.15s;
+}
+@media (max-width: 640px) {
+  .val-seq-rail { grid-template-columns: 1fr; }
+}
+.val-seq-rail .seq-node.is-prev-doom {
+  border-color: rgba(57, 255, 20, 0.45);
+  background: rgba(3, 14, 5, 0.84);
+  color: #9cff8a;
+}
+.val-seq-rail .seq-node.is-prev-inf {
+  border-color: rgba(255, 104, 34, 0.55);
+  background: rgba(34, 9, 2, 0.84);
+  color: #ffc594;
+}
+.val-seq-rail .seq-node.is-current {
+  background: linear-gradient(135deg, rgba(168, 120, 10, 0.9), rgba(46, 31, 2, 0.96));
+  border-color: #ffd700;
+  color: #fffdf0;
+  box-shadow: 0 0 12px rgba(255, 215, 0, 0.42);
+}
+.val-seq-rail .seq-arrow { color: #7c6732; }
+
+
+/* Page-themed Top Nav (Immortal Nordic Gold VALHALLA dots, buttons & active pill) */
+body.valhalla-page .top-nav {
+  border-color: rgba(255, 215, 0, 0.46) !important;
+  box-shadow: 0 12px 36px rgba(0, 0, 0, 0.78), 0 0 26px rgba(255, 215, 0, 0.20) !important;
+}
+body.valhalla-page .top-nav .nav-dot,
+body.valhalla-page .top-nav .live-indicator {
+  background: radial-gradient(circle, #fff8c4 0%, #ffd700 58%, #b8860b 100%) !important;
+  box-shadow: 0 0 11px #ffd700, 0 0 20px rgba(255, 215, 0, 0.72) !important;
+}
+body.valhalla-page .top-nav .nav-pill:hover,
+body.valhalla-page .top-nav .nav-pill.live-pill:hover {
+  border-color: rgba(255, 215, 0, 0.72) !important;
+  color: #fff6c9 !important;
+  box-shadow: 0 0 14px rgba(255, 215, 0, 0.34) !important;
+}
+body.valhalla-page .top-nav .nav-pill.doom-nav-pill,
+body.valhalla-page .top-nav .nav-pill.doom-nav-pill.active {
+  background: radial-gradient(circle at 50% 60%, rgba(176, 128, 12, 0.96) 0%, #2b1e03 68%, #0d0901 100%) !important;
+  border-color: #ffe86e !important;
+  color: #ffffff !important;
+  text-shadow: 0 0 11px rgba(255, 232, 110, 0.92) !important;
+  box-shadow: 0 0 18px rgba(255, 215, 0, 0.54), inset 0 0 12px rgba(255, 215, 0, 0.32) !important;
+}
+body.valhalla-page .top-nav .doom-nav-pill .doom-pill-sparks i {
+  background: #ffe47a !important;
+  box-shadow: 0 0 6px #ffd700 !important;
+}
+body.valhalla-page .top-nav .doom-nav-pill .doom-pill-sparks i:nth-child(2n) {
+  background: #ffffff !important;
+  box-shadow: 0 0 6px #ffe875 !important;
+}
+body.valhalla-page .top-nav .nav-login-ghost-btn,
+body.valhalla-page .top-nav .nav-logout-btn {
+  border-color: rgba(255, 215, 0, 0.62) !important;
+  background: rgba(34, 24, 3, 0.88) !important;
+  color: #fff0ad !important;
+}
+body.valhalla-page .top-nav .nav-login-ghost-btn:hover,
+body.valhalla-page .top-nav .nav-logout-btn:hover {
+  border-color: #ffe875 !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 16px rgba(255, 215, 0, 0.48) !important;
+}
+body.valhalla-page .top-nav .nav-register-btn {
+  border-color: #ffe875 !important;
+  background: linear-gradient(135deg, #ffd700 0%, #c48d0c 100%) !important;
+  color: #160f00 !important;
+  font-weight: 900 !important;
+  box-shadow: 0 0 18px rgba(255, 215, 0, 0.52) !important;
+}
+body.valhalla-page .top-nav .nav-register-btn:hover {
+  background: linear-gradient(135deg, #ffea7a 0%, #e0a618 100%) !important;
+  box-shadow: 0 0 24px rgba(255, 224, 96, 0.78) !important;
+}
+body.valhalla-page .top-nav .nav-profile-dot {
+  border-color: rgba(255, 215, 0, 0.76) !important;
+  box-shadow: 0 0 14px rgba(255, 215, 0, 0.48) !important;
+}
+
+
+/* 4 Explanatory Step Icons + Supreme ASGD / ODIN Title Badges */
+.val-rule-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+.val-rule-head small { margin-bottom: 3px; }
+.val-rule-head h2 { margin: 0; }
+.val-rule-ico {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 215, 0, 0.58);
+  background: radial-gradient(circle at 30% 30%, rgba(255, 215, 0, 0.24), rgba(24, 17, 3, 0.94));
+  color: #ffe875;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 0 14px rgba(255, 215, 0, 0.24), inset 0 0 8px rgba(255, 215, 0, 0.16);
+}
+.val-rule-ico svg { width: 20px; height: 20px; }
+.val-supreme-tag {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  border: 1px solid rgba(255, 215, 0, 0.68);
+  background: rgba(140, 102, 12, 0.34);
+  color: #fff2ad;
+  font: 800 9px Orbitron, sans-serif;
+  letter-spacing: 0.08em;
+  vertical-align: middle;
+}

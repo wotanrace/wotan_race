@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>WOTAN RACE // KHAN APIs &amp; Horus Keys Admin</title>
+  <meta name="theme-color" content="#9146ff">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&family=Orbitron:wght@700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../bayview_live/page.style.v20261209textconfig1.css?v=20261222codeauth3">
+  <link rel="stylesheet" href="../khan.css?v=20261224apis1">
+</head>
+<body class="khan-page" data-page="khan-apis" data-depth="2">
+  <script src="../khan-gate.js?v=20261223khan3"></script>
+  <div id="khanNavMount"></div>
+
+  <main class="khp-shell">
+    <nav class="khp-subnav" aria-label="KHAN sections">
+      <div class="khp-subnav-links">
+        <a class="khp-subpill" href="../">01 // EXTENSIONS (REC &amp; LIVE)</a>
+        <a class="khp-subpill" href="../upload/">02 // UPLOAD CSV</a>
+        <a class="khp-subpill" href="../results/">03 // RESULTS<span id="khpSavedCount"></span></a>
+        <a class="khp-subpill is-apis is-active" href="./">04 // APIS &amp; KEYS</a>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+        <span id="khpApiAuthStatus" class="khp-ext-pill is-twitch">CONNECTING HORUS…</span>
+        <a class="khp-btn" href="https://horus-live-tracker.pages.dev/" target="_blank" rel="noopener">OPEN RADAR ↗</a>
+      </div>
+    </nav>
+
+    <section class="khp-panel is-twitch">
+      <div class="khp-panel-head">
+        <h2><span>KHAN //</span> GERENCIADOR DE APIS &amp; SERVIDOR PARALELO HORUS</h2>
+        <span id="khpDriveLink" style="font-size:12px;color:#d8b4fe;">Banco Privado Google Drive + Horus Worker (Max 32 Slots)</span>
+      </div>
+      <p class="khp-sub">Subpágina exclusiva de Administrador (<code>wotanrace@gmail.com</code>). Imprima API Keys únicas (1 por navegador: ex.: Chrome ≠ Firefox) salvas automaticamente no <strong>Google Drive Privado</strong> e sincronizadas no servidor paralelo <code>wotan-khan-live</code>. No Discord, o comando <code>/reset_password</code> é restrito estritamente à sua conta Admin.</p>
+      <div id="khpApiMsg" class="khp-status-msg is-hidden" role="status" aria-live="polite"></div>
+
+      <div id="khpNewSecretWrap" class="khp-secret-box" hidden>
+        <div>
+          <strong style="display:block;color:#4dff88;font:800 12px Orbitron,sans-serif;margin-bottom:6px;">NOVA API KEY IMPRESSA (DRIVE PRIVADO + WORKER)</strong>
+          <code id="khpNewSecretCode"></code>
+        </div>
+        <button type="button" id="khpCopySecretBtn" class="khp-btn is-twitch">COPIAR API KEY</button>
+      </div>
+    </section>
+
+    <div class="khp-api-grid-2">
+      <form id="khpMintApiForm" class="khp-panel is-twitch" style="margin-bottom:0;">
+        <div class="khp-panel-head">
+          <h2><span>01 //</span> IMPRIMIR NOVA API KEY</h2>
+        </div>
+        <p class="khp-sub">Imprima chaves ilimitadas (uma por navegador). Reutilizar a mesma chave no Chrome e no Firefox é bloqueado automaticamente.</p>
+        <div style="display:grid;gap:10px;">
+          <label class="khp-field">
+            <span>Nickname do Piloto</span>
+            <input id="khpMintNick" type="text" class="khp-input" placeholder="Ex: WotanChrome" required>
+          </label>
+          <div class="khp-api-grid-2" style="margin-bottom:0;gap:10px;">
+            <label class="khp-field">
+              <span>Rótulo</span>
+              <input id="khpMintLabel" type="text" class="khp-input" placeholder="Chrome Desktop" required>
+            </label>
+            <label class="khp-field">
+              <span>Navegador</span>
+              <select id="khpMintBrowser" class="khp-select">
+                <option value="chrome">Chrome / Chromium</option>
+                <option value="firefox">Firefox</option>
+                <option value="edge">Edge</option>
+                <option value="opera">Opera</option>
+                <option value="any">Outro</option>
+              </select>
+            </label>
+          </div>
+          <button type="submit" id="khpMintBtn" class="khp-btn is-twitch" style="justify-content:center;padding:11px 16px;">IMPRIMIR API KEY AGORA →</button>
+        </div>
+      </form>
+
+      <form id="khpLiveCfgForm" class="khp-panel" style="margin-bottom:0;">
+        <div class="khp-panel-head">
+          <h2><span>02 //</span> LIMITER LIVE (MAX 32 SLOTS) &amp; DISPLAY</h2>
+        </div>
+        <div style="display:grid;gap:11px;">
+          <div class="khp-api-grid-3">
+            <label class="khp-field"><span>Max Slots (1..32)</span><input id="khpCfgMaxSlots" type="number" min="1" max="32" value="32" class="khp-input"></label>
+            <label class="khp-field"><span>Batch ms</span><input id="khpCfgBatchMs" type="number" min="500" max="10000" step="250" value="2000" class="khp-input"></label>
+            <label class="khp-field"><span>Hz</span><input id="khpCfgSampleHz" type="number" min="1" max="20" value="5" class="khp-input"></label>
+          </div>
+          <label class="khp-chk-row"><input id="khpCfgPublicDisplay" type="checkbox" checked> Display Cruzado Público ativo (/bvtv/, /live/, Horus Radar)</label>
+          <label class="khp-chk-row"><input id="khpCfgRequireKey" type="checkbox" checked> Exigir API Key única por navegador</label>
+          <label class="khp-chk-row"><input id="khpCfgOnlyInRace" type="checkbox"> Aceitar somente durante corrida (desmarque para Free Roam + Race)</label>
+          <button type="submit" class="khp-btn is-primary" style="justify-content:center;padding:11px 16px;">SALVAR CONFIGURAÇÃO HORUS →</button>
+        </div>
+      </form>
+    </div>
+
+    <section class="khp-panel" style="margin-top:20px;">
+      <div class="khp-panel-head">
+        <h2><span>03 //</span> SLOTS AO VIVO AGORA NO RADAR (MAX 32)</h2>
+        <button type="button" id="khpRefreshAllBtn" class="khp-btn">ATUALIZAR</button>
+      </div>
+      <div class="khp-table-wrap">
+        <table class="khp-table">
+          <thead>
+            <tr><th>Slot</th><th>Nickname</th><th>Tier</th><th>Key ID</th><th>Modo</th><th>Ação</th></tr>
+          </thead>
+          <tbody id="khpActiveSlotsBody">
+            <tr><td colspan="6" style="text-align:center;color:#9faac0;">Carregando slots ativos…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="khp-panel">
+      <div class="khp-panel-head">
+        <h2><span>04 //</span> API KEYS NO WORKER PARALELO (BROWSER LOCK + REVOGAÇÃO)</h2>
+      </div>
+      <div class="khp-table-wrap">
+        <table class="khp-table">
+          <thead>
+            <tr><th>Key ID</th><th>Chave</th><th>Nick</th><th>Rótulo / Browser</th><th>Browser Lock</th><th>Status</th><th>Ações</th></tr>
+          </thead>
+          <tbody id="khpWorkerKeysBody">
+            <tr><td colspan="7" style="text-align:center;color:#9faac0;">Carregando API Keys do Worker…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="khp-panel">
+      <div class="khp-panel-head">
+        <h2><span>05 //</span> BANCO PRIVADO GOOGLE DRIVE (REPOSITÓRIO SECRETO DE APIS)</h2>
+      </div>
+      <div class="khp-table-wrap">
+        <table class="khp-table">
+          <thead>
+            <tr><th>Key ID</th><th>Chave</th><th>Nick</th><th>Owner Email</th><th>Browser Lock</th><th>Status</th><th>Ações</th></tr>
+          </thead>
+          <tbody id="khpDriveKeysBody">
+            <tr><td colspan="7" style="text-align:center;color:#9faac0;">Carregando planilha privada Drive…</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <p class="khp-footer">WOTAN RACE // KHAN APIS ADMIN — PARALLEL HORUS LIVE GRID</p>
+  </main>
+
+  <script src="../../widgets/site-nav.js?v=20261224seq1"></script>
+  <script src="../../widgets/horus-apis-manager.js?v=20261225h3"></script>
+  <script src="../khan-core.js?v=20261223khan2"></script>
+  <script src="apis.js?v=20261225h1"></script>
+</body>
+</html>

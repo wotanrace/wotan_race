@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>WOTAN RACE // KHAN CSV Upload Portal</title>
+  <meta name="theme-color" content="#E10600">
+  <meta property="og:title" content="WOTAN RACE // KHAN Upload Portal">
+  <meta property="og:description" content="Upload raw 60Hz CSV telemetry recorded by the Wotan Race KHAN Recorder extension and send it to the Results Analyzer.">
+  <meta property="og:url" content="https://www.wotanrace.org/khan/upload/">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&family=Orbitron:wght@700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../bayview_live/page.style.v20261209textconfig1.css?v=20261222codeauth3">
+  <link rel="stylesheet" href="../khan.css?v=20261224apis1">
+</head>
+<body class="khan-page" data-page="khan-upload" data-depth="2">
+  <script src="../khan-gate.js?v=20261223khan3"></script>
+  <div id="khanNavMount"></div>
+
+  <main class="khp-shell">
+    <nav class="khp-subnav" aria-label="KHAN sections">
+      <div class="khp-subnav-links">
+        <a class="khp-subpill" href="../">01 // OVERVIEW &amp; DOWNLOAD</a>
+        <a class="khp-subpill is-active" href="./">02 // UPLOAD CSV</a>
+        <a class="khp-subpill" href="../results/">03 // RESULTS<span id="khpSavedCount"></span></a>
+        <a class="khp-subpill is-apis" href="../apis/">04 // APIS &amp; KEYS</a>
+      </div>
+    </nav>
+
+    <section class="khp-panel">
+      <div class="khp-panel-head">
+        <h2><span>01 //</span> UPLOAD TELEMETRY CSV</h2>
+        <a class="khp-btn" id="khpOpenLatestBtn" href="../results/">OPEN RESULTS →</a>
+      </div>
+      <p class="khp-sub">Internal telemetry intake portal. Select or drag one or more raw <code>.csv</code> files exported by the <strong>KHAN Recorder</strong> extension — files are parsed locally in your browser vault (IndexedDB) and sent directly to the Results page with zero server wait.</p>
+
+      <div id="khpDropzone" class="khp-dropzone">
+        <strong>DROP KHAN .CSV FILE(S) HERE</strong>
+        <span>Supports single-run analysis and multi-run side-by-side comparison.</span>
+        <div class="khp-drop-actions">
+          <label class="khp-file-label">⬆ SELECT CSV FILE(S)<input id="khpFileInput" type="file" accept=".csv,text/csv" multiple></label>
+          <button type="button" class="khp-btn" id="khpDemoBtn">LOAD DEMO RUN</button>
+          <button type="button" class="khp-btn" id="khpDemoPairBtn">LOAD 2-RUN COMPARISON DEMO</button>
+        </div>
+      </div>
+
+      <div id="khpUploadStatus" class="khp-status-msg is-hidden" role="status" aria-live="polite"></div>
+    </section>
+
+    <section class="khp-panel">
+      <div class="khp-vault-bar">
+        <h2 style="margin:0;font:800 15px Orbitron,sans-serif;letter-spacing:.1em;color:#fff;"><span style="color:var(--kh-crimson);">02 //</span> SAVED TELEMETRY VAULT</h2>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="khp-btn is-primary" id="khpAnalyzeSelectedBtn" disabled>ANALYZE SELECTED →</button>
+          <button type="button" class="khp-btn is-danger" id="khpClearVaultBtn" disabled>CLEAR VAULT</button>
+        </div>
+      </div>
+      <p class="khp-sub">Up to 20 uploaded runs stay cached locally in this browser. Check multiple rows to overlay them on the Results page.</p>
+      <div class="khp-table-wrap">
+        <table class="khp-table" id="khpVaultTable">
+          <thead>
+            <tr>
+              <th style="width:36px;"><input type="checkbox" id="khpCheckAll" class="khp-chk" aria-label="Select all"></th>
+              <th>RUN</th>
+              <th>CAR</th>
+              <th>TRACK</th>
+              <th>SAMPLES</th>
+              <th>DURATION</th>
+              <th>DIST</th>
+              <th>TOP KM/H</th>
+              <th>ACTIONS</th>
+            </tr>
+          </thead>
+          <tbody id="khpVaultBody">
+            <tr><td colspan="9" style="text-align:center;color:#8e9ab2;padding:22px;">No CSV runs uploaded yet. Drop a file above or load a demo run.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <p class="khp-footer">WOTAN RACE // KHAN UPLOAD PORTAL — CLANDESTINE STREETS 2027</p>
+  </main>
+
+  <script src="../../widgets/site-nav.js?v=20261224seq1"></script>
+  <script src="../khan-core.js?v=20261223khan2"></script>
+  <script src="upload.js?v=20261223khan2"></script>
+</body>
+</html>

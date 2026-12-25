@@ -1,0 +1,321 @@
+/* WOTAN RACE // DOOMSDAY CLOCK — Live countdown to 777 wins (10,000-race cycle) */
+(function () {
+  'use strict';
+
+  const ENG = window.WotanDoomEngine || null;
+  const TRIGGER_WINS = ENG ? ENG.TRIGGER_WINS : 777;
+  const CYCLE_RACES = ENG ? ENG.CYCLE_RACES : 10000;
+  const OVERALL_URL = ENG ? ENG.OVERALL_URL : 'https://raw.githubusercontent.com/wotanrace/wotan_race/main/RACE_TRACKER/overall.json';
+  const CURRENT_URL = ENG ? ENG.CURRENT_URL : 'https://raw.githubusercontent.com/wotanrace/wotan_race/main/RACE_TRACKER/current.json';
+  const ARCHIVE_URL = ENG ? ENG.ARCHIVE_URL : 'https://raw.githubusercontent.com/wotanrace/wotan_race/main/RACE_TRACKER/archive.json';
+  const DOOM_URL = '../data/doom.json';
+  const REFRESH_MS = 60000;
+
+  let latestData = null;
+  let latestCurrent = null;
+  let latestArchive = null;
+  let latestDoom = null;
+  let lastArchiveTotal = -1;
+  let mountEl = null;
+
+  function esc(s) {
+    return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  function fmtNum(n) {
+    return Number(n || 0).toLocaleString('en-US');
+  }
+
+  function buildClockSvg(pct) {
+    const clamped = Math.max(0, Math.min(100, pct));
+    const r = 43;
+    const circ = 2 * Math.PI * r;
+    const dashOffset = circ * (1 - clamped / 100);
+    const minAngle = (clamped / 100) * 360;
+    const hrAngle = minAngle * 0.25;
+
+    let ticks = '';
+    for (let i = 0; i < 12; i++) {
+      const a = (i * 30 - 90) * (Math.PI / 180);
+      const r1 = i === 0 ? 33 : 37;
+      const r2 = 43;
+      const x1 = 56 + Math.cos(a) * r1;
+      const y1 = 56 + Math.sin(a) * r1;
+      const x2 = 56 + Math.cos(a) * r2;
+      const y2 = 56 + Math.sin(a) * r2;
+      const col = i === 0 ? '#39ff14' : (i === 11 || i === 1 ? 'rgba(92,255,88,.72)' : 'rgba(57,255,20,.28)');
+      const sw = i === 0 ? '2.6' : '1.3';
+      ticks += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${col}" stroke-width="${sw}" stroke-linecap="round"/>`;
+    }
+    return `<svg class="bv-dc-svg" viewBox="0 0 112 112" aria-hidden="true">
+      <defs>
+        <radialGradient id="bvDcAbyssGrad" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#000000"/>
+          <stop offset="68%" stop-color="#020803"/>
+          <stop offset="100%" stop-color="#081d0a"/>
+        </radialGradient>
+      </defs>
+      <circle cx="56" cy="56" r="52" fill="url(#bvDcAbyssGrad)" stroke="rgba(57,255,20,.34)" stroke-width="1" stroke-dasharray="3 4"/>
+      <circle cx="56" cy="56" r="49" fill="none" stroke="rgba(46,230,64,.42)" stroke-width="1.3"/>
+      <circle cx="56" cy="56" r="${r}" fill="none" stroke="rgba(22,120,34,.22)" stroke-width="4.5"/>
+      <circle cx="56" cy="56" r="${r}" fill="none" stroke="#39ff14" stroke-width="4.5"
+        stroke-dasharray="${circ.toFixed(2)}" stroke-dashoffset="${dashOffset.toFixed(2)}"
+        stroke-linecap="round" transform="rotate(-90 56 56)"/>
+      ${ticks}
+      <text x="56" y="25" text-anchor="middle" fill="#8dff7b" font-family="Orbitron,sans-serif" font-size="8.2" font-weight="900" letter-spacing="0.08em">777</text>
+      <circle cx="56" cy="56" r="15" fill="#000" stroke="rgba(57,255,20,.38)" stroke-width="1"/>
+      <g transform="rotate(${hrAngle.toFixed(1)} 56 56)">
+        <polygon points="54.2,56 56,31 57.8,56" fill="rgba(165,255,155,.55)"/>
+      </g>
+      <g transform="rotate(${minAngle.toFixed(1)} 56 56)">
+        <polygon points="54.6,61 56,16 57.4,61" fill="#39ff14"/>
+      </g>
+      <circle cx="56" cy="56" r="3.8" fill="#000" stroke="#39ff14" stroke-width="1.8"/>
+    </svg>`;
+  }
+
+  function ensureMounted() {
+    if (mountEl && mountEl.isConnected) return mountEl;
+    const dashMount = document.getElementById('bvLiveDashboardMount');
+    const heroHeader = document.querySelector('#app .page-shell > header.hero-card, header.bv-live-hero');
+    const racingStrip = document.querySelector('#app .page-shell > .racing-strip');
+    let el = document.getElementById('bvDoomsdayClock');
+    if (!el) {
+      el = document.createElement('section');
+      el.id = 'bvDoomsdayClock';
+      el.className = 'bv-doom-clock-wrap is-apocalypse';
+      el.setAttribute('aria-label', 'Doomsday Clock — 777 Curse Countdown');
+    }
+    if (dashMount && dashMount.parentNode) {
+      dashMount.parentNode.insertBefore(el, dashMount);
+    } else if (racingStrip && racingStrip.parentNode) {
+      racingStrip.insertAdjacentElement('afterend', el);
+    } else if (heroHeader && heroHeader.parentNode) {
+      heroHeader.insertAdjacentElement('afterend', el);
+    } else {
+      return null;
+    }
+    mountEl = el;
+    return mountEl;
+  }
+
+  function render() {
+    const el = ensureMounted();
+    if (!el) return;
+
+    const totalRaces = Math.max(0, Number((latestData && latestData.totalRaces) || 0));
+    const cycNum = Math.max(1, Number((latestData && latestData.doomCycleNumber) || (totalRaces > 0 ? Math.floor((totalRaces - 1) / CYCLE_RACES) + 1 : 1)));
+    const seasonWinsOf = (row) => {
+      if (!row) return 0;
+      if (row.doomSeasonWins != null && Number.isFinite(Number(row.doomSeasonWins))) return Math.max(0, Number(row.doomSeasonWins));
+      return cycNum === 1 ? Math.max(0, Number(row.wins || 0)) : 0;
+    };
+    const ranking = (latestData && Array.isArray(latestData.ranking))
+      ? latestData.ranking.slice().sort((a, b) => seasonWinsOf(b) - seasonWinsOf(a) || Number(b.wins || 0) - Number(a.wins || 0))
+      : [];
+    const top5 = ranking.slice(0, 5);
+    const leader = top5[0] || null;
+    const leaderWins = seasonWinsOf(leader);
+    const remaining = Math.max(0, TRIGGER_WINS - leaderWins);
+    const pct = Math.min(100, (leaderWins / TRIGGER_WINS) * 100);
+    const doomPlayers = (latestDoom && latestDoom.players && typeof latestDoom.players === 'object') ? Object.keys(latestDoom.players) : [];
+    const awakened = remaining === 0 || doomPlayers.length > 0;
+    el.classList.toggle('is-awakened', awakened);
+
+    const headlineTxt = awakened
+      ? `DOOM AWAKENED`
+      : `${fmtNum(remaining)} WINS TO DOOM`;
+
+    const trophySvg = `<svg class="bv-dc-trophy-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v2h3v3c0 2.2-1.8 4-4 4h-.3A5 5 0 0 1 13 16.9V19h3v2H8v-2h3v-2.1A5 5 0 0 1 8.3 13H8c-2.2 0-4-1.8-4-4V6h3V4Zm-1 4v1c0 1.1.9 2 2 2h.1A6 6 0 0 1 7 8H6Zm12 0h-1a6 6 0 0 1-1.1 3H16c1.1 0 2-.9 2-2V8Z"/></svg>`;
+
+    const rankCardsHtml = top5.map((r, idx) => {
+      const nick = String(r.winner || r.nickname || '');
+      const w = seasonWinsOf(r);
+      return `<button type="button" class="bv-dc-rank-card${idx === 0 ? ' is-p1' : ''}" data-dc-nick="${esc(nick)}" title="Open ${esc(nick)} profile">
+        <span class="bv-dc-pos">#${idx + 1}</span>
+        <strong class="bv-dc-nick">${esc(nick)}</strong>
+        <span class="bv-dc-trophies">${trophySvg}<em>${fmtNum(w)}</em></span>
+      </button>`;
+    }).join('');
+
+    let probTxt = awakened ? '100.0%' : '...';
+    let etaTxt = awakened ? 'ACTIVE NOW' : 'SYNCING...';
+
+    if (ENG && latestData && latestArchive) {
+      const stats = ENG.computeTelemetry(latestData, latestCurrent, latestArchive);
+      const sim = ENG.runSimulation(stats, { cycleLen: CYCLE_RACES, targetWins: TRIGGER_WINS, model: 'BAYES', scope: 'ALL' });
+      ENG.writeSimCache(sim, latestData.totalRaces);
+      probTxt = `${sim.overallProb.toFixed(1)}%`;
+      if (sim.alreadyHit) {
+        etaTxt = 'ACTIVE NOW';
+      } else if (sim.etaMs !== null && sim.p50Turn !== null) {
+        etaTxt = ENG.fmtDateShort(sim.etaMs);
+      } else if (sim.linearTurnsNeeded !== null && sim.linearTurnsNeeded < 1e6) {
+        etaTxt = `~${ENG.fmtDateShort(sim.refTs + (sim.linearTurnsNeeded / sim.pace) * 3600000)}`;
+      } else {
+        etaTxt = 'BEYOND 10K RESET';
+      }
+    } else if (ENG && latestData && !awakened) {
+      const cached = ENG.readSimCache(latestData.totalRaces, CYCLE_RACES, TRIGGER_WINS, 'BAYES', 'ALL');
+      if (cached) {
+        probTxt = `${Number(cached.overallProb).toFixed(1)}%`;
+        if (cached.alreadyHit) {
+          etaTxt = 'ACTIVE NOW';
+        } else if (cached.etaMs !== null && cached.p50Turn !== null) {
+          etaTxt = ENG.fmtDateShort(cached.etaMs);
+        } else if (cached.linearTurnsNeeded !== null && cached.linearTurnsNeeded < 1e6) {
+          etaTxt = `~${ENG.fmtDateShort(cached.refTs + (cached.linearTurnsNeeded / cached.pace) * 3600000)}`;
+        } else {
+          etaTxt = 'BEYOND 10K RESET';
+        }
+      }
+    }
+
+    const sideHtml = `
+      <a class="bv-dc-side" href="../doom/#dmApocalypseCalcMount" title="Open DOOM // 777 Apocalypse Calculator">
+        <div class="bv-dc-side-block">
+          <span class="bv-dc-side-kicker">APOCALYPSE PROBABILITY</span>
+          <strong class="bv-dc-side-prob">${esc(probTxt)}</strong>
+        </div>
+        <div class="bv-dc-side-eta-block">
+          <span class="bv-dc-side-label">ESTIMATED TIME</span>
+          <strong class="bv-dc-side-eta">${esc(etaTxt)}</strong>
+        </div>
+      </a>`;
+
+    el.innerHTML = `
+      <div class="bv-dc-banner-void" aria-hidden="true">
+        <img class="bv-dc-void-portal" src="../assets/licenses/doom_portal_bg.webp?v=20261223doom3" alt="">
+        <img class="bv-dc-void-portal is-left" src="../assets/licenses/doom_portal_bg.webp?v=20261223doom3" alt="">
+        <div class="bv-dc-void-veil"></div>
+        <i class="bv-dc-void-smoke s1"></i>
+        <i class="bv-dc-void-smoke s2"></i>
+        <span class="bv-dc-void-orbit"><i class="o1"></i><i class="o2"></i><i class="o3"></i><i class="o4"></i></span>
+        <span class="bv-dc-ash"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
+      </div>
+      <span class="bv-dc-banner-claws" aria-hidden="true">
+        <img class="bv-dc-edge-claw bc-left" src="../assets/licenses/doom_banner_claws_side.webp?v=20261224dc5" alt="">
+        <img class="bv-dc-edge-claw bc-right" src="../assets/licenses/doom_banner_claws_side.webp?v=20261224dc5" alt="">
+        <img class="bv-dc-edge-claw bc-top-l" src="../assets/licenses/doom_banner_claws_top.webp?v=20261224dc5" alt="">
+        <img class="bv-dc-edge-claw bc-top-r" src="../assets/licenses/doom_banner_claws_top.webp?v=20261224dc5" alt="">
+        <img class="bv-dc-edge-claw bc-bot-l" src="../assets/licenses/doom_banner_claws_top.webp?v=20261224dc5" alt="">
+        <img class="bv-dc-edge-claw bc-bot-r" src="../assets/licenses/doom_banner_claws_top.webp?v=20261224dc5" alt="">
+      </span>
+      <span class="bv-dc-banner-skulls" aria-hidden="true">
+        <img class="bv-dc-banner-skull sk-top-center" src="../assets/licenses/doom_clock_skulls.webp?v=20261224dc5" alt="">
+        <img class="bv-dc-banner-skull sk-left" src="../assets/licenses/doom_clock_skulls.webp?v=20261224dc5" alt="">
+        <img class="bv-dc-banner-skull sk-right" src="../assets/licenses/doom_clock_skulls.webp?v=20261224dc5" alt="">
+      </span>
+      <div class="bv-dc-dial-stage">
+        <span class="bv-dc-seal" aria-hidden="true"></span>
+        <i class="bv-dc-smoke s1" aria-hidden="true"></i>
+        <i class="bv-dc-smoke s2" aria-hidden="true"></i>
+        <i class="bv-dc-smoke s3" aria-hidden="true"></i>
+        ${buildClockSvg(pct)}
+        <span class="bv-dc-hands-ring" aria-hidden="true">
+          <img class="bv-dc-claw c-left" src="../assets/licenses/doom_hands_frame.webp?v=20261223doom3" alt="">
+          <img class="bv-dc-claw c-right" src="../assets/licenses/doom_hands_frame.webp?v=20261223doom3" alt="">
+          <img class="bv-dc-claw c-top" src="../assets/licenses/doom_hands_frame.webp?v=20261223doom3" alt="">
+          <img class="bv-dc-claw c-bot" src="../assets/licenses/doom_hands_frame.webp?v=20261223doom3" alt="">
+        </span>
+        <span class="bv-dc-orbit-ring" aria-hidden="true">
+          <i class="bv-dc-rock r1"></i>
+          <i class="bv-dc-rock r2"></i>
+          <i class="bv-dc-rock r3"></i>
+          <i class="bv-dc-rock r4"></i>
+          <i class="bv-dc-rock r5"></i>
+          <i class="bv-dc-rock r6"></i>
+        </span>
+      </div>
+      <div class="bv-dc-center">
+        <div class="bv-dc-head-row">
+          <span class="bv-dc-kicker">DOOMSDAY CLOCK</span>
+          ${latestData && latestData.totalRaces ? `<span class="bv-dc-cycle-pill">CYCLE ${fmtNum(latestData.totalRaces % CYCLE_RACES || CYCLE_RACES)} / ${fmtNum(CYCLE_RACES)}</span>` : ''}
+        </div>
+        <div class="bv-dc-headline">
+          <strong class="bv-dc-remaining">${esc(headlineTxt)}</strong>
+        </div>
+        ${rankCardsHtml ? `<div class="bv-dc-rank-grid">${rankCardsHtml}</div>` : ''}
+        <div class="bv-dc-bars">
+          <div class="bv-dc-bar-box">
+            <div class="bv-dc-bar-meta"><span>777 CURSE</span><strong>${fmtNum(leaderWins)} / ${TRIGGER_WINS} (${pct.toFixed(1)}%)</strong></div>
+            <div class="bv-dc-track"><div class="bv-dc-fill" style="width:${pct.toFixed(2)}%"></div></div>
+          </div>
+        </div>
+      </div>
+      ${sideHtml}
+    `;
+
+    el.querySelectorAll('[data-dc-nick]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const nick = btn.getAttribute('data-dc-nick');
+        if (nick && window.WotanBayviewProfilePopup && typeof window.WotanBayviewProfilePopup.open === 'function') {
+          window.WotanBayviewProfilePopup.open(nick);
+        }
+      });
+    });
+  }
+
+  async function refresh() {
+    const ts = Math.floor(Date.now() / 30000);
+    const needArchiveNow = !latestArchive || (latestData && Math.abs(Number(latestData.totalRaces || 0) - lastArchiveTotal) >= 25);
+    const arFetch = needArchiveNow
+      ? fetch(`${ARCHIVE_URL}?_=${Math.floor(Date.now() / 120000)}`, { cache: 'default' })
+          .then(r => (r.ok ? r.json() : null))
+          .catch(() => null)
+      : null;
+
+    try {
+      const [ovR, cuR, dmR] = await Promise.allSettled([
+        fetch(`${OVERALL_URL}?_=${ts}`, { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)),
+        fetch(`${CURRENT_URL}?_=${ts}`, { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)),
+        fetch(`${DOOM_URL}?_=${ts}`, { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)),
+      ]);
+      if (ovR.status === 'fulfilled' && ovR.value && Array.isArray(ovR.value.ranking)) latestData = ovR.value;
+      if (cuR.status === 'fulfilled' && cuR.value && Array.isArray(cuR.value.r)) latestCurrent = cuR.value;
+      if (dmR.status === 'fulfilled' && dmR.value) latestDoom = dmR.value;
+      if (ENG && typeof ENG.setSharedSnapshot === 'function') ENG.setSharedSnapshot(latestData, latestCurrent, latestArchive);
+    } catch (_) {}
+    render();
+
+    const curTot = Number((latestData && latestData.totalRaces) || 0);
+    if (arFetch) {
+      lastArchiveTotal = curTot;
+      const ar = await arFetch;
+      if (ar && Array.isArray(ar.r)) {
+        latestArchive = ar;
+        if (ENG && typeof ENG.setSharedSnapshot === 'function') ENG.setSharedSnapshot(latestData, latestCurrent, latestArchive);
+        window.dispatchEvent(new CustomEvent('wotan:doom-archive-ready'));
+        render();
+      }
+    } else if (!latestArchive || Math.abs(curTot - lastArchiveTotal) >= 25) {
+      lastArchiveTotal = curTot;
+      fetch(`${ARCHIVE_URL}?_=${Math.floor(Date.now() / 120000)}`, { cache: 'default' })
+        .then(r => (r.ok ? r.json() : null))
+        .then(ar => {
+          if (ar && Array.isArray(ar.r)) {
+            latestArchive = ar;
+            if (ENG && typeof ENG.setSharedSnapshot === 'function') ENG.setSharedSnapshot(latestData, latestCurrent, latestArchive);
+            window.dispatchEvent(new CustomEvent('wotan:doom-archive-ready'));
+            render();
+          }
+        })
+        .catch(() => {});
+    }
+  }
+
+  const obs = new MutationObserver(() => {
+    if (!mountEl || !mountEl.isConnected) {
+      if (ensureMounted()) render();
+    }
+  });
+  obs.observe(document.documentElement, { childList: true, subtree: true });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', () => { render(); refresh(); });
+  } else {
+    render();
+    refresh();
+  }
+  setInterval(refresh, REFRESH_MS);
+})();

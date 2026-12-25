@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <title>Wotan Race // Authenticating Pilot Vault</title>
+  <meta name="theme-color" content="#E10600">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&family=Orbitron:wght@700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="page.style.v20261209textconfig1.css?v=20261222codeauth3">
+</head>
+<body>
+  <main style="min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px;">
+    <section class="wotan-modal" style="max-width:440px;">
+      <div class="wotan-modal-head">
+        <span>// WOTAN RACE OAUTH CALLBACK</span>
+      </div>
+      <div class="wotan-modal-body">
+        <p id="cbStatus" class="auth-modal-desc" style="color:#fff;">Verifying your account with Pilot Vault...</p>
+        <div id="cbActions" style="display:none;gap:10px;flex-wrap:wrap;">
+          <a href="/inventory/" class="portal-card-btn" style="flex:1 1 auto;">OPEN INVENTORY &gt;&gt;&gt;</a>
+          <button type="button" id="cbCloseBtn" class="social-btn-secondary" style="cursor:pointer;">CLOSE WINDOW</button>
+        </div>
+      </div>
+    </section>
+  </main>
+  <script src="page.events.v20261209rules1.js?v=20261217pages1"></script>
+  <script>
+    (async function () {
+      const statusEl = document.getElementById('cbStatus');
+      const actionsEl = document.getElementById('cbActions');
+      const closeBtn = document.getElementById('cbCloseBtn');
+      if (closeBtn) closeBtn.addEventListener('click', () => window.close());
+
+      const params = new URLSearchParams(window.location.search);
+      const errParam = params.get('error');
+      const code = params.get('code') || '';
+      const state = params.get('state') || '';
+      const OAUTH_PENDING_KEY = 'wotan_oauth_pending_state_v1';
+
+      function consumePendingOAuthState(incomingState) {
+        const sources = [];
+        try { sources.push(localStorage.getItem(OAUTH_PENDING_KEY)); } catch (e) {}
+        try { sources.push(sessionStorage.getItem(OAUTH_PENDING_KEY)); } catch (e) {}
+        try { localStorage.removeItem(OAUTH_PENDING_KEY); } catch (e) {}
+        try { sessionStorage.removeItem(OAUTH_PENDING_KEY); } catch (e) {}
+        const now = Date.now();
+        for (const raw of sources) {
+          if (!raw) continue;
+          try {
+            const obj = JSON.parse(raw);
+            if (obj && obj.state === incomingState && (now - Number(obj.ts || 0)) < 600000) {
+              return true;
+            }
+          } catch (e) {}
+        }
+        return false;
+      }
+
+      function finishWithPayload(payload) {
+        if (payload && payload.ok && payload.sessionToken && payload.user) {
+          try {
+            localStorage.setItem('wotan_vault_session_v1', JSON.stringify({
+              sessionToken: payload.sessionToken,
+              user: payload.user
+            }));
+          } catch (e) {}
+        }
+        try {
+          if (window.opener && !window.opener.closed) {
+            window.opener.postMessage({ type: 'wotan_auth_result', payload: payload }, window.location.origin);
+          }
+        } catch (e) {}
+
+        if (payload && payload.ok) {
+          statusEl.textContent = 'Authenticated! Returning to Wotan Race...';
+          if (window.opener && !window.opener.closed) {
+            setTimeout(() => { try { window.close(); } catch (e) {} }, 450);
+          } else {
+            let back = '/inventory/';
+            try {
+              const savedBack = sessionStorage.getItem('wotan_auth_return');
+              if (savedBack && savedBack.indexOf(window.location.origin) === 0) {
+                back = savedBack;
+              }
+              sessionStorage.removeItem('wotan_auth_return');
+            } catch (e) {}
+            setTimeout(() => window.location.replace(back), 350);
+          }
+        } else {
+          statusEl.style.color = '#ff6b72';
+          statusEl.textContent = (payload && payload.error) || 'Authentication failed.';
+          actionsEl.style.display = 'flex';
+        }
+      }
+
+      if (errParam) {
+        finishWithPayload({ ok: false, error: 'Authorization cancelled or denied (' + errParam + ').' });
+        return;
+      }
+      if (!code || !state) {
+        finishWithPayload({ ok: false, error: 'Missing OAuth authorization code or state.' });
+        return;
+      }
+      if (!consumePendingOAuthState(state)) {
+        finishWithPayload({ ok: false, error: 'OAuth state mismatch or expired login request. Start sign-in again from wotanrace.org.' });
+        return;
+      }
+
+      const apiUrl = (window.WOTAN_CONFIG && window.WOTAN_CONFIG.APPS_SCRIPT_URL) || '';
+      if (!apiUrl) {
+        finishWithPayload({ ok: false, error: 'APPS_SCRIPT_URL not configured.' });
+        return;
+      }
+
+      const isGoogle = state.indexOf('google|') === 0;
+      const redirectUri = window.location.origin + '/auth/callback/';
+
+      try {
+        const res = await fetch(apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({
+            action: 'oauthCallback',
+            provider: isGoogle ? 'google' : 'github',
+            code: code,
+            state: state,
+            redirectUri: redirectUri
+          })
+        });
+        const data = await res.json();
+        finishWithPayload(data);
+      } catch (err) {
+        finishWithPayload({ ok: false, error: 'Network error verifying OAuth login: ' + String(err) });
+      }
+    })();
+  </script>
+</body>
+</html>

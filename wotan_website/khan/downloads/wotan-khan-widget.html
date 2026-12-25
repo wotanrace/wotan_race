@@ -1,0 +1,1131 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<script type="application/json" id="nfsu2-widget">
+{
+  "manifestVersion": 1,
+  "id": "wotanrace.khan-recorder",
+  "name": "Wotan KHAN Recorder",
+  "version": "1.2.5",
+  "author": "Wotan Race",
+  "description": "60Hz Sentinel CSV recorder (F1 lights, Pause, Export) & HUD. Zero Web3/wallet code. MetaMask warning FAQ: wotanrace.org/khan/bug/",
+  "layer": "overlay",
+  "feeds": ["car", "standings"],
+  "rateHz": 60,
+  "capabilities": ["interactive", "storage-large", "download", "clipboard", "beep"],
+  "settings": [
+    { "key": "autoRec", "label": "Sentinel Auto-REC", "type": "bool", "default": true, "group": "Recorder", "help": "Auto-arms on race grid/countdown, starts on GO, pauses on ESC, stops at finish line." },
+    { "key": "autoMode", "label": "Trigger Mode", "type": "select", "default": "race", "group": "Recorder", "showIf": { "key": "autoRec", "eq": true }, "options": [
+      { "value": "race", "label": "Race Sentinel (GO → Finish)" },
+      { "value": "drive", "label": "Drive Motion (Start > 5 km/h)" }
+    ] },
+    { "key": "soundAlert", "label": "Beep on Start / Finish", "type": "bool", "default": true, "group": "Recorder" },
+    { "key": "hideInMenus", "label": "Hide HUD in menus", "type": "bool", "default": true, "group": "HUD" },
+    { "key": "showRadar", "label": "2D G-Force Radar", "type": "bool", "default": true, "group": "Gadgets" },
+    { "key": "showAccel", "label": "Signed Accel Vector (X/Y/Z)", "type": "bool", "default": true, "group": "Gadgets" },
+    { "key": "showPedals", "label": "Pedals / Nitro / Boost / RPM", "type": "bool", "default": true, "group": "Gadgets" },
+    { "key": "showAngles", "label": "Speed / Gear / Angles", "type": "bool", "default": true, "group": "Gadgets" },
+    { "key": "showTires", "label": "Tire Slip Heat & Surface", "type": "bool", "default": true, "group": "Gadgets" },
+    { "key": "recAction", "label": "Manual Start / Stop REC", "type": "button", "buttonLabel": "Toggle REC", "group": "Actions" },
+    { "key": "pauseAction", "label": "Pause / Resume Recording", "type": "button", "buttonLabel": "Pause / Resume", "group": "Actions" },
+    { "key": "csvAction", "label": "Export Last Take CSV", "type": "button", "buttonLabel": "Export CSV", "group": "Actions" }
+  ],
+  "hotkeys": [
+    { "id": "toggle-rec", "label": "Start / Stop REC", "default": "Alt+K" },
+    { "id": "toggle-pause", "label": "Pause / Resume REC", "default": "Alt+P" },
+    { "id": "export-csv", "label": "Export Last CSV", "default": "Alt+E" },
+    { "id": "toggle-hud", "label": "Minimize / Expand HUD", "default": "Alt+H" }
+  ]
+}
+</script>
+<style>
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    pointer-events: none;
+    overflow: hidden;
+    font-family: "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  .kh-root {
+    position: fixed;
+    top: 16px;
+    right: 16px;
+    width: 262px;
+    pointer-events: auto;
+    user-select: none;
+    color: #f3f6fb;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 214, 102, 0.48);
+    background-color: #0d0f14;
+    background-image:
+      linear-gradient(155deg, rgba(255,255,255,.07) 0%, transparent 45%, rgba(0,0,0,.45) 100%),
+      linear-gradient(27deg, #07080b 3px, transparent 3px),
+      linear-gradient(207deg, #07080b 3px, transparent 3px),
+      linear-gradient(90deg, #12151c 6px, transparent 6px);
+    background-size: 100% 100%, 12px 12px, 12px 12px, 12px 12px;
+    box-shadow: 0 14px 36px rgba(0,0,0,.72), 0 0 18px rgba(225,6,0,.18), inset 0 1px 0 rgba(255,235,175,.28);
+    overflow: hidden;
+    transition: border-color .18s, box-shadow .18s;
+  }
+  .kh-root[hidden] { display: none; }
+  .kh-root.is-recording {
+    border-color: #ff2b3d;
+    animation: khRecBorder 1s ease-in-out infinite;
+  }
+  .kh-root.is-paused {
+    border-color: #f59e0b;
+    box-shadow: 0 14px 36px rgba(0,0,0,.72), 0 0 22px rgba(245,158,11,.32);
+  }
+  .kh-root.is-saved {
+    border-color: #4dff88;
+    box-shadow: 0 14px 36px rgba(0,0,0,.72), 0 0 22px rgba(77,255,136,.30);
+  }
+  @keyframes khRecBorder {
+    0%,100% { box-shadow: 0 14px 36px rgba(0,0,0,.75), 0 0 18px rgba(255,43,61,.45); }
+    50% { box-shadow: 0 14px 36px rgba(0,0,0,.75), 0 0 30px rgba(255,43,61,.85); }
+  }
+  .kh-root.is-min { width: auto; min-width: 196px; }
+  .kh-root.is-min .kh-body { display: none; }
+  .kh-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    padding: 7px 9px;
+    background: linear-gradient(90deg, rgba(165,16,32,.84) 0%, rgba(28,12,16,.95) 75%);
+    border-bottom: 1px solid rgba(255,214,102,.32);
+  }
+  .kh-brand { display: flex; align-items: center; gap: 6px; font-size: 10px; font-weight: 800; letter-spacing: .1em; color: #ffe8a3; }
+  .kh-mode-tag {
+    padding: 1px 5px;
+    border-radius: 999px;
+    border: 1px solid rgba(56,189,248,.55);
+    background: rgba(14,116,144,.32);
+    color: #bae6fd;
+    font-size: 7.5px;
+    font-weight: 800;
+    letter-spacing: .07em;
+  }
+  .kh-mode-tag.is-manual { border-color: rgba(148,163,184,.45); background: rgba(51,65,85,.45); color: #cbd5e1; }
+  .kh-dot { width: 8px; height: 8px; border-radius: 50%; background: #64748b; flex: 0 0 8px; }
+  .kh-dot.is-live { background: #38bdf8; box-shadow: 0 0 7px #38bdf8; }
+  .kh-dot.is-armed { background: #facc15; box-shadow: 0 0 8px #facc15; animation: khPulse 1s infinite; }
+  .kh-dot.is-rec { background: #ff2b3d; box-shadow: 0 0 11px #ff2b3d; animation: khBlink .65s infinite; }
+  .kh-dot.is-pause { background: #f59e0b; box-shadow: 0 0 9px #f59e0b; animation: khPulse 1.2s infinite; }
+  .kh-dot.is-ok { background: #4dff88; box-shadow: 0 0 10px #4dff88; }
+  @keyframes khPulse { 0%,100% { opacity: 1; } 50% { opacity: .35; } }
+  @keyframes khBlink { 0%,49% { opacity: 1; } 50%,100% { opacity: .18; } }
+  .kh-min-btn {
+    border: 1px solid rgba(255,255,255,.22);
+    border-radius: 5px;
+    background: rgba(0,0,0,.38);
+    color: #fff;
+    width: 22px;
+    height: 20px;
+    font-size: 12px;
+    line-height: 1;
+    cursor: pointer;
+    padding: 0;
+  }
+  .kh-body { padding: 8px 9px 9px; display: grid; gap: 6px; }
+
+  /* Formula 1 Starting Lights Gantry */
+  .kh-gantry {
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 8px;
+    border-radius: 7px;
+    border: 1px solid rgba(255,255,255,.12);
+    background: linear-gradient(180deg, #161922 0%, #090b10 100%);
+  }
+  .kh-gantry.is-rec { border-color: rgba(255,43,61,.75); background: linear-gradient(180deg, #330c12 0%, #16070a 100%); }
+  .kh-gantry.is-ready { border-color: rgba(250,204,21,.65); background: linear-gradient(180deg, #2b2109 0%, #120d04 100%); }
+  .kh-gantry.is-pause { border-color: rgba(245,158,11,.7); background: linear-gradient(180deg, #301f06 0%, #140c03 100%); }
+  .kh-gantry.is-ok { border-color: rgba(77,255,136,.75); background: linear-gradient(180deg, #0b301a 0%, #06140c 100%); }
+  .kh-lights {
+    display: flex;
+    gap: 4px;
+    padding: 3px 5px;
+    border-radius: 999px;
+    background: #050608;
+    border: 1px solid #262c38;
+  }
+  .kh-bulb {
+    width: 11px;
+    height: 11px;
+    border-radius: 50%;
+    background: #1f2430;
+    box-shadow: inset 0 1px 2px rgba(0,0,0,.8);
+    transition: background .08s, box-shadow .08s;
+  }
+  .kh-bulb.is-red { background: #ff2b3d; box-shadow: 0 0 9px #ff2b3d, 0 0 16px rgba(255,43,61,.7), inset 0 1px 2px #ffb3ba; }
+  .kh-bulb.is-amber { background: #f59e0b; box-shadow: 0 0 8px #f59e0b, inset 0 1px 2px #fde68a; }
+  .kh-bulb.is-green { background: #4dff88; box-shadow: 0 0 10px #4dff88, 0 0 16px rgba(77,255,136,.7), inset 0 1px 2px #dcfce7; }
+  .kh-bulb.is-blink { animation: khBlink .65s infinite; }
+  .kh-state-col { min-width: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .kh-state-badge { display: block; font-size: 9.5px; font-weight: 900; letter-spacing: .07em; color: #bae6fd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .kh-state-badge.is-rec { color: #ff6b78; animation: khBlink .75s infinite; }
+  .kh-state-badge.is-ready { color: #fde047; }
+  .kh-state-badge.is-pause { color: #fcd34d; }
+  .kh-state-badge.is-ok { color: #86efac; }
+  .kh-state-badge.is-abort { color: #fdba74; }
+  .kh-state-sub { display: block; font-size: 8px; color: #94a3b8; font-weight: 700; letter-spacing: .04em; }
+
+  .kh-status-line { display: flex; justify-content: space-between; align-items: center; font-size: 9.5px; color: #cbd5e1; font-variant-numeric: tabular-nums; }
+  .kh-status-line strong { color: #fff; font-weight: 700; }
+
+  .kh-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+  .kh-controls.is-remote { display: none; }
+  .kh-btn {
+    border: 1px solid #3c465c;
+    border-radius: 6px;
+    background: #171c28;
+    color: #f1f5f9;
+    font-size: 9.5px;
+    font-weight: 800;
+    letter-spacing: .06em;
+    padding: 6px 5px;
+    cursor: pointer;
+    text-align: center;
+  }
+  .kh-btn:hover:not(:disabled) { border-color: #ffd875; color: #fff; }
+  .kh-btn:disabled { opacity: .38; cursor: not-allowed; }
+  .kh-btn.is-rec-go { border-color: rgba(255,43,61,.75); background: rgba(130,14,28,.55); color: #ffd4d8; }
+  .kh-btn.is-rec-stop { border-color: #ff2b3d; background: #c8102e; color: #fff; }
+  .kh-btn.is-pause-on { border-color: #f59e0b; background: rgba(180,83,9,.55); color: #fef3c7; }
+  .kh-btn.is-export-ready {
+    grid-column: 1 / -1;
+    border-color: #4dff88;
+    background: linear-gradient(135deg, #0d4a2b 0%, #0d2b1f 100%);
+    color: #dcfce7;
+    box-shadow: 0 0 12px rgba(77,255,136,.22);
+    font-size: 10px;
+    padding: 7px 6px;
+  }
+  .kh-btn.is-export-ready:hover:not(:disabled) { border-color: #bbf7d0; box-shadow: 0 0 18px rgba(77,255,136,.42); }
+  .kh-btn.is-export-empty { grid-column: 1 / -1; font-size: 9.5px; padding: 6px; }
+  .kh-btn.is-export-amber { grid-column: 1 / -1; border-color: #f59e0b; background: rgba(180,83,9,.5); color: #fef3c7; font-size: 9.5px; padding: 6px; }
+  .kh-btn.is-copy { grid-column: 1 / -1; border-color: rgba(56,189,248,.5); background: rgba(12,68,94,.42); color: #bae6fd; font-size: 8.5px; padding: 5px; }
+  .kh-btn.is-copy.is-ok { border-color: #34d399; color: #bbf7d0; }
+
+  .kh-last-pill {
+    padding: 4px 7px;
+    border-radius: 5px;
+    border: 1px solid rgba(255,255,255,.08);
+    background: rgba(15,20,30,.75);
+    color: #94a3b8;
+    font-size: 8.5px;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .kh-last-pill.is-ok { border-color: rgba(77,255,136,.45); background: rgba(16,60,36,.38); color: #bbf7d0; }
+  .kh-last-pill.is-err { border-color: rgba(255,71,87,.55); background: rgba(84,18,28,.45); color: #fecdd3; }
+
+  .kh-meta-row { display: flex; justify-content: space-between; align-items: center; font-size: 8.5px; color: #94a3b8; }
+  .kh-sec { border: 1px solid rgba(255,255,255,.08); border-radius: 7px; background: rgba(9,11,16,.78); padding: 6px; }
+  .kh-sec[hidden] { display: none; }
+  .kh-top-gadget { display: grid; grid-template-columns: 76px 1fr; gap: 7px; align-items: center; }
+  .kh-top-gadget.is-solo { grid-template-columns: 1fr; }
+  .kh-radar-box { width: 76px; height: 76px; display: grid; place-items: center; }
+  .kh-radar-box[hidden] { display: none; }
+  .kh-radar { width: 76px; height: 76px; display: block; }
+  .kh-accel-grid { display: grid; gap: 3px; font-size: 10px; font-variant-numeric: tabular-nums; }
+  .kh-accel-grid[hidden] { display: none; }
+  .kh-accel-row { display: flex; justify-content: space-between; }
+  .kh-accel-row span { color: #94a3b8; font-weight: 700; }
+  .kh-accel-row b { color: #f8fafc; font-weight: 800; }
+  .kh-bars { display: grid; gap: 4px; }
+  .kh-bar-row { display: grid; grid-template-columns: 28px 1fr 34px; gap: 5px; align-items: center; font-size: 9px; font-variant-numeric: tabular-nums; }
+  .kh-bar-row span { color: #94a3b8; font-weight: 700; }
+  .kh-bar-row em { font-style: normal; text-align: right; color: #e2e8f0; font-weight: 700; }
+  .kh-track { height: 7px; border-radius: 999px; background: #1e2533; overflow: hidden; }
+  .kh-fill { height: 100%; width: 0%; border-radius: 999px; }
+  .kh-fill.is-thr { background: linear-gradient(90deg, #16a34a, #4dff88); }
+  .kh-fill.is-brk { background: linear-gradient(90deg, #dc2626, #ff6b78); }
+  .kh-fill.is-nos { background: linear-gradient(90deg, #0284c7, #38bdf8); }
+  .kh-fill.is-bst { background: linear-gradient(90deg, #a855f7, #facc15); }
+  .kh-fill.is-rpm { background: linear-gradient(90deg, #38bdf8 0%, #facc15 70%, #ff2b3d 100%); }
+  .kh-stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; text-align: center; font-variant-numeric: tabular-nums; }
+  .kh-stat { border-radius: 5px; background: rgba(255,255,255,.04); padding: 4px 2px; }
+  .kh-stat small { display: block; font-size: 7.5px; color: #8c98ad; font-weight: 700; letter-spacing: .05em; }
+  .kh-stat b { display: block; font-size: 11px; color: #fff; font-weight: 800; }
+  .kh-tires { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .kh-tire {
+    border: 1px solid rgba(52,211,153,.55);
+    border-radius: 5px;
+    padding: 3px 2px;
+    text-align: center;
+    font-size: 8.5px;
+    font-weight: 800;
+    background: rgba(16,185,129,.12);
+    font-variant-numeric: tabular-nums;
+  }
+  .kh-surf { margin-top: 3px; text-align: center; font-size: 8.5px; color: #94a3b8; }
+  .kh-hint { text-align: center; font-size: 7.8px; color: #7e8aa3; letter-spacing: .04em; }
+</style>
+</head>
+<body>
+<div id="khRoot" class="kh-root" data-widget-interactive hidden>
+  <div class="kh-head">
+    <div class="kh-brand">
+      <span id="khDot" class="kh-dot"></span>
+      <span>KHAN REC</span>
+      <span id="khModeTag" class="kh-mode-tag">SENTINEL</span>
+    </div>
+    <button id="khMinBtn" class="kh-min-btn" type="button" title="Minimize (Alt+H)">−</button>
+  </div>
+  <div class="kh-body">
+    <!-- Formula 1 Starting Lights Gantry -->
+    <div id="khGantry" class="kh-gantry">
+      <div class="kh-lights" aria-label="Starting lights">
+        <span id="khL0" class="kh-bulb"></span>
+        <span id="khL1" class="kh-bulb"></span>
+        <span id="khL2" class="kh-bulb"></span>
+        <span id="khL3" class="kh-bulb"></span>
+        <span id="khL4" class="kh-bulb"></span>
+      </div>
+      <div class="kh-state-col">
+        <span id="khStateBadge" class="kh-state-badge">ARMED</span>
+        <span id="khStateSub" class="kh-state-sub">WAIT RACE</span>
+      </div>
+    </div>
+
+    <div class="kh-status-line">
+      <strong id="khFeedLbl">WAITING CAR</strong>
+      <span id="khRecStats">0r · 0.0s · 0Hz</span>
+    </div>
+
+    <div id="khControls" class="kh-controls">
+      <button id="khRecBtn" class="kh-btn is-rec-go" type="button">● REC</button>
+      <button id="khPauseBtn" class="kh-btn" type="button" disabled>⏸ PAUSE</button>
+      <button id="khCsvBtn" class="kh-btn is-export-empty" type="button" disabled>⬇ EXPORT CSV (0)</button>
+      <button id="khCopyUrlBtn" class="kh-btn is-copy" type="button">COPY UPLOAD URL · KHAN/UPLOAD</button>
+    </div>
+
+    <div id="khLastPill" class="kh-last-pill">No CSV saved yet</div>
+
+    <div class="kh-meta-row">
+      <span id="khHotkeyLbl">Alt+K REC · Alt+P PAUSE · Alt+E CSV</span>
+      <span id="khVaultCnt">0/10</span>
+    </div>
+
+    <div id="khTopGadget" class="kh-sec kh-top-gadget">
+      <div id="khRadarBox" class="kh-radar-box"><canvas id="khRadar" class="kh-radar" width="152" height="152"></canvas></div>
+      <div id="khAccelGrid" class="kh-accel-grid">
+        <div class="kh-accel-row"><span>AX</span><b id="khAx">0.00</b></div>
+        <div class="kh-accel-row"><span>AY</span><b id="khAy">0.00</b></div>
+        <div class="kh-accel-row"><span>AZ</span><b id="khAz">0.00</b></div>
+        <div class="kh-accel-row"><span>PEAK</span><b id="khPg">0.00G</b></div>
+      </div>
+    </div>
+
+    <div id="khPedalsSec" class="kh-sec kh-bars">
+      <div class="kh-bar-row"><span>THR</span><div class="kh-track"><div id="khBThr" class="kh-fill is-thr"></div></div><em id="khVThr">0%</em></div>
+      <div class="kh-bar-row"><span>BRK</span><div class="kh-track"><div id="khBBrk" class="kh-fill is-brk"></div></div><em id="khVBrk">0%</em></div>
+      <div class="kh-bar-row"><span>NOS</span><div class="kh-track"><div id="khBNos" class="kh-fill is-nos"></div></div><em id="khVNos">0%</em></div>
+      <div class="kh-bar-row"><span>BST</span><div class="kh-track"><div id="khBBst" class="kh-fill is-bst"></div></div><em id="khVBst">0.00</em></div>
+      <div class="kh-bar-row"><span>RPM</span><div class="kh-track"><div id="khBRpm" class="kh-fill is-rpm"></div></div><em id="khVRpm">0</em></div>
+    </div>
+
+    <div id="khAnglesSec" class="kh-sec kh-stats-grid">
+      <div class="kh-stat"><small>SPD</small><b id="khSpd">0</b></div>
+      <div class="kh-stat"><small>GR</small><b id="khGear">N</b></div>
+      <div class="kh-stat"><small>STR</small><b id="khStr">0.0°</b></div>
+      <div class="kh-stat"><small>SLP</small><b id="khSlp">0.0°</b></div>
+    </div>
+
+    <div id="khTiresSec" class="kh-sec">
+      <div class="kh-tires">
+        <div id="khT0" class="kh-tire">FL 0</div>
+        <div id="khT1" class="kh-tire">FR 0</div>
+        <div id="khT2" class="kh-tire">RL 0</div>
+        <div id="khT3" class="kh-tire">RR 0</div>
+      </div>
+      <div id="khSurf" class="kh-surf">SURFACE: —</div>
+    </div>
+
+    <div class="kh-hint">v1.2.5 · BUG FAQ: wotanrace.org/khan/bug/</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  const w = window.nfsu2Widget;
+  if (!w) return;
+
+  const UPLOAD_URL = 'https://www.wotanrace.org/khan/upload/';
+  const MAX_TAKES = 10;
+  const SMOOTH_MS = 90;
+  const G_MS2 = 9.80665;
+
+  const CSV_COLUMNS = [
+    'frame', 'time', 'dt', 'speed', 'speedFwd', 'distance',
+    'rpm', 'rpmIdle', 'rpmRedline', 'rpmMax', 'gear', 'manual',
+    'throttle', 'brake', 'handbrake', 'clutch', 'engineLoad',
+    'steer', 'steerAngle', 'slipAngle',
+    'nitrous', 'nitrousOn', 'turbo', 'boost', 'turboState', 'driveSplit', 'burnout',
+    'pos.0', 'pos.1', 'pos.2',
+    'vel.0', 'vel.1', 'vel.2',
+    'velLocal.0', 'velLocal.1', 'velLocal.2',
+    'accel.0', 'accel.1', 'accel.2',
+    'angVel.0', 'angVel.1', 'angVel.2',
+    'yaw', 'pitch', 'roll', 'airborne',
+    'rain', 'wet', 'cover',
+    'wheels.spin.0', 'wheels.spin.1', 'wheels.spin.2', 'wheels.spin.3',
+    'wheels.slipLong.0', 'wheels.slipLong.1', 'wheels.slipLong.2', 'wheels.slipLong.3',
+    'wheels.slipLat.0', 'wheels.slipLat.1', 'wheels.slipLat.2', 'wheels.slipLat.3',
+    'wheels.susp.0', 'wheels.susp.1', 'wheels.susp.2', 'wheels.susp.3',
+    'wheels.surface.0', 'wheels.surface.1', 'wheels.surface.2', 'wheels.surface.3',
+    'wheels.ground.0', 'wheels.ground.1', 'wheels.ground.2', 'wheels.ground.3',
+    'wheels.brakeTemp.0', 'wheels.brakeTemp.1', 'wheels.brakeTemp.2', 'wheels.brakeTemp.3',
+    'wheels.grip.0', 'wheels.grip.1', 'wheels.grip.2', 'wheels.grip.3',
+    'wheels.brakeTorque.0', 'wheels.brakeTorque.1', 'wheels.brakeTorque.2', 'wheels.brakeTorque.3',
+    'events.shiftsUp', 'events.shiftsDown', 'events.impacts', 'events.impactDv',
+    'events.impactSpeed', 'events.impactWith', 'events.landings', 'events.nitrousStarts',
+    'events.resets', 'events.lapsCompleted', 'events.raceFinishes', 'events.finishTime', 'events.finishPlace',
+    'race.kind', 'race.name', 'race.routeKey', 'race.reverse', 'race.lap', 'race.laps',
+    'race.position', 'race.racers', 'race.lapTime', 'race.bestLap', 'race.raceTime',
+    'race.length', 'race.progress', 'race.lapValid',
+    'carModel', 'map', 'district', 'track', 'units', 'nitrousMax', 'sectorMark', 'perf.fps'
+  ];
+
+  const byId = id => document.getElementById(id);
+  const el = {
+    root: byId('khRoot'),
+    dot: byId('khDot'),
+    modeTag: byId('khModeTag'),
+    minBtn: byId('khMinBtn'),
+    gantry: byId('khGantry'),
+    bulbs: [byId('khL0'), byId('khL1'), byId('khL2'), byId('khL3'), byId('khL4')],
+    stateBadge: byId('khStateBadge'),
+    stateSub: byId('khStateSub'),
+    feedLbl: byId('khFeedLbl'),
+    recStats: byId('khRecStats'),
+    controls: byId('khControls'),
+    recBtn: byId('khRecBtn'),
+    pauseBtn: byId('khPauseBtn'),
+    csvBtn: byId('khCsvBtn'),
+    copyUrlBtn: byId('khCopyUrlBtn'),
+    lastPill: byId('khLastPill'),
+    hotkeyLbl: byId('khHotkeyLbl'),
+    vaultCnt: byId('khVaultCnt'),
+    topGadget: byId('khTopGadget'),
+    radarBox: byId('khRadarBox'),
+    radar: byId('khRadar'),
+    accelGrid: byId('khAccelGrid'),
+    ax: byId('khAx'), ay: byId('khAy'), az: byId('khAz'), pg: byId('khPg'),
+    pedalsSec: byId('khPedalsSec'),
+    bThr: byId('khBThr'), vThr: byId('khVThr'),
+    bBrk: byId('khBBrk'), vBrk: byId('khVBrk'),
+    bNos: byId('khBNos'), vNos: byId('khVNos'),
+    bBst: byId('khBBst'), vBst: byId('khVBst'),
+    bRpm: byId('khBRpm'), vRpm: byId('khVRpm'),
+    anglesSec: byId('khAnglesSec'),
+    spd: byId('khSpd'), gear: byId('khGear'), str: byId('khStr'), slp: byId('khSlp'),
+    tiresSec: byId('khTiresSec'),
+    tires: [byId('khT0'), byId('khT1'), byId('khT2'), byId('khT3')],
+    surf: byId('khSurf')
+  };
+
+  let cfg = Object.assign({
+    autoRec: true,
+    autoMode: 'race',
+    soundAlert: true,
+    hideInMenus: true,
+    showRadar: true,
+    showAccel: true,
+    showPedals: true,
+    showAngles: true,
+    showTires: true
+  }, w.settings || {});
+
+  let minimized = false;
+  let isRemote = false;
+  let carInfo = null;
+  let pendingSector = '';
+  let lastCarAt = 0;
+  let lastCarMsg = null;
+
+  let smAx = 0, smAy = 0, smAz = 0, lastSmoothT = 0;
+  let peakG = 0, peakAt = 0;
+  let gTrail = [];
+  let lastUiUpdate = 0;
+
+  let recording = false;
+  let manualPaused = false;
+  let gamePaused = false;
+  let recOrigin = 'manual';
+  let recRows = [];
+  let recStartedAt = 0;
+  let recActiveMs = 0;
+  let recTickAt = 0;
+  let recCarModel = '';
+  let recTrackName = '';
+  let lastTake = null;
+  let vaultCount = 0;
+
+  // phase: 'idle' | 'ready' | 'recording' | 'paused' | 'done' | 'abort'
+  let sentinelPhase = 'idle';
+  let countdownStartedAt = 0;
+  let goFlashUntil = 0;
+  let prevCountdown = false;
+  let prevRaceTime = 0;
+  let standingsActive = false;
+  let prevRaceFinishes = null;
+  let raceLostAt = 0;
+  let doneAt = 0;
+  let lastFinishSummary = '';
+  let driveArmed = true;
+
+  function isPausedNow() {
+    return recording && (manualPaused || gamePaused);
+  }
+
+  function playChime(kind) {
+    if (isRemote || !cfg.soundAlert || typeof w.beep !== 'function') return;
+    try {
+      if (kind === 'start') w.beep(920, 80, 0.14, { type: 'triangle', freqEnd: 1280 });
+      else if (kind === 'finish') {
+        w.beep(740, 85, 0.14, { type: 'triangle', freqEnd: 1120 });
+        setTimeout(() => { try { w.beep(1180, 120, 0.14, { type: 'triangle', freqEnd: 1520 }); } catch (_) {} }, 90);
+      } else if (kind === 'abort') w.beep(340, 120, 0.1, { type: 'sawtooth', freqEnd: 220 });
+    } catch (_) {}
+  }
+
+  function fmtTime(sec) {
+    const s = Math.max(0, Number(sec || 0));
+    if (s >= 60) {
+      const m = Math.floor(s / 60);
+      const r = (s - m * 60).toFixed(2).padStart(5, '0');
+      return `${m}:${r}`;
+    }
+    return `${s.toFixed(1)}s`;
+  }
+
+  function setLastPill(text, kind) {
+    el.lastPill.textContent = text;
+    el.lastPill.className = 'kh-last-pill' + (kind === 'ok' ? ' is-ok' : kind === 'err' ? ' is-err' : '');
+  }
+
+  function setBulbs(colors, blinkIdx) {
+    for (let i = 0; i < 5; i++) {
+      const c = colors[i] || '';
+      el.bulbs[i].className = 'kh-bulb' + (c ? ' is-' + c : '') + (blinkIdx === 'all' || blinkIdx === i ? ' is-blink' : '');
+    }
+  }
+
+  function syncGantryAndChrome() {
+    const autoRace = Boolean(cfg.autoRec && cfg.autoMode === 'race');
+    const autoDrive = Boolean(cfg.autoRec && cfg.autoMode === 'drive');
+    el.modeTag.textContent = autoRace ? 'SENTINEL' : (autoDrive ? 'DRIVE' : 'MANUAL');
+    el.modeTag.className = 'kh-mode-tag' + (cfg.autoRec ? '' : ' is-manual');
+
+    const now = Date.now();
+    el.root.classList.toggle('is-recording', recording && !isPausedNow());
+    el.root.classList.toggle('is-paused', isPausedNow());
+    el.root.classList.toggle('is-saved', !recording && sentinelPhase === 'done');
+
+    if (recording && isPausedNow()) {
+      el.dot.className = 'kh-dot is-pause';
+      el.gantry.className = 'kh-gantry is-pause';
+      el.stateBadge.className = 'kh-state-badge is-pause';
+      el.stateBadge.textContent = '⏸ PAUSED';
+      el.stateSub.textContent = manualPaused ? 'MANUAL PAUSE' : 'GAME PAUSED';
+      setBulbs(['amber', 'amber', '', 'amber', 'amber'], 'all');
+      return;
+    }
+
+    if (recording) {
+      el.dot.className = 'kh-dot is-rec';
+      el.gantry.className = 'kh-gantry is-rec';
+      el.stateBadge.className = 'kh-state-badge is-rec';
+      const sec = recActiveMs / 1000;
+      el.stateBadge.textContent = now < goFlashUntil ? 'GO! ● REC' : `● REC ${fmtTime(sec)}`;
+      el.stateSub.textContent = recTrackName ? String(recTrackName).slice(0, 14).toUpperCase() : 'RECORDING';
+      if (now < goFlashUntil) setBulbs(['green', 'green', 'green', 'green', 'green'], null);
+      else setBulbs(['red', '', 'red', '', 'red'], 'all');
+      return;
+    }
+
+    if (sentinelPhase === 'ready') {
+      el.dot.className = 'kh-dot is-armed';
+      el.gantry.className = 'kh-gantry is-ready';
+      el.stateBadge.className = 'kh-state-badge is-ready';
+      const elapsed = countdownStartedAt ? (now - countdownStartedAt) : 0;
+      const lit = Math.max(1, Math.min(5, Math.floor(elapsed / 700) + 1));
+      el.stateBadge.textContent = lit === 5 ? 'READY · GO SOON' : `READY · ${lit}/5`;
+      el.stateSub.textContent = 'F1 START LIGHTS';
+      setBulbs(Array.from({ length: 5 }, (_, i) => (i < lit ? 'red' : '')), null);
+      return;
+    }
+
+    if (sentinelPhase === 'done') {
+      el.dot.className = 'kh-dot is-ok';
+      el.gantry.className = 'kh-gantry is-ok';
+      el.stateBadge.className = 'kh-state-badge is-ok';
+      el.stateBadge.textContent = `✓ OK · ${lastFinishSummary || 'SAVED'}`;
+      el.stateSub.textContent = 'READY NEXT RACE';
+      setBulbs(['green', 'green', 'green', 'green', 'green'], null);
+      return;
+    }
+
+    if (sentinelPhase === 'abort') {
+      el.dot.className = 'kh-dot is-pause';
+      el.gantry.className = 'kh-gantry is-pause';
+      el.stateBadge.className = 'kh-state-badge is-abort';
+      el.stateBadge.textContent = 'ABORTED';
+      el.stateSub.textContent = 'READY NEXT';
+      setBulbs(['amber', '', '', '', 'amber'], null);
+      return;
+    }
+
+    const live = (now - lastCarAt) < 1500;
+    el.dot.className = 'kh-dot' + (live ? ' is-live' : '');
+    el.gantry.className = 'kh-gantry';
+    el.stateBadge.className = 'kh-state-badge';
+    el.stateBadge.textContent = cfg.autoRec ? (cfg.autoMode === 'drive' ? 'READY · >5KM/H' : 'READY · STANDBY') : 'MANUAL';
+    el.stateSub.textContent = cfg.autoRec ? 'WAIT RACE START' : 'PRESS REC / Alt+K';
+    setBulbs(['', '', '', '', ''], null);
+  }
+
+  function syncButtons() {
+    el.recBtn.textContent = recording ? '■ STOP' : '● REC';
+    el.recBtn.className = 'kh-btn ' + (recording ? 'is-rec-stop' : 'is-rec-go');
+    el.pauseBtn.disabled = !recording;
+    el.pauseBtn.textContent = manualPaused ? '▶ RESUME' : '⏸ PAUSE';
+    el.pauseBtn.className = 'kh-btn' + (isPausedNow() ? ' is-pause-on' : '');
+
+    el.csvBtn.disabled = !lastTake;
+    if (lastTake) {
+      if (recording) {
+        el.csvBtn.textContent = `⬇ EXPORT LAST (${vaultCount || 1})`;
+        el.csvBtn.className = 'kh-btn is-export-amber';
+      } else {
+        el.csvBtn.textContent = `⬇ EXPORT CSV (${vaultCount || 1})`;
+        el.csvBtn.className = 'kh-btn is-export-ready';
+      }
+    } else {
+      el.csvBtn.textContent = '⬇ EXPORT CSV (0)';
+      el.csvBtn.className = 'kh-btn is-export-empty';
+    }
+    el.vaultCnt.textContent = `${vaultCount}/${MAX_TAKES}`;
+  }
+
+  function readPath(obj, path) {
+    const parts = path.split('.');
+    let cur = obj;
+    for (let i = 0; i < parts.length; i++) {
+      if (cur == null) return '';
+      const k = parts[i];
+      cur = Array.isArray(cur) ? cur[Number(k)] : cur[k];
+    }
+    if (cur == null) return '';
+    if (typeof cur === 'boolean') return cur ? '1' : '0';
+    if (typeof cur === 'number') return Number.isFinite(cur) ? String(cur) : '';
+    return String(cur).replace(/[\r\n,]+/g, ' ').trim();
+  }
+
+  function frameToRow(msg) {
+    const merged = Object.assign({}, msg, {
+      nitrousMax: carInfo && carInfo.nitrousMax != null ? carInfo.nitrousMax : '',
+      sectorMark: pendingSector
+    });
+    const out = new Array(CSV_COLUMNS.length);
+    for (let i = 0; i < CSV_COLUMNS.length; i++) out[i] = readPath(merged, CSV_COLUMNS[i]);
+    return out.join(',');
+  }
+
+  function buildCsv(rows) {
+    return CSV_COLUMNS.join(',') + '\r\n' + rows.join('\r\n') + (rows.length ? '\r\n' : '');
+  }
+
+  function makeFilename(carModel, trackName, place) {
+    const clean = s => String(s || 'run').toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '').slice(0, 26) || 'run';
+    const d = new Date();
+    const stamp = [
+      d.getFullYear(),
+      String(d.getMonth() + 1).padStart(2, '0'),
+      String(d.getDate()).padStart(2, '0'),
+      '-',
+      String(d.getHours()).padStart(2, '0'),
+      String(d.getMinutes()).padStart(2, '0'),
+      String(d.getSeconds()).padStart(2, '0')
+    ].join('');
+    return `khan_${clean(carModel)}_${clean(trackName)}${place > 0 ? '_p' + place : ''}_${stamp}.csv`;
+  }
+
+  function updateHotkeyHint() {
+    const hk = w.hotkeys || {};
+    el.hotkeyLbl.textContent = `${hk['toggle-rec'] || 'Alt+K'} REC · ${hk['toggle-pause'] || 'Alt+P'} PAUSE · ${hk['export-csv'] || 'Alt+E'} CSV`;
+  }
+
+  function applySettings() {
+    el.root.classList.toggle('is-min', minimized);
+    el.minBtn.textContent = minimized ? '+' : '−';
+    el.radarBox.hidden = !cfg.showRadar;
+    el.accelGrid.hidden = !cfg.showAccel;
+    el.topGadget.hidden = !cfg.showRadar && !cfg.showAccel;
+    el.topGadget.classList.toggle('is-solo', Boolean(cfg.showRadar) !== Boolean(cfg.showAccel));
+    el.pedalsSec.hidden = !cfg.showPedals;
+    el.anglesSec.hidden = !cfg.showAngles;
+    el.tiresSec.hidden = !cfg.showTires;
+    el.controls.classList.toggle('is-remote', isRemote);
+    syncGantryAndChrome();
+    syncButtons();
+    if (typeof w.refreshInteractive === 'function') w.refreshInteractive();
+  }
+
+  async function refreshVault() {
+    if (isRemote || !w.store) return;
+    try {
+      const keys = ((await w.store.keys('take_')) || []).sort();
+      vaultCount = Math.min(MAX_TAKES, keys.length);
+      if (!lastTake && keys.length > 0) {
+        const raw = await w.store.get(keys[keys.length - 1]);
+        if (typeof raw === 'string' && raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && parsed.csv) {
+            lastTake = parsed;
+            setLastPill(`✓ CSV READY FOR DOWNLOAD: ${parsed.name} · ${parsed.rows}r`, 'ok');
+          }
+        }
+      }
+      syncButtons();
+    } catch (err) {
+      console.warn('[KHAN] vault read failed', err);
+    }
+  }
+
+  async function saveTakeToStore(take) {
+    if (isRemote || !w.store) {
+      vaultCount = Math.max(vaultCount, 1);
+      syncButtons();
+      return;
+    }
+    try {
+      await w.store.set(take.id, JSON.stringify(take));
+      const keys = ((await w.store.keys('take_')) || []).sort();
+      while (keys.length > MAX_TAKES) {
+        await w.store.delete(keys.shift());
+      }
+      vaultCount = keys.length;
+      setLastPill(`✓ CSV READY FOR DOWNLOAD: ${take.name} · ${take.rows}r`, 'ok');
+      console.info('[KHAN] CSV ready for download:', take.name, `${take.rows} rows`);
+      syncButtons();
+    } catch (err) {
+      console.warn('[KHAN] vault save failed', err);
+      vaultCount = Math.max(vaultCount, 1);
+      setLastPill(`⚠ RAM ONLY (Export now!): ${take.rows}r`, 'err');
+      syncButtons();
+    }
+  }
+
+  function startRec(origin, label) {
+    if (isRemote || recording) return;
+    recording = true;
+    manualPaused = false;
+    recOrigin = origin || 'manual';
+    recRows = [];
+    recStartedAt = Date.now();
+    recActiveMs = 0;
+    recTickAt = Date.now();
+    raceLostAt = 0;
+    driveArmed = false;
+    goFlashUntil = Date.now() + 900;
+    sentinelPhase = 'recording';
+    recCarModel = (lastCarMsg && lastCarMsg.carModel) || (carInfo && carInfo.carModel) || '';
+    recTrackName = label || (lastCarMsg && lastCarMsg.race && lastCarMsg.race.name) || (lastCarMsg && lastCarMsg.district) || 'roam';
+    if (recOrigin === 'auto') playChime('start');
+    syncGantryAndChrome();
+    syncButtons();
+  }
+
+  function toggleManualPause() {
+    if (!recording) return;
+    manualPaused = !manualPaused;
+    recTickAt = Date.now();
+    syncGantryAndChrome();
+    syncButtons();
+  }
+
+  function stopRec(reason, meta) {
+    if (!recording) return;
+    recording = false;
+    manualPaused = false;
+    const dur = Math.max(0.05, recActiveMs / 1000);
+    const count = recRows.length;
+    const place = Number((meta && meta.place) || 0);
+    const finTime = Number((meta && meta.time) || 0);
+    let savedOk = false;
+
+    if (count > 0 && (reason !== 'abort' || count >= 60)) {
+      const csv = buildCsv(recRows);
+      const name = makeFilename(recCarModel || 'car', recTrackName || 'roam', place);
+      lastTake = {
+        id: 'take_' + String(Date.now()).padStart(14, '0'),
+        name,
+        csv,
+        rows: count,
+        durationSec: dur,
+        place,
+        finishTime: finTime
+      };
+      vaultCount = Math.min(MAX_TAKES, vaultCount + 1);
+      setLastPill(`✓ CSV READY FOR DOWNLOAD: ${name} · ${count}r`, 'ok');
+      void saveTakeToStore(lastTake);
+      savedOk = true;
+    }
+    recRows = [];
+
+    doneAt = Date.now();
+    if (reason === 'finish' && savedOk) {
+      const pTxt = place > 0 ? `P${place} ` : '';
+      const tTxt = fmtTime(finTime || dur);
+      lastFinishSummary = `${pTxt}${tTxt}`.trim();
+      sentinelPhase = 'done';
+      playChime('finish');
+    } else if (reason === 'abort') {
+      sentinelPhase = 'abort';
+      if (savedOk) setLastPill(`✓ PARTIAL: ${count}r saved`, 'ok');
+      playChime('abort');
+    } else {
+      sentinelPhase = savedOk ? 'done' : 'idle';
+      lastFinishSummary = `${count}r`;
+      driveArmed = false;
+    }
+    syncGantryAndChrome();
+    syncButtons();
+  }
+
+  function exportLastCsv() {
+    if (isRemote || !lastTake || !lastTake.csv) return;
+    if (typeof w.exportFile === 'function') {
+      w.exportFile(lastTake.name, lastTake.name, 'text/csv', lastTake.csv);
+      setLastPill(`✓ EXPORTED: ${lastTake.name}`, 'ok');
+    }
+  }
+
+  function drawRadar(gx, gy) {
+    if (!cfg.showRadar) return;
+    const ctx = el.radar.getContext('2d');
+    const s = el.radar.width, c = s / 2, rad = s * 0.44;
+    ctx.clearRect(0, 0, s, s);
+    ctx.fillStyle = '#080b11';
+    ctx.beginPath(); ctx.arc(c, c, rad + 4, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,.11)';
+    ctx.lineWidth = 1.5;
+    [0.5, 1.0].forEach(f => { ctx.beginPath(); ctx.arc(c, c, rad * f, 0, Math.PI * 2); ctx.stroke(); });
+    ctx.beginPath(); ctx.moveTo(c - rad, c); ctx.lineTo(c + rad, c); ctx.moveTo(c, c - rad); ctx.lineTo(c, c + rad); ctx.stroke();
+    const maxG = 2.0;
+    const toPx = (lx, ly) => [
+      c - Math.max(-1, Math.min(1, ly / maxG)) * rad,
+      c - Math.max(-1, Math.min(1, lx / maxG)) * rad
+    ];
+    for (let i = 1; i < gTrail.length; i++) {
+      const p0 = toPx(gTrail[i - 1][0], gTrail[i - 1][1]);
+      const p1 = toPx(gTrail[i][0], gTrail[i][1]);
+      ctx.strokeStyle = `rgba(255,43,61,${(i / gTrail.length) * 0.55})`;
+      ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.lineTo(p1[0], p1[1]); ctx.stroke();
+    }
+    const pt = toPx(gx, gy);
+    ctx.fillStyle = '#ffe8a3';
+    ctx.shadowColor = '#ff2b3d';
+    ctx.shadowBlur = 10;
+    ctx.beginPath(); ctx.arc(pt[0], pt[1], 6, 0, Math.PI * 2); ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+
+  function evaluateSentinel(m) {
+    const st = m.state || {};
+    const ev = m.events || {};
+    const raceObj = m.race || {};
+    gamePaused = Boolean(st.paused);
+
+    const finCount = Number(ev.raceFinishes || 0);
+    if (prevRaceFinishes === null) prevRaceFinishes = finCount;
+    const finEdge = finCount > prevRaceFinishes;
+    prevRaceFinishes = finCount;
+
+    const raceTime = Number(raceObj.raceTime || 0);
+    const rtStarted = prevRaceTime <= 0.05 && raceTime > 0.05;
+    const inRaceNow = Boolean(st.race || raceObj.bigRace || (raceObj.kind && raceObj.kind !== 'none') || standingsActive);
+    const inCountdown = Boolean(st.countdown || (inRaceNow && Number(raceObj.progress || 0) < 0));
+    const isFinished = Boolean(st.finished);
+    const isAborted = Boolean(raceObj.aborted);
+
+    if (recording && recOrigin === 'auto' && cfg.autoMode === 'race') {
+      if (finEdge || isFinished) {
+        stopRec('finish', {
+          place: Number(ev.finishPlace || raceObj.position || 0),
+          time: Number(ev.finishTime || raceTime || 0)
+        });
+        prevCountdown = inCountdown;
+        prevRaceTime = raceTime;
+        return;
+      }
+      if (isAborted) {
+        stopRec('abort');
+        prevCountdown = inCountdown;
+        prevRaceTime = raceTime;
+        return;
+      }
+      if (!inRaceNow && !inCountdown && !standingsActive) {
+        if (!raceLostAt) raceLostAt = Date.now();
+        else if (Date.now() - raceLostAt > 6000) stopRec('abort');
+      } else {
+        raceLostAt = 0;
+      }
+    }
+
+    if (!recording && (sentinelPhase === 'done' || sentinelPhase === 'abort')) {
+      const backToRoam = !inRaceNow && !isFinished && !inCountdown;
+      if ((backToRoam && (Date.now() - doneAt) > 2500) || (inCountdown && !prevCountdown) || rtStarted) {
+        sentinelPhase = 'idle';
+        driveArmed = true;
+      }
+    }
+
+    if (!cfg.autoRec || isRemote) {
+      prevCountdown = inCountdown;
+      prevRaceTime = raceTime;
+      return;
+    }
+
+    if (cfg.autoMode === 'race') {
+      if (!recording) {
+        if (inCountdown) {
+          if (sentinelPhase !== 'ready') {
+            sentinelPhase = 'ready';
+            countdownStartedAt = Date.now();
+          }
+        } else if (
+          !isFinished && !isAborted && (
+            rtStarted ||
+            (prevCountdown && inRaceNow) ||
+            (inRaceNow && st.driving && sentinelPhase !== 'done')
+          )
+        ) {
+          startRec('auto', raceObj.name || 'RACE');
+        } else if (sentinelPhase === 'ready' && !inRaceNow) {
+          sentinelPhase = 'idle';
+        }
+      }
+    } else if (cfg.autoMode === 'drive') {
+      const kmh = Math.abs(Number(m.speed || 0)) * 3.6;
+      if (!recording && driveArmed && !st.menu && !st.paused && kmh > 5) {
+        startRec('auto', 'DRIVE');
+      } else if (recording && recOrigin === 'auto' && (finEdge || isFinished)) {
+        stopRec('finish', { place: Number(ev.finishPlace || 0), time: Number(ev.finishTime || 0) });
+      } else if (!recording && kmh < 1 && sentinelPhase === 'idle') {
+        driveArmed = true;
+      }
+    }
+
+    prevCountdown = inCountdown;
+    prevRaceTime = raceTime;
+  }
+
+  function updateHud(m) {
+    const now = performance.now();
+    const a = Array.isArray(m.accel) ? m.accel : [0, 0, 0];
+    const dtMs = lastSmoothT ? Math.min(250, Math.max(1, now - lastSmoothT)) : 16.7;
+    lastSmoothT = now;
+    const alpha = 1 - Math.exp(-dtMs / SMOOTH_MS);
+    smAx += (Number(a[0] || 0) - smAx) * alpha;
+    smAy += (Number(a[1] || 0) - smAy) * alpha;
+    smAz += (Number(a[2] || 0) - smAz) * alpha;
+
+    const gx = smAx / G_MS2, gy = smAy / G_MS2;
+    const gTotal = Math.hypot(gx, gy);
+    if (gTotal > peakG || (Date.now() - peakAt) > 3500) { peakG = gTotal; peakAt = Date.now(); }
+    gTrail.push([gx, gy]);
+    if (gTrail.length > 18) gTrail.shift();
+
+    if (now - lastUiUpdate < 50) return;
+    lastUiUpdate = now;
+
+    if (cfg.showAccel) {
+      el.ax.textContent = smAx.toFixed(2);
+      el.ay.textContent = smAy.toFixed(2);
+      el.az.textContent = smAz.toFixed(2);
+      el.pg.textContent = peakG.toFixed(2) + 'G';
+    }
+    drawRadar(gx, gy);
+
+    if (cfg.showPedals) {
+      const thr = Math.round(Math.max(0, Math.min(1, Number(m.throttle || 0))) * 100);
+      const brk = Math.round(Math.max(0, Math.min(1, Number(m.brake || 0))) * 100);
+      const nMax = Number((carInfo && carInfo.nitrousMax) || 0) || (Number(m.nitrous || 0) > 1.05 ? 2 : 1);
+      const nos = Math.round(Math.max(0, Math.min(1, Number(m.nitrous || 0) / Math.max(0.1, nMax))) * 100);
+      const bstPct = Math.round(Math.max(0, Math.min(1, (Number(m.boost || 0) + 1) / 2)) * 100);
+      const rpmMax = Number(m.rpmMax || m.rpmRedline || 8000) || 8000;
+      const rpm = Math.round(Number(m.rpm || 0));
+      el.bThr.style.width = thr + '%'; el.vThr.textContent = thr + '%';
+      el.bBrk.style.width = brk + '%'; el.vBrk.textContent = brk + '%';
+      el.bNos.style.width = nos + '%'; el.vNos.textContent = nos + '%';
+      el.bBst.style.width = bstPct + '%'; el.vBst.textContent = (Number(m.boost || 0) >= 0 ? '+' : '') + Number(m.boost || 0).toFixed(2);
+      el.bRpm.style.width = Math.min(100, Math.round((rpm / rpmMax) * 100)) + '%';
+      el.vRpm.textContent = String(rpm);
+    }
+
+    if (cfg.showAngles) {
+      const factor = m.units === 'mph' ? 2.236936 : 3.6;
+      const spd = Math.round(Math.abs(Number(m.speed || 0) * factor));
+      const g = Number(m.gear || 0);
+      el.spd.textContent = String(spd);
+      el.gear.textContent = g === -1 ? 'R' : (g === 0 ? 'N' : String(g));
+      el.str.textContent = (Number(m.steerAngle || 0) * (180 / Math.PI)).toFixed(1) + '°';
+      el.slp.textContent = (Number(m.slipAngle || 0) * (180 / Math.PI)).toFixed(1) + '°';
+    }
+
+    if (cfg.showTires && m.wheels) {
+      const sl = Array.isArray(m.wheels.slipLat) ? m.wheels.slipLat : [0, 0, 0, 0];
+      const so = Array.isArray(m.wheels.slipLong) ? m.wheels.slipLong : [0, 0, 0, 0];
+      const labels = ['FL', 'FR', 'RL', 'RR'];
+      for (let i = 0; i < 4; i++) {
+        const slip = Math.hypot(Number(sl[i] || 0), Number(so[i] || 0));
+        const heat = Math.min(1, slip / 12);
+        const r = Math.round(32 + 220 * heat);
+        const g = Math.round(180 * (1 - heat * 0.85));
+        const b = Math.round(90 * (1 - heat));
+        el.tires[i].textContent = `${labels[i]} ${slip.toFixed(0)}`;
+        el.tires[i].style.borderColor = `rgba(${r},${g},${b},.85)`;
+        el.tires[i].style.background = `rgba(${r},${g},${b},.2)`;
+      }
+      el.surf.textContent = `SURFACE: ${Array.isArray(m.wheels.surface) ? (m.wheels.surface[0] || '—') : '—'}`;
+    }
+
+    const sec = recording ? (recActiveMs / 1000) : (lastTake ? lastTake.durationSec : 0);
+    const rows = recording ? recRows.length : (lastTake ? lastTake.rows : 0);
+    const hz = sec > 0.2 ? (rows / sec) : 0;
+    el.recStats.textContent = `${rows}r · ${sec.toFixed(1)}s · ${hz.toFixed(0)}Hz`;
+    el.feedLbl.textContent = recording ? (isPausedNow() ? 'REC PAUSED' : 'RECORDING') : ((m.carModel || 'CAR') + ' LIVE');
+    syncGantryAndChrome();
+    syncButtons();
+  }
+
+  el.minBtn.addEventListener('click', () => { minimized = !minimized; applySettings(); });
+  el.recBtn.addEventListener('click', () => { if (recording) stopRec('manual'); else startRec('manual'); });
+  el.pauseBtn.addEventListener('click', toggleManualPause);
+  el.csvBtn.addEventListener('click', exportLastCsv);
+  el.copyUrlBtn.addEventListener('click', async () => {
+    if (typeof w.copyText !== 'function') return;
+    if (await w.copyText(UPLOAD_URL)) {
+      el.copyUrlBtn.textContent = 'COPIED ✓ PASTE IN BROWSER';
+      el.copyUrlBtn.classList.add('is-ok');
+      setTimeout(() => {
+        el.copyUrlBtn.textContent = 'COPY UPLOAD URL · KHAN/UPLOAD';
+        el.copyUrlBtn.classList.remove('is-ok');
+      }, 1800);
+    }
+  });
+
+  w.on('layout', l => { isRemote = Boolean(l && l.remote); applySettings(); });
+  w.on('settings', s => { cfg = Object.assign({}, cfg, s || {}); applySettings(); });
+  w.on('hotkeys', () => updateHotkeyHint());
+  w.on('hotkey', id => {
+    if (id === 'toggle-rec') { if (recording) stopRec('manual'); else startRec('manual'); }
+    else if (id === 'toggle-pause') toggleManualPause();
+    else if (id === 'export-csv') exportLastCsv();
+    else if (id === 'toggle-hud') { minimized = !minimized; applySettings(); }
+  });
+  w.on('action', key => {
+    if (key === 'recAction') { if (recording) stopRec('manual'); else startRec('manual'); }
+    else if (key === 'pauseAction') toggleManualPause();
+    else if (key === 'csvAction') exportLastCsv();
+  });
+  w.on('car-info', info => { carInfo = info; });
+  w.on('sector', sec => {
+    pendingSector = 'S' + String(sec.sector || '') + (sec.sectorTimeMs != null ? ':' + sec.sectorTimeMs : '');
+  });
+
+  // Official Sentinel hooks: race-start, race-finish, AND standings fallback (catches Highway / BigRace!)
+  w.on('race-start', ev => {
+    if (isRemote || !cfg.autoRec || cfg.autoMode !== 'race') return;
+    if (ev && ev.phase === 'grid') {
+      if (!recording) {
+        sentinelPhase = 'ready';
+        countdownStartedAt = Date.now();
+        syncGantryAndChrome();
+      }
+    } else if (ev && ev.phase === 'go') {
+      if (!recording) startRec('auto', ev.name || 'RACE');
+    }
+  });
+
+  w.on('race-finish', ev => {
+    if (isRemote) return;
+    if (recording && recOrigin === 'auto' && cfg.autoMode === 'race') {
+      stopRec('finish', { place: Number((ev && ev.place) || 0), time: Number((ev && ev.time) || 0) });
+    }
+  });
+
+  w.on('standings', st => {
+    if (isRemote || !st || !Array.isArray(st.rows)) return;
+    standingsActive = Boolean(st.active);
+    const selfRow = st.rows.find(r => r && r.self);
+    if (recording && recOrigin === 'auto' && cfg.autoMode === 'race' && selfRow && selfRow.finished) {
+      stopRec('finish', {
+        place: Number(selfRow.place || 0),
+        time: selfRow.raceMs ? Number(selfRow.raceMs) / 1000 : 0
+      });
+    } else if (!recording && cfg.autoRec && cfg.autoMode === 'race' && st.active && selfRow && !selfRow.finished && sentinelPhase === 'idle' && Number(selfRow.progress || 0) <= 0.01) {
+      sentinelPhase = 'ready';
+      countdownStartedAt = Date.now();
+      syncGantryAndChrome();
+    }
+  });
+
+  w.on('car', m => {
+    lastCarAt = Date.now();
+    lastCarMsg = m;
+    const inWorld = Boolean(m.car && m.state && m.state.world);
+    const hideMenu = cfg.hideInMenus && m.state && m.state.menu && !m.state.finished && !recording;
+    el.root.hidden = !inWorld || Boolean(hideMenu);
+    if (el.root.hidden && typeof w.refreshInteractive === 'function') w.refreshInteractive();
+
+    evaluateSentinel(m);
+
+    if (recording) {
+      const nowMs = Date.now();
+      if (!isPausedNow()) {
+        if (recTickAt) recActiveMs += Math.min(250, Math.max(0, nowMs - recTickAt));
+        if (!recCarModel && m.carModel) recCarModel = m.carModel;
+        if ((!recTrackName || recTrackName === 'roam') && m.race && m.race.name) recTrackName = m.race.name;
+        recRows.push(frameToRow(m));
+        pendingSector = '';
+      }
+      recTickAt = nowMs;
+    }
+
+    if (!el.root.hidden) updateHud(m);
+  });
+
+  // Periodic gantry animation refresh while waiting on grid
+  setInterval(() => {
+    if (!el.root.hidden && (sentinelPhase === 'ready' || recording)) syncGantryAndChrome();
+  }, 250);
+
+  applySettings();
+  updateHotkeyHint();
+  syncButtons();
+  void refreshVault();
+  // Truthful notice in widget Log for players affected by MetaMask iframe injection
+  setTimeout(() => {
+    try {
+      console.error('[Wotan KHAN] Notice: "Failed to connect to MetaMask" comes from Chrome\'s MetaMask extension injecting into nfsu2.xyz\'s widget-sandbox.html iframe (null origin, connect-src \'none\'), where nfsu2.xyz logs unhandled rejections without filtering chrome-extension:// (zero Web3/wallet code in this widget). Fix: remove nfsu2.xyz from MetaMask site access (chrome://extensions) or use the Browser Extension (.zip). Reported on Discord for nfsu2.xyz devs — full audit: https://www.wotanrace.org/khan/bug/');
+    } catch (_) {}
+  }, 800);
+})();
+</script>
+</body>
+</html>

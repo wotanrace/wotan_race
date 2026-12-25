@@ -1,0 +1,128 @@
+[
+  {
+    "sex": "female",
+    "ethnicity": "afro",
+    "hair": "short",
+    "file": "nfsu2_avatar_female_afro_cabelo_curto_blusa_branca_1280x720.png"
+  },
+  {
+    "sex": "female",
+    "ethnicity": "afro",
+    "hair": "long",
+    "file": "nfsu2_avatar_female_afro_cabelo_longo_blusa_branca_1280x720.png"
+  },
+  {
+    "sex": "female",
+    "ethnicity": "afro",
+    "hair": "bald",
+    "file": "nfsu2_avatar_female_afro_careca_blusa_branca_1280x720.png"
+  },
+  {
+    "sex": "female",
+    "ethnicity": "caucasian",
+    "hair": "short",
+    "file": "nfsu2_avatar_female_caucasian_cabelo_curto_blusa_branca_1280x720.png"
+  },
+  {
+    "sex": "female",
+    "ethnicity": "caucasian",
+    "hair": "long",
+    "file": "nfsu2_avatar_female_caucasian_cabelo_longo_blusa_branca_1280x720.png"
+  },
+  {
+    "sex": "female",
+    "ethnicity": "caucasian",
+    "hair": "bald",
+    "file": "nfsu2_avatar_female_caucasian_careca_blusa_branca_1280x720.png"
+  },
+  {
+    "sex": "female",
+    "ethnicity": "east_asian",
+    "hair": "short",
+    "file": "nfsu2_avatar_female_east_asian_cabelo_curto_blusa_branca_1280x720.png"
+  },
+  {
+    "sex": "female",
+    "ethnicity": "east_asian",
+    "hair": "long",
+    "file": "nfsu2_avatar_female_east_asian_cabelo_longo_blusa_branca_1280x720.png"
+  },
+  {
+    "sex": "female",
+    "ethnicity": "east_asian",
+    "hair": "bald",
+    "file": "nfsu2_avatar_female_east_asian_careca_blusa_branca_1280x720.png"
+  },
+  {
+    "sex": "female",
+    "ethnicity": "latino",
+    "hair": "short",
+    "file": "nfsu2_avatar_female_latino_cabelo_curto_blusa_branca_1280x720.png"
+  },
+  {
+    "sex": "female",
+    "ethnicity": "latino",
+    "hair": "long",
+    "file": "nfsu2_avatar_female_latino_cabelo_longo_blusa_branca_1280x720.png"
+  },
+  {
+    "sex": "female",
+    "ethnicity": "latino",
+    "hair": "bald",
+    "file": "nfsu2_avatar_female_latino_careca_blusa_branca_1280x720.png"
+  },
+  {
+    "sex": "male",
+    "ethnicity": "caucasian",
+    "hair": "short",
+    "file": "nfsu2_avatar_male_caucasian_cabelo_curto_blusa_branca_1280x720.png"
+  },
+  {
+    "sex": "male",
+    "ethnicity": "caucasian",
+    "hair": "long",
+    "file": "nfsu2_avatar_male_caucasian_cabelo_longo_blusa_branca_1280x720.png"
+  },
+  {
+    "sex": "male",
+    "ethnicity": "caucasian",
+    "hair": "bald",
+    "file": "nfsu2_avatar_male_caucasian_careca_blusa_branca_1280x720.png"
+  },
+  {
+    "sex": "male",
+    "ethnicity": "east_asian",
+    "hair": "short",
+    "file": "nfsu2_avatar_male_east_asian_cabelo_curto_blusa_branca_1280x720.png"
+  },
+  {
+    "sex": "male",
+    "ethnicity": "east_asian",
+    "hair": "long",
+    "file": "nfsu2_avatar_male_east_asian_cabelo_longo_blusa_branca_1280x720.png"
+  },
+  {
+    "sex": "male",
+    "ethnicity": "east_asian",
+    "hair": "bald",
+    "file": "nfsu2_avatar_male_east_asian_careca_blusa_branca_1280x720.png"
+  },
+  {
+    "sex": "male",
+    "ethnicity": "latino",
+    "hair": "short",
+    "file": "nfsu2_avatar_male_latino_cabelo_curto_blusa_branca_1280x720.png"
+  },
+  {
+    "sex": "male",
+    "ethnicity": "latino",
+    "hair": "long",
+    "file": "nfsu2_avatar_male_latino_cabelo_longo_blusa_branca_1280x720.png"
+  },
+  {
+    "sex": "male",
+    "ethnicity": "latino",
+    "hair": "bald",
+    "file": "nfsu2_avatar_male_latino_careca_blusa_branca_1280x720.png"
+  }
+]

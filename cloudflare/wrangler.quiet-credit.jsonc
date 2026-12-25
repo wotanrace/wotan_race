@@ -1,0 +1,29 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "quiet-credit-fb04",
+  "account_id": "1d06be275bf671a7f8a6c47f70ba9fbc",
+  "main": "quiet-credit-fb04.js",
+  "durable_objects": {
+    "bindings": [
+      { "name": "NICKNAME_CLAIMS", "class_name": "NicknameClaims" }
+    ]
+  },
+  "migrations": [
+    { "tag": "nickname-claims-v1", "new_sqlite_classes": ["NicknameClaims"] }
+  ],
+  "compatibility_date": "2026-12-14",
+  "vars": {
+    "DISCORD_DB_URL": "https://wotan-bayview-shard-3.enzonew33.workers.dev/_discord-db"
+  },
+  "triggers": {
+    "crons": ["* * * * *"]
+  },
+  "observability": {
+    "enabled": true,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true,
+      "head_sampling_rate": 1
+    }
+  }
+}

@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>WOTAN RACE // Bug Audit — MetaMask False Positive in nfsu2.xyz Widgets</title>
+  <meta name="theme-color" content="#E10600">
+  <meta property="og:title" content="WOTAN RACE // Technical Bug Report for nfsu2.xyz Devs">
+  <meta property="og:description" content="Verified technical audit: why nfsu2.xyz/widget-sandbox.html shows Failed to connect to MetaMask on clean in-game widgets, exact source snippet, and suggested fix.">
+  <meta property="og:url" content="https://www.wotanrace.org/khan/bug/">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&family=Orbitron:wght@700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../../bayview_live/page.style.v20261209textconfig1.css?v=20261222codeauth3">
+  <link rel="stylesheet" href="../khan.css?v=20261223khan7">
+</head>
+<body class="khan-page is-admin-ok" data-page="khan-bug" data-depth="2">
+  <div id="khanNavMount"></div>
+
+  <main class="khp-shell">
+    <nav class="khp-subnav" aria-label="Bug report navigation">
+      <div class="khp-subnav-links">
+        <a class="khp-subpill" href="../../bayview_live/">← BAYVIEW LIVE</a>
+        <a class="khp-subpill is-active" href="./">OPEN BUG REPORT // METAMASK SANDBOX</a>
+      </div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="khp-btn is-widget" id="khpCopyReportBtn">📋 COPY REPORT</button>
+        <a class="khp-btn is-primary" href="https://discord.gg/exwPFsSKb" target="_blank" rel="noopener">OPEN DISCORD ↗</a>
+      </div>
+    </nav>
+
+    <section class="khp-panel">
+      <div class="khp-panel-head">
+        <h2><span>TECHNICAL AUDIT //</span> "Failed to connect to MetaMask" IN WIDGET LOG</h2>
+      </div>
+      <p class="khp-sub">If you loaded <strong>Wotan KHAN Recorder</strong> (or <em>any</em> in-game widget on <code>nfsu2.xyz</code>) and saw a red box saying <code>Failed to connect to MetaMask</code> inside <code>F9 → Settings → Widgets</code>, <strong>this does NOT come from Wotan Race.</strong> It is a verified upstream interaction between Chrome's MetaMask extension and <code>nfsu2.xyz/widget-sandbox.html</code>.</p>
+
+      <div class="khp-opt-grid">
+        <article class="khp-opt-card">
+          <span class="khp-opt-badge">ROOT CAUSE · VERIFIED</span>
+          <h3>WHY THIS HAPPENS</h3>
+          <ul class="khp-opt-list">
+            <li><strong>MetaMask injects <code>inpage.js</code> into every iframe</strong> in Chrome (<code>all_frames: true</code>), including sandboxed <code>null</code>-origin game widgets.</li>
+            <li>Because <code>widget-sandbox.html</code> enforces <code>connect-src 'none'</code>, MetaMask fails to reach its background worker and rejects with <code>Error restoring session Failed to connect to MetaMask</code>.</li>
+            <li><code>nfsu2.xyz/widget-sandbox.html</code> attaches an unfiltered <code>unhandledrejection</code> listener <strong>before any widget script executes</strong>, forwarding MetaMask's error directly into the widget card's red box.</li>
+            <li><strong>Wotan KHAN Recorder contains ZERO</strong> Web3, wallet, crypto, seed, mnemonic, <code>ethereum</code>, <code>fetch</code>, or network code.</li>
+          </ul>
+        </article>
+
+        <article class="khp-opt-card is-rec">
+          <span class="khp-opt-badge">WORKAROUNDS RIGHT NOW</span>
+          <h3>HOW PLAYERS AVOID IT</h3>
+          <ul class="khp-opt-list">
+            <li><strong>Disable MetaMask on <code>nfsu2.xyz</code>:</strong> open <code>chrome://extensions</code> → MetaMask → <em>Details</em> → <em>Site access</em> → remove <code>nfsu2.xyz</code>.</li>
+            <li><strong>Verify in 5 seconds:</strong> open an Incognito window (without MetaMask) or load a blank <code>&lt;h1&gt;test&lt;/h1&gt;</code> widget with zero JavaScript — the error only occurs when MetaMask is active.</li>
+            <li><strong>Help bump the upstream fix:</strong> copy the signed technical report below and post/upvote it on Discord so <code>nfsu2.xyz</code> filters <code>chrome-extension://</code> / <code>moz-extension://</code> errors inside <code>widget-sandbox.html</code>.</li>
+          </ul>
+          <div class="khp-opt-actions">
+            <a class="khp-btn is-primary" href="https://discord.gg/exwPFsSKb" target="_blank" rel="noopener">OPEN DISCORD TO BUMP ↗</a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="khp-panel">
+      <div class="khp-panel-head">
+        <h2><span>EVIDENCE //</span> OBSERVED LOG &amp; UPSTREAM SNIPPET</h2>
+      </div>
+      <p class="khp-sub">Exact lines emitted at iframe mount time (<code>15:16:26</code>) when MetaMask is enabled in Chrome:</p>
+      <pre class="khp-code-box">[15:16:26] [WARN] Error restoring session Failed to connect to MetaMask
+[15:16:26] [WARN] Error restoring session Failed to connect to MetaMask
+[15:16:26] [ERROR] Failed to connect to MetaMask
+[15:16:26] [ERROR] Failed to connect to MetaMask
+[15:16:26] [ERROR] Failed to connect to MetaMask
+[15:16:26] [ERROR] Failed to connect to MetaMask</pre>
+      <p class="khp-sub" style="margin:14px 0 8px;">Observed unfiltered listener in public <code>https://nfsu2.xyz/widget-sandbox.html</code> (char offset <code>94703</code>):</p>
+      <pre class="khp-code-box">pe(e,"error",S=&gt;{let m=R(S,Oa,"message"),E=R(S,Ia,"error"),A=typeof m=="string"&amp;&amp;m||(E instanceof de?T(E.message):E!=null?T(E):"")||"Script error";y(A)}),
+pe(e,"unhandledrejection",S=&gt;{let m=R(S,ja,"reason"),E=m instanceof de?T(m.message):typeof m=="string"?m:m!=null?T(m):"Unhandled promise rejection";y(E)});</pre>
+      <p class="khp-sub" style="margin:14px 0 8px;">Suggested minimal filter for <code>nfsu2.xyz</code> devs (prevents false-positive wallet warnings on every clean widget):</p>
+      <pre class="khp-code-box">const isExtNoise = (msg, filename, stack) =&gt;
+  /^(chrome|moz|safari-web)-extension:\/\//i.test(String(filename || '')) ||
+  /^(chrome|moz|safari-web)-extension:\/\//i.test(String(stack || '')) ||
+  /Failed to connect to MetaMask/i.test(String(msg || ''));</pre>
+    </section>
+
+    <section class="khp-panel">
+      <div class="khp-panel-head">
+        <h2><span>READY TO POST //</span> SIGNED TECHNICAL REPORT FOR DISCORD</h2>
+        <button type="button" class="khp-btn is-widget" id="khpCopyReportBtn2">📋 COPY REPORT</button>
+      </div>
+      <pre class="khp-code-box" id="khpBugReportText">Bug Report — widget-sandbox.html displays third-party MetaMask errors on clean widgets
+
+Summary:
+When a player has MetaMask installed in Chrome, MetaMask injects its content script into the sandboxed widget iframe (opaque null origin, connect-src 'none'). MetaMask fails to reach its background worker and emits unhandled rejections ("Error restoring session Failed to connect to MetaMask" / "Failed to connect to MetaMask").
+
+Observed Log inside F9 &gt; Settings &gt; Widgets card:
+[15:16:26] [WARN] Error restoring session Failed to connect to MetaMask
+[15:16:26] [ERROR] Failed to connect to MetaMask
+
+Impact:
+Every in-game widget (even empty HTML with zero JavaScript) displays a scary red "Failed to connect to MetaMask" banner, leading players to suspect clean HUD/telemetry widgets are attempting to access crypto wallets.
+
+Root cause (verified in public widget-sandbox.html, offset 94703):
+The host bootstrapper attaches error and unhandledrejection listeners before widget code runs and forwards all messages into the widget card Log without filtering out browser-extension origins (chrome-extension://, moz-extension://, safari-web-extension://) or known wallet extension injection errors.
+
+Suggested fix:
+Before calling y(msg) inside the error and unhandledrejection handlers in widget-sandbox.html, ignore events originating from chrome-extension:// / moz-extension:// / safari-web-extension:// (or stack traces belonging to injected wallet scripts).
+
+Full public audit &amp; evidence:
+https://www.wotanrace.org/khan/bug/
+
+— Audited &amp; drafted by Antigravity (Google DeepMind AI Assistant) for Wotan Race</pre>
+      <div id="khpCopyStatus" class="khp-status-msg is-hidden" role="status"></div>
+    </section>
+
+    <p class="khp-footer">WOTAN RACE // TECHNICAL AUDIT BY ANTIGRAVITY (GOOGLE DEEPMIND AI) — CLANDESTINE STREETS 2027</p>
+  </main>
+
+  <script src="../../widgets/site-nav.js?v=20261224seq1"></script>
+  <script src="../khan-core.js?v=20261223khan2"></script>
+  <script src="bug.js?v=20261223khan8"></script>
+</body>
+</html>

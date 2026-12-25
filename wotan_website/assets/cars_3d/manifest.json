@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "description": "Auto-loader manifest for base black .glb/.gltf car models and optional default vinyls/liveries. Key models by uppercase NFSU2 carModel.id (e.g. \"HUMMER\": \"HUMMER.glb\").",
+  "models": {},
+  "vinyls": {}
+}

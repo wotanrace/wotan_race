@@ -1,0 +1,229 @@
+/* Header REGISTER + adapted LOGIN + Full Pilot Registration modal controls */
+.nav-auth-slot {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex: 0 0 auto;
+}
+
+.nav-login-btn {
+  padding: 6px 10px;
+  font-size: 0.59rem;
+  letter-spacing: 0.07em;
+}
+
+.nav-login-ghost-btn {
+  background: linear-gradient(135deg, #1b0b0f 0%, #10080b 100%) !important;
+  border-color: var(--red) !important;
+  box-shadow: 0 0 10px rgba(225, 6, 0, 0.22) !important;
+}
+
+.nav-login-ghost-btn:hover {
+  background: linear-gradient(135deg, #2c0d14 0%, #16090d 100%) !important;
+  border-color: var(--red-glow) !important;
+}
+
+.nav-register-btn {
+  background: linear-gradient(135deg, #e10600 0%, #9b0400 100%) !important;
+  border-color: var(--red-glow) !important;
+}
+
+.wotan-modal {
+  max-width: 480px;
+  max-height: min(92vh, 760px);
+  display: flex;
+  flex-direction: column;
+}
+
+.wotan-modal-body {
+  overflow-y: auto;
+}
+
+.auth-reg-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.auth-reg-fields[hidden] {
+  display: none !important;
+}
+
+.auth-field-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.auth-field-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-display);
+  font-size: 0.57rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  color: var(--silver);
+  padding: 0 4px;
+}
+
+.auth-req-tag {
+  color: #ff6b72;
+  font-weight: 900;
+}
+
+.auth-opt-tag {
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.pill-select {
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: #0b0b0f;
+  color: var(--white);
+  cursor: pointer;
+  background-image: linear-gradient(45deg, transparent 50%, var(--silver) 50%), linear-gradient(135deg, var(--silver) 50%, transparent 50%);
+  background-position: calc(100% - 18px) 50%, calc(100% - 13px) 50%;
+  background-size: 5px 5px, 5px 5px;
+  background-repeat: no-repeat;
+  padding-right: 34px !important;
+}
+
+.pill-select.is-placeholder,
+.pill-select:has(option[value=""]:checked) {
+  color: #6b6b7e !important;
+  font-weight: 500 !important;
+}
+
+.auth-email-form[hidden] {
+  display: none !important;
+}
+
+.pill-select option {
+  background: #101016;
+  color: var(--white);
+}
+
+.auth-oauth-hint {
+  font-size: 0.72rem;
+  line-height: 1.4;
+  color: var(--muted);
+  margin: -2px 0 0;
+  text-align: center;
+}
+
+.bv-reg-type-box {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 10px;
+  background: #0d1018;
+  border: 1px solid #2b3044;
+  cursor: pointer;
+  user-select: none;
+}
+
+.bv-reg-type-box[hidden] {
+  display: none !important;
+}
+
+.bv-reg-type-checkbox {
+  width: 16px;
+  height: 16px;
+  accent-color: #e10600;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+
+.bv-reg-type-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  flex: 1 1 auto;
+  font-family: var(--font-display);
+  font-size: 0.6rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+}
+
+.bv-reg-type-title {
+  color: #cbd5e1;
+}
+
+.bv-reg-type-choices {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #161926;
+  border: 1px solid #2a2f45;
+  color: #7b849b;
+}
+
+.bv-reg-type-choices .is-selected {
+  color: #ff6b72;
+  font-weight: 900;
+}
+
+.bv-reg-type-slash {
+  color: #52596f;
+}
+
+@media (max-width: 640px) {
+  body.mobile-nav-open .nav-links {
+    padding-bottom: 92px;
+  }
+  body.mobile-nav-open .nav-auth-slot {
+    display: flex !important;
+    position: fixed !important;
+    z-index: 10002 !important;
+    left: 24px;
+    right: 24px;
+    bottom: 22px;
+    justify-content: center;
+    gap: 8px;
+  }
+  body.mobile-nav-open .nav-auth-slot .nav-login-btn {
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    flex: 1 1 0;
+    width: 100%;
+    max-width: 240px;
+    min-height: 48px;
+    padding: 0 14px;
+    font-size: 0.8rem;
+    line-height: 1;
+  }
+}
+
+html[data-samsung-mobile="true"] body.mobile-nav-open .nav-links {
+  padding-bottom: 92px;
+}
+html[data-samsung-mobile="true"] body.mobile-nav-open .nav-auth-slot {
+  display: flex !important;
+  position: fixed !important;
+  z-index: 10002 !important;
+  left: 24px;
+  right: 24px;
+  bottom: 22px;
+  justify-content: center;
+  gap: 8px;
+}
+html[data-samsung-mobile="true"] body.mobile-nav-open .nav-auth-slot .nav-login-btn {
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  flex: 1 1 0;
+  width: 100%;
+  max-width: 240px;
+  min-height: 48px;
+  padding: 0 14px;
+  font-size: 0.8rem;
+  line-height: 1;
+}

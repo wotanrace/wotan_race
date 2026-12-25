@@ -1,0 +1,6 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-23T15:58:00.000Z",
+  "description": "Tier 3 Continental telemetry registry. Mandatory prerequisite: Tier 2 Diamond (Discord + nationality + car + site claimed). Add lowercased nickname keys under players once the telemetry extension syncs throttle, brake, nitrous, and angle data.",
+  "players": {}
+}

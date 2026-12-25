@@ -1,0 +1,32 @@
+{
+  "version": 3,
+  "updatedAt": "2026-12-24T00:05:00.000Z",
+  "cycleSizeRaces": 10000,
+  "triggerWins": 777,
+  "decayPerRace": -7,
+  "description": "Tier 5 DOOM (777 Curse — collect 1 Top 100 Wotan Rank soul; Infernals cannot be collected), Tier 6 INFERNAL (earned immediately upon completing your harvest/sacrifice — eternal immortal immunity), and Tier 7 VALHALLA (INFERNAL + 3+ Top 100 souls totaling >= 333 absorbed trophies).",
+  "cycles": [],
+  "players": {},
+  "infernals": {},
+  "valhallas": {
+    "wotan": {
+      "display": "Wotan",
+      "title": "ASGD · ODIN",
+      "role": "Asgard Resident & Supreme Founder",
+      "souls": 3,
+      "trophies": 333,
+      "cars": ["Skyline GT-R R34", "Corolla AE86", "350Z"],
+      "immortal": true
+    },
+    "odin": {
+      "display": "Odin",
+      "title": "ODIN · ASGD",
+      "role": "Supreme Allfather Entity",
+      "souls": 3,
+      "trophies": 777,
+      "cars": ["Corolla AE86", "Supra RZ", "RX-7"],
+      "immortal": true
+    }
+  },
+  "harvests": []
+}

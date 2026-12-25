@@ -1,0 +1,8 @@
+# Keep backend source, internal docs, and local agent metadata private
+apps-script/
+GEMINI.md
+.agents/
+graphify-out/
+.env
+.env.*
+*.log
