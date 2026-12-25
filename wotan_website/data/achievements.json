@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T20:57:55.348442+00:00",
+  "updatedAt": "2026-12-25T21:08:12.038535+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -11507,6 +11507,21 @@
         },
         "yoll2": {
           "nickname": "yoll2"
+        },
+        "heavymet": {
+          "nickname": "heavymet"
+        },
+        "itseunieinit_": {
+          "nickname": "ItsEunieInit_"
+        },
+        "naxo71": {
+          "nickname": "naxo71"
+        },
+        "roarawr": {
+          "nickname": "Roarawr"
+        },
+        "toont": {
+          "nickname": "toont"
         }
       }
     }
