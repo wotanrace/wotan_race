@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T23:13:18.648313+00:00",
+  "updatedAt": "2026-12-25T23:23:53.824245+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -11840,6 +11840,36 @@
         },
         "snob": {
           "nickname": "Snob"
+        },
+        "botex_91": {
+          "nickname": "Botex_91"
+        },
+        "bussiken": {
+          "nickname": "Bussiken"
+        },
+        "comezz": {
+          "nickname": "Comezz"
+        },
+        "gater": {
+          "nickname": "GATER"
+        },
+        "happy1717": {
+          "nickname": "Happy1717"
+        },
+        "jackodaniels": {
+          "nickname": "JackoDaniels"
+        },
+        "kos7464": {
+          "nickname": "Kos7464"
+        },
+        "mastaburasta": {
+          "nickname": "MastaBurasta"
+        },
+        "paqz": {
+          "nickname": "Paqz"
+        },
+        "rickaraara": {
+          "nickname": "RiCkaraara"
         }
       }
     }
