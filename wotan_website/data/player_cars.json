@@ -23,5 +23,67 @@
         "presetSlug": "hummer"
       }
     }
-  }
+  },
+  "doomCollection": [
+    {
+      "id": "collection:cturix",
+      "nickname": "CturiX",
+      "country": "",
+      "countryCode": "",
+      "carId": "SKYLINE",
+      "carLabel": "Nissan Skyline GT-R (R34)",
+      "plate": "CTX008",
+      "rating": 27,
+      "trophies": 111,
+      "collectedAt": "2026-12-25",
+      "collector": "wotan",
+      "collectorDisplay": "Wotan",
+      "garageSlug": "cturix"
+    },
+    {
+      "id": "collection:snowysilvia",
+      "nickname": "SnowySilvia",
+      "country": "",
+      "countryCode": "",
+      "carId": "G35",
+      "carLabel": "Infiniti G35",
+      "plate": "SNOWY",
+      "rating": 27,
+      "trophies": 111,
+      "collectedAt": "2026-12-25",
+      "collector": "wotan",
+      "collectorDisplay": "Wotan",
+      "garageSlug": "snowysilvia"
+    },
+    {
+      "id": "collection:monroe",
+      "nickname": "Monroe_the_Cat",
+      "country": "North Korea",
+      "countryCode": "kp",
+      "carId": "350Z",
+      "carLabel": "Nissan 350Z",
+      "plate": "MONROE",
+      "rating": 27,
+      "trophies": 111,
+      "collectedAt": "2026-12-25",
+      "collector": "wotan",
+      "collectorDisplay": "Wotan",
+      "garageSlug": "monroe"
+    },
+    {
+      "id": "collection:nicolas_wushoo",
+      "nickname": "nicolas_wushoo",
+      "country": "France",
+      "countryCode": "fr",
+      "carId": "SKYLINE",
+      "carLabel": "Nissan Skyline GT-R (R34)",
+      "plate": "WUSHOO",
+      "rating": 27,
+      "trophies": 111,
+      "collectedAt": "2026-12-25",
+      "collector": "wotan",
+      "collectorDisplay": "Wotan",
+      "garageSlug": "nicolas_wushoo"
+    }
+  ]
 }

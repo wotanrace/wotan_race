@@ -1714,7 +1714,7 @@
       return `<div class="bv-profile-car-tile bv-garage-photo-tile">${key ? `<img data-profile-car-key="${esc(key)}" alt="${esc(name)} ${esc(targetCar)} photo ${index + 1}">` : '<span>COMING<br>SOON</span>'}<small class="bv-garage-slot-tag">${index === 0 ? 'MAIN SHOWCASE' : `ANGLE #${index + 1}`}</small></div>`;
     }).join('');
     const relicsHtml = arc.relicCars.length
-      ? `<div class="bv-doom-list">${arc.relicCars.map(c => `<article class="bv-doom-relic-car"><div class="bv-doom-car-cage">${carSvg}<span class="bv-doom-car-frost" aria-hidden="true"></span></div><div class="bv-doom-relic-info"><strong>${esc(c.model)}</strong><span>Frozen from ${esc(c.fromNick)} · Cycle #${esc(c.cycle)}</span></div><span class="bv-doom-relic-badge">DEATH RELIC</span></article>`).join('')}</div>`
+      ? `<div class="bv-doom-list">${arc.relicCars.map(c => `<article class="bv-doom-relic-car"><div class="bv-doom-car-cage">${carSvg}<span class="bv-doom-car-frost" aria-hidden="true"></span></div><div class="bv-doom-relic-info"><strong>${esc(c.model)} · ${esc(c.fromNick)}</strong><span>${c.frozenAt ? `Collected ${esc(c.frozenAt)}` : `Cycle #${esc(c.cycle)}`} · DOOM Soul Vault</span></div>${c.garageSlug ? `<a class="bv-tab-action-link" href="${esc(rootPfx)}garage/?car=${encodeURIComponent(c.garageSlug)}">3D →</a>` : '<span class="bv-doom-relic-badge">DEATH RELIC</span>'}</article>`).join('')}</div>`
       : `<div class="bv-garage-relics-empty"><strong>NO FROZEN DEATH RELICS YET</strong><small>When ${esc(name)} claims a cursed soul under 777 DOOM, that captured victim's active car locks permanently inside this vault.</small></div>`;
     return `<section class="bv-tab-section bv-garage-tab-wrap" aria-label="${esc(name)} Garage">
       <header class="bv-tab-hero-bar">
@@ -2034,18 +2034,30 @@
 
     const relicCars = [];
     const seenCarKeys = new Set();
-    const addRelic = (model, fromNick, cycle, frozenAt) => {
+    const addRelic = (model, fromNick, cycle, frozenAt, garageSlug) => {
       const m = String(model || '').trim();
       const f = String(fromNick || '').trim();
       if (!m) return;
       const ck = m.toLowerCase() + '|' + f.toLowerCase() + '|' + (cycle || 1);
       if (seenCarKeys.has(ck)) return;
       seenCarKeys.add(ck);
-      relicCars.push({ model: m, fromNick: f || 'Unknown Soul', cycle: Number(cycle || 1), frozenAt: String(frozenAt || '').trim() });
+      relicCars.push({ model: m, fromNick: f || 'Unknown Soul', cycle: Number(cycle || 1), frozenAt: String(frozenAt || '').trim(), garageSlug: String(garageSlug || '').trim() });
     };
-    if (activeInfo && Array.isArray(activeInfo.relicCars)) activeInfo.relicCars.forEach(c => addRelic(c && (c.model || c.car), c && (c.fromNick || c.from), c && c.cycle, c && (c.frozenAt || c.at)));
-    if (infInfo && Array.isArray(infInfo.relicCars)) infInfo.relicCars.forEach(c => addRelic(c && (c.model || c.car), c && (c.fromNick || c.from), c && c.cycle, c && (c.frozenAt || c.at)));
-    souls.forEach(s => { if (s.car) addRelic(s.car, s.target, s.cycle, s.collectedAt); });
+    if (activeInfo && Array.isArray(activeInfo.relicCars)) activeInfo.relicCars.forEach(c => addRelic(c && (c.model || c.car), c && (c.fromNick || c.from), c && c.cycle, c && (c.frozenAt || c.at), c && c.garageSlug));
+    if (infInfo && Array.isArray(infInfo.relicCars)) infInfo.relicCars.forEach(c => addRelic(c && (c.model || c.car), c && (c.fromNick || c.from), c && c.cycle, c && (c.frozenAt || c.at), c && c.garageSlug));
+    souls.forEach(s => { if (s.car) addRelic(s.car, s.target, s.cycle, s.collectedAt, s.garageSlug); });
+    const vaultCollection = (playerCarsData && Array.isArray(playerCarsData.doomCollection)) ? playerCarsData.doomCollection : [];
+    vaultCollection.forEach(dc => {
+      if (!dc || String(dc.collector || 'wotan').trim().toLowerCase() !== key) return;
+      const nick = String(dc.nickname || '').trim();
+      const model = String(dc.carLabel || dc.carId || '').trim();
+      if (!nick || !model) return;
+      addRelic(model, nick, 1, dc.collectedAt || '2026-12-25', dc.garageSlug || '');
+      if (!seenSoulKeys.has(nick.toLowerCase() + '|1')) {
+        seenSoulKeys.add(nick.toLowerCase() + '|1');
+        souls.push({ target: nick, cycle: 1, winsFrozen: Number(dc.trophies || 111), car: model, collectedAt: String(dc.collectedAt || '2026-12-25'), garageSlug: String(dc.garageSlug || '') });
+      }
+    });
 
     let capturedBy = null;
     for (const h of dmHarvests) {
@@ -2068,7 +2080,7 @@
       ? `<div class="bv-doom-list">${arc.souls.map(s => `<article class="bv-doom-soul-card"><div class="bv-doom-soul-main"><div class="bv-doom-soul-top"><button type="button" class="bv-doom-soul-name" data-player-profile="${esc(s.target)}">${esc(s.target)}</button><span class="bv-doom-soul-tag">CYCLE #${esc(s.cycle)}</span></div><span class="bv-doom-soul-meta">${s.car ? `Seized car: ${esc(s.car)}` : 'Harvested onto Infernal Wall of DOOM'}${s.collectedAt ? ` · ${esc(s.collectedAt.slice(0, 10))}` : ''}</span></div><div class="bv-doom-soul-wins">${Number(s.winsFrozen || 0).toLocaleString()}<small>WINS ABSORBED</small></div></article>`).join('')}</div>`
       : `<div class="bv-doom-empty-crypt"><strong>INFERNAL WALL EMPTY</strong><small>No souls harvested by ${esc(name)} yet. Every soul claimed under the 777 DOOM curse is permanently etched onto the Infernal Wall.</small></div>`;
     const garageHtml = arc.relicCars.length
-      ? `<div class="bv-doom-list">${arc.relicCars.map(c => `<article class="bv-doom-relic-car"><div class="bv-doom-car-cage">${carIconSvg}<span class="bv-doom-car-frost" aria-hidden="true"></span></div><div class="bv-doom-relic-info"><strong>${esc(c.model)}</strong><span>Frozen from ${esc(c.fromNick)} · Cycle #${esc(c.cycle)}</span></div><span class="bv-doom-relic-badge">FROZEN RELIC</span></article>`).join('')}</div>`
+      ? `<div class="bv-doom-list">${arc.relicCars.map(c => `<article class="bv-doom-relic-car"><div class="bv-doom-car-cage">${carIconSvg}<span class="bv-doom-car-frost" aria-hidden="true"></span></div><div class="bv-doom-relic-info"><strong>${esc(c.model)} · ${esc(c.fromNick)}</strong><span>${c.frozenAt ? `Collected ${esc(c.frozenAt)}` : `Cycle #${esc(c.cycle)}`}</span></div>${c.garageSlug ? `<a class="bv-tab-action-link" href="../garage/?car=${encodeURIComponent(c.garageSlug)}">3D →</a>` : '<span class="bv-doom-relic-badge">FROZEN RELIC</span>'}</article>`).join('')}</div>`
       : `<div class="bv-doom-empty-crypt"><strong>DEATH RELICS GARAGE SEALED</strong><small>No frozen cars possessed yet. When ${esc(name)} harvests a cursed soul, that victim's active car is frozen forever inside this vault.</small></div>`;
     const omenHtml = arc.capturedBy
       ? `<div class="bv-doom-victim-omen"><strong>CAPTURED SOUL OMEN:</strong> Harvested by <strong>${esc(arc.capturedBy.collectorDisplay || arc.capturedBy.collector || 'DOOM')}</strong> in Cycle #${esc(arc.capturedBy.cycle || 1)}${arc.capturedBy.car ? ` — active car <strong>${esc(arc.capturedBy.car)}</strong> frozen in Death Relics` : ''}.</div>`
