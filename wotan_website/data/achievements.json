@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T22:21:33.222450+00:00",
+  "updatedAt": "2026-12-25T22:31:58.285092+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -11690,6 +11690,27 @@
         },
         "raga12": {
           "nickname": "Raga12"
+        },
+        "adam9749": {
+          "nickname": "Adam9749"
+        },
+        "bob3133": {
+          "nickname": "Bob3133"
+        },
+        "crushertimo": {
+          "nickname": "Crushertimo"
+        },
+        "funny": {
+          "nickname": "Funny"
+        },
+        "giulianooo": {
+          "nickname": "Giulianooo"
+        },
+        "kosxnotorious": {
+          "nickname": "KoSxNotorious"
+        },
+        "polifpv": {
+          "nickname": "polifpv"
         }
       }
     }
