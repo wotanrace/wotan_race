@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T21:28:59.978794+00:00",
+  "updatedAt": "2026-12-25T21:39:26.344988+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -11561,6 +11561,24 @@
         },
         "sultix": {
           "nickname": "Sultix"
+        },
+        "adrian_af1": {
+          "nickname": "Adrian_AF1"
+        },
+        "kapitalistmarx": {
+          "nickname": "KapitalistMarx"
+        },
+        "lucash57": {
+          "nickname": "Lucash57"
+        },
+        "o_conner_33": {
+          "nickname": "O_conner_33"
+        },
+        "patosayajin": {
+          "nickname": "PatoSayajin"
+        },
+        "regweld": {
+          "nickname": "Regweld"
         }
       }
     }
