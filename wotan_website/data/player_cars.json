@@ -88,6 +88,7 @@
     {
       "id": "collection:reign",
       "nickname": "Reign",
+      "hidden": true,
       "country": "United States",
       "countryCode": "us",
       "carId": "ESCALADE",

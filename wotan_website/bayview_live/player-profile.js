@@ -1621,7 +1621,7 @@
       let staticData = null;
       let liveData = null;
       try {
-        const sr = await fetch(root + 'data/player_cars.json?v=20261225pc3', { cache: 'no-cache' });
+        const sr = await fetch(root + 'data/player_cars.json?v=20261225pc4', { cache: 'no-cache' });
         if (sr.ok) staticData = await sr.json();
       } catch (_) {}
       const base = apiUrl();
@@ -2055,7 +2055,7 @@
     const vaultCollection = (playerCarsData && Array.isArray(playerCarsData.doomCollection)) ? playerCarsData.doomCollection : [];
     const wotanAliases = new Set(['wotan', 'wotan_race', 'wotan__race', 'wotan_lineup', 'wotan_33', 'wotan_youtube']);
     vaultCollection.forEach(dc => {
-      if (!dc) return;
+      if (!dc || dc.hidden) return;
       const collKey = String(dc.collector || 'wotan').trim().toLowerCase();
       if (collKey !== key && !(wotanAliases.has(collKey) && wotanAliases.has(key))) return;
       const nick = String(dc.nickname || '').trim();
