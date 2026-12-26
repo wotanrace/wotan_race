@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-26T05:20:42.542179+00:00",
+  "updatedAt": "2026-12-26T05:31:02.800918+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -12650,6 +12650,36 @@
         },
         "tatoy": {
           "nickname": "TATOY"
+        },
+        "ali_uae": {
+          "nickname": "ALI_UAE"
+        },
+        "carski": {
+          "nickname": "Carski"
+        },
+        "k_big49": {
+          "nickname": "k_Big49"
+        },
+        "mati2731": {
+          "nickname": "mati2731"
+        },
+        "nowe": {
+          "nickname": "Nowe"
+        },
+        "qkiw": {
+          "nickname": "QKiw"
+        },
+        "roadkillghost": {
+          "nickname": "ROADKILLGHOST"
+        },
+        "sir6427": {
+          "nickname": "sir6427"
+        },
+        "tar001": {
+          "nickname": "tar001"
+        },
+        "zlander": {
+          "nickname": "zlander"
         }
       }
     },
