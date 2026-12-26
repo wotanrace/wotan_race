@@ -478,6 +478,13 @@
 
     const draw = () => {
       el.innerHTML = `<div class="page-shell" style="padding-bottom:0;">${render(activeKey, prefix)}</div>`;
+      const navEl = el.querySelector('.top-nav');
+      if (navEl) {
+        const oldFloating = document.getElementById('wotanGlobalFixedNav');
+        if (oldFloating && oldFloating !== navEl) oldFloating.remove();
+        navEl.id = 'wotanGlobalFixedNav';
+        document.body.appendChild(navEl);
+      }
       const toggle = document.getElementById('navMobileToggle');
       const menu = document.getElementById('navMobileMenu');
       const closeBtn = document.getElementById('navMobileClose');
@@ -491,9 +498,9 @@
       if (menu) menu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => setOpen(false)));
       hydrateAuthSlot(prefix, draw);
       const syncNavH = () => {
-        const navEl = el.querySelector('.top-nav');
-        if (navEl && navEl.offsetHeight) {
-          document.documentElement.style.setProperty('--wotan-nav-h', (navEl.offsetHeight + 8) + 'px');
+        const n = document.getElementById('wotanGlobalFixedNav') || el.querySelector('.top-nav');
+        if (n && n.offsetHeight) {
+          document.documentElement.style.setProperty('--wotan-nav-h', (n.offsetHeight + 8) + 'px');
         }
       };
       syncNavH();
