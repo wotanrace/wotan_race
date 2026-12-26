@@ -130,6 +130,33 @@
         0%, 100% { box-shadow: 0 0 10px rgba(255, 215, 0, 0.24), inset 0 0 9px rgba(200, 150, 20, 0.28); }
         50% { box-shadow: 0 0 18px rgba(255, 224, 96, 0.48), inset 0 0 13px rgba(255, 215, 0, 0.32); }
       }
+      .top-nav {
+        position: fixed !important;
+        top: 0 !important;
+        left: 50% !important;
+        transform: translateX(-50%) !important;
+        width: min(1260px, calc(100% - 20px)) !important;
+        z-index: 950 !important;
+        margin: 0 !important;
+        border-top: 0 !important;
+        border-radius: 0 0 12px 12px !important;
+        background: rgba(14, 15, 22, 0.94) !important;
+        backdrop-filter: blur(12px) !important;
+        box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55) !important;
+      }
+      .wotan-nav-spacer {
+        height: var(--wotan-nav-h, 66px);
+        width: 100%;
+        pointer-events: none;
+      }
+      .nav-links .nav-pill-portal {
+        display: none !important;
+      }
+      @media (max-width: 768px) {
+        .nav-links .nav-pill-portal {
+          display: inline-flex !important;
+        }
+      }
     `;
     (document.head || document.documentElement).appendChild(style);
   }
@@ -194,7 +221,7 @@
     if (isBayviewRoute) effectiveKey = 'bayview-live';
 
     const renderItemHtml = i => `
-      <a class="nav-pill ${i.live ? 'live-pill' : ''} ${i.doom ? 'doom-nav-pill' : ''} ${i.infernal ? 'infernal-nav-pill' : ''} ${i.valhalla ? 'valhalla-nav-pill' : ''} ${effectiveKey === i.key ? 'active' : ''}" href="${i.href}"${i.navKey ? ` data-nav-key="${i.navKey}"` : ''}>
+      <a class="nav-pill ${i.cls || ''} ${i.live ? 'live-pill' : ''} ${i.doom ? 'doom-nav-pill' : ''} ${i.infernal ? 'infernal-nav-pill' : ''} ${i.valhalla ? 'valhalla-nav-pill' : ''} ${effectiveKey === i.key ? 'active' : ''}" href="${i.href}"${i.navKey ? ` data-nav-key="${i.navKey}"` : ''}>
         ${(i.doom || i.infernal || i.valhalla) ? `<span class="doom-pill-sparks" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span><span class="doom-pill-label">${i.label}</span>` : `${i.live ? '<span class="live-indicator"></span>' : ''}${i.label}`}
       </a>
     `;
@@ -208,7 +235,7 @@
       { key: 'battle_cards', label: "CAR'ds", href: linkBase + 'battle_cards/' },
       { key: 'dead_invite', label: 'DEAD INVITE', href: linkBase + 'dead_invite/' },
       { key: 'goat-cup', label: 'GOAT', href: linkBase + 'goat_cup/' },
-      { key: 'league2027', label: '2027 LEAGUE', href: linkBase + 'league/' },
+      { key: 'league2027', label: 'KHAN', href: linkBase + 'league/' },
       { key: 'doom', label: 'DOOM', href: linkBase + 'doom/', doom: true },
       ...(showKhanAdmin ? [{ key: 'khan', label: 'KHAN', href: linkBase + 'khan/' }] : []),
       { key: 'dvds', label: 'DVD', href: linkBase + 'dvds/' },
@@ -227,11 +254,12 @@
         <button type="button" id="navMobileToggle" class="nav-mobile-toggle" aria-label="Open menu" aria-expanded="false"><span class="nav-menu-icon" aria-hidden="true"><span></span><span></span><span></span></span></button>
         <div class="nav-links" id="navMobileMenu">
           <button type="button" id="navMobileClose" class="nav-mobile-close" aria-label="Close menu"><span class="nav-close-icon" aria-hidden="true">×</span></button>
-          ${renderItemHtml({ key: 'home', label: 'PORTAL', href: homeHref })}
+          ${renderItemHtml({ key: 'home', label: 'PORTAL', href: homeHref, cls: 'nav-pill-portal' })}
           ${itemsAfterPortal.map(renderItemHtml).join('')}
         </div>
         <div id="navAuthSlot" class="nav-auth-slot"></div>
       </nav>
+      <div class="wotan-nav-spacer" aria-hidden="true"></div>
     `;
   }
 
@@ -247,23 +275,12 @@
     if (!user) {
       slot.innerHTML = `
         <button type="button" id="navLoginBtn" class="nav-login-btn nav-login-ghost-btn">LOGIN</button>
-        <button type="button" id="navRegisterBtn" class="nav-login-btn nav-register-btn">REGISTER</button>
       `;
       const loginBtn = document.getElementById('navLoginBtn');
-      const regBtn = document.getElementById('navRegisterBtn');
       if (loginBtn) {
         loginBtn.addEventListener('click', () => {
           if (window.WotanApp && typeof window.WotanApp.openAuthModal === 'function') {
             window.WotanApp.openAuthModal(null, 'Sign in to Wotan Race.', { mode: 'login' });
-          } else {
-            window.location.href = homeHref;
-          }
-        });
-      }
-      if (regBtn) {
-        regBtn.addEventListener('click', () => {
-          if (window.WotanApp && typeof window.WotanApp.openAuthModal === 'function') {
-            window.WotanApp.openAuthModal(null, 'Create your Wotan Race Pilot account.', { mode: 'register' });
           } else {
             window.location.href = homeHref;
           }
@@ -473,6 +490,17 @@
       if (closeBtn) closeBtn.addEventListener('click', () => setOpen(false));
       if (menu) menu.querySelectorAll('a').forEach(a => a.addEventListener('click', () => setOpen(false)));
       hydrateAuthSlot(prefix, draw);
+      const syncNavH = () => {
+        const navEl = el.querySelector('.top-nav');
+        if (navEl && navEl.offsetHeight) {
+          document.documentElement.style.setProperty('--wotan-nav-h', (navEl.offsetHeight + 8) + 'px');
+        }
+      };
+      syncNavH();
+      if (!window.__wotanNavResizeBound) {
+        window.__wotanNavResizeBound = true;
+        window.addEventListener('resize', syncNavH);
+      }
     };
 
     draw();

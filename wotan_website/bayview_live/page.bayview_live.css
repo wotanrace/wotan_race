@@ -5821,9 +5821,74 @@ html[data-samsung-mobile="true"] .bv-claim-popover {
   width: 100% !important;
 }
 .bv-stats-pills-group {
+  display: flex !important;
   width: 100% !important;
+  gap: 6px !important;
   justify-content: flex-start !important;
   flex-wrap: nowrap !important;
+}
+.bv-stats-pills-group .bv-winners-pill {
+  flex: 1 1 0 !important;
+  min-width: 0 !important;
+  justify-content: center !important;
+  padding: 6px 6px !important;
+}
+.bv-stats-pills-group .bv-claimed-q-btn {
+  flex: 0 0 30px !important;
+}
+.bv-table-wrap {
+  scrollbar-width: thin;
+  scrollbar-color: #64748b #12141c;
+}
+.bv-table-wrap::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+.bv-table-wrap::-webkit-scrollbar-track {
+  background: #12141c;
+  border-radius: 8px;
+}
+.bv-table-wrap::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #64748b 0%, #3f4556 100%);
+  border-radius: 8px;
+  border: 2px solid #12141c;
+}
+.bv-table-wrap::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #94a3b8 0%, #52596e 100%);
+}
+.bv-table td.bv-driver-cell {
+  max-width: 146px;
+  width: 146px;
+}
+.bv-driver-stack {
+  max-width: 100%;
+  min-width: 0;
+}
+.bv-driver-stack .bv-driver-name-only,
+.bv-driver-stack .bv-driver-nat-sub {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  text-align: left;
+}
+#bvFloatingThead {
+  position: fixed;
+  z-index: 900;
+  overflow: hidden;
+  background: #0d0f17;
+  border-bottom: 2px solid #e10600;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.78);
+  display: none;
+}
+#bvFloatingThead .bv-table {
+  margin: 0;
+  table-layout: fixed;
+}
+#bvFloatingThead .bv-table th {
+  position: static !important;
+  background: #0d0f17 !important;
 }
 .bv-header-search-wrap {
   width: 100% !important;

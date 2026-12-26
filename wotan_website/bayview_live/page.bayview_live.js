@@ -3052,6 +3052,9 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell">${esc(forma
               `;
             }).join('')
           : `<tr><td colspan="${carsMode ? 8 : 11}" class="bv-empty">${carsMode ? 'No cars match this filter.' : 'No drivers match this filter.'}</td></tr>`;
+        if (typeof window.__bvSyncFloatingThead === 'function') {
+          requestAnimationFrame(window.__bvSyncFloatingThead);
+        }
       }
 
       if (mobileCardsEl) {
@@ -4436,11 +4439,65 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell">${esc(forma
     return { open: open, close: close };
   })();
 
+  function initFloatingTableHeader() {
+    let floatBox = document.getElementById('bvFloatingThead');
+    if (!floatBox) {
+      floatBox = document.createElement('div');
+      floatBox.id = 'bvFloatingThead';
+      floatBox.innerHTML = '<table class="bv-table"><thead></thead></table>';
+      document.body.appendChild(floatBox);
+    }
+    let lastHeadHtml = '';
+    const sync = () => {
+      const wrap = document.querySelector('.bv-table-wrap');
+      const table = wrap && wrap.querySelector('.bv-table');
+      const thead = table && table.querySelector('thead');
+      if (!wrap || !table || !thead) { floatBox.style.display = 'none'; return; }
+      const navEl = document.querySelector('.top-nav');
+      const navBottom = navEl ? Math.max(0, Math.round(navEl.getBoundingClientRect().bottom)) : 0;
+      const wrapRect = wrap.getBoundingClientRect();
+      const tableRect = table.getBoundingClientRect();
+      const headRect = thead.getBoundingClientRect();
+      const show = wrapRect.width > 0 && headRect.height > 0 && headRect.top < navBottom && tableRect.bottom > (navBottom + headRect.height + 20);
+      if (!show) { floatBox.style.display = 'none'; return; }
+      const floatTable = floatBox.querySelector('table');
+      const floatHead = floatBox.querySelector('thead');
+      if (lastHeadHtml !== thead.innerHTML) {
+        lastHeadHtml = thead.innerHTML;
+        floatHead.innerHTML = lastHeadHtml;
+      }
+      const origThs = Array.from(thead.querySelectorAll('th'));
+      const cloneThs = Array.from(floatHead.querySelectorAll('th'));
+      origThs.forEach((th, idx) => {
+        if (cloneThs[idx]) {
+          const w = th.getBoundingClientRect().width;
+          cloneThs[idx].style.width = w + 'px';
+          cloneThs[idx].style.minWidth = w + 'px';
+          cloneThs[idx].style.maxWidth = w + 'px';
+          cloneThs[idx].onclick = () => th.click();
+        }
+      });
+      floatTable.style.width = tableRect.width + 'px';
+      floatTable.style.transform = `translateX(-${wrap.scrollLeft}px)`;
+      floatBox.style.top = navBottom + 'px';
+      floatBox.style.left = wrapRect.left + 'px';
+      floatBox.style.width = wrapRect.width + 'px';
+      floatBox.style.display = 'block';
+    };
+    window.__bvSyncFloatingThead = sync;
+    window.addEventListener('scroll', sync, { passive: true });
+    window.addEventListener('resize', sync, { passive: true });
+    document.addEventListener('scroll', (e) => {
+      if (e.target && e.target.classList && e.target.classList.contains('bv-table-wrap')) sync();
+    }, true);
+  }
+
   if (document.body && (document.body.dataset.liveRoute === 'bayview-live' || document.body.dataset.page === 'bayview-live')) {
     if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', enhancePortalPage);
+      document.addEventListener('DOMContentLoaded', () => { enhancePortalPage(); initFloatingTableHeader(); });
     } else {
       enhancePortalPage();
+      initFloatingTableHeader();
     }
   }
 })();

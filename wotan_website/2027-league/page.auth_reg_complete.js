@@ -418,21 +418,9 @@
         setTimeout(() => applyModalModeUi('login', ''), 10);
       });
     }
-    if (!document.getElementById('navRegisterBtn')) {
-      const regBtn = document.createElement('button');
-      regBtn.type = 'button';
-      regBtn.id = 'navRegisterBtn';
-      regBtn.className = 'nav-login-btn nav-register-btn';
-      regBtn.textContent = 'REGISTER';
-      regBtn.addEventListener('click', () => {
-        document.body.classList.remove('mobile-nav-open');
-        const toggle = document.getElementById('navMobileToggle');
-        if (toggle) toggle.setAttribute('aria-expanded', 'false');
-        openAdaptedAuthModal('register', 'Create your Wotan Race Pilot account. Nationality & Car are required (Discord is optional).');
-      });
-      slot.appendChild(regBtn);
-    }
-  }
+    const existingRegBtn = document.getElementById('navRegisterBtn');
+    if (existingRegBtn) existingRegBtn.remove();
+}
 
   function attachGlobalApi() {
     const prev = window.WotanApp || {};
