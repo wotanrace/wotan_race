@@ -2027,11 +2027,12 @@
 .bv-doom-cell {
   --doom-prox: 0;
   position: relative;
-  display: flex;
+  display: inline-flex;
   flex-direction: column;
-  align-items: flex-start;
+  align-items: stretch;
   gap: 4px;
-  min-width: 112px;
+  width: fit-content;
+  min-width: 0;
   overflow: visible;
 }
 .bv-doom-top-row {
@@ -2060,7 +2061,7 @@
   position: relative;
   width: 100%;
   flex: none;
-  min-width: 72px;
+  min-width: 0;
   height: 7px;
   border-radius: 999px;
   border: 1px solid rgba(75, 85, 99, 0.45);
