@@ -1683,8 +1683,8 @@
 .bv-table-wrap {
   width: 100%;
   overflow-x: auto;
-  overflow-y: auto;
-  max-height: 72vh;
+  overflow-y: visible;
+  max-height: none;
 }
 
 .bv-table {
@@ -4176,7 +4176,7 @@
 .bv-pagination {
   display: flex;
   align-items: center;
-  justify-content: space-between;
+  justify-content: center;
   gap: 10px;
   flex-wrap: wrap;
   padding: 12px 16px;
@@ -4195,6 +4195,8 @@
 .bv-page-btns {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
+  margin: 0 auto;
   gap: 6px;
   flex-wrap: wrap;
 }
