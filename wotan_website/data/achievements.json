@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-26T11:37:38.490489+00:00",
+  "updatedAt": "2026-12-26T11:48:23.335881+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -13568,6 +13568,18 @@
         },
         "vdobr": {
           "nickname": "vdobr"
+        },
+        "_safety_car_": {
+          "nickname": "_Safety_Car_"
+        },
+        "efeates": {
+          "nickname": "efeates"
+        },
+        "mastermeli": {
+          "nickname": "Mastermeli"
+        },
+        "sid1133": {
+          "nickname": "SID1133"
         }
       }
     },
