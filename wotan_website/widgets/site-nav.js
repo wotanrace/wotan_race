@@ -130,17 +130,18 @@
         0%, 100% { box-shadow: 0 0 10px rgba(255, 215, 0, 0.24), inset 0 0 9px rgba(200, 150, 20, 0.28); }
         50% { box-shadow: 0 0 18px rgba(255, 224, 96, 0.48), inset 0 0 13px rgba(255, 215, 0, 0.32); }
       }
+      #wotanGlobalFixedNav.top-nav,
       .top-nav {
         position: fixed !important;
         top: 0 !important;
         left: 50% !important;
-        transform: translateX(-50%) !important;
+        transform: translate3d(-50%, 0, 999px) !important;
         width: min(1260px, calc(100% - 20px)) !important;
-        z-index: 99999 !important;
+        z-index: 2147483000 !important;
         margin: 0 !important;
         border-top: 0 !important;
         border-radius: 0 0 12px 12px !important;
-        background: rgba(14, 15, 22, 0.94) !important;
+        background: rgba(14, 15, 22, 0.96) !important;
         backdrop-filter: blur(12px) !important;
         box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55) !important;
       }
