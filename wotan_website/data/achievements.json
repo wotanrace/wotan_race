@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-26T11:16:32.716555+00:00",
+  "updatedAt": "2026-12-26T11:27:06.588815+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -13538,6 +13538,15 @@
         },
         "slammedout626": {
           "nickname": "SlammedOut626"
+        },
+        "nevz1": {
+          "nickname": "NEVz1"
+        },
+        "xik3a": {
+          "nickname": "xik3a"
+        },
+        "yavuz5033": {
+          "nickname": "yavuz5033"
         }
       }
     },
