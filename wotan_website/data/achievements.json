@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-26T07:45:34.907877+00:00",
+  "updatedAt": "2026-12-26T07:55:53.445696+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -13034,6 +13034,33 @@
         },
         "tiltonly": {
           "nickname": "TILTONLY"
+        },
+        "007ddd": {
+          "nickname": "007ddd"
+        },
+        "34uzn34": {
+          "nickname": "34uzn34"
+        },
+        "d4v3ls": {
+          "nickname": "D4v3ls"
+        },
+        "david9572": {
+          "nickname": "DAVID9572"
+        },
+        "giii_": {
+          "nickname": "giii_"
+        },
+        "prime420": {
+          "nickname": "Prime420"
+        },
+        "rockwire": {
+          "nickname": "Rockwire"
+        },
+        "strgarm": {
+          "nickname": "strgarm"
+        },
+        "xzenon": {
+          "nickname": "xZenon"
         }
       }
     },
