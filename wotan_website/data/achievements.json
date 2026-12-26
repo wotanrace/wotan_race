@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-26T09:10:18.647084+00:00",
+  "updatedAt": "2026-12-26T09:20:44.314025+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -13265,6 +13265,18 @@
         },
         "zakiman93": {
           "nickname": "ZakiMan93"
+        },
+        "fauzan": {
+          "nickname": "fauzan"
+        },
+        "ksatak": {
+          "nickname": "ksatak"
+        },
+        "rizdh": {
+          "nickname": "rizdh"
+        },
+        "thai1999": {
+          "nickname": "THAI1999"
         }
       }
     },
