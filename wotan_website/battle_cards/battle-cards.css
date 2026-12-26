@@ -82,6 +82,7 @@
   padding: 22px 24px;
   display: grid;
   gap: 16px;
+  min-width: 0;
 }
 .bc-section-head {
   display: flex;
@@ -175,11 +176,18 @@
 
 .bc-deck-grid {
   display: grid;
-  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 14px;
 }
 
 /* ==================== 3D FOIL + INNER-BLEED + FLIP-TO-BACK TRADING CARD ==================== */
+.wcc-card-scene,
+.wcc-card-scene *,
+.wcc-card-scene *::before,
+.wcc-card-scene *::after {
+  box-sizing: border-box;
+  min-width: 0;
+}
 .wcc-card-scene {
   perspective: 1150px;
   cursor: pointer;
@@ -189,7 +197,7 @@
   width: 100%;
   min-height: 418px;
   transform-style: preserve-3d;
-  transition: transform 0.72s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
   transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
 }
 .wcc-card-scene.is-flipped .wcc-card-3d {
@@ -205,7 +213,7 @@
   border-radius: 14px;
   border: 2px solid rgba(234, 179, 8, 0.72);
   background: linear-gradient(155deg, #1b212e 0%, #090c12 45%, #121c15 100%);
-  padding: 12px;
+  padding: 11px;
   display: grid;
   gap: 8px;
   align-content: start;
@@ -348,8 +356,8 @@
 .wcc-model { font: 700 9.5px Orbitron, sans-serif; color: #cbd5e1; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 .wcc-powers { position: relative; z-index: 5; display: grid; gap: 4.5px; }
-.wcc-pow-row { display: grid; grid-template-columns: 88px 1fr 22px; align-items: center; gap: 5px; }
-.wcc-pow-lbl { font: 800 8.5px Orbitron, sans-serif; color: #e2e8f0; letter-spacing: 0.03em; }
+.wcc-pow-row { display: grid; grid-template-columns: 80px minmax(36px, 1fr) 22px; align-items: center; gap: 5px; }
+.wcc-pow-lbl { font: 800 8px Orbitron, sans-serif; color: #e2e8f0; letter-spacing: 0.02em; white-space: nowrap; }
 .wcc-pow-track { height: 5px; border-radius: 999px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
 .wcc-pow-track i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, #eab308, #39ff14); }
 .wcc-pow-val { font: 900 10.5px Orbitron, monospace; color: #ffffff; text-align: right; }
