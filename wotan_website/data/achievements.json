@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-26T10:45:04.611822+00:00",
+  "updatedAt": "2026-12-26T10:55:26.602767+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -13475,6 +13475,21 @@
         },
         "vodexd": {
           "nickname": "vodexd"
+        },
+        "el100k": {
+          "nickname": "EL100K"
+        },
+        "kragoth": {
+          "nickname": "kragoth"
+        },
+        "mrkrab": {
+          "nickname": "MrKrab"
+        },
+        "shooter2646": {
+          "nickname": "shooter2646"
+        },
+        "vyann": {
+          "nickname": "Vyann"
         }
       }
     },
