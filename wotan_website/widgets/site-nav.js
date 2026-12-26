@@ -136,7 +136,7 @@
         left: 50% !important;
         transform: translateX(-50%) !important;
         width: min(1260px, calc(100% - 20px)) !important;
-        z-index: 9999 !important;
+        z-index: 99999 !important;
         margin: 0 !important;
         border-top: 0 !important;
         border-radius: 0 0 12px 12px !important;
@@ -513,10 +513,34 @@
     draw();
   }
 
+  function pinTopNavToBody() {
+    const navEl = document.querySelector('.top-nav');
+    if (!navEl) return;
+    if (navEl.parentElement !== document.body) {
+      const oldFloating = document.getElementById('wotanGlobalFixedNav');
+      if (oldFloating && oldFloating !== navEl) oldFloating.remove();
+      navEl.id = 'wotanGlobalFixedNav';
+      document.body.appendChild(navEl);
+    }
+    if (navEl.offsetHeight) {
+      document.documentElement.style.setProperty('--wotan-nav-h', (navEl.offsetHeight + 8) + 'px');
+    }
+  }
+
   function initNavHooks() {
     const s = readSession();
     if (s && s.user) markAdminOptOutIfOwner(s.user);
     startPageTracker();
+    pinTopNavToBody();
+    setTimeout(pinTopNavToBody, 120);
+    setTimeout(pinTopNavToBody, 600);
+    if (typeof MutationObserver !== 'undefined' && document.body) {
+      const obs = new MutationObserver(() => {
+        const navEl = document.querySelector('.top-nav');
+        if (navEl && navEl.parentElement !== document.body) pinTopNavToBody();
+      });
+      obs.observe(document.body, { childList: true, subtree: true });
+    }
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initNavHooks);
