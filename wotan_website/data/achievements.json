@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-26T08:48:50.846696+00:00",
+  "updatedAt": "2026-12-26T08:59:38.400777+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -13214,6 +13214,24 @@
         },
         "preman_jalanan": {
           "nickname": "preman_jalanan"
+        },
+        "f_rat27": {
+          "nickname": "f_rat27"
+        },
+        "mannruxx": {
+          "nickname": "MaNnRuXx"
+        },
+        "paska02888": {
+          "nickname": "Paska02888"
+        },
+        "tuanku": {
+          "nickname": "Tuanku"
+        },
+        "twain666": {
+          "nickname": "Twain666"
+        },
+        "void_the": {
+          "nickname": "void_the"
         }
       }
     },
