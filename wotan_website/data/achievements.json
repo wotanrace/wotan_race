@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-26T11:48:23.335881+00:00",
+  "updatedAt": "2026-12-26T11:59:05.142240+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -13580,6 +13580,15 @@
         },
         "sid1133": {
           "nickname": "SID1133"
+        },
+        "goodmid": {
+          "nickname": "Goodmid"
+        },
+        "mia_norajado": {
+          "nickname": "Mia_Norajado"
+        },
+        "nunam": {
+          "nickname": "nunam"
         }
       }
     },
