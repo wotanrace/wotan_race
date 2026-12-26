@@ -388,6 +388,21 @@
     return '$' + Math.round(num);
   }
 
+  function formatRaceTime(val) {
+    const raw = String(val || '').trim();
+    if (!raw || raw === '--' || raw === '—') return '--';
+    const ms = parseRaceMs(raw);
+    if (Number.isFinite(ms) && ms > 0 && ms < 3600000) {
+      const totalCs = Math.round(ms / 10);
+      const cs = totalCs % 100;
+      const totalSec = Math.floor(totalCs / 100);
+      const mins = Math.floor(totalSec / 60);
+      const secs = totalSec % 60;
+      return `${mins}:${String(secs).padStart(2, '0')}.${String(cs).padStart(2, '0')}`;
+    }
+    return raw.replace(/(\.\d{2})\d+/, '$1');
+  }
+
   function toEpochMs(value) {
     if (value == null || value === '') return null;
     if (typeof value === 'number' && Number.isFinite(value)) return value;
@@ -945,11 +960,8 @@
                 <span id="bvTotalWinnersBadge" class="bv-winners-pill bv-stat-pill" tabindex="0" data-stat-tip="winners">WINNERS <strong>0</strong></span>
                 <span id="bvTotalRacesBadge" class="bv-winners-pill bv-stat-pill" tabindex="0" data-stat-tip="races">RACES <strong>0</strong></span>
                 <span id="bvTotalPlayersBadge" class="bv-winners-pill bv-stat-pill" tabindex="0" data-stat-tip="players">PLAYERS <strong>0</strong></span>
+                <button type="button" id="bvTotalClaimedBadge" class="bv-claimed-q-btn bv-stat-pill" data-stat-tip="claimed" aria-label="Claimed Profiles Info">?</button>
               </div>
-              <button type="button" id="bvTotalClaimedBadge" class="bv-claimed-medallion bv-stat-pill" data-stat-tip="claimed" aria-label="Claimed Profiles">
-                <span class="bv-medallion-icon" aria-hidden="true">🏅</span>
-                <strong id="bvClaimedMedallionCount">0</strong>
-              </button>
               <div class="bv-header-search-wrap">
                 <input id="bvSearchInput" class="bv-search-input bv-header-search" type="search" placeholder="Search driver..." autocomplete="off">
               </div>
@@ -979,7 +991,6 @@
                     <th class="bv-th-pos">POS</th>
                     <th class="bv-th-flag">FLAG</th>
                     <th>DRIVER</th>
-                    <th class="bv-th-nat">NATIONALITY</th>
                     <th class="bv-th-car">CAR</th>
                     <th title="General Lifetime Wins">WIN (ALL)</th>
                     <th class="bv-th-doom" title="DOOM Season Wins in active 10,000-race cycle (target: 777)">DOOM (10K)</th>
@@ -2263,11 +2274,9 @@
         totalPlayersBadge.setAttribute('data-stat-detail', `${uniquePlayersCount} unique driver names found across all Bayview race records, including archived races (${winnersCount} winners + ${Math.max(0, uniquePlayersCount - winnersCount)} challengers).`);
       }
       if (totalClaimedBadge) {
-        const cntEl = document.getElementById('bvClaimedMedallionCount');
-        if (cntEl) cntEl.textContent = String(claimedCount);
-        else totalClaimedBadge.innerHTML = `<span class="bv-medallion-icon" aria-hidden="true">🏅</span><strong>${esc(claimedCount)}</strong>`;
-        totalClaimedBadge.setAttribute('data-stat-title', 'CLAIMED PROFILES');
-        totalClaimedBadge.setAttribute('data-stat-detail', `${claimedCount} claimed driver profiles synced (${claimedPctShare}% of tracked players) with nationality & car via website, Discord or in-game chat.`);
+        totalClaimedBadge.textContent = '?';
+        totalClaimedBadge.setAttribute('data-stat-title', `CLAIMED PROFILES (${claimedCount})`);
+        totalClaimedBadge.setAttribute('data-stat-detail', `${claimedCount} claimed driver profiles synced (${claimedPctShare}% of ${uniquePlayersCount} total racers) with nationality & car via website, Discord or in-game chat. Click any driver to view their profile.`);
       }
     }
 
@@ -2862,13 +2871,13 @@
       } else if (rankingHeadRow && recentMode) {
         rankingHeadRow.innerHTML = `
           <th class="bv-th-pos">RACE #</th><th class="bv-th-flag">FLAG</th><th>WINNER</th>
-          <th class="bv-th-nat">NATIONALITY</th><th class="bv-th-car">CAR</th><th class="bv-th-recent-time">BEST TIME</th>
+          <th class="bv-th-car">CAR</th><th class="bv-th-recent-time">BEST TIME</th>
           <th class="bv-th-recent-time">DIFF</th><th class="bv-th-recent-time">WIN TIME</th><th class="bv-th-lastwin">FINISHED (<span data-time-zone-heading>${esc(getSelectedTimeZone().tag)}</span>)</th>
-          <th class="bv-th-bounty">PRIZE</th><th class="bv-report-th">REPORT</th>`;
+          <th class="bv-th-bounty">BOUNTY</th><th class="bv-report-th">REPORT</th>`;
       } else if (rankingHeadRow) {
         rankingHeadRow.innerHTML = `
           <th class="bv-th-pos">POS</th><th class="bv-th-flag">FLAG</th><th>DRIVER</th>
-          <th class="bv-th-nat">NATIONALITY</th><th class="bv-th-car">CAR</th>
+          <th class="bv-th-car">CAR</th>
 ${streaksMode
             ? '<th class="bv-th-streak">CURRENT STREAK</th><th class="bv-th-streak">BEST STREAK</th><th class="bv-th-lastwin">LAST WIN</th>'
             : skullsMode
@@ -2915,7 +2924,7 @@ ${streaksMode
                   <td class="bv-mono">${esc(Number(c.winSharePct || 0).toFixed(1) + '%')}</td>
                   <td class="bv-mono">${esc(Number(c.driverCount || 0))}</td>
                   <td class="bv-mono">${esc(Number(c.winsPerDriver || 0).toFixed(2))}</td>
-                  <td class="bv-mono">${esc(c.bestTime || '--')}</td>
+                  <td class="bv-mono bv-time-cell">${esc(formatRaceTime(c.bestTime))}</td>
                   <td class="bv-driver-cell">${holderHtml}</td>
                 </tr>`;
               }
@@ -2943,17 +2952,17 @@ ${streaksMode
                 const diffText = diffMs === null ? '--' : `${diffMs > 0 ? '+' : ''}${(diffMs / 1000).toFixed(2)}s`;
                 const diffClass = diffMs === null ? '' : (diffMs > 0 ? 'is-worse' : 'is-better');
                 const reportRaceNum = raceNum || totalRacesCount || 1;
+                const natSub = (prof && prof.nationality) ? esc(prof.nationality) : 'Unknown';
                 return `<tr class="bv-recent-race-row">
                   <td class="bv-td-pos"><span class="bv-rank-badge">#${esc(raceNum || '--')}</span></td>
                   <td class="bv-td-flag">${flagCellHtml}</td>
-                  <td class="bv-driver-cell"><button type="button" class="bv-driver-name-only" data-player-profile="${esc(winner)}" title="Open ${esc(winner)} profile">${esc(winner)}</button></td>
-                  <td class="bv-table-prof-td bv-td-nat">${natTdHtml}</td>
+                  <td class="bv-driver-cell"><div class="bv-driver-stack"><button type="button" class="bv-driver-name-only" data-player-profile="${esc(winner)}" title="Open ${esc(winner)} profile">${esc(winner)}</button><span class="bv-driver-nat-sub">${natSub}</span></div></td>
                   <td class="bv-table-prof-td bv-td-car">${carTdHtml}</td>
-                  <td class="bv-mono bv-td-recent-time">${esc(bestTime)}</td>
-                  <td class="bv-mono bv-recent-diff bv-td-recent-time ${diffClass}">${esc(diffText)}</td>
-                  <td class="bv-mono bv-td-recent-time">${esc(race.winnerTime || '--')}</td>
+                  <td class="bv-mono bv-td-recent-time bv-time-cell">${esc(formatRaceTime(bestTime))}</td>
+                  <td class="bv-mono bv-recent-diff bv-td-recent-time bv-time-cell ${diffClass}">${esc(diffText)}</td>
+                  <td class="bv-mono bv-td-recent-time bv-time-cell">${esc(formatRaceTime(race.winnerTime))}</td>
                   <td class="bv-mono bv-td-lastwin">${renderUtcTimeNode(race.finishedAt || race.updatedAt, { seconds: false, tabularClock: true })}</td>
-                  <td class="bv-prize">${esc(race.winnerPrize || '$0')}</td>
+                  <td class="bv-prize">${esc(formatMoney(race.winnerPrize || '$0'))}</td>
                   <td class="bv-report-td"><button type="button" class="bv-report-btn" data-report-driver="${esc(winner)}" data-report-race-id="${esc(raceId)}" data-report-race-num="${esc(reportRaceNum)}" title="Report ${esc(winner)}" aria-label="Report ${esc(winner)}">${reportIconSvg}</button></td>
                 </tr>`;
               }
@@ -2969,11 +2978,11 @@ ${streaksMode
                 const raceNum = streak.lastWinRaceNumber || p.lastRaceNumber || totalRacesCount || 1;
                 const currentLabel = `${streak.currentStreak} ${streak.currentStreak === 1 ? 'WIN' : 'WINS'}`;
                 const bestLabel = `${streak.bestStreak} ${streak.bestStreak === 1 ? 'WIN' : 'WINS'}`;
+                const natSub = (prof && prof.nationality) ? esc(prof.nationality) : 'Unknown';
                 return `<tr class="${rank <= 3 ? 'bv-row-' + rank : ''}">
                   <td class="bv-td-pos"><span class="bv-rank-badge ${rankClass(rank)}">${esc('#' + rank)}</span></td>
                   <td class="bv-td-flag">${flagCellHtml}</td>
-                  <td class="bv-driver-cell"><button type="button" class="bv-driver-name-only" data-player-profile="${esc(p.winner)}" title="Open ${esc(p.winner)} profile">${esc(p.winner)}</button></td>
-                  <td class="bv-table-prof-td bv-td-nat">${natTdHtml}</td>
+                  <td class="bv-driver-cell"><div class="bv-driver-stack"><button type="button" class="bv-driver-name-only" data-player-profile="${esc(p.winner)}" title="Open ${esc(p.winner)} profile">${esc(p.winner)}</button><span class="bv-driver-nat-sub">${natSub}</span></div></td>
                   <td class="bv-table-prof-td bv-td-car">${carTdHtml}</td>
                   <td class="bv-mono bv-streak-current ${streak.currentStreak ? 'is-active' : ''}">${esc(currentLabel)}</td>
                   <td class="bv-mono bv-streak-best">${esc(bestLabel)}<small>#${esc(streak.recordStartRaceNumber || '—')}–#${esc(streak.recordEndRaceNumber || '—')}</small></td>
@@ -3008,12 +3017,12 @@ ${streaksMode
                 : buildTableUnknownClaimHtml(p.winner);
               const rIdStr = p.lastRaceId || (d.lastRace && d.lastRace.id) || '';
               const rNum = p.lastRaceNumber || totalRacesCount || 1;
+              const natSub = (prof && prof.nationality) ? esc(prof.nationality) : 'Unknown';
               return `
                 <tr class="${rCls}">
                   <td class="bv-td-pos"><span class="bv-rank-badge ${badgeCls}">${esc('#' + r)}</span></td>
                   <td class="bv-td-flag">${flagCellHtml}</td>
-                  <td class="bv-driver-cell"><button type="button" class="bv-driver-name-only" data-player-profile="${esc(p.winner)}" title="Open ${esc(p.winner)} profile">${esc(p.winner)}</button></td>
-                  <td class="bv-table-prof-td bv-td-nat">${natTdHtml}</td>
+                  <td class="bv-driver-cell"><div class="bv-driver-stack"><button type="button" class="bv-driver-name-only" data-player-profile="${esc(p.winner)}" title="Open ${esc(p.winner)} profile">${esc(p.winner)}</button><span class="bv-driver-nat-sub">${natSub}</span></div></td>
                   <td class="bv-table-prof-td bv-td-car">${carTdHtml}</td>
                   ${!skullsMode && !streaksMode ? `<td>
                     <div class="bv-win-trophy-wrap">
@@ -3033,7 +3042,7 @@ ${streaksMode
                   </td>` : ''}
                   ${skullsMode ? `<td class="bv-skull-cell is-gold"><span class="bv-skull-emoji is-gold" aria-hidden="true">💀</span> ${esc(displaySkullCount(skullCounts.goldSkulls))}</td><td class="bv-skull-cell is-silver"><span class="bv-skull-emoji is-silver" aria-hidden="true">💀</span> ${esc(displaySkullCount(skullCounts.silverSkulls))}</td><td class="bv-skull-cell is-bronze"><span class="bv-skull-emoji is-bronze" aria-hidden="true">💀</span> ${esc(displaySkullCount(skullCounts.bronzeSkulls))}</td>` : ''}
                   ${!skullsMode && !streaksMode ? `<td class="bv-mono">${esc(sharePct)}</td>` : ''}
-${!streaksMode ? `                  <td class="bv-mono">${esc(p.bestTime || '--')}</td>` : ''}
+${!streaksMode ? `                  <td class="bv-mono bv-time-cell">${esc(formatRaceTime(p.bestTime))}</td>` : ''}
                   ${!skullsMode && !streaksMode ? `<td class="bv-mono bv-td-lastwin">${renderUtcTimeNode(p.lastAt, { seconds: false, tabularClock: true })}</td>` : ''}
                   <td class="bv-prize">${esc(skullsMode ? formatMoney(skullCounts.totalBountyValue || skullCounts.totalBounty) : formatMoney(p.totalPrizeValue || p.totalPrize))}</td>
                   <td class="bv-report-td">
@@ -3042,7 +3051,7 @@ ${!streaksMode ? `                  <td class="bv-mono">${esc(p.bestTime || '--'
                 </tr>
               `;
             }).join('')
-          : `<tr><td colspan="${carsMode ? 8 : 12}" class="bv-empty">${carsMode ? 'No cars match this filter.' : 'No drivers match this filter.'}</td></tr>`;
+          : `<tr><td colspan="${carsMode ? 8 : 11}" class="bv-empty">${carsMode ? 'No cars match this filter.' : 'No drivers match this filter.'}</td></tr>`;
       }
 
       if (mobileCardsEl) {

@@ -4024,11 +4024,12 @@
 }
 
 .bv-stats-pills-group {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  display: inline-flex;
+  align-items: center;
   gap: 6px;
-  width: 100%;
-  min-width: 0;
+  flex-wrap: nowrap;
+  flex: 0 0 auto;
+  width: auto;
 }
 
 .bv-winners-pill {
@@ -4036,19 +4037,18 @@
   align-items: center;
   justify-content: center;
   gap: 5px;
-  padding: 4px 8px;
+  padding: 4px 10px;
   min-height: 32px;
   border-radius: 999px;
   background: #14151e;
   border: 1px solid #2b2e3e;
   color: var(--silver);
   font-family: var(--font-display);
-  font-size: 0.56rem;
+  font-size: 0.62rem;
   font-weight: 800;
-  letter-spacing: 0.06em;
+  letter-spacing: 0.05em;
   white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
+  flex-shrink: 0;
   box-sizing: border-box;
   cursor: help;
   transition: border-color 0.14s ease, color 0.14s ease;
@@ -4101,16 +4101,19 @@
 }
 
 .bv-header-controls {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
   width: 100%;
 }
 
 .bv-header-search-wrap {
-  width: 100%;
-  min-width: 0;
+  flex: 1 1 200px;
+  max-width: 340px;
+  min-width: 160px;
+  margin: 0 auto;
 }
 
 .bv-header-search {
@@ -5763,4 +5766,52 @@ html[data-samsung-mobile="true"] .bv-claim-popover {
 .bv-claimed-medallion:hover {
   background: rgba(239, 68, 68, 0.30);
   border-color: rgba(239, 68, 68, 0.75);
+}
+
+
+/* Question-mark Claimed info icon, Driver+Nationality stack, & uniform Tabular Time cells */
+.bv-claimed-q-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  min-height: 28px;
+  padding: 0;
+  border-radius: 50%;
+  background: #14151e;
+  border: 1px solid #35394d;
+  color: #cbd5e1;
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 900;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.bv-claimed-q-btn:hover {
+  background: rgba(239, 68, 68, 0.30);
+  border-color: rgba(239, 68, 68, 0.75);
+  color: #ffffff;
+}
+.bv-filter-dropdown { margin-left: auto; flex: 0 0 auto; }
+.bv-table td { padding-top: 10px; padding-bottom: 10px; }
+.bv-driver-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+}
+.bv-driver-nat-sub {
+  color: #94a3b8;
+  font-size: 0.72rem;
+  font-weight: 500;
+  line-height: 1.2;
+}
+.bv-time-cell,
+.bv-td-recent-time {
+  font-family: 'JetBrains Mono', 'Consolas', monospace !important;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum" 1;
+  text-align: right;
+  white-space: nowrap;
 }
