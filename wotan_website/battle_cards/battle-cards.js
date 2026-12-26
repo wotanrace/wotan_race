@@ -1,4 +1,4 @@
-/* WOTAN RACE // Battle CAR'ds Commercial Showcase Controller (100% English, Example Showcase Only) */
+/* WOTAN RACE // Battle CAR'ds Commercial Showcase + Interactive 3D Foil & Back-Flip Controller */
 (function () {
   'use strict';
 
@@ -12,17 +12,17 @@
 
   const SAMPLES = {
     hummer: { format: 'nfsu2-car-blueprint', v: 1, game: 'ug2', carModel: { id: 'HUMMER', hash: '0x6126dd4d' }, visual: { plate: { text: 'WOTAN' }, neon: { underglow: { rgb: [57, 255, 20] } } }, performance: { levels: { weight: 0, transmission: 2, nitrous: 3, engine: 3, turbo: 3, suspension: 0, brakes: 2, ecu: 3, tires: 3 }, parts: new Array(24).fill(0).map((_, i) => i + 6), uniques: [] } },
-    cturix: { format: 'nfsu2-car-blueprint', v: 1, game: 'ug2', carModel: { id: 'SKYLINE', hash: '0x11111111' }, visual: { plate: { text: 'CTX008' }, parts: { kitCarbon: 'l3', spoiler: 'l2', wideBody: 'l1' } }, performance: { levels: { weight: 3, transmission: 3, nitrous: 3, engine: 3, turbo: 3, suspension: 3, brakes: 3, ecu: 3, tires: 3 }, parts: new Array(36).fill(0).map((_, i) => i), uniques: [] } },
-    snowysilvia: { format: 'nfsu2-car-blueprint', v: 1, game: 'ug2', carModel: { id: 'G35', hash: '0x22222222' }, visual: { plate: { text: 'SNWCOAT' }, parts: { spoiler: 'l2', wideBody: 'l1' } }, performance: { levels: { weight: 3, transmission: 3, nitrous: 3, engine: 3, turbo: 3, suspension: 3, brakes: 3, ecu: 3, tires: 3 }, parts: new Array(36).fill(0).map((_, i) => i), uniques: [] } },
-    monroe: { format: 'nfsu2-car-blueprint', v: 1, game: 'ug2', carModel: { id: '350Z', hash: '0x33333333' }, visual: { plate: { text: 'HWKWND75' }, parts: { hoodCarbon: 'l2', wideBody: 'l1' } }, performance: { levels: { weight: 3, transmission: 3, nitrous: 3, engine: 3, turbo: 3, suspension: 3, brakes: 3, ecu: 3, tires: 3 }, parts: new Array(35).fill(0).map((_, i) => i), uniques: ['engine', 'turbo'] } },
+    cturix: { format: 'nfsu2-car-blueprint', v: 1, game: 'ug2', carModel: { id: 'SKYLINE', hash: '0x11111111' }, visual: { plate: { text: 'CTX008' }, neon: { underglow: { rgb: [57, 255, 20] } }, parts: { kitCarbon: 'l3', spoiler: 'l2', wideBody: 'l1' } }, performance: { levels: { weight: 3, transmission: 3, nitrous: 3, engine: 3, turbo: 3, suspension: 3, brakes: 3, ecu: 3, tires: 3 }, parts: new Array(36).fill(0).map((_, i) => i), uniques: [] } },
+    snowysilvia: { format: 'nfsu2-car-blueprint', v: 1, game: 'ug2', carModel: { id: 'G35', hash: '0x22222222' }, visual: { plate: { text: 'SNWCOAT' }, neon: { underglow: { rgb: [57, 255, 20] } }, parts: { spoiler: 'l2', wideBody: 'l1' } }, performance: { levels: { weight: 3, transmission: 3, nitrous: 3, engine: 3, turbo: 3, suspension: 3, brakes: 3, ecu: 3, tires: 3 }, parts: new Array(36).fill(0).map((_, i) => i), uniques: [] } },
+    monroe: { format: 'nfsu2-car-blueprint', v: 1, game: 'ug2', carModel: { id: '350Z', hash: '0x33333333' }, visual: { plate: { text: 'HWKWND75' }, neon: { underglow: { rgb: [255, 65, 210] } }, parts: { hoodCarbon: 'l2', wideBody: 'l1' } }, performance: { levels: { weight: 3, transmission: 3, nitrous: 3, engine: 3, turbo: 3, suspension: 3, brakes: 3, ecu: 3, tires: 3 }, parts: new Array(35).fill(0).map((_, i) => i), uniques: ['engine', 'turbo'] } },
   };
 
   const EXAMPLE_DECK = [
-    { cardId: 'EX_WOTAN_H2', slug: 'hummer', owner: 'EXAMPLE // Wotan', portraitFile: 'front_hummer.webp', raw: SAMPLES.hummer },
-    { cardId: 'EX_CTURIX_R34', slug: 'cturix', owner: 'EXAMPLE // CturiX', portraitFile: 'front_cturix.webp', raw: SAMPLES.cturix },
-    { cardId: 'EX_SNOWY_G35', slug: 'snowysilvia', owner: 'EXAMPLE // SnowySilvia', portraitFile: 'front_snowysilvia.webp', raw: SAMPLES.snowysilvia },
-    { cardId: 'EX_MONROE_350Z', slug: 'monroe', owner: 'EXAMPLE // Monroe_the_Cat', portraitFile: 'front_monroe.webp', raw: SAMPLES.monroe },
-    { cardId: 'EX_WUSHOO_R34', slug: 'nicolas_wushoo', owner: 'EXAMPLE // nicolas_wushoo', portraitFile: 'front_nicolas_wushoo.webp', raw: Object.assign({}, SAMPLES.cturix, { visual: { plate: { text: 'WUSHOO' } }, performance: { levels: SAMPLES.cturix.performance.levels, parts: new Array(35).fill(0), uniques: ['weight', 'engine', 'turbo'] } }) },
+    { cardId: 'EX_WOTAN_H2', slug: 'hummer', owner: 'EXAMPLE // Wotan', portraitFile: 'hero_hummer.webp', raw: SAMPLES.hummer },
+    { cardId: 'EX_CTURIX_R34', slug: 'cturix', owner: 'EXAMPLE // CturiX', portraitFile: 'hero_cturix.webp', raw: SAMPLES.cturix },
+    { cardId: 'EX_SNOWY_G35', slug: 'snowysilvia', owner: 'EXAMPLE // SnowySilvia', portraitFile: 'hero_snowysilvia.webp', raw: SAMPLES.snowysilvia },
+    { cardId: 'EX_MONROE_350Z', slug: 'monroe', owner: 'EXAMPLE // Monroe_the_Cat', portraitFile: 'hero_monroe.webp', raw: SAMPLES.monroe },
+    { cardId: 'EX_WUSHOO_R34', slug: 'nicolas_wushoo', owner: 'EXAMPLE // nicolas_wushoo', portraitFile: 'hero_nicolas_wushoo.webp', raw: Object.assign({}, SAMPLES.cturix, { visual: { plate: { text: 'WUSHOO' }, neon: { underglow: { rgb: [57, 255, 20] } } }, performance: { levels: SAMPLES.cturix.performance.levels, parts: new Array(35).fill(0), uniques: ['weight', 'engine', 'turbo'] } }) },
   ].map(h => Object.assign(E.computeCarCardStats(h.raw, { owner: h.owner, slug: h.slug, imageUrl: h.portraitFile }), { cardId: h.cardId }));
 
   const ACH_LIST = [
@@ -47,13 +47,34 @@
 
   function renderExamples() {
     const deckEl = document.getElementById('bcExampleDeck');
-    if (deckEl) {
-      deckEl.innerHTML = EXAMPLE_DECK.map(c => E.renderCarCardHtml(c, {
-        assetBase: '../assets/car_cards/',
-        example: true,
-        cardId: c.cardId,
-      })).join('');
-    }
+    if (!deckEl) return;
+    deckEl.innerHTML = EXAMPLE_DECK.map(c => E.renderCarCardHtml(c, {
+      assetBase: '../assets/car_cards/',
+      licenseBase: '../assets/licenses/',
+      example: true,
+      cardId: c.cardId,
+    })).join('');
+
+    // Wire 3D Interactive Tilt Foil + Flip-to-Back (click or flip button)
+    deckEl.querySelectorAll('.wcc-card-scene').forEach(sceneEl => {
+      const card3d = sceneEl.querySelector('.wcc-card-3d');
+      sceneEl.addEventListener('click', () => {
+        sceneEl.classList.toggle('is-flipped');
+      });
+      sceneEl.addEventListener('pointermove', e => {
+        if (sceneEl.classList.contains('is-flipped') || !card3d) return;
+        const r = sceneEl.getBoundingClientRect();
+        const nx = (e.clientX - r.left) / r.width - 0.5;
+        const ny = (e.clientY - r.top) / r.height - 0.5;
+        card3d.style.setProperty('--ry', (nx * 14).toFixed(2) + 'deg');
+        card3d.style.setProperty('--rx', (-ny * 12).toFixed(2) + 'deg');
+      });
+      sceneEl.addEventListener('pointerleave', () => {
+        if (!card3d) return;
+        card3d.style.setProperty('--ry', '0deg');
+        card3d.style.setProperty('--rx', '0deg');
+      });
+    });
   }
 
   function renderAchievements(statsMap) {

@@ -1,4 +1,4 @@
-/* WOTAN RACE // Battle CAR'ds — Blueprint Validator, Balanced 5-Power Engine & Front-View Card Renderer */
+/* WOTAN RACE // Battle CAR'ds — Blueprint Validator, Balanced 5-Power Engine & 3D Foil Flip Card Renderer */
 (function (global) {
   'use strict';
 
@@ -7,12 +7,12 @@
 
   // 32 NFSU2 Chassis Archetypes — balanced base DNA sums ~335 across [spd, acc, hnd, nos, arm]
   var CAR_SPECS = {
-    HUMMER:     { label: 'Hummer H2',                cls: 'HEAVY',  suit: 'skull',   stockHp: 316, kg: 2900, spd: 62, acc: 56, hnd: 52, nos: 74, arm: 94, img: 'front_hummer.webp' },
-    ESCALADE:   { label: 'Cadillac Escalade',        cls: 'HEAVY',  suit: 'skull',   stockHp: 345, kg: 2630, spd: 66, acc: 59, hnd: 54, nos: 72, arm: 90, img: 'front_reign.webp' },
-    NAVIGATOR:  { label: 'Lincoln Navigator',        cls: 'HEAVY',  suit: 'skull',   stockHp: 300, kg: 2680, spd: 63, acc: 57, hnd: 55, nos: 72, arm: 91, img: 'front_hummer.webp' },
-    SKYLINE:    { label: 'Nissan Skyline GT-R (R34)',cls: 'AWD',    suit: 'spade',   stockHp: 280, kg: 1560, spd: 77, acc: 72, hnd: 68, nos: 62, arm: 62, img: 'front_cturix.webp' },
-    '350Z':     { label: 'Nissan 350Z',              cls: 'DRIFT',  suit: 'diamond', stockHp: 287, kg: 1460, spd: 74, acc: 70, hnd: 69, nos: 67, arm: 60, img: 'front_monroe.webp' },
-    G35:        { label: 'Infiniti G35',             cls: 'GT',     suit: 'heart',   stockHp: 280, kg: 1510, spd: 73, acc: 68, hnd: 67, nos: 69, arm: 63, img: 'front_snowysilvia.webp' },
+    HUMMER:     { label: 'Hummer H2',                cls: 'HEAVY',  suit: 'skull',   stockHp: 316, kg: 2900, spd: 62, acc: 56, hnd: 52, nos: 74, arm: 94, img: 'hero_hummer.webp' },
+    ESCALADE:   { label: 'Cadillac Escalade',        cls: 'HEAVY',  suit: 'skull',   stockHp: 345, kg: 2630, spd: 66, acc: 59, hnd: 54, nos: 72, arm: 90, img: 'hero_reign.webp' },
+    NAVIGATOR:  { label: 'Lincoln Navigator',        cls: 'HEAVY',  suit: 'skull',   stockHp: 300, kg: 2680, spd: 63, acc: 57, hnd: 55, nos: 72, arm: 91, img: 'hero_hummer.webp' },
+    SKYLINE:    { label: 'Nissan Skyline GT-R (R34)',cls: 'AWD',    suit: 'spade',   stockHp: 280, kg: 1560, spd: 77, acc: 72, hnd: 68, nos: 62, arm: 62, img: 'hero_cturix.webp' },
+    '350Z':     { label: 'Nissan 350Z',              cls: 'DRIFT',  suit: 'diamond', stockHp: 287, kg: 1460, spd: 74, acc: 70, hnd: 69, nos: 67, arm: 60, img: 'hero_monroe.webp' },
+    G35:        { label: 'Infiniti G35',             cls: 'GT',     suit: 'heart',   stockHp: 280, kg: 1510, spd: 73, acc: 68, hnd: 67, nos: 69, arm: 63, img: 'hero_snowysilvia.webp' },
     SUPRA:      { label: 'Toyota Supra',             cls: 'BOOST',  suit: 'spade',   stockHp: 320, kg: 1545, spd: 79, acc: 69, hnd: 64, nos: 70, arm: 59 },
     COROLLA:    { label: 'Toyota Corolla AE86',      cls: 'APEX',   suit: 'club',    stockHp: 130, kg: 940,  spd: 62, acc: 76, hnd: 82, nos: 66, arm: 50 },
     '240SX':    { label: 'Nissan 240SX',             cls: 'APEX',   suit: 'club',    stockHp: 155, kg: 1250, spd: 67, acc: 73, hnd: 77, nos: 67, arm: 54 },
@@ -42,13 +42,13 @@
   };
 
   var SLUG_PORTRAITS = {
-    hummer: 'front_hummer.webp',
-    cturix: 'front_cturix.webp',
-    nicolas_wushoo: 'front_nicolas_wushoo.webp',
-    snowysilvia: 'front_snowysilvia.webp',
-    monroe: 'front_monroe.webp',
-    monroe_the_cat: 'front_monroe.webp',
-    reign: 'front_reign.webp'
+    hummer: 'hero_hummer.webp',
+    cturix: 'hero_cturix.webp',
+    nicolas_wushoo: 'hero_nicolas_wushoo.webp',
+    snowysilvia: 'hero_snowysilvia.webp',
+    monroe: 'hero_monroe.webp',
+    monroe_the_cat: 'hero_monroe.webp',
+    reign: 'hero_reign.webp'
   };
 
   var PERF_KEYS = ['weight', 'transmission', 'nitrous', 'engine', 'turbo', 'suspension', 'brakes', 'ecu', 'tires'];
@@ -124,13 +124,17 @@
     var carId = String(parsed.carModel.id || '').trim().toUpperCase();
     if (!CAR_SPECS[carId]) return { ok: false, error: 'Unsupported NFSU2 carModel.id: ' + carId.slice(0, 24) };
     if (!isPlainObj(parsed.performance)) return { ok: false, error: 'Missing performance section.' };
-    var plateRaw = (parsed.visual && typeof parsed.visual.plate === 'string') ? parsed.visual.plate.trim().toUpperCase().replace(/[^A-Z0-9 _-]/g, '').slice(0, 10) : '';
+    var rawPlateObj = parsed.visual && parsed.visual.plate;
+    var rawPlateStr = typeof rawPlateObj === 'string'
+      ? rawPlateObj
+      : (isPlainObj(rawPlateObj) && typeof rawPlateObj.text === 'string' ? rawPlateObj.text : '');
+    var plateClean = rawPlateStr.trim().toUpperCase().replace(/[^A-Z0-9 _-]/g, '').slice(0, 10);
     return {
       ok: true,
       build: parsed,
       carId: carId,
       carLabel: CAR_SPECS[carId].label,
-      plate: plateRaw || 'BAYVIEW'
+      plate: plateClean || 'BAYVIEW'
     };
   }
 
@@ -279,7 +283,7 @@
     else if (ovr >= 83 || uniquesArr.length >= 1) rarity = 'APEX ELITE';
     else if (ovr >= 76) rarity = 'PRO TUNER';
 
-    var ownerName = String(options.owner || b.meta && b.meta.owner || 'RACER').trim().slice(0, 32) || 'RACER';
+    var ownerName = String(options.owner || (b.meta && b.meta.owner) || 'RACER').trim().slice(0, 32) || 'RACER';
     var ownerSlug = ownerName.toLowerCase().replace(/[^a-z0-9_]/g, '');
     var imgRel = options.imageUrl || (SLUG_PORTRAITS[String(options.slug || ownerSlug || '').toLowerCase()] || spec.img || '');
 
@@ -319,24 +323,15 @@
       + '      <stop offset="65%" stop-color="' + neon + '" stop-opacity="0.16"/>'
       + '      <stop offset="100%" stop-color="#05070b" stop-opacity="0"/>'
       + '    </radialGradient>'
-      + '    <linearGradient id="wccBody" x1="0" y1="0" x2="0" y2="1">'
-      + '      <stop offset="0%" stop-color="#ffffff" stop-opacity="0.22"/>'
-      + '      <stop offset="32%" stop-color="' + paint + '" stop-opacity="1"/>'
-      + '      <stop offset="100%" stop-color="#07090d" stop-opacity="1"/>'
-      + '    </linearGradient>'
       + '  </defs>'
-      + '  <rect width="320" height="190" fill="#05070b"/>'
       + '  <ellipse cx="160" cy="149" rx="116" ry="20" fill="url(#wccUg)"/>'
       + '  <rect x="44" y="128" width="32" height="24" rx="5" fill="#0d1118" stroke="#222a38"/>'
       + '  <rect x="244" y="128" width="32" height="24" rx="5" fill="#0d1118" stroke="#222a38"/>'
-      + '  <path d="M58 ' + hoodY + ' L78 ' + roofY + ' L242 ' + roofY + ' L262 ' + hoodY + ' L274 110 L268 138 L52 138 L46 110 Z" fill="' + paint + '" stroke="#f5d07a" stroke-opacity="0.32" stroke-width="1.4"/>'
+      + '  <path d="M58 ' + hoodY + ' L78 ' + roofY + ' L242 ' + roofY + ' L262 ' + hoodY + ' L274 110 L268 138 L52 138 L46 110 Z" fill="' + paint + '" stroke="#f5d07a" stroke-opacity="0.4" stroke-width="1.4"/>'
       + '  <path d="M84 ' + (roofY + 7) + ' L236 ' + (roofY + 7) + ' L248 ' + (hoodY - 3) + ' L72 ' + (hoodY - 3) + ' Z" fill="#0b1019" stroke="#5c6c84" stroke-opacity="0.5"/>'
-      + '  <path d="M54 ' + (hoodY + 6) + ' L266 ' + (hoodY + 6) + ' L272 132 L48 132 Z" fill="url(#wccBody)"/>'
       + '  <rect x="108" y="96" width="104" height="24" rx="4" fill="#080a0f" stroke="#2e3848"/>'
       + '  <rect x="58" y="90" width="40" height="16" rx="4" fill="#eef6ff" stroke="' + neon + '" stroke-width="1.5"/>'
       + '  <rect x="222" y="90" width="40" height="16" rx="4" fill="#eef6ff" stroke="' + neon + '" stroke-width="1.5"/>'
-      + '  <rect x="132" y="126" width="56" height="14" rx="2" fill="#0e131d" stroke="#d4af37" stroke-width="1"/>'
-      + '  <text x="160" y="136" text-anchor="middle" fill="#f7e3a1" font-family="Orbitron,monospace" font-size="8.5" font-weight="800">' + esc(card.plate) + '</text>'
       + '</svg>';
   }
 
@@ -352,12 +347,13 @@
     if (!card || !card.ok) return '';
     var o = opts || {};
     var root = String(o.assetBase || '../assets/car_cards/');
+    var licRoot = String(o.licenseBase || '../assets/licenses/');
     var exampleClass = o.example ? ' is-example' : '';
-    var compactClass = o.compact ? ' is-compact' : '';
     var tierClass = 'is-' + String(card.rarity || 'street').toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    var neonHex = esc(card.neonHex || '#39ff14');
 
     var mediaHtml = card.portraitFile
-      ? '<img class="wcc-front-img" src="' + esc(root + card.portraitFile) + '" alt="' + esc(card.carLabel) + '" loading="lazy">'
+      ? '<img class="wcc-hero-cutout" src="' + esc(root + card.portraitFile) + '" alt="' + esc(card.carLabel) + '" loading="lazy">'
       : buildCustomFrontSvg(card);
 
     var stats = card.stats || {};
@@ -370,37 +366,57 @@
     ];
 
     return ''
-      + '<article class="wcc-card ' + tierClass + exampleClass + compactClass + '"'
-      + (o.cardId ? ' data-card-id="' + esc(o.cardId) + '"' : '') + '>'
-      + '  <div class="wcc-card-head">'
-      + '    <span class="wcc-ovr-badge"><small>OVR</small><strong>' + esc(card.ovr) + '</strong></span>'
-      + '    <span class="wcc-brand-mid">' + (o.example ? 'EXAMPLE CAR\'d' : 'CAR\'ds') + '</span>'
-      + '    <span class="wcc-suit-pill">' + suitGlyph(card.suit) + ' ' + esc(card.cls) + '</span>'
+      + '<div class="wcc-card-scene ' + tierClass + exampleClass + '"' + (o.cardId ? ' data-card-id="' + esc(o.cardId) + '"' : '') + '>'
+      + '  <div class="wcc-card-3d" style="--wcc-neon:' + neonHex + '">'
+      // FRONT FACE
+      + '    <div class="wcc-face wcc-face-front">'
+      + '      <span class="wcc-foil-glare" aria-hidden="true"></span>'
+      + '      <div class="wcc-card-head">'
+      + '        <span class="wcc-ovr-badge"><small>OVR</small><strong>' + esc(card.ovr) + '</strong></span>'
+      + '        <span class="wcc-brand-mid">' + (o.example ? 'EXAMPLE CAR\'d' : 'CAR\'ds') + '</span>'
+      + '        <button type="button" class="wcc-flip-btn" title="Flip card in 3D">&#8635; 3D</button>'
+      + '      </div>'
+      + '      <div class="wcc-viewport">'
+      + '        <div class="wcc-viewport-glow" aria-hidden="true"></div>'
+      +          mediaHtml
+      + (o.example ? '        <span class="wcc-example-ribbon">EXAMPLE</span>' : '')
+      + '        <span class="wcc-hp-tag">' + esc(card.totalHp) + ' HP</span>'
+      + '        <span class="wcc-plate-tag">' + esc(card.plate) + '</span>'
+      + '      </div>'
+      + '      <div class="wcc-identity">'
+      + '        <div class="wcc-owner">' + esc(card.owner) + '</div>'
+      + '        <div class="wcc-model">' + esc(card.carLabel) + ' · ' + suitGlyph(card.suit) + ' ' + esc(card.rarity) + '</div>'
+      + '      </div>'
+      + '      <div class="wcc-powers">'
+      +          bars.map(function (b) {
+                   return '<div class="wcc-pow-row" data-stat="' + b.k + '">'
+                     + '<span class="wcc-pow-lbl">' + b.lbl + '</span>'
+                     + '<span class="wcc-pow-track"><i style="width:' + clamp(b.val, 0, 100) + '%"></i></span>'
+                     + '<strong class="wcc-pow-val">' + b.val + '</strong>'
+                     + '</div>';
+                 }).join('')
+      + '      </div>'
+      + '      <div class="wcc-card-foot">'
+      + '        <span>' + (card.uniques && card.uniques.length ? ('UNIQUES: ' + esc(card.uniques.join(', ').toUpperCase())) : 'STANDARD TUNE') + '</span>'
+      + '        <span>CLICK TO FLIP 3D &#8635;</span>'
+      + '      </div>'
+      + '    </div>'
+      // BACK FACE (DOOM Skull + WOTAN RACE Engraved Playing Card Back)
+      + '    <div class="wcc-face wcc-face-back">'
+      + '      <span class="wcc-foil-glare" aria-hidden="true"></span>'
+      + '      <div class="wcc-back-lattice" aria-hidden="true"></div>'
+      + '      <div class="wcc-back-frame">'
+      + '        <span class="wcc-back-top">BATTLE CAR\'ds // OFFICIAL DECK</span>'
+      + '        <div class="wcc-back-medallion">'
+      + '          <img src="' + esc(licRoot + 'doom_skull_md.webp') + '" alt="Wotan Race Skull">'
+      + '        </div>'
+      + '        <strong class="wcc-back-brand">WOTAN RACE</strong>'
+      + '        <span class="wcc-back-sub">' + esc(card.owner) + ' · ' + esc(card.carLabel) + '</span>'
+      + '        <button type="button" class="wcc-flip-btn is-back-btn">&#8635; FRONT</button>'
+      + '      </div>'
+      + '    </div>'
       + '  </div>'
-      + '  <div class="wcc-viewport">'
-      +      mediaHtml
-      + (o.example ? '    <span class="wcc-example-ribbon">EXAMPLE CARD</span>' : '')
-      + '    <span class="wcc-hp-tag">' + esc(card.totalHp) + ' HP</span>'
-      + '    <span class="wcc-plate-tag">' + esc(card.plate) + '</span>'
-      + '  </div>'
-      + '  <div class="wcc-identity">'
-      + '    <div class="wcc-owner">' + esc(card.owner) + '</div>'
-      + '    <div class="wcc-model">' + esc(card.carLabel) + ' // ' + esc(card.rarity) + '</div>'
-      + '  </div>'
-      + '  <div class="wcc-powers">'
-      +      bars.map(function (b) {
-               return '<div class="wcc-pow-row" data-stat="' + b.k + '">'
-                 + '<span class="wcc-pow-lbl">' + b.lbl + '</span>'
-                 + '<span class="wcc-pow-track"><i style="width:' + clamp(b.val, 0, 100) + '%"></i></span>'
-                 + '<strong class="wcc-pow-val">' + b.val + '</strong>'
-                 + '</div>';
-             }).join('')
-      + '  </div>'
-      + '  <div class="wcc-card-foot">'
-      + '    <span>' + (card.uniques && card.uniques.length ? ('UNIQUES: ' + esc(card.uniques.join(', ').toUpperCase())) : 'STANDARD TUNE') + '</span>'
-      + '    <span>' + esc(card.partsCount) + ' PARTS</span>'
-      + '  </div>'
-      + '</article>';
+      + '</div>';
   }
 
   global.WotanCarCardsEngine = {
