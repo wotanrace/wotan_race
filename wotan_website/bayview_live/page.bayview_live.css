@@ -1970,14 +1970,14 @@
 .bv-win-trophy-wrap {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
+  gap: 5px;
 }
 
 .bv-win-trophy-wrap .bv-mono {
   display: inline-block;
-  width: 38px;
-  min-width: 38px;
-  text-align: right;
+  width: auto;
+  min-width: 0;
+  text-align: left;
   font-variant-numeric: tabular-nums;
 }
 
@@ -2028,24 +2028,40 @@
   --doom-prox: 0;
   position: relative;
   display: flex;
-  align-items: center;
-  gap: 6px;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
   min-width: 112px;
   overflow: visible;
 }
+.bv-doom-top-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  line-height: 1;
+}
+.bv-doom-trophy {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 15px;
+  height: 15px;
+  flex: 0 0 15px;
+}
 .bv-doom-val {
-  width: 36px;
-  min-width: 36px;
-  text-align: right;
+  width: auto;
+  min-width: 0;
+  text-align: left;
   font-variant-numeric: tabular-nums;
   color: #d8ffe0;
   text-shadow: 0 0 calc(2px + var(--doom-prox) * 10px) rgba(57, 255, 20, calc(.2 + var(--doom-prox) * .65));
 }
 .bv-doom-cell-track {
   position: relative;
-  flex: 1 1 54px;
-  min-width: 48px;
-  height: 8px;
+  width: 100%;
+  flex: none;
+  min-width: 72px;
+  height: 7px;
   border-radius: 999px;
   border: 1px solid rgba(75, 85, 99, 0.45);
   background: #14181d;
@@ -5891,6 +5907,11 @@ html[data-samsung-mobile="true"] .bv-claim-popover {
 #bvFloatingThead .bv-table th {
   position: static !important;
   background: #0d0f17 !important;
+  color: #ffffff !important;
+}
+.bv-table th,
+.bv-table th.bv-th-doom {
+  color: #ffffff !important;
 }
 .bv-header-search-wrap {
   width: 100% !important;

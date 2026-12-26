@@ -2759,6 +2759,17 @@
       return `<span class="bv-doom-skull-stage is-${sz} ${cls}" aria-hidden="true"><img class="bv-doom-skull-img" src="${esc(src)}" alt="" decoding="async"><span class="bv-doom-eye-smoke is-left"><i class="bv-doom-eye-ember"></i><i class="bv-doom-smoke-plume p1"></i><i class="bv-doom-smoke-plume p2"></i></span><span class="bv-doom-eye-smoke is-right"><i class="bv-doom-eye-ember"></i><i class="bv-doom-smoke-plume p1"></i><i class="bv-doom-smoke-plume p2"></i></span></span>`;
     }
 
+    function buildDoomTrophyHtml(ratio) {
+      const t = Math.max(0, Math.min(1, Number(ratio) || 0));
+      const r = Math.round(24 + t * (57 - 24));
+      const g = Math.round(28 + t * (255 - 28));
+      const b = Math.round(32 + t * (20 - 32));
+      const fill = `rgb(${r}, ${g}, ${b})`;
+      const stroke = t > 0.12 ? `rgba(57, 255, 20, ${(0.35 + t * 0.65).toFixed(2)})` : '#3f4756';
+      const glow = t > 0.08 ? `drop-shadow(0 0 ${(2 + t * 6).toFixed(1)}px rgba(57, 255, 20, ${(0.18 + t * 0.68).toFixed(2)}))` : 'none';
+      return `<span class="bv-doom-trophy" style="color:${fill};filter:${glow}" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15"><path d="M7 4h10v2.5h2.5v2.2c0 2-1.4 3.6-3.4 3.9A4.8 4.8 0 0 1 13 15.8V18h3v2H8v-2h3v-2.2a4.8 4.8 0 0 1-3.1-3.2C5.9 12.3 4.5 10.7 4.5 8.7V6.5H7V4Zm0 4H6v.7c0 1.1.7 2 1.7 2.3A7 7 0 0 1 7 8Zm10 0a7 7 0 0 1-.7 3c1-.3 1.7-1.2 1.7-2.3V8h-1Z" fill="currentColor" stroke="${stroke}" stroke-width="0.9"/></svg></span>`;
+    }
+
     function buildRankTrophyHtml(rank, compact) {
       const r = Number(rank || 0);
       const cls = r === 1 ? 'is-gold-diamond' : (r === 2 ? 'is-silver' : (r === 3 ? 'is-bronze' : 'is-silhouette'));
@@ -2898,7 +2909,7 @@ ${streaksMode
             ? '<th class="bv-th-streak">CURRENT STREAK</th><th class="bv-th-streak">BEST STREAK</th><th class="bv-th-lastwin">LAST WIN</th>'
             : skullsMode
             ? '<th class="bv-th-skull is-gold">GOLD <span class="bv-skull-emoji is-gold" aria-hidden="true">💀</span></th><th class="bv-th-skull is-silver">SILVER <span class="bv-skull-emoji is-silver" aria-hidden="true">💀</span></th><th class="bv-th-skull is-bronze">BRONZE <span class="bv-skull-emoji is-bronze" aria-hidden="true">💀</span></th><th>BEST TIME</th><th class="bv-th-bounty">BOUNTY</th>'
-            : '<th title="General Lifetime Wins">WIN (ALL)</th><th class="bv-th-doom" title="DOOM Season Wins in 10,000-race cycle (target: 777)">DOOM (10K)</th><th>WIN %</th><th>BEST TIME</th><th class="bv-th-lastwin">LAST WIN (<span data-time-zone-heading>' + esc(getSelectedTimeZone().tag) + '</span>)</th><th class="bv-th-bounty">BOUNTY</th>'}
+            : '<th title="General Lifetime Wins">WINS</th><th class="bv-th-doom" title="DOOM Season Wins in 10,000-race cycle (target: 777)">DOOM (10K)</th><th>WIN %</th><th>BEST TIME</th><th class="bv-th-lastwin">LAST WIN (<span data-time-zone-heading>' + esc(getSelectedTimeZone().tag) + '</span>)</th><th class="bv-th-bounty">BOUNTY</th>'}
           <th class="bv-report-th">REPORT</th>`;
       }
       const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
@@ -3048,12 +3059,15 @@ ${streaksMode
                   </td>
                   <td class="bv-td-doom">
                     <div class="bv-doom-cell tier-${doomTier}${showDoomSkull ? ' has-doom-skull' : ''}" style="--doom-prox:${doomRatio.toFixed(3)}" title="${esc(doomWins)} / ${doomCycleMeta.triggerWins} DOOM Season wins (Cycle #${doomCycleMeta.cycleNum}: 10,000 races)">
-                      <span class="bv-mono bv-doom-val">${esc(doomWins)}</span>
+                      <div class="bv-doom-top-row">
+                        <span class="bv-mono bv-doom-val">${esc(doomWins)}</span>
+                        ${buildDoomTrophyHtml(doomRatio)}
+                        ${showDoomSkull ? buildTableDoomSkullHtml('sm') : ''}
+                      </div>
                       <span class="bv-doom-cell-track">
                         <span class="bv-doom-cell-sparks" aria-hidden="true">${doomSparksHtml}</span>
                         <span class="bv-doom-cell-fill" style="width:${doomFillW.toFixed(1)}%"></span>
                       </span>
-                      ${showDoomSkull ? buildTableDoomSkullHtml('sm') : ''}
                     </div>
                   </td>` : ''}
                   ${skullsMode ? `<td class="bv-skull-cell is-gold"><span class="bv-skull-emoji is-gold" aria-hidden="true">💀</span> ${esc(displaySkullCount(skullCounts.goldSkulls))}</td><td class="bv-skull-cell is-silver"><span class="bv-skull-emoji is-silver" aria-hidden="true">💀</span> ${esc(displaySkullCount(skullCounts.silverSkulls))}</td><td class="bv-skull-cell is-bronze"><span class="bv-skull-emoji is-bronze" aria-hidden="true">💀</span> ${esc(displaySkullCount(skullCounts.bronzeSkulls))}</td>` : ''}
