@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-26T00:16:51.167363+00:00",
+  "updatedAt": "2026-12-26T01:21:14.347625+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -11978,6 +11978,30 @@
         },
         "u2lxstreet": {
           "nickname": "U2LxStreet"
+        },
+        "_dk_2fast": {
+          "nickname": "_DK_2fast"
+        },
+        "codyhaze": {
+          "nickname": "CodyHaze"
+        },
+        "joltixx-uk": {
+          "nickname": "Joltixx-UK"
+        },
+        "kaosfox": {
+          "nickname": "KaosFox"
+        },
+        "karmpilater": {
+          "nickname": "Karmpilater"
+        },
+        "marcos743": {
+          "nickname": "MARCOS743"
+        },
+        "mat_korek4165": {
+          "nickname": "Mat_korek4165"
+        },
+        "paokaraa4": {
+          "nickname": "paokaraa4"
         }
       }
     }
