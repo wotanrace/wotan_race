@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-26T08:27:42.794980+00:00",
+  "updatedAt": "2026-12-26T08:38:13.834104+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -13175,6 +13175,21 @@
         },
         "sud": {
           "nickname": "Sud"
+        },
+        "b_rian": {
+          "nickname": "B_RIAN"
+        },
+        "elena": {
+          "nickname": "Elena"
+        },
+        "nitromethane161": {
+          "nickname": "NITROMETHANE161"
+        },
+        "stylishbandit": {
+          "nickname": "StylishBandit"
+        },
+        "war_ning8338": {
+          "nickname": "WAR_ninG8338"
         }
       }
     },
