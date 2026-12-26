@@ -5793,7 +5793,49 @@ html[data-samsung-mobile="true"] .bv-claim-popover {
   border-color: rgba(239, 68, 68, 0.75);
   color: #ffffff;
 }
-.bv-filter-dropdown { margin-left: auto; flex: 0 0 auto; }
+.bv-filter-dropdown {
+  width: 100%;
+  margin-left: 0;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.bv-filter-prefix {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.bv-filter-trigger {
+  flex: 1 1 auto;
+  min-width: 0;
+  width: auto;
+}
+.bv-filter-menu {
+  width: 100%;
+  min-width: 190px;
+}
+.bv-header-controls {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+  align-items: center !important;
+  gap: 12px !important;
+  width: 100% !important;
+}
+.bv-stats-pills-group {
+  width: 100% !important;
+  justify-content: flex-start !important;
+  flex-wrap: nowrap !important;
+}
+.bv-header-search-wrap {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: none !important;
+  margin: 0 !important;
+}
+@media (max-width: 820px) {
+  .bv-header-controls {
+    grid-template-columns: 1fr !important;
+  }
+}
 .bv-table td { padding-top: 10px; padding-bottom: 10px; }
 .bv-driver-stack {
   display: flex;

@@ -957,9 +957,9 @@
             </div>
             <div class="bv-header-controls">
               <div class="bv-stats-pills-group">
-                <span id="bvTotalWinnersBadge" class="bv-winners-pill bv-stat-pill" tabindex="0" data-stat-tip="winners">WINNERS <strong>0</strong></span>
-                <span id="bvTotalRacesBadge" class="bv-winners-pill bv-stat-pill" tabindex="0" data-stat-tip="races">RACES <strong>0</strong></span>
-                <span id="bvTotalPlayersBadge" class="bv-winners-pill bv-stat-pill" tabindex="0" data-stat-tip="players">PLAYERS <strong>0</strong></span>
+                <span id="bvTotalWinnersBadge" class="bv-winners-pill bv-stat-pill" tabindex="0" data-stat-tip="winners">🏆 <strong>0</strong></span>
+                <span id="bvTotalRacesBadge" class="bv-winners-pill bv-stat-pill" tabindex="0" data-stat-tip="races">🏁 <strong>0</strong></span>
+                <span id="bvTotalPlayersBadge" class="bv-winners-pill bv-stat-pill" tabindex="0" data-stat-tip="players">🏎️ <strong>0</strong></span>
                 <button type="button" id="bvTotalClaimedBadge" class="bv-claimed-q-btn bv-stat-pill" data-stat-tip="claimed" aria-label="Claimed Profiles Info">?</button>
               </div>
               <div class="bv-header-search-wrap">
@@ -2257,19 +2257,19 @@
       const winPctShare = uniquePlayersCount > 0 ? Math.round((winnersCount / uniquePlayersCount) * 100) : 0;
 
       if (totalWinnersBadge) {
-        totalWinnersBadge.innerHTML = `WINNERS <strong>${esc(winnersCount)}</strong>`;
+        totalWinnersBadge.innerHTML = `🏆 <strong>${esc(winnersCount)}</strong>`;
         totalWinnersBadge.setAttribute('data-stat-title', 'UNIQUE RACE WINNERS');
         totalWinnersBadge.setAttribute('data-stat-detail', topDriver
           ? `${winnersCount} distinct drivers have won a Bayview race (${winPctShare}% of tracked drivers). Leader: ${topDriver.winner} (${topDriver.wins} wins).`
           : `${winnersCount} distinct drivers have won a Bayview Highway race.`);
       }
       if (totalRacesBadge) {
-        totalRacesBadge.innerHTML = `RACES <strong>${esc(totalRacesCount)}</strong>`;
+        totalRacesBadge.innerHTML = `🏁 <strong>${esc(totalRacesCount)}</strong>`;
         totalRacesBadge.setAttribute('data-stat-title', 'SETTLED BAYVIEW RACES');
         totalRacesBadge.setAttribute('data-stat-detail', `${totalRacesCount} completed Bayview Highway events counted. Total winner bounty distributed: ${formatMoney(totalPoolVal)}.`);
       }
       if (totalPlayersBadge) {
-        totalPlayersBadge.innerHTML = `PLAYERS <strong>${esc(uniquePlayersCount)}</strong>`;
+        totalPlayersBadge.innerHTML = `🏎️ <strong>${esc(uniquePlayersCount)}</strong>`;
         totalPlayersBadge.setAttribute('data-stat-title', 'DISTINCT PARTICIPANTS');
         totalPlayersBadge.setAttribute('data-stat-detail', `${uniquePlayersCount} unique driver names found across all Bayview race records, including archived races (${winnersCount} winners + ${Math.max(0, uniquePlayersCount - winnersCount)} challengers).`);
       }
