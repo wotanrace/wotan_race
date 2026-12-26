@@ -212,7 +212,15 @@
   -webkit-backface-visibility: hidden;
   border-radius: 14px;
   border: 2px solid rgba(234, 179, 8, 0.72);
-  background: linear-gradient(155deg, #1b212e 0%, #090c12 45%, #121c15 100%);
+  background-color: #101216;
+  background-image:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.045) 25%, transparent 25%),
+    linear-gradient(225deg, rgba(255, 255, 255, 0.03) 25%, transparent 25%),
+    linear-gradient(45deg, rgba(0, 0, 0, 0.38) 25%, transparent 25%),
+    linear-gradient(315deg, rgba(255, 255, 255, 0.02) 25%, #0c0e12 25%);
+  background-position: 8px 0, 8px 0, 0 0, 0 0;
+  background-size: 16px 16px;
+  background-repeat: repeat;
   padding: 11px;
   display: grid;
   gap: 8px;
@@ -225,8 +233,8 @@
     inset 0 0 28px rgba(234, 179, 8, 0.12);
 }
 .wcc-card-scene.is-doom-forged .wcc-face {
-  border-color: #39ff14;
-  box-shadow: 0 0 26px rgba(57, 255, 20, 0.22), inset 0 0 0 1px rgba(134, 239, 172, 0.3);
+  border-color: rgba(234, 179, 8, 0.85);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.82), inset 0 0 0 1px rgba(254, 240, 138, 0.3);
 }
 .wcc-card-scene.is-apex-elite .wcc-face {
   border-color: #facc15;
@@ -235,7 +243,7 @@
   position: absolute;
   inset: 0;
   transform: rotateY(180deg);
-  background: radial-gradient(circle at 50% 42%, #132a1a 0%, #09110d 55%, #040609 100%);
+  background: radial-gradient(circle at 50% 45%, #1a1409 0%, #0b0906 58%, #040404 100%) !important;
   padding: 12px;
   display: grid;
   align-content: stretch;
@@ -248,9 +256,8 @@
   background: linear-gradient(
     118deg,
     rgba(255, 255, 255, 0) 28%,
-    rgba(255, 246, 195, 0.16) 44%,
-    rgba(57, 255, 20, 0.14) 50%,
-    rgba(255, 255, 255, 0.24) 54%,
+    rgba(255, 246, 195, 0.14) 45%,
+    rgba(255, 255, 255, 0.2) 52%,
     rgba(255, 255, 255, 0) 68%
   );
   background-position: var(--gx, 50%) var(--gy, 50%);
@@ -282,13 +289,13 @@
 .wcc-flip-btn {
   padding: 2px 7px;
   border-radius: 5px;
-  border: 1px solid rgba(57, 255, 20, 0.45);
-  background: rgba(12, 34, 18, 0.72);
-  color: #86efac;
+  border: 1px solid rgba(234, 179, 8, 0.55);
+  background: rgba(24, 20, 10, 0.82);
+  color: #fde047;
   font: 800 8.5px Orbitron, sans-serif;
   cursor: pointer;
 }
-.wcc-flip-btn:hover { background: rgba(34, 197, 94, 0.3); color: #ffffff; }
+.wcc-flip-btn:hover { background: rgba(234, 179, 8, 0.28); color: #ffffff; }
 
 /* Inner Viewport Box w/ 3D Over-Border Bleed ("sangria interna") */
 .wcc-viewport {
@@ -296,17 +303,12 @@
   border-radius: 9px;
   overflow: visible;
   border: 1.5px solid rgba(234, 179, 8, 0.65);
-  background: radial-gradient(circle at 50% 62%, rgba(28, 42, 36, 0.65), #030508 78%);
+  background: linear-gradient(180deg, #13161d 0%, #07090d 100%);
   aspect-ratio: 16 / 10;
-  box-shadow: inset 0 0 22px rgba(0, 0, 0, 0.85), 0 0 14px rgba(234, 179, 8, 0.14);
+  box-shadow: inset 0 0 22px rgba(0, 0, 0, 0.9), 0 0 14px rgba(234, 179, 8, 0.12);
 }
 .wcc-viewport-glow {
-  position: absolute;
-  inset: 12% 10% 6%;
-  border-radius: 50%;
-  background: radial-gradient(circle, rgba(57, 255, 20, 0.24) 0%, rgba(57, 255, 20, 0) 70%);
-  pointer-events: none;
-  z-index: 1;
+  display: none !important;
 }
 /* 3/4 Side-Hero cutout spills softly across LEFT/RIGHT inner frame margins for 3D pop! */
 .wcc-hero-cutout {
@@ -318,7 +320,7 @@
   margin: -7% 0 0 -6%;
   object-fit: contain;
   display: block;
-  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.85)) drop-shadow(0 0 10px var(--wcc-neon, #39ff14));
+  filter: drop-shadow(0 8px 14px rgba(0, 0, 0, 0.9));
   pointer-events: none;
   transition: transform 0.35s ease;
 }
@@ -377,14 +379,14 @@
 .wcc-back-lattice {
   position: absolute;
   inset: 0;
-  background-image: repeating-linear-gradient(45deg, rgba(212, 175, 55, 0.06) 0px, rgba(212, 175, 55, 0.06) 1px, transparent 1px, transparent 16px),
-                    repeating-linear-gradient(-45deg, rgba(57, 255, 20, 0.05) 0px, rgba(57, 255, 20, 0.05) 1px, transparent 1px, transparent 16px);
+  background-image: repeating-linear-gradient(45deg, rgba(212, 175, 55, 0.075) 0px, rgba(212, 175, 55, 0.075) 1px, transparent 1px, transparent 16px),
+                    repeating-linear-gradient(-45deg, rgba(212, 175, 55, 0.05) 0px, rgba(212, 175, 55, 0.05) 1px, transparent 1px, transparent 16px);
   pointer-events: none;
 }
 .wcc-back-frame {
   position: relative;
   z-index: 3;
-  border: 1.5px solid rgba(234, 179, 8, 0.65);
+  border: 1.5px solid rgba(234, 179, 8, 0.82);
   border-radius: 10px;
   padding: 16px 12px;
   display: grid;
@@ -392,21 +394,21 @@
   justify-items: center;
   align-content: center;
   text-align: center;
-  background: radial-gradient(circle at 50% 50%, rgba(16, 42, 22, 0.45), rgba(4, 6, 8, 0.85));
+  background: radial-gradient(circle at 50% 50%, rgba(46, 35, 12, 0.42), rgba(5, 5, 4, 0.94));
 }
 .wcc-back-top { font: 800 9px Orbitron, sans-serif; letter-spacing: 0.14em; color: #fde047; }
 .wcc-back-medallion {
   width: 136px;
   height: 136px;
   border-radius: 50%;
-  border: 2px solid rgba(250, 204, 21, 0.72);
-  box-shadow: 0 0 28px rgba(57, 255, 20, 0.28), inset 0 0 18px rgba(234, 179, 8, 0.25);
+  border: 2px solid rgba(250, 204, 21, 0.82);
+  box-shadow: 0 0 26px rgba(234, 179, 8, 0.28), inset 0 0 18px rgba(234, 179, 8, 0.22);
   display: flex;
   align-items: center;
   justify-content: center;
-  background: radial-gradient(circle, rgba(22, 62, 32, 0.55), #040709);
+  background: radial-gradient(circle, rgba(46, 36, 12, 0.65), #060503);
 }
-.wcc-back-medallion img { width: 92px; height: 92px; object-fit: contain; filter: drop-shadow(0 0 14px rgba(57, 255, 20, 0.7)); }
+.wcc-back-medallion img { width: 92px; height: 92px; object-fit: contain; filter: drop-shadow(0 0 14px rgba(234, 179, 8, 0.65)) sepia(0.45) saturate(1.5); }
 .wcc-back-brand {
   font: 900 20px Orbitron, sans-serif;
   letter-spacing: 0.12em;
@@ -438,4 +440,82 @@
 }
 @media (max-width: 680px) {
   .bc-steps-grid, .bc-modes-grid { grid-template-columns: 1fr; }
+}
+
+/* Profile 5-Slot Card Frames */
+.wcc-profile-slots-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 14px;
+}
+@media (max-width: 1200px) {
+  .wcc-profile-slots-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
+@media (max-width: 720px) {
+  .wcc-profile-slots-grid { grid-template-columns: 1fr; }
+}
+.wcc-empty-slot-card {
+  min-height: 418px;
+  border-radius: 14px;
+  border: 2px dashed rgba(234, 179, 8, 0.45);
+  background-color: #0e1014;
+  background-image:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.03) 25%, transparent 25%),
+    linear-gradient(225deg, rgba(255, 255, 255, 0.02) 25%, transparent 25%),
+    linear-gradient(45deg, rgba(0, 0, 0, 0.35) 25%, transparent 25%),
+    linear-gradient(315deg, rgba(255, 255, 255, 0.015) 25%, #0b0d11 25%);
+  background-size: 16px 16px;
+  padding: 18px 14px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 12px;
+}
+.wcc-empty-slot-kicker {
+  font: 900 10px Orbitron, sans-serif;
+  letter-spacing: 0.14em;
+  color: #eab308;
+}
+.wcc-empty-slot-icon {
+  width: 58px;
+  height: 58px;
+  border-radius: 50%;
+  border: 1px solid rgba(234, 179, 8, 0.45);
+  background: rgba(234, 179, 8, 0.08);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: 900 22px Orbitron, sans-serif;
+  color: #fde047;
+}
+.wcc-empty-slot-title {
+  font: 800 12px Orbitron, sans-serif;
+  color: #e2e8f0;
+}
+.wcc-empty-slot-sub {
+  font-size: 11px;
+  line-height: 1.4;
+  color: #94a3b8;
+}
+.wcc-attach-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 9px 14px;
+  border-radius: 8px;
+  border: 1px solid rgba(234, 179, 8, 0.78);
+  background: linear-gradient(135deg, rgba(234, 179, 8, 0.24), rgba(113, 63, 18, 0.35));
+  color: #fef08a;
+  font: 900 10px Orbitron, sans-serif;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+.wcc-attach-btn:hover {
+  transform: translateY(-1px);
+  background: linear-gradient(135deg, rgba(234, 179, 8, 0.38), rgba(113, 63, 18, 0.5));
+  color: #ffffff;
 }

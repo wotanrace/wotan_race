@@ -2375,10 +2375,12 @@
           <div class="admin-tabs" role="tablist" style="margin-top:16px;">
             <button type="button" class="admin-tab-btn" data-prof-tab="info">01 // PERFIL</button>
             ${canEditOwnAvatar(vaultState.user) ? '<button type="button" class="admin-tab-btn" data-prof-tab="spotify">02 // SPOTIFY</button>' : ''}
-            <button type="button" class="admin-tab-btn" data-prof-tab="avatar">03 // AVATAR &amp; GARAGEM</button>
-            ${isOwnerAdmin(vaultState.user) ? '<button type="button" class="admin-tab-btn" data-prof-tab="photos">04 // ADMIN PHOTOS</button>' : ''}
-            <button type="button" class="admin-tab-btn" data-prof-tab="tuning">05 // NFS MW TUNING</button>
-            <button type="button" class="admin-tab-btn" data-prof-tab="doom" style="color:#7dff68;border-color:rgba(57,255,20,.48);">06 // DOOM</button>
+            <button type="button" class="admin-tab-btn" data-prof-tab="garage">03 // GARAGE (2)</button>
+            <button type="button" class="admin-tab-btn" data-prof-tab="carcards" style="color:#fde047;border-color:rgba(234,179,8,.48);">04 // CAR'ds (5)</button>
+            <button type="button" class="admin-tab-btn" data-prof-tab="avatar">05 // AVATAR</button>
+            ${isOwnerAdmin(vaultState.user) ? '<button type="button" class="admin-tab-btn" data-prof-tab="photos">06 // ADMIN PHOTOS</button>' : ''}
+            <button type="button" class="admin-tab-btn" data-prof-tab="tuning">07 // NFS MW TUNING</button>
+            <button type="button" class="admin-tab-btn" data-prof-tab="doom" style="color:#7dff68;border-color:rgba(57,255,20,.48);">08 // DOOM</button>
             <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
               <span id="profAdminLinkWrap"></span>
               <a class="admin-action-btn" href="${linkBase}inventory/">VER LOJA FANTASMA &amp; INVENTÁRIO &gt;&gt;&gt;</a>
@@ -2391,7 +2393,14 @@
       `;
 
       const tabBody = document.getElementById('profileTabBody');
-      let activeProfTab = window.location.hash === '#spotify' && canEditOwnAvatar(vaultState.user) ? 'spotify' : (window.location.hash === '#avatar' ? 'avatar' : (window.location.hash === '#tuning' ? 'tuning' : (window.location.hash === '#doom' ? 'doom' : (window.location.hash === '#photos' && isOwnerAdmin(vaultState.user) ? 'photos' : 'info'))));
+      let activeProfTab = window.location.hash === '#spotify' && canEditOwnAvatar(vaultState.user)
+        ? 'spotify'
+        : (window.location.hash === '#garage' ? 'garage'
+        : (window.location.hash === '#carcards' ? 'carcards'
+        : (window.location.hash === '#avatar' ? 'avatar'
+        : (window.location.hash === '#tuning' ? 'tuning'
+        : (window.location.hash === '#doom' ? 'doom'
+        : (window.location.hash === '#photos' && isOwnerAdmin(vaultState.user) ? 'photos' : 'info'))))));
       let lastProfEmail = (vaultState.user && vaultState.user.email) || '';
       let lastProfSig = JSON.stringify((vaultState.user && vaultState.user.avatarConfig) || null);
       let lastProfAuth = canEditOwnAvatar(vaultState.user);
@@ -2504,6 +2513,223 @@
             saveSpotify(spotifyUrl);
           });
           document.getElementById('profSpotifyClear').addEventListener('click', () => { input.value = ''; saveSpotify(''); });
+          return;
+        }
+
+        const mountBlueprintGarage = async (bpBox, editable, fbSlot = '', fbType = '', fbText = '') => {
+          if (!bpBox) return;
+          const nick = String((user && user.nickname) || '').trim();
+          const nickKey = nick.toLowerCase();
+          let carsMap = {};
+          try {
+            const sr = await fetch(root + 'data/player_cars.json?v=20261225pc1', { cache: 'no-cache' });
+            if (sr.ok) { const sj = await sr.json(); if (sj && sj.cars) Object.assign(carsMap, sj.cars); }
+          } catch (_) {}
+          if (getApiUrl()) {
+            try {
+              const lr = await fetch(getApiUrl() + '?action=playerCars&_=' + Date.now(), { cache: 'no-store' });
+              if (lr.ok) {
+                const lj = await lr.json();
+                if (lj && lj.ok && lj.cars) {
+                  Object.keys(lj.cars).forEach(k => { carsMap[k.toLowerCase()] = Object.assign({}, carsMap[k.toLowerCase()] || {}, lj.cars[k]); });
+                }
+              }
+            } catch (_) {}
+          }
+          const rec = carsMap[nickKey] || {};
+          const nowMs = Date.now();
+          const slotHtml = (slotKey, title) => {
+            const ent = rec[slotKey] || null;
+            const isCustom = Boolean(ent && ent.carId);
+            const nextMs = Number((ent && ent.nextChangeAtMs) || 0);
+            const locked = isCustom && nextMs > nowMs;
+            const lockDate = locked ? String(ent.nextChangeAt || new Date(nextMs).toISOString()).slice(0, 16).replace('T', ' ') + ' UTC' : '';
+            const modelTxt = isCustom ? (ent.carLabel || ent.carId) : 'Wotan Hummer H2';
+            const plateTxt = isCustom ? (ent.plate || ent.carId) : 'WOTAN';
+            const href = isCustom ? (ent.presetSlug ? `${linkBase}garage/?car=${encodeURIComponent(ent.presetSlug)}` : `${linkBase}garage/?driver=${encodeURIComponent(nick)}&slot=${slotKey}`) : `${linkBase}garage/?car=hummer`;
+            const fb = fbSlot === slotKey && fbText ? `<div class="bv-gr-fb ${fbType === 'err' ? 'is-err' : 'is-ok'}">${escapeHtml(fbText)}</div>` : '';
+            return `<article class="bv-gr-slot-card${isCustom ? ' is-custom' : ' is-default'}">
+              <div class="bv-gr-slot-media"><img src="${escapeHtml(root)}assets/wotan_hummer.png" alt="${escapeHtml(modelTxt)}"><span class="bv-gr-slot-kicker">${title}</span><span class="bv-gr-slot-src${isCustom ? ' is-live' : ''}">${isCustom ? escapeHtml(String(ent.source || 'SITE').replace(/_/g, ' ')) : 'DEFAULT'}</span></div>
+              <div class="bv-gr-slot-body">
+                <div class="bv-gr-slot-title"><strong>${escapeHtml(modelTxt)}</strong><span class="bv-gr-plate">${escapeHtml(plateTxt)}</span></div>
+                <a class="bv-tab-action-link bv-gr-view-btn" href="${escapeHtml(href)}">VIEW IN 3D GARAGE →</a>
+                ${editable ? `<div class="bv-gr-upload-row"><label class="bv-gr-upload-btn${locked ? ' is-locked' : ''}">${locked ? `LOCKED (${escapeHtml(lockDate)})` : 'UPLOAD .NFSBUILD.JSON'}<input type="file" accept=".json,.nfsbuild" data-prof-bp-slot="${slotKey}" ${locked ? 'disabled' : ''} hidden></label><small>Discord: <code>/${slotKey === 'backup' ? 'backup_car' : 'main_car'}</code> · 7-day lock</small></div>${fb}` : '<small class="bv-gr-slot-hint">Sign in to upload your .nfsbuild.json (7-day lock).</small>'}
+              </div>
+            </article>`;
+          };
+          bpBox.innerHTML = `<div class="bv-gr-onboard-head"><div><small>MAIN &amp; BACKUP 3D BLUEPRINTS (.NFSBUILD.JSON · MAX 64 KB)</small><h4>YOUR GARAGE (2 CARS) — 7-DAY COOLDOWN PER SLOT</h4></div><a class="bv-tab-action-link" href="${linkBase}cemetery/">CEMETERY 3D →</a></div>
+            <div class="bv-gr-slots-grid">${slotHtml('main', 'MAIN CAR')}${slotHtml('backup', 'BACKUP CAR')}</div>
+            <div class="bv-gr-onboard-steps">
+              <div><b>01</b><span>Join <a href="https://discord.gg/exwPFsSKb" target="_blank" rel="noopener">Discord</a> &amp; run <code>/gametag</code>, <code>/nationality</code>, <code>/car</code>.</span></div>
+              <div><b>02</b><span>Issue your <strong>Driver License</strong> (<code>VISA PASS</code> / <code>WR-XXXX</code>).</span></div>
+              <div><b>03</b><span>Run <code>/reset_my_password</code> in <code>#reset_password</code> &amp; sign in on site.</span></div>
+              <div><b>04</b><span>Upload cars here or via <code>/main_car</code> &amp; <code>/backup_car</code> and set Spotify.</span></div>
+            </div>`;
+          bpBox.querySelectorAll('[data-prof-bp-slot]').forEach(inp => {
+            inp.addEventListener('change', async ev => {
+              const file = ev.target.files && ev.target.files[0];
+              const slotKey = inp.dataset.profBpSlot === 'backup' ? 'backup' : 'main';
+              inp.value = '';
+              if (!file) return;
+              try {
+                const text = await file.text();
+                if (text.length > 65536 || /"(?:__proto__|constructor|prototype)"\s*:/i.test(text) || /[<>]/.test(text)) {
+                  throw new Error('Rejected: invalid size or unsafe content.');
+                }
+                const bp = JSON.parse(text);
+                if (!bp || bp.format !== 'nfsu2-car-blueprint' || bp.v !== 1 || bp.game !== 'ug2') {
+                  throw new Error('Only standardized NFSU2 .nfsbuild.json (v1) files are accepted.');
+                }
+                const res = await apiPostAction({ action: 'savePlayerCarBlueprint', sessionToken: vaultState.sessionToken, slot: slotKey, blueprint: bp });
+                if (!res || !res.ok) throw new Error((res && res.error) || 'Upload rejected.');
+                await mountBlueprintGarage(bpBox, editable, slotKey, 'ok', `Saved ${res.entry?.carLabel || bp.carModel?.id}! ${res.alert || '7-day cooldown active.'}`);
+              } catch (err) {
+                await mountBlueprintGarage(bpBox, editable, slotKey, 'err', String((err && err.message) || err));
+              }
+            });
+          });
+        };
+
+        if (activeProfTab === 'garage') {
+          const loggedIn = Boolean(user);
+          tabBody.innerHTML = `
+            <section class="hud-card" id="garage">
+              <div class="hud-card-header"><span class="hud-header-accent">03 //</span> GARAGE (2 CARS — MAIN &amp; BACKUP)</div>
+              <div class="hud-card-body">
+                <div id="profileGarageGate"></div>
+                <section id="profileGarageBpBox" class="bv-gr-onboard-card" aria-label="Main and Backup 3D Car Blueprints"></section>
+              </div>
+            </section>
+          `;
+          if (!loggedIn) {
+            mountReadonlyLoginGate(document.getElementById('profileGarageGate'), 'Sign in to manage your 2 Garage cars (Main & Backup .nfsbuild.json).');
+          }
+          mountBlueprintGarage(document.getElementById('profileGarageBpBox'), loggedIn);
+          return;
+        }
+
+        if (activeProfTab === 'carcards') {
+          const loggedIn = Boolean(user);
+          const nick = String((user && (user.nickname || user.displayNick)) || 'PILOT').trim();
+          const nickKey = nick.toLowerCase();
+          const localKey = 'wotan_user_carcards_v1_' + (nickKey || 'guest');
+          tabBody.innerHTML = `
+            <section class="hud-card" id="carcards">
+              <div class="hud-card-header"><span class="hud-header-accent">04 //</span> BATTLE CAR'ds — 5 MONTHLY DECK FRAMES</div>
+              <div class="hud-card-body">
+                <div id="profileCarCardsGate"></div>
+                <div id="profileCarCardsStatus" class="comment-feedback" role="status" aria-live="polite" style="margin-bottom:12px;"></div>
+                <div id="profileCarCardsGrid" class="wcc-profile-slots-grid"></div>
+              </div>
+            </section>
+          `;
+          if (!loggedIn) {
+            mountReadonlyLoginGate(document.getElementById('profileCarCardsGate'), 'Sign in to attach .nfsbuild.json files and forge up to 5 Battle CAR\'ds.');
+          }
+          const gridEl = document.getElementById('profileCarCardsGrid');
+          const statusEl = document.getElementById('profileCarCardsStatus');
+          const E = window.WotanCarCardsEngine;
+
+          const loadUserSlots = async () => {
+            const slots = [null, null, null, null, null];
+            try {
+              const cached = JSON.parse(localStorage.getItem(localKey) || '[]');
+              if (Array.isArray(cached)) {
+                cached.slice(0, 5).forEach((item, i) => { if (item && item.ok) slots[i] = item; });
+              }
+            } catch (_) {}
+            if (loggedIn && getApiUrl() && nickKey) {
+              try {
+                const r = await fetch(getApiUrl() + '?action=battleCards&owner=' + encodeURIComponent(nick) + '&_=' + Date.now(), { cache: 'no-store' });
+                if (r.ok) {
+                  const j = await r.json();
+                  const list = (j && (j.cards || j.deck)) || [];
+                  if (Array.isArray(list)) {
+                    list.slice(0, 5).forEach((rawCard, idx) => {
+                      const slotIdx = Number.isInteger(rawCard.slot) ? Math.max(0, Math.min(4, rawCard.slot)) : idx;
+                      if (rawCard && rawCard.blueprint && E) {
+                        const built = E.computeCarCardStats(rawCard.blueprint, { owner: nick, cardId: rawCard.cardId });
+                        if (built && built.ok) slots[slotIdx] = built;
+                      } else if (rawCard && rawCard.ok) {
+                        slots[slotIdx] = rawCard;
+                      }
+                    });
+                  }
+                }
+              } catch (_) {}
+            }
+            return slots;
+          };
+
+          const renderSlots = async () => {
+            if (!gridEl) return;
+            const slots = await loadUserSlots();
+            gridEl.innerHTML = slots.map((card, idx) => {
+              if (card && E) {
+                return `<div class="wcc-slot-filled" data-slot-idx="${idx}">${E.renderCarCardHtml(card, { assetBase: '../assets/car_cards/', licenseBase: '../assets/licenses/', cardId: card.cardId || ('SLOT_' + (idx + 1)) })}</div>`;
+              }
+              return `
+                <article class="wcc-empty-slot-card" data-slot-idx="${idx}">
+                  <span class="wcc-empty-slot-kicker">SLOT 0${idx + 1} // EMPTY</span>
+                  <div class="wcc-empty-slot-icon">+</div>
+                  <strong class="wcc-empty-slot-title">NO CAR'd GENERATED</strong>
+                  <p class="wcc-empty-slot-sub">Attach a standardized <code>.nfsbuild.json</code> (v1) blueprint to forge this card.</p>
+                  ${loggedIn
+                    ? `<label class="wcc-attach-btn">ATTACH .JSON<input type="file" accept=".json,.nfsbuild" data-card-attach-slot="${idx}" hidden></label>`
+                    : `<span class="wcc-empty-slot-sub">Sign in to attach</span>`}
+                </article>
+              `;
+            }).join('');
+
+            gridEl.querySelectorAll('.wcc-card-scene').forEach(sceneEl => {
+              const card3d = sceneEl.querySelector('.wcc-card-3d');
+              sceneEl.addEventListener('click', () => sceneEl.classList.toggle('is-flipped'));
+              sceneEl.addEventListener('pointermove', e => {
+                if (sceneEl.classList.contains('is-flipped') || !card3d) return;
+                const r = sceneEl.getBoundingClientRect();
+                const nx = (e.clientX - r.left) / r.width - 0.5;
+                const ny = (e.clientY - r.top) / r.height - 0.5;
+                card3d.style.setProperty('--ry', (nx * 14).toFixed(2) + 'deg');
+                card3d.style.setProperty('--rx', (-ny * 12).toFixed(2) + 'deg');
+              });
+              sceneEl.addEventListener('pointerleave', () => {
+                if (!card3d) return;
+                card3d.style.setProperty('--ry', '0deg');
+                card3d.style.setProperty('--rx', '0deg');
+              });
+            });
+
+            gridEl.querySelectorAll('[data-card-attach-slot]').forEach(inp => {
+              inp.addEventListener('change', async ev => {
+                const file = ev.target.files && ev.target.files[0];
+                const slotIdx = Number(inp.dataset.cardAttachSlot || 0);
+                inp.value = '';
+                if (!file || !E) return;
+                try {
+                  if (statusEl) statusEl.textContent = `Validating ${file.name} for Slot 0${slotIdx + 1}...`;
+                  const text = await file.text();
+                  const val = E.validateNfsBuildClient(text);
+                  if (!val || !val.ok) throw new Error((val && val.error) || 'Invalid .nfsbuild.json file.');
+                  const card = E.computeCarCardStats(val.blueprint, { owner: nick });
+                  if (!card || !card.ok) throw new Error('Could not compute card stats.');
+                  card.cardId = `CARD_${nickKey}_${slotIdx + 1}_${Date.now().toString(36)}`;
+                  if (getApiUrl() && vaultState.sessionToken) {
+                    try {
+                      await apiPostAction({ action: 'forgeCarCard', sessionToken: vaultState.sessionToken, slot: slotIdx, blueprint: val.blueprint });
+                    } catch (_) {}
+                  }
+                  const cur = await loadUserSlots();
+                  cur[slotIdx] = card;
+                  try { localStorage.setItem(localKey, JSON.stringify(cur)); } catch (_) {}
+                  if (statusEl) statusEl.textContent = `Generated ${card.carLabel} (${card.ovr} OVR / ${card.totalHp} HP) in Slot 0${slotIdx + 1}!`;
+                  await renderSlots();
+                } catch (err) {
+                  if (statusEl) statusEl.textContent = String((err && err.message) || err);
+                }
+              });
+            });
+          };
+          renderSlots();
           return;
         }
 
