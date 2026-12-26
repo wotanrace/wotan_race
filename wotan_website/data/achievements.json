@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-26T06:53:47.377481+00:00",
+  "updatedAt": "2026-12-26T07:03:59.788483+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -12923,6 +12923,12 @@
         },
         "zico_brk": {
           "nickname": "ZICO_BRK"
+        },
+        "ivan34544555": {
+          "nickname": "ivan34544555"
+        },
+        "rejhones": {
+          "nickname": "rejhones"
         }
       }
     },
