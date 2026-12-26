@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-26T08:17:05.953669+00:00",
+  "updatedAt": "2026-12-26T08:27:42.794980+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -13148,6 +13148,33 @@
         },
         "vicata47": {
           "nickname": "Vicata47"
+        },
+        "crestic": {
+          "nickname": "crestic"
+        },
+        "dragonpl": {
+          "nickname": "DragonPL"
+        },
+        "dv6661": {
+          "nickname": "DV6661"
+        },
+        "kal_el-": {
+          "nickname": "kal_el-"
+        },
+        "krauzy": {
+          "nickname": "krauzy"
+        },
+        "mkz_rocketbunny": {
+          "nickname": "MKZ_RocketBunny"
+        },
+        "pampee": {
+          "nickname": "Pampee"
+        },
+        "rosairouz": {
+          "nickname": "Rosairouz"
+        },
+        "sud": {
+          "nickname": "Sud"
         }
       }
     },
