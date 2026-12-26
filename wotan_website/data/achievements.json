@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-26T09:52:09.953945+00:00",
+  "updatedAt": "2026-12-26T10:02:45.639370+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -13343,6 +13343,36 @@
         },
         "zemluakovich": {
           "nickname": "zemluakovich"
+        },
+        "anturik": {
+          "nickname": "Anturik"
+        },
+        "fuckerbanan": {
+          "nickname": "FuckerBANAN"
+        },
+        "ian676": {
+          "nickname": "Ian676"
+        },
+        "js_is_here": {
+          "nickname": "js_is_here"
+        },
+        "logiczone": {
+          "nickname": "LogicZone"
+        },
+        "manual_mission": {
+          "nickname": "manual_mission"
+        },
+        "psxrdr": {
+          "nickname": "psxrdr"
+        },
+        "santosx": {
+          "nickname": "SantosX"
+        },
+        "suckmydickq": {
+          "nickname": "suckmydickq"
+        },
+        "xbec1k": {
+          "nickname": "XBEC1k"
         }
       }
     },
