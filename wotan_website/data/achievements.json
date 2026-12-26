@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-26T03:57:22.274271+00:00",
+  "updatedAt": "2026-12-26T04:07:57.154287+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -12458,6 +12458,15 @@
         },
         "sle333": {
           "nickname": "sle333"
+        },
+        "durrundundum": {
+          "nickname": "Durrundundum"
+        },
+        "fra92nk": {
+          "nickname": "fra92nk"
+        },
+        "ned7": {
+          "nickname": "NED7"
         }
       }
     },
