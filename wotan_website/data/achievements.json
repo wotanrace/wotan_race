@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-26T02:23:58.360240+00:00",
+  "updatedAt": "2026-12-26T02:34:09.769591+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -12239,6 +12239,18 @@
         },
         "zizzykaijybara": {
           "nickname": "ZizzyKaijYbara"
+        },
+        "carnafe": {
+          "nickname": "Carnafe"
+        },
+        "hiroka": {
+          "nickname": "HIROKA"
+        },
+        "nazril1686": {
+          "nickname": "Nazril1686"
+        },
+        "pnlbr": {
+          "nickname": "PNLBR"
         }
       }
     },
