@@ -136,7 +136,7 @@
         left: 50% !important;
         transform: translateX(-50%) !important;
         width: min(1260px, calc(100% - 20px)) !important;
-        z-index: 950 !important;
+        z-index: 9999 !important;
         margin: 0 !important;
         border-top: 0 !important;
         border-radius: 0 0 12px 12px !important;

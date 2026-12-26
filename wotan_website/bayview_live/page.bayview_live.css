@@ -5875,7 +5875,7 @@ html[data-samsung-mobile="true"] .bv-claim-popover {
 }
 #bvFloatingThead {
   position: fixed;
-  z-index: 900;
+  z-index: 9990;
   overflow: hidden;
   background: #0d0f17;
   border-bottom: 2px solid #e10600;
