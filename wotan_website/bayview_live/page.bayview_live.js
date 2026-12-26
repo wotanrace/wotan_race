@@ -381,9 +381,11 @@
   }
 
   function formatMoney(val) {
-    const num = Number(val || 0);
+    const num = typeof val === 'number' ? val : Number(String(val || '').replace(/[^0-9.-]/g, ''));
     if (!Number.isFinite(num) || num <= 0) return '$0';
-    return '$' + Math.round(num).toLocaleString('en-US');
+    if (num >= 1000000) return '$' + (num / 1000000).toFixed(2).replace(/\.?0+$/, '') + 'M';
+    if (num >= 1000) return '$' + (num / 1000).toFixed(1).replace(/\.0$/, '') + 'K';
+    return '$' + Math.round(num);
   }
 
   function toEpochMs(value) {
@@ -943,19 +945,29 @@
                 <span id="bvTotalWinnersBadge" class="bv-winners-pill bv-stat-pill" tabindex="0" data-stat-tip="winners">WINNERS <strong>0</strong></span>
                 <span id="bvTotalRacesBadge" class="bv-winners-pill bv-stat-pill" tabindex="0" data-stat-tip="races">RACES <strong>0</strong></span>
                 <span id="bvTotalPlayersBadge" class="bv-winners-pill bv-stat-pill" tabindex="0" data-stat-tip="players">PLAYERS <strong>0</strong></span>
-                <span id="bvTotalClaimedBadge" class="bv-winners-pill bv-stat-pill" tabindex="0" data-stat-tip="claimed">CLAIMED <strong>0</strong></span>
               </div>
+              <button type="button" id="bvTotalClaimedBadge" class="bv-claimed-medallion bv-stat-pill" data-stat-tip="claimed" aria-label="Claimed Profiles">
+                <span class="bv-medallion-icon" aria-hidden="true">🏅</span>
+                <strong id="bvClaimedMedallionCount">0</strong>
+              </button>
               <div class="bv-header-search-wrap">
                 <input id="bvSearchInput" class="bv-search-input bv-header-search" type="search" placeholder="Search driver..." autocomplete="off">
               </div>
-              <div class="bv-sort-group" role="group" aria-label="Sort order">
-                <button type="button" class="bv-sort-btn active" data-sort="wins">Wins</button>
-                <button type="button" class="bv-sort-btn" data-sort="doom">DOOM 10K</button>
-                <button type="button" class="bv-sort-btn" data-sort="recent">Recent</button>
-                <button type="button" class="bv-sort-btn" data-sort="bestTime">Best Time</button>
-                <button type="button" class="bv-sort-btn" data-sort="skulls">Skulls</button>
-                <button type="button" class="bv-sort-btn" data-sort="streaks">Streaks</button>
-                <button type="button" class="bv-sort-btn" data-sort="cars">Cars</button>
+              <div class="bv-filter-dropdown" id="bvFilterDropdown">
+                <span class="bv-filter-prefix"><span class="bv-filter-slash">//</span> FILTER BY</span>
+                <button type="button" id="bvFilterTrigger" class="bv-filter-trigger" aria-haspopup="listbox" aria-expanded="false">
+                  <span id="bvFilterActiveLabel">WINS</span>
+                  <span class="bv-filter-caret" aria-hidden="true">▾</span>
+                </button>
+                <div id="bvFilterMenu" class="bv-filter-menu" role="listbox" aria-label="Filter by" hidden>
+                  <button type="button" class="bv-filter-opt active" role="option" data-sort="wins">WINS</button>
+                  <button type="button" class="bv-filter-opt" role="option" data-sort="doom">DOOM 10K</button>
+                  <button type="button" class="bv-filter-opt" role="option" data-sort="recent">RECENT</button>
+                  <button type="button" class="bv-filter-opt" role="option" data-sort="bestTime">BEST TIME</button>
+                  <button type="button" class="bv-filter-opt" role="option" data-sort="skulls">SKULLS</button>
+                  <button type="button" class="bv-filter-opt" role="option" data-sort="streaks">STREAKS</button>
+                  <button type="button" class="bv-filter-opt" role="option" data-sort="cars">CARS</button>
+                </div>
               </div>
             </div>
           </div>
@@ -974,7 +986,7 @@
                     <th>WIN %</th>
                     <th>BEST TIME</th>
                     <th class="bv-th-lastwin">LAST WIN (<span data-time-zone-heading>${esc(getSelectedTimeZone().tag)}</span>)</th>
-                    <th class="bv-th-bounty">TOTAL BOUNTY</th>
+                    <th class="bv-th-bounty">BOUNTY</th>
                     <th class="bv-report-th">REPORT</th>
                   </tr>
                 </thead>
@@ -2251,7 +2263,9 @@
         totalPlayersBadge.setAttribute('data-stat-detail', `${uniquePlayersCount} unique driver names found across all Bayview race records, including archived races (${winnersCount} winners + ${Math.max(0, uniquePlayersCount - winnersCount)} challengers).`);
       }
       if (totalClaimedBadge) {
-        totalClaimedBadge.innerHTML = `CLAIMED <strong>${esc(claimedCount)}</strong>`;
+        const cntEl = document.getElementById('bvClaimedMedallionCount');
+        if (cntEl) cntEl.textContent = String(claimedCount);
+        else totalClaimedBadge.innerHTML = `<span class="bv-medallion-icon" aria-hidden="true">🏅</span><strong>${esc(claimedCount)}</strong>`;
         totalClaimedBadge.setAttribute('data-stat-title', 'CLAIMED PROFILES');
         totalClaimedBadge.setAttribute('data-stat-detail', `${claimedCount} claimed driver profiles synced (${claimedPctShare}% of tracked players) with nationality & car via website, Discord or in-game chat.`);
       }
@@ -2858,8 +2872,8 @@
 ${streaksMode
             ? '<th class="bv-th-streak">CURRENT STREAK</th><th class="bv-th-streak">BEST STREAK</th><th class="bv-th-lastwin">LAST WIN</th>'
             : skullsMode
-            ? '<th class="bv-th-skull is-gold">GOLD <span class="bv-skull-emoji is-gold" aria-hidden="true">💀</span></th><th class="bv-th-skull is-silver">SILVER <span class="bv-skull-emoji is-silver" aria-hidden="true">💀</span></th><th class="bv-th-skull is-bronze">BRONZE <span class="bv-skull-emoji is-bronze" aria-hidden="true">💀</span></th><th>BEST TIME</th><th class="bv-th-bounty">TOTAL BOUNTY</th>'
-            : '<th title="General Lifetime Wins">WIN (ALL)</th><th class="bv-th-doom" title="DOOM Season Wins in 10,000-race cycle (target: 777)">DOOM (10K)</th><th>WIN %</th><th>BEST TIME</th><th class="bv-th-lastwin">LAST WIN (<span data-time-zone-heading>' + esc(getSelectedTimeZone().tag) + '</span>)</th><th class="bv-th-bounty">TOTAL BOUNTY</th>'}
+            ? '<th class="bv-th-skull is-gold">GOLD <span class="bv-skull-emoji is-gold" aria-hidden="true">💀</span></th><th class="bv-th-skull is-silver">SILVER <span class="bv-skull-emoji is-silver" aria-hidden="true">💀</span></th><th class="bv-th-skull is-bronze">BRONZE <span class="bv-skull-emoji is-bronze" aria-hidden="true">💀</span></th><th>BEST TIME</th><th class="bv-th-bounty">BOUNTY</th>'
+            : '<th title="General Lifetime Wins">WIN (ALL)</th><th class="bv-th-doom" title="DOOM Season Wins in 10,000-race cycle (target: 777)">DOOM (10K)</th><th>WIN %</th><th>BEST TIME</th><th class="bv-th-lastwin">LAST WIN (<span data-time-zone-heading>' + esc(getSelectedTimeZone().tag) + '</span>)</th><th class="bv-th-bounty">BOUNTY</th>'}
           <th class="bv-report-th">REPORT</th>`;
       }
       const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
@@ -3021,7 +3035,7 @@ ${streaksMode
                   ${!skullsMode && !streaksMode ? `<td class="bv-mono">${esc(sharePct)}</td>` : ''}
 ${!streaksMode ? `                  <td class="bv-mono">${esc(p.bestTime || '--')}</td>` : ''}
                   ${!skullsMode && !streaksMode ? `<td class="bv-mono bv-td-lastwin">${renderUtcTimeNode(p.lastAt, { seconds: false, tabularClock: true })}</td>` : ''}
-                  <td class="bv-prize">${esc(skullsMode ? (skullCounts.totalBounty || formatMoney(skullCounts.totalBountyValue)) : (p.totalPrize || formatMoney(p.totalPrizeValue)))}</td>
+                  <td class="bv-prize">${esc(skullsMode ? formatMoney(skullCounts.totalBountyValue || skullCounts.totalBounty) : formatMoney(p.totalPrizeValue || p.totalPrize))}</td>
                   <td class="bv-report-td">
                     <button type="button" class="bv-report-btn" data-report-driver="${esc(p.winner)}" data-report-race-id="${esc(rIdStr)}" data-report-race-num="${esc(rNum)}" title="Report ${esc(p.winner)}" aria-label="Report ${esc(p.winner)}">${reportIconSvg}</button>
                   </td>
@@ -3412,15 +3426,34 @@ ${!streaksMode ? `                  <td class="bv-mono">${esc(p.bestTime || '--'
       });
     }
 
-    appEl.querySelectorAll('[data-sort]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        const selectedSort = btn.getAttribute('data-sort') || 'wins';
-        state.sortBy = selectedSort;
-        state.page = 1;
-        appEl.querySelectorAll('[data-sort]').forEach(b => b.classList.toggle('active', b === btn));
-        renderRankingViews();
+    const filterDrop = document.getElementById('bvFilterDropdown');
+    const filterTrigger = document.getElementById('bvFilterTrigger');
+    const filterMenu = document.getElementById('bvFilterMenu');
+    const filterActiveLbl = document.getElementById('bvFilterActiveLabel');
+    if (filterTrigger && filterMenu) {
+      const setMenuOpen = open => {
+        filterMenu.hidden = !open;
+        filterTrigger.setAttribute('aria-expanded', String(open));
+      };
+      filterTrigger.addEventListener('click', e => {
+        e.stopPropagation();
+        setMenuOpen(filterMenu.hidden);
       });
-    });
+      document.addEventListener('click', e => {
+        if (filterDrop && !filterDrop.contains(e.target)) setMenuOpen(false);
+      });
+      filterMenu.querySelectorAll('[data-sort]').forEach(opt => {
+        opt.addEventListener('click', () => {
+          const selectedSort = opt.getAttribute('data-sort') || 'wins';
+          state.sortBy = selectedSort;
+          state.page = 1;
+          if (filterActiveLbl) filterActiveLbl.textContent = opt.textContent.trim();
+          filterMenu.querySelectorAll('[data-sort]').forEach(b => b.classList.toggle('active', b === opt));
+          setMenuOpen(false);
+          renderRankingViews();
+        });
+      });
+    }
 
     async function refreshExcommunicadoRules() {
       try {

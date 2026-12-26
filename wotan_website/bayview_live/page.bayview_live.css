@@ -1683,6 +1683,8 @@
 .bv-table-wrap {
   width: 100%;
   overflow-x: auto;
+  overflow-y: auto;
+  max-height: 72vh;
 }
 
 .bv-table {
@@ -1725,6 +1727,9 @@
 }
 
 .bv-table th {
+  position: sticky;
+  top: 0;
+  z-index: 6;
   padding: 10px 7px;
   text-align: left;
   font-family: var(--font-display);
@@ -1732,8 +1737,9 @@
   font-weight: 800;
   letter-spacing: 0.06em;
   color: var(--red-glow);
-  background: var(--bg-panel);
+  background: #101118;
   border-bottom: 2px solid var(--red);
+  box-shadow: 0 2px 0 var(--red);
   white-space: nowrap;
 }
 
@@ -5661,3 +5667,100 @@ html[data-samsung-mobile="true"] .bv-claim-popover {
 .bv-car-holder-cell{display:inline-flex;align-items:center;gap:8px;min-width:0}
 .bv-mob-rank-table.is-cars{overflow-x:auto}
 .bv-mob-rank-table.is-cars .bv-mob-rank-thead,.bv-mob-rank-table.is-cars .bv-mob-rank-row{grid-template-columns:30px minmax(88px,1.2fr) 44px 44px 36px 40px 58px minmax(76px,1fr);min-width:480px;gap:6px}
+
+
+/* Filter Dropdown (// red + gray site bg + large white text + 30% red hover) & Claimed Medallion */
+.bv-filter-dropdown {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.bv-filter-prefix {
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  color: #cbd5e1;
+  white-space: nowrap;
+}
+.bv-filter-slash {
+  color: #ef4444;
+  font-weight: 900;
+}
+.bv-filter-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-width: 148px;
+  padding: 8px 14px;
+  border-radius: 9px;
+  background: #181b24;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 0.92rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+.bv-filter-trigger:hover {
+  background: rgba(239, 68, 68, 0.30);
+  border-color: rgba(239, 68, 68, 0.65);
+}
+.bv-filter-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 40;
+  min-width: 190px;
+  padding: 6px;
+  border-radius: 10px;
+  background: #161922;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.85);
+  display: grid;
+  gap: 3px;
+}
+.bv-filter-menu[hidden] { display: none; }
+.bv-filter-opt {
+  width: 100%;
+  text-align: left;
+  padding: 9px 12px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: #ffffff;
+  font-family: var(--font-display);
+  font-size: 0.9rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+  cursor: pointer;
+}
+.bv-filter-opt:hover {
+  background: rgba(239, 68, 68, 0.30);
+}
+.bv-filter-opt.active {
+  background: rgba(239, 68, 68, 0.45);
+  color: #ffffff;
+}
+.bv-claimed-medallion {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: radial-gradient(circle at 30% 30%, #262214, #101118);
+  border: 1px solid rgba(234, 179, 8, 0.55);
+  color: #fde047;
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 900;
+  cursor: pointer;
+  flex: 0 0 auto;
+}
+.bv-claimed-medallion:hover {
+  background: rgba(239, 68, 68, 0.30);
+  border-color: rgba(239, 68, 68, 0.75);
+}
