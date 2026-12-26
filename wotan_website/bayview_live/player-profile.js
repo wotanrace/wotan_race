@@ -488,12 +488,12 @@
           }
           return achievementsData || { definitions: [], _loadedAt: Date.now() };
         })
-      }).catch(() => achievementsData || { definitions: [], _loadedAt: Date.now() });
+        .catch(() => achievementsData || { definitions: [], _loadedAt: Date.now() });
     });
     const req = Promise.all([
       baseFetch,
       api ? fetch(api + '?action=battleCardsData').then(r => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null),
-      api ? fetch(api + '?action=deadInviteData').then(r => r.ok ? r.json() : null).catch(() => null),
+      api ? fetch(api + '?action=deadInviteData').then(r => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null),
     ]).then(([achRes, bcRes, diRes]) => {
       if (bcRes && bcRes.stats) window.__wotanModeBattleStats = bcRes.stats;
       if (diRes && diRes.stats) window.__wotanModeDeadStats = diRes.stats;
