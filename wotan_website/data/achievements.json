@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-26T10:13:14.974929+00:00",
+  "updatedAt": "2026-12-26T10:23:44.531902+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -13406,6 +13406,24 @@
         },
         "v3ys35": {
           "nickname": "V3YS35"
+        },
+        "_sol0mon_": {
+          "nickname": "_Sol0mon_"
+        },
+        "ardyoi": {
+          "nickname": "ARDYoi"
+        },
+        "bhanu": {
+          "nickname": "bhanu"
+        },
+        "justbry": {
+          "nickname": "JusTBry"
+        },
+        "subjectzero": {
+          "nickname": "subjectzero"
+        },
+        "zaq_": {
+          "nickname": "zaq_"
         }
       }
     },
