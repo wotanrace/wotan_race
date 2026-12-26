@@ -811,7 +811,10 @@
           lastCurrentRev = curRev;
           lastValidCurrent = current;
         }
-        if (ovRev > 0 && ovRev >= lastOverallRev) {
+        const prevRankingLen = (lastValidOverall && Array.isArray(lastValidOverall.ranking)) ? lastValidOverall.ranking.length : 0;
+        const nextRankingLen = (overall && Array.isArray(overall.ranking)) ? overall.ranking.length : 0;
+        const overallNotTruncated = nextRankingLen >= 50 || prevRankingLen < 50 || nextRankingLen >= prevRankingLen;
+        if (ovRev > 0 && ovRev >= lastOverallRev && overallNotTruncated) {
           if (ovRev > lastOverallRev) acceptedAnyNewer = true;
           lastOverallRev = ovRev;
           lastValidOverall = overall;
@@ -885,6 +888,19 @@
         cached.totalRaces = Math.max(Number(cached.totalRaces) || 0, Number(canonicalCached && canonicalCached.raceNumber || 0));
         lastRevision = Number(cached.revision);
         lastDisplayedRaceKey = `${raceIdentityKey(canonicalCached)}|${Number(canonicalCached && (canonicalCached.updatedAt || canonicalCached.finishedAt) || 0)}|${cached.totalRaces}`;
+        if (cached.ranking.length >= 50) {
+          lastValidOverall = {
+            ranking: cached.ranking,
+            totalRaces: cached.totalRaces,
+            uniqueWinners: cached.uniqueWinners,
+            uniquePlayers: cached.uniquePlayers,
+            doomCycleSize: cached.doomCycleSize,
+            doomTriggerWins: cached.doomTriggerWins,
+            doomCycleNumber: cached.doomCycleNumber,
+            doomCycleStartRace: cached.doomCycleStartRace,
+            doomCycleEndRace: cached.doomCycleEndRace,
+          };
+        }
         onData(cached, 'cache', null, Date.now());
         onStatus('updating', 'UPDATING · SHOWING SAVED SCOREBOARD');
       }
