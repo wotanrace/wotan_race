@@ -6,7 +6,6 @@
   var FORBIDDEN_KEYS = { __proto__: 1, constructor: 1, prototype: 1, tostring: 1, valueof: 1, hasownproperty: 1 };
 
   // 32 NFSU2 Chassis Archetypes — balanced base DNA sums ~335 across [spd, acc, hnd, nos, arm]
-  // Heavy SUVs/Muscle dominate ARMOR + straight-line torque; light JDM dominate HANDLING + ACCEL; AWDs excel at GRIP/SPEED.
   var CAR_SPECS = {
     HUMMER:     { label: 'Hummer H2',                cls: 'HEAVY',  suit: 'skull',   stockHp: 316, kg: 2900, spd: 62, acc: 56, hnd: 52, nos: 74, arm: 94, img: 'front_hummer.webp' },
     ESCALADE:   { label: 'Cadillac Escalade',        cls: 'HEAVY',  suit: 'skull',   stockHp: 345, kg: 2630, spd: 66, acc: 59, hnd: 54, nos: 72, arm: 90, img: 'front_reign.webp' },
@@ -175,7 +174,6 @@
     return '#22e66a';
   }
 
-  // Computes balanced HP + 5 competitive sub-category stats from raw .nfsbuild.json
   function computeCarCardStats(rawInput, opts) {
     var options = opts || {};
     var v = validateNfsBuildClient(rawInput);
@@ -196,9 +194,8 @@
     var lvl = {};
     PERF_KEYS.forEach(function (k) { lvl[k] = clamp(Number(lvls[k] || 0), 0, 3); });
     var lvlTotal = 0;
-    PERF_KEYS.forEach(function (k) { lvlTotal += lvl[k]; }); // max 27
+    PERF_KEYS.forEach(function (k) { lvlTotal += lvl[k]; });
 
-    // Real dyno deltas (usually -10..+10 or -5..+5 sliders)
     var dFinal = clamp(Number(dyno.finalDrive || 0), -10, 10);
     var dFrontDf = clamp(Number(dyno.frontDownforce || 0), -10, 10);
     var dRearDf = clamp(Number(dyno.rearDownforce || 0), -10, 10);
@@ -215,7 +212,6 @@
     var hasSpoiler = Boolean(vParts.spoiler && String(vParts.spoiler) !== 'none');
     var partRatio = clamp(partsArr.length / 36, 0, 1.15);
 
-    // Authentic Horsepower formula grounded in stockHp + engine/turbo/ecu levels + uniques + dyno peak
     var hpMult = 1.0
       + lvl.engine * 0.175
       + lvl.turbo * 0.245
@@ -230,8 +226,6 @@
     var effKg = Math.round(spec.kg * (1 - lvl.weight * 0.055 - carbonCount * 0.015 - (uniqMap.weight ? 0.05 : 0)));
     var pwrRatio = clamp((totalHp / Math.max(850, effKg)) * 100, 12, 65);
 
-    // Trade-off Balance Algorithm across 5 competitive stats (range 42..98)
-    // Gain in one domain gently trades off opposing domain so builds have rock/paper/scissors depth!
     var rawSpd = spec.spd
       + (lvl.engine * 2.8 + lvl.turbo * 3.1 + lvl.ecu * 2.1 + lvl.transmission * 1.4 - 16) * 0.55
       + (uniqMap.engine ? 2.5 : 0) + (uniqMap.turbo ? 2.8 : 0) + (uniqMap.ecu ? 1.8 : 0)
@@ -265,7 +259,6 @@
       + clamp((effKg - 1350) / 140, -3, 6)
       + partRatio * 2.5;
 
-    // Anti-inflation competitive budget normalizer: keeps every maxed build tightly balanced (OVR ~74..93)
     var sArr = [rawSpd, rawAcc, rawHnd, rawNos, rawArm];
     var upgradeBonus = (lvlTotal / 27) * 14 + Math.min(3, uniquesArr.length) * 2.3;
     var targetSum = clamp(336 + upgradeBonus * 3.2, 330, 442);
@@ -312,7 +305,6 @@
     };
   }
 
-  // Stylized studio FRONT silhouette SVG rendered on exact paint + neon when a custom chassis lacks a pre-captured WebP
   function buildCustomFrontSvg(card) {
     var paint = esc(card.paintHex || '#1e2430');
     var neon = esc(card.neonHex || '#22e66a');
@@ -360,8 +352,7 @@
     if (!card || !card.ok) return '';
     var o = opts || {};
     var root = String(o.assetBase || '../assets/car_cards/');
-    var selectableClass = o.selectable ? ' is-selectable' : '';
-    var selectedClass = o.selected ? ' is-selected' : '';
+    var exampleClass = o.example ? ' is-example' : '';
     var compactClass = o.compact ? ' is-compact' : '';
     var tierClass = 'is-' + String(card.rarity || 'street').toLowerCase().replace(/[^a-z0-9]+/g, '-');
 
@@ -371,23 +362,24 @@
 
     var stats = card.stats || {};
     var bars = [
-      { k: 'speed',    lbl: 'VELOCIDADE', val: stats.speed || 50 },
-      { k: 'accel',    lbl: 'ACELERACAO', val: stats.accel || 50 },
-      { k: 'handling', lbl: 'DIRIGIBILIDADE', val: stats.handling || 50 },
-      { k: 'nitro',    lbl: 'NITRO',      val: stats.nitro || 50 },
-      { k: 'armor',    lbl: 'CHASSIS',    val: stats.armor || 50 }
+      { k: 'speed',    lbl: 'TOP SPEED',    val: stats.speed || 50 },
+      { k: 'accel',    lbl: 'ACCELERATION', val: stats.accel || 50 },
+      { k: 'handling', lbl: 'HANDLING',     val: stats.handling || 50 },
+      { k: 'nitro',    lbl: 'NITRO BOOST',  val: stats.nitro || 50 },
+      { k: 'armor',    lbl: 'ARMOR',        val: stats.armor || 50 }
     ];
 
     return ''
-      + '<article class="wcc-card ' + tierClass + selectableClass + selectedClass + compactClass + '"'
+      + '<article class="wcc-card ' + tierClass + exampleClass + compactClass + '"'
       + (o.cardId ? ' data-card-id="' + esc(o.cardId) + '"' : '') + '>'
       + '  <div class="wcc-card-head">'
-      + '    <span class="wcc-ovr-badge"><small>FORCA</small><strong>' + esc(card.ovr) + '</strong></span>'
-      + '    <span class="wcc-brand-mid">CAR\'ds</span>'
+      + '    <span class="wcc-ovr-badge"><small>OVR</small><strong>' + esc(card.ovr) + '</strong></span>'
+      + '    <span class="wcc-brand-mid">' + (o.example ? 'EXAMPLE CAR\'d' : 'CAR\'ds') + '</span>'
       + '    <span class="wcc-suit-pill">' + suitGlyph(card.suit) + ' ' + esc(card.cls) + '</span>'
       + '  </div>'
       + '  <div class="wcc-viewport">'
       +      mediaHtml
+      + (o.example ? '    <span class="wcc-example-ribbon">EXAMPLE CARD</span>' : '')
       + '    <span class="wcc-hp-tag">' + esc(card.totalHp) + ' HP</span>'
       + '    <span class="wcc-plate-tag">' + esc(card.plate) + '</span>'
       + '  </div>'
@@ -405,7 +397,7 @@
              }).join('')
       + '  </div>'
       + '  <div class="wcc-card-foot">'
-      + '    <span>' + (card.uniques && card.uniques.length ? ('UNIQUES: ' + esc(card.uniques.join(', ').toUpperCase())) : 'STANDARD FORGE') + '</span>'
+      + '    <span>' + (card.uniques && card.uniques.length ? ('UNIQUES: ' + esc(card.uniques.join(', ').toUpperCase())) : 'STANDARD TUNE') + '</span>'
       + '    <span>' + esc(card.partsCount) + ' PARTS</span>'
       + '  </div>'
       + '</article>';

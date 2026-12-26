@@ -15,7 +15,7 @@
     { tier: 2, need: 3, id: 'survivor_3x', name: 'SURVIVOR II (STEEL)', tag: '3x CANYON WINS', desc: 'Prevail in 3 mortal 250-trophy canyon duels.' },
     { tier: 3, need: 5, id: 'survivor_5x', name: 'SURVIVOR III (CRIMSON)', tag: '5x CANYON WINS', desc: 'Harvested 5 canyon veterans across 9-race series.' },
     { tier: 4, need: 7, id: 'survivor_7x', name: 'SURVIVOR IV (HELLFIRE)', tag: '7x CANYON WINS', desc: 'Feared canyon phantom with 7 mortal victories.' },
-    { tier: 5, need: 9, id: 'survivor_9x', name: 'SURVIVOR V (DOURADAÇO)', tag: '9x SUPREME CROWN', desc: 'Pure golden immortal — survived 9 Dead Invites.' },
+    { tier: 5, need: 9, id: 'survivor_9x', name: 'SURVIVOR V (GOLDEN CROWN)', tag: '9x SUPREME CROWN', desc: 'Pure golden immortal — survived 9 Dead Invites.' },
   ];
 
   let qualifiedDrivers = [];

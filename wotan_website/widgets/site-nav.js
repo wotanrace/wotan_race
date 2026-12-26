@@ -508,7 +508,7 @@
     ['survivor_3x', 'SURVIVOR 3x', 'DEAD INVITE // TIER II STEEL', '3x SURVIVOR', 'TIER II', '3x SERIES', 33, '#1f100b', '#fb923c', '#9a3412', '/assets/licenses/ach_survivor_gold.webp?v=20261226di1', 'Survive 3 Dead Invite 9-race Dead Canyon series.', 'survivor', 3],
     ['survivor_5x', 'SURVIVOR 5x', 'DEAD INVITE // TIER III CRIMSON', '5x SURVIVOR', 'TIER III', '5x SERIES', 34, '#2b070c', '#ef4444', '#991b1b', '/assets/licenses/ach_survivor_gold.webp?v=20261226di1', 'Survive 5 Dead Invite 9-race Dead Canyon series.', 'survivor', 5],
     ['survivor_7x', 'SURVIVOR 7x', 'DEAD INVITE // TIER IV HELLFIRE', '7x SURVIVOR', 'TIER IV', '7x SERIES', 35, '#2e1505', '#f59e0b', '#d97706', '/assets/licenses/ach_survivor_gold.webp?v=20261226di1', 'Survive 7 Dead Invite 9-race Dead Canyon series.', 'survivor', 7],
-    ['survivor_9x', 'SURVIVOR 9x', 'DEAD INVITE // TIER V DOURADACO', '9x DOURADACO', 'TIER V MAX', '9x IMMORTAL', 36, '#362403', '#fde047', '#fbbf24', '/assets/licenses/ach_survivor_gold.webp?v=20261226di1', 'Ultimate golden crown: survive 9 mortal Dead Invite series in Dead Canyons.', 'survivor', 9]
+    ['survivor_9x', 'SURVIVOR 9x', 'DEAD INVITE // TIER V GOLDEN CROWN', '9x GOLD CROWN', 'TIER V MAX', '9x IMMORTAL', 36, '#362403', '#fde047', '#fbbf24', '/assets/licenses/ach_survivor_gold.webp?v=20261226di1', 'Ultimate golden crown: survive 9 mortal Dead Invite series in Dead Canyons.', 'survivor', 9]
   ];
   const MODE_ACHIEVEMENTS = MODE_BADGE_SPECS.map(s => ({
     id: s[0], title: s[1], subtitle: s[2], badgeLabel: s[3], metricLabel: s[4], metricValue: s[5],
