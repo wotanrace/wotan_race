@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-25T23:55:48.880862+00:00",
+  "updatedAt": "2026-12-26T00:06:03.293585+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -11942,6 +11942,24 @@
         },
         "smokiac": {
           "nickname": "SmokiAc"
+        },
+        "alby69": {
+          "nickname": "Alby69"
+        },
+        "altocholie": {
+          "nickname": "altocholie"
+        },
+        "aycloud": {
+          "nickname": "AyCloud"
+        },
+        "beardhunter": {
+          "nickname": "Beardhunter"
+        },
+        "berlinerq": {
+          "nickname": "BerlinerQ"
+        },
+        "name19973": {
+          "nickname": "NAME19973"
         }
       }
     }
