@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-26T02:34:09.769591+00:00",
+  "updatedAt": "2026-12-26T02:44:25.410544+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -12251,6 +12251,33 @@
         },
         "pnlbr": {
           "nickname": "PNLBR"
+        },
+        "artzaaaa": {
+          "nickname": "artzaaaa"
+        },
+        "dj_bienemayo666": {
+          "nickname": "DJ_BieneMayo666"
+        },
+        "eswc": {
+          "nickname": "ESWC"
+        },
+        "golden4781": {
+          "nickname": "Golden4781"
+        },
+        "ihakinl": {
+          "nickname": "ihakinl"
+        },
+        "leandro1055": {
+          "nickname": "Leandro1055"
+        },
+        "s1mulacrum": {
+          "nickname": "S1mulacrum"
+        },
+        "tesere": {
+          "nickname": "Tesere"
+        },
+        "thebiggestarczi": {
+          "nickname": "TheBiggestArczi"
         }
       }
     },
