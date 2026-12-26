@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-26T03:15:45.348976+00:00",
+  "updatedAt": "2026-12-26T03:26:05.481360+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -12350,6 +12350,33 @@
         },
         "tsukumo_tamaoki": {
           "nickname": "Tsukumo_Tamaoki"
+        },
+        "apos1k_en": {
+          "nickname": "APOS1K_eN"
+        },
+        "biggermike_7": {
+          "nickname": "BiggerMike_7"
+        },
+        "clpse": {
+          "nickname": "Clpse"
+        },
+        "jabolq": {
+          "nickname": "jabolq"
+        },
+        "kuloaereo": {
+          "nickname": "KuloAereo"
+        },
+        "matt2129": {
+          "nickname": "matt2129"
+        },
+        "nightker": {
+          "nickname": "Nightker"
+        },
+        "xclapthem": {
+          "nickname": "xClapThem"
+        },
+        "xemthy": {
+          "nickname": "xemthy"
         }
       }
     },
