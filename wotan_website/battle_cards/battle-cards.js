@@ -18,11 +18,11 @@
   };
 
   const EXAMPLE_DECK = [
-    { cardId: 'EX_WOTAN_H2', slug: 'hummer', owner: 'EXAMPLE // Wotan', portraitFile: 'hero_hummer.webp', raw: SAMPLES.hummer },
-    { cardId: 'EX_CTURIX_R34', slug: 'cturix', owner: 'EXAMPLE // CturiX', portraitFile: 'hero_cturix.webp', raw: SAMPLES.cturix },
-    { cardId: 'EX_SNOWY_G35', slug: 'snowysilvia', owner: 'EXAMPLE // SnowySilvia', portraitFile: 'hero_snowysilvia.webp', raw: SAMPLES.snowysilvia },
-    { cardId: 'EX_MONROE_350Z', slug: 'monroe', owner: 'EXAMPLE // Monroe_the_Cat', portraitFile: 'hero_monroe.webp', raw: SAMPLES.monroe },
-    { cardId: 'EX_WUSHOO_R34', slug: 'nicolas_wushoo', owner: 'EXAMPLE // nicolas_wushoo', portraitFile: 'hero_nicolas_wushoo.webp', raw: Object.assign({}, SAMPLES.cturix, { visual: { plate: { text: 'WUSHOO' }, neon: { underglow: { rgb: [57, 255, 20] } } }, performance: { levels: SAMPLES.cturix.performance.levels, parts: new Array(35).fill(0), uniques: ['weight', 'engine', 'turbo'] } }) },
+    { cardId: 'EX_WOTAN_H2', slug: 'hummer', owner: 'Wotan', portraitFile: 'hero_hummer.webp', raw: SAMPLES.hummer },
+    { cardId: 'EX_CTURIX_R34', slug: 'cturix', owner: 'CturiX', portraitFile: 'hero_cturix.webp', raw: SAMPLES.cturix },
+    { cardId: 'EX_SNOWY_G35', slug: 'snowysilvia', owner: 'SnowySilvia', portraitFile: 'hero_snowysilvia.webp', raw: SAMPLES.snowysilvia },
+    { cardId: 'EX_MONROE_350Z', slug: 'monroe', owner: 'Monroe_the_Cat', portraitFile: 'hero_monroe.webp', raw: SAMPLES.monroe },
+    { cardId: 'EX_WUSHOO_R34', slug: 'nicolas_wushoo', owner: 'nicolas_wushoo', portraitFile: 'hero_nicolas_wushoo.webp', raw: Object.assign({}, SAMPLES.cturix, { visual: { plate: { text: 'WUSHOO' }, neon: { underglow: { rgb: [57, 255, 20] } } }, performance: { levels: SAMPLES.cturix.performance.levels, parts: new Array(35).fill(0), uniques: ['weight', 'engine', 'turbo'] } }) },
   ].map(h => Object.assign(E.computeCarCardStats(h.raw, { owner: h.owner, slug: h.slug, imageUrl: h.portraitFile }), { cardId: h.cardId }));
 
   const ACH_LIST = [
@@ -51,7 +51,7 @@
     deckEl.innerHTML = EXAMPLE_DECK.map(c => E.renderCarCardHtml(c, {
       assetBase: '../assets/car_cards/',
       licenseBase: '../assets/licenses/',
-      example: true,
+      example: false,
       cardId: c.cardId,
     })).join('');
 
