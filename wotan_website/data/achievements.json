@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-26T04:28:36.628241+00:00",
+  "updatedAt": "2026-12-26T04:38:58.748379+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -12542,6 +12542,24 @@
         },
         "superdarrel99": {
           "nickname": "SuperDarrel99"
+        },
+        "gugara": {
+          "nickname": "Gugara"
+        },
+        "ill_prophet_1": {
+          "nickname": "ill_prophet_1"
+        },
+        "onerunner": {
+          "nickname": "OneRunner"
+        },
+        "player1406": {
+          "nickname": "Player1406"
+        },
+        "sf529": {
+          "nickname": "SF529"
+        },
+        "skeletor96": {
+          "nickname": "Skeletor96"
         }
       }
     },
