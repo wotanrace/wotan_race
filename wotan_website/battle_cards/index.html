@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BATTLE CAR'ds // Wotan Race</title>
+  <meta name="theme-color" content="#d4af37">
+  <meta property="og:title" content="BATTLE CAR'ds // Wotan Race">
+  <meta property="og:description" content="Forge NFSU2 .nfsbuild.json blueprints into balanced 5-power Battle CAR'ds decks (max 5/month) and compete in 1x1, 3x3, and 5x5 matchmaking duels.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&family=Orbitron:wght@700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../bayview_live/page.style.v20261209textconfig1.css?v=20261222codeauth3">
+  <link rel="stylesheet" href="../bayview_live/page.auth_reg_complete.css?v=20261217pages1">
+  <link rel="stylesheet" href="battle-cards.css?v=20261226bc1">
+</head>
+<body class="bc-page" data-page="battle_cards" data-depth="1">
+  <div id="bcNavMount"></div>
+
+  <main class="bc-shell">
+    <section class="bc-hero">
+      <div class="bc-hero-art" aria-hidden="true">
+        <img src="../assets/battle_cards/battle_cards_hero.webp?v=20261226bc1" alt="">
+      </div>
+      <div class="bc-hero-overlay"></div>
+      <div class="bc-hero-inner">
+        <div class="bc-logo-stack">
+          <span class="bc-kicker">DOOM COLLECTIBLE DECK ARENA</span>
+          <h1 class="bc-logo"><small>BATTLE</small><span>CAR'<b>ds</b></span></h1>
+          <p class="bc-lead">Import standardized <code>.nfsbuild.json</code> exports to forge front-view machine cards engraved with your pilot name, total HP, and 5 balanced combat powers. Assemble up to <b>5 cards/month</b> and battle in <b>1x1</b>, <b>3x3</b>, or <b>5x5</b> matchmaking.</p>
+          <div class="bc-hero-pills">
+            <span>&#9760; BLACK HUMMER DECK THEME</span>
+            <span>&#9824; 5 CARDS / MONTH LIMIT</span>
+            <span>&#9830; 1x1 · 3x3 · 5x5 MATCHMAKING</span>
+            <span>&#9827; ZERO-INJECTION VALIDATOR</span>
+          </div>
+        </div>
+        <div class="bc-hero-badge">
+          <img src="../assets/licenses/ach_battle_cards.webp?v=20261226bc1" alt="Battle CAR'ds Emblem">
+        </div>
+      </div>
+    </section>
+
+    <section class="bc-rules-grid" aria-label="How Battle CAR'ds & Competitive Balancing Work">
+      <article class="bc-rule-card">
+        <h3>1. JSON FORGE &amp; 5-POWER ENGINE</h3>
+        <p>Every valid <code>.nfsbuild.json</code> reads real engine, turbo, ECU, transmission, weight, nitrous, suspension, brakes, tires, uniques &amp; dyno sliders. <strong>Velocidade</strong>, <strong>Aceleração</strong>, <strong>Dirigibilidade</strong>, <strong>Nitro</strong>, and <strong>Chassis</strong> scale automatically with Total HP &amp; OVR Force.</p>
+      </article>
+      <article class="bc-rule-card">
+        <h3>2. COMPETITIVE CLASS BALANCE</h3>
+        <p>No single car dominates everything: light JDM builds (Corolla, Miata, RX-7) lead <b>Dirigibilidade</b> &amp; launch; AWD builds lead <b>Velocidade</b>; heavy SUV/Muscle (Hummer H2, Escalade) crush <b>Chassis</b> &amp; boost surge. Downforce &amp; short gears enforce realistic trade-offs.</p>
+      </article>
+      <article class="bc-rule-card">
+        <h3>3. MONTHLY CAP &amp; 1x1 / 3x3 / 5x5</h3>
+        <p>Each logged-in pilot may forge up to <strong>5 car cards per month</strong> to build a Full Deck (5x5). Queue into <b>1x1</b> (Ace Duel), <b>3x3</b> (Squadron Relay), or <b>5x5</b> (Full Deck War) to unlock all <b>12 CAR'ds Achievements</b>.</p>
+      </article>
+    </section>
+
+    <section class="bc-workspace">
+      <!-- LEFT: CARD FORGE STUDIO -->
+      <div class="bc-panel bc-forge-panel">
+        <header class="bc-panel-head">
+          <div>
+            <span class="bc-eyebrow">BLUEPRINT IMPORTER</span>
+            <h2>FORGE A BATTLE CAR'd</h2>
+          </div>
+          <div id="bcQuotaBadge" class="bc-quota-pill">0 / 5 USED THIS MONTH</div>
+        </header>
+
+        <div class="bc-forge-body">
+          <div class="bc-forge-controls">
+            <label class="bc-dropzone" for="bcFileInput">
+              <input type="file" id="bcFileInput" accept=".json,.nfsbuild.json,application/json">
+              <strong>UPLOAD <code>.nfsbuild.json</code></strong>
+              <small>Strict whitelist validator · max 64 KB · instant 5-power calculation</small>
+            </label>
+            <div class="bc-sample-row">
+              <span>TEST SAMPLE BLUEPRINT:</span>
+              <button type="button" class="bc-chip-btn" data-bc-sample="hummer">HUMMER H2</button>
+              <button type="button" class="bc-chip-btn" data-bc-sample="cturix">SKYLINE R34</button>
+              <button type="button" class="bc-chip-btn" data-bc-sample="snowysilvia">INFINITI G35</button>
+              <button type="button" class="bc-chip-btn" data-bc-sample="monroe">NISSAN 350Z</button>
+            </div>
+            <div id="bcForgeMsg" class="bc-status-msg">Drop any <code>.nfsbuild.json</code> to preview your front-view Battle CAR'd.</div>
+            <div class="bc-forge-actions">
+              <button type="button" id="bcForgeBtn" class="bc-btn is-gold" disabled>FORGE TO MY DECK</button>
+              <span id="bcAuthHint" class="bc-auth-hint">Sign in from top bar to permanently save &amp; compete.</span>
+            </div>
+          </div>
+
+          <div id="bcPreviewSlot" class="bc-preview-slot">
+            <div class="bc-empty-card">LOAD A <code>.nfsbuild.json</code> TO PREVIEW FRONT CAR'd</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: MATCHMAKING ARENA (1x1 · 3x3 · 5x5) -->
+      <div class="bc-panel bc-arena-panel">
+        <header class="bc-panel-head">
+          <div>
+            <span class="bc-eyebrow">COMPETITIVE MATCHMAKING</span>
+            <h2>CAR'ds ARENA</h2>
+          </div>
+          <div class="bc-mode-tabs" role="tablist" aria-label="Matchmaking Modes">
+            <button type="button" class="bc-mode-btn is-active" data-bc-mode="1v1">1x1</button>
+            <button type="button" class="bc-mode-btn" data-bc-mode="3v3">3x3</button>
+            <button type="button" class="bc-mode-btn" data-bc-mode="5v5">5x5</button>
+          </div>
+        </header>
+
+        <div class="bc-arena-toolbar">
+          <div class="bc-arena-pick-status">
+            <span>MODE: <strong id="bcModeTitle">1x1 DUEL (1 CARD)</strong></span>
+            <span>YOUR SELECTION: <strong id="bcPickCount">0 / 1</strong></span>
+          </div>
+          <div class="bc-arena-opp">
+            <label for="bcOppSelect">OPPONENT:</label>
+            <select id="bcOppSelect"></select>
+            <button type="button" id="bcAutoFillBtn" class="bc-chip-btn">AUTO-PICK</button>
+            <button type="button" id="bcBattleBtn" class="bc-btn is-red">START MATCH</button>
+          </div>
+        </div>
+
+        <div id="bcBattleStage" class="bc-battle-stage">
+          <div class="bc-battle-idle">Select <strong id="bcNeedHint">1</strong> card(s) from the Deck Pool below, pick your opponent, and click <strong>START MATCH</strong>.</div>
+        </div>
+
+        <div class="bc-deck-pool-wrap">
+          <div class="bc-deck-head">
+            <h3>ACTIVE DECK POOL <small id="bcPoolCount">(0 CARDS)</small></h3>
+            <span id="bcRecordPill" class="bc-record-pill">1x1: 0W · 3x3: 0W · 5x5: 0W</span>
+          </div>
+          <div id="bcDeckGrid" class="bc-deck-grid"></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="bc-ach-strip">
+      <header class="bc-panel-head">
+        <div>
+          <span class="bc-eyebrow">PROGRESSION MILESTONES</span>
+          <h2>12 BATTLE CAR'ds ACHIEVEMENTS</h2>
+        </div>
+        <a href="../achievements/" class="bc-chip-btn">VIEW FULL HALL &rarr;</a>
+      </header>
+      <div id="bcAchGrid" class="bc-ach-grid"></div>
+    </section>
+  </main>
+
+  <script src="../bayview_live/page.events.v20261209rules1.js?v=20261217pages1"></script>
+  <script src="../widgets/site-nav.js?v=20261226nav1"></script>
+  <script src="car-cards-engine.js?v=20261226bc1"></script>
+  <script src="battle-cards.js?v=20261226bc1"></script>
+</body>
+</html>

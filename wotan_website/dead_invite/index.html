@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DEAD INVITE // 250+ Wins Canyon Duel · Wotan Race</title>
+  <meta name="theme-color" content="#ef4444">
+  <meta property="og:title" content="DEAD INVITE // Dead Canyons 250-Trophy Duel · Wotan Race">
+  <meta property="og:description" content="Mortal 9-race Dead Canyons duel strictly for 250+ win veterans. Both wager 250 trophies. Survive to evolve SURVIVOR 1x to 9x Douradaco.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&family=Orbitron:wght@700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../bayview_live/page.style.v20261209textconfig1.css?v=20261222codeauth3">
+  <link rel="stylesheet" href="../bayview_live/page.auth_reg_complete.css?v=20261217pages1">
+  <link rel="stylesheet" href="dead-invite.css?v=20261226di1">
+</head>
+<body class="di-page" data-page="dead_invite" data-depth="1">
+  <div id="diNavMount"></div>
+
+  <main class="di-shell">
+    <section class="di-hero">
+      <div class="di-hero-art" aria-hidden="true">
+        <img src="../assets/dead_invite/dead_invite_hero.webp?v=20261226di1" alt="">
+      </div>
+      <div class="di-hero-overlay"></div>
+      <div class="di-hero-inner">
+        <div class="di-hero-copy">
+          <span class="di-kicker">ENDGAME WAGER DUEL // DEAD CANYONS</span>
+          <h1>DEAD INVITE</h1>
+          <p class="di-lead">Unlocked strictly for legends holding <strong>250+ total wins</strong> on the official Wotan Race leaderboards. Challenge another 250+ veteran: if accepted, <strong>both wager 250 trophies</strong> across <strong>9 mortal Dead Canyon races</strong>. Winner claims all 500 trophies and evolves the <strong>SURVIVOR</strong> crown.</p>
+          <div class="di-pills">
+            <span>250+ TOTAL WINS GATE</span>
+            <span>250 TROPHY WAGER EACH</span>
+            <span>9 CANYON RACES (FIRST TO 5)</span>
+            <span>5-TIER SURVIVOR EVOLUTION</span>
+          </div>
+        </div>
+        <div class="di-hero-emblem">
+          <img src="../assets/licenses/ach_survivor_gold.webp?v=20261226di1" alt="SURVIVOR Douradaço Emblem">
+          <small>TIER V // 9x SURVIVOR</small>
+        </div>
+      </div>
+    </section>
+
+    <section class="di-grid">
+      <!-- LEFT: QUALIFIED ROSTER & CHALLENGE CREATOR -->
+      <div class="di-panel">
+        <header class="di-panel-head">
+          <div>
+            <span class="di-eyebrow">LIVE FROM OVERALL.JSON</span>
+            <h2>250+ QUALIFIED LEGENDS (<span id="diQualCount">0</span>)</h2>
+          </div>
+          <span id="diYourGatePill" class="di-gate-pill">CHECKING STATUS…</span>
+        </header>
+
+        <div class="di-challenge-box">
+          <label for="diTargetSelect">CHALLENGE QUALIFIED VETERAN (250+ WINS):</label>
+          <div class="di-challenge-row">
+            <select id="diTargetSelect"></select>
+            <button type="button" id="diSendInviteBtn" class="di-btn is-red">SEND DEAD INVITE (-250 WAGER)</button>
+          </div>
+          <div id="diMsgBox" class="di-msg-box">Select a 250+ win rival to issue a formal Dead Canyons 9-race challenge.</div>
+        </div>
+
+        <div id="diQualRoster" class="di-qual-roster"></div>
+      </div>
+
+      <!-- RIGHT: ACTIVE DEAD CANYON DUELS LEDGER -->
+      <div class="di-panel">
+        <header class="di-panel-head">
+          <div>
+            <span class="di-eyebrow">DEAD CANYONS SERIES LEDGER</span>
+            <h2>ACTIVE &amp; SETTLED INVITES</h2>
+          </div>
+          <span class="di-pot-pill">500 TROPHY POT // 9 RACES</span>
+        </header>
+        <div id="diInvitesList" class="di-invites-list">
+          <div class="di-empty">Loading Dead Canyons ledger…</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="di-panel">
+      <header class="di-panel-head">
+        <div>
+          <span class="di-eyebrow">PROGRESSION BADGES // BASIC TO DOURADAÇO</span>
+          <h2>SURVIVOR ACHIEVEMENT — 5 TIERS (1x · 3x · 5x · 7x · 9x)</h2>
+        </div>
+        <a href="../achievements/" class="di-chip-link">VIEW HALL OF ACHIEVEMENTS &rarr;</a>
+      </header>
+      <div id="diSurvivorGrid" class="di-survivor-grid"></div>
+    </section>
+  </main>
+
+  <script src="../bayview_live/page.events.v20261209rules1.js?v=20261217pages1"></script>
+  <script src="../widgets/site-nav.js?v=20261226nav1"></script>
+  <script src="dead-invite.js?v=20261226di1"></script>
+</body>
+</html>

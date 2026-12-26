@@ -148,6 +148,7 @@ function handleSaveDvdsConfig(data) {
     return clean;
   });
   setSettingValue_(vault, 'DVD_VIDEOS_JSON', JSON.stringify(sanitized), guard.user.email);
+  try { CacheService.getScriptCache().remove('WOTAN_DVDS_CFG_V1'); } catch (e) {}
   return jsonResponse({
     ok: true,
     dvds: sanitized,
@@ -158,6 +159,9 @@ function handleSaveDvdsConfig(data) {
 var MYSTERY_SHOP_ITEMS = [];
 
 var TEST_OWNER_EMAIL = 'wotanrace@gmail.com';
+var LIVE_API_OWNER_EMAILS = ['wotanrace@gmail.com', 'horustriunfante@gmail.com'];
+var DEFAULT_LIVE_WORKER_URL = 'https://wotan-khan-live.wotan-khan-live.workers.dev';
+var DEFAULT_LIVE_MAX_SLOTS = 32;
 
 var ALLOWED_ORIGINS = [
   'https://www.wotanrace.org',
@@ -217,6 +221,18 @@ function ensureSheetHeaders(ss, tabName, headers) {
   return sh;
 }
 
+function getVaultSpreadsheetFast_() {
+  var id = getScriptProp('VAULT_SHEET_ID', '');
+  if (!id) return getVaultSpreadsheet();
+  try {
+    if (CacheService.getScriptCache().get('WOTAN_VAULT_SCHEMA_OK_V1') === '1') {
+      var fastSs = SpreadsheetApp.openById(id);
+      if (fastSs) return fastSs;
+    }
+  } catch (e) {}
+  return getVaultSpreadsheet();
+}
+
 function getVaultSpreadsheet() {
   var props = PropertiesService.getScriptProperties();
   var id = props.getProperty('VAULT_SHEET_ID');
@@ -265,8 +281,14 @@ function getVaultSpreadsheet() {
   ensureSheetHeaders(ss, 'ChatBans', ['Email', 'Status', 'Reason', 'UpdatedAt', 'UpdatedBy']);
   ensureSheetHeaders(ss, 'Suggestions', ['SuggestionId', 'Nickname', 'Email', 'Suggestion', 'CreatedAt']);
   ensureSheetHeaders(ss, 'DriverProfiles', ['NicknameKey', 'Nickname', 'CountryName', 'CountryCode', 'Car1', 'Car2', 'Source', 'Email', 'DiscordId', 'DiscordHandle', 'ClaimedAt', 'UpdatedAt']);
+  ensureSheetHeaders(ss, 'PageAnalytics', ['PagePath', 'Views', 'TotalTimeMs', 'LastViewAt', 'UpdatedAt']);
+  ensureSheetHeaders(ss, 'PageHeatmap', ['BucketType', 'BucketKey', 'Hits', 'UpdatedAt']);
+  ensureSheetHeaders(ss, 'RecentVisits', ['Timestamp', 'PagePath', 'Country', 'Source', 'Lang', 'Tz', 'HourBRT']);
 
   seedTestOwnerAccount(ss);
+  try {
+    CacheService.getScriptCache().put('WOTAN_VAULT_SCHEMA_OK_V1', '1', 21600);
+  } catch (e) {}
   return ss;
 }
 
@@ -319,6 +341,7 @@ function handleCreateCrew(data) {
   }
   var crew = { crewId:'crew_' + Utilities.getUuid().replace(/-/g,''), name:name, logoUrl:'', memberCount:0 };
   sh.appendRow([crew.crewId, safeText(crew.name), '', nowIso(), safeText(creator), 'ACTIVE']);
+  try { CacheService.getScriptCache().remove('WOTAN_CREWS_V1_' + eventKey.replace(/[^a-z0-9_]/gi, '').slice(0, 24)); } catch (e) {}
   return jsonResponse({ ok:true, crew:crew, crews:getCrewList_(vault, eventKey) });
 }
 
@@ -336,6 +359,7 @@ function handleSaveCrewLogo(data) {
     for (var i = 0; i < ids.length; i++) {
       if (String(ids[i][0] || '') === crewId) {
         sh.getRange(i + 2, 3).setValue(logoUrl);
+        try { CacheService.getScriptCache().remove('WOTAN_CREWS_V1_league2027'); } catch (e) {}
         return jsonResponse({ ok:true, crewId:crewId, logoUrl:logoUrl });
       }
     }
@@ -965,17 +989,33 @@ function getEventAvailableSeasons_(ss, currentSeason) {
 
 var RACE_CAR_TINT_PRESETS_ = ['#ffffff', '#1652c8', '#e10600', '#ff6b00', '#39d314', '#ffd000', '#00c8ff', '#7b2cbf', '#7a869a', '#232733'];
 
+function clearEntriesCache_(eventKey) {
+  try {
+    var c = CacheService.getScriptCache();
+    var ev = String(eventKey || '').trim().toLowerCase();
+    var keys = ['WOTAN_ENTRIES_V1_' + ev + '_0', 'WOTAN_ENTRIES_V1_' + ev + '_1', 'WOTAN_ENTRIES_V1_' + ev + '_2', 'WOTAN_ENTRIES_V1_' + ev + '_3'];
+    c.removeAll(keys);
+  } catch (e) {}
+}
+
 function getEntriesPayload(eventKey, requestedSeason) {
   var cfg = SHEETS_CONFIG[eventKey];
   if (!cfg) {
     return { ok: false, error: 'Unknown event: ' + eventKey };
   }
+  var reqSeasonKey = (requestedSeason && Number(requestedSeason) >= 1) ? Math.floor(Number(requestedSeason)) : 0;
+  var eCacheKey = 'WOTAN_ENTRIES_V1_' + String(eventKey).toLowerCase() + '_' + reqSeasonKey;
+  try {
+    var cachedEntries = CacheService.getScriptCache().get(eCacheKey);
+    if (cachedEntries) return JSON.parse(cachedEntries);
+  } catch (eEntGet) {}
+
   var ss = getEventSpreadsheet(eventKey);
   if (!ss) {
     return { ok: false, error: 'Spreadsheet unavailable' };
   }
 
-  var vault = getVaultSpreadsheet();
+  var vault = getVaultSpreadsheetFast_();
   var currentSeason = getEventCurrentSeason_(vault, eventKey);
   var selectedSeason = (requestedSeason && Number(requestedSeason) >= 1) ? Math.floor(Number(requestedSeason)) : currentSeason;
   var availableSeasons = getEventAvailableSeasons_(ss, currentSeason);
@@ -1063,7 +1103,7 @@ function getEntriesPayload(eventKey, requestedSeason) {
     }
   }
 
-  return {
+  var resultObj = {
     ok: true,
     event: eventKey,
     eventName: cfg.name,
@@ -1076,6 +1116,11 @@ function getEntriesPayload(eventKey, requestedSeason) {
     parallaxRig: getParallaxRigConfig(vault),
     entries: entries
   };
+  try {
+    var entStr = JSON.stringify(resultObj);
+    if (entStr.length < 95000) CacheService.getScriptCache().put(eCacheKey, entStr, 180);
+  } catch (eEntPut) {}
+  return resultObj;
 }
 
 function cacheOAuthPollResult(pollChallenge, payload) {
@@ -1550,15 +1595,41 @@ function doGet(e) {
     }
 
     if (action === 'community') {
-      var vault = getVaultSpreadsheet();
+      var vault = getVaultSpreadsheetFast_();
       var user = resolveSession(vault, params.session || '');
       return jsonResponse(getCommunityPayload(vault, params.target || 'wotan-portal', user));
     }
 
     if (action === 'profileSocial') {
-      var profileVault = getVaultSpreadsheet();
+      var reqNick = String(params.nickname || '').trim().slice(0, 60);
+      var includeMedia = String(params.includeMedia || '') === '1' || String(params.includeMedia || '').toLowerCase() === 'true';
+      if (!params.session && reqNick) {
+        try {
+          var cachedProfSoc = CacheService.getScriptCache().get(profileSocialCacheKey_(reqNick));
+          if (cachedProfSoc) {
+            if (!includeMedia) {
+              return ContentService.createTextOutput(cachedProfSoc).setMimeType(ContentService.MimeType.JSON);
+            }
+            var parsedSoc = JSON.parse(cachedProfSoc);
+            var cachedKeys = []
+              .concat(Array.isArray(parsedSoc.carShowcase) ? parsedSoc.carShowcase : [])
+              .concat(parsedSoc.profilePhotoKey ? [parsedSoc.profilePhotoKey] : [])
+              .filter(Boolean);
+            if (!cachedKeys.length) {
+              parsedSoc.media = {};
+              return jsonResponse(parsedSoc);
+            }
+            parsedSoc.media = getMagazineMediaMapCached_(null, cachedKeys);
+            return jsonResponse(parsedSoc);
+          }
+        } catch (eSocCache) {}
+      }
+      var profileVault = getVaultSpreadsheetFast_();
+      if (!profileVault.getSheetByName('Users') || !profileVault.getSheetByName('Comments') || !profileVault.getSheetByName('PageLikes')) {
+        profileVault = getVaultSpreadsheet();
+      }
       var profileViewer = params.session ? resolveSession(profileVault, params.session) : null;
-      return jsonResponse(getProfileSocialPayload_(profileVault, params.nickname || '', profileViewer));
+      return jsonResponse(getProfileSocialPayload_(profileVault, reqNick, profileViewer, includeMedia));
     }
 
     if (action === 'communityChat') {
@@ -1574,7 +1645,7 @@ function doGet(e) {
     }
 
     if (action === 'vault') {
-      var v = getVaultSpreadsheet();
+      var v = getVaultSpreadsheetFast_();
       var u = resolveSession(v, params.session || '');
       return jsonResponse({
         ok: true,
@@ -1588,17 +1659,23 @@ function doGet(e) {
     }
 
     if (action === 'magazines') {
-      return jsonResponse(getMagazinesPayload(getVaultSpreadsheet()));
+      return jsonResponse(getMagazinesPayload(getVaultSpreadsheetFast_()));
     }
 
     if (action === 'magazineMedia') {
-      return jsonResponse(getMagazineMediaPayload(getVaultSpreadsheet(), params.keys || ''));
+      return jsonResponse(getMagazineMediaPayload(null, params.keys || ''));
     }
 
     if (action === 'parallaxRig') {
+      try {
+        var cachedRigRaw = CacheService.getScriptCache().get('WOTAN_PARALLAX_RIG_CONFIG_V1');
+        if (cachedRigRaw) {
+          return ContentService.createTextOutput('{"ok":true,"parallaxRig":' + cachedRigRaw + '}').setMimeType(ContentService.MimeType.JSON);
+        }
+      } catch (eRig) {}
       return jsonResponse({
         ok: true,
-        parallaxRig: getParallaxRigConfig(getVaultSpreadsheet())
+        parallaxRig: getParallaxRigConfig(getVaultSpreadsheetFast_())
       });
     }
 
@@ -1616,22 +1693,129 @@ function doGet(e) {
     }
 
     if (action === 'leagueData') {
-      var lVault = getVaultSpreadsheet();
+      try {
+        var cachedLeague = CacheService.getScriptCache().get('WOTAN_LEAGUE_DATA_V1');
+        if (cachedLeague) return ContentService.createTextOutput(cachedLeague).setMimeType(ContentService.MimeType.JSON);
+      } catch (eLg) {}
+      var lVault = getVaultSpreadsheetFast_();
       var lPayload = getLeagueDataPayload(lVault);
       lPayload.leagueSeason = getEventCurrentSeason_(lVault, 'league2027');
+      try {
+        var lStr = JSON.stringify(lPayload);
+        if (lStr.length < 95000) CacheService.getScriptCache().put('WOTAN_LEAGUE_DATA_V1', lStr, 180);
+      } catch (eLgPut) {}
       return jsonResponse(lPayload);
     }
 
     if (action === 'crews') {
-      return jsonResponse({ ok:true, crews:getCrewList_(getVaultSpreadsheet(), String(params.event || 'league2027').trim()) });
+      var cEvent = String(params.event || 'league2027').trim();
+      var cKey = 'WOTAN_CREWS_V1_' + cEvent.replace(/[^a-z0-9_]/gi, '').slice(0, 24);
+      try {
+        var cachedCrews = CacheService.getScriptCache().get(cKey);
+        if (cachedCrews) return ContentService.createTextOutput(cachedCrews).setMimeType(ContentService.MimeType.JSON);
+      } catch (eCr) {}
+      var cPayload = { ok:true, crews:getCrewList_(getVaultSpreadsheetFast_(), cEvent) };
+      try {
+        var cStr = JSON.stringify(cPayload);
+        if (cStr.length < 95000) CacheService.getScriptCache().put(cKey, cStr, 180);
+      } catch (eCrPut) {}
+      return jsonResponse(cPayload);
     }
 
     if (action === 'infamousBook') {
-      return jsonResponse(getInfamousBooksPayload(getVaultSpreadsheet(), params.book || 'all'));
+      var bBook = String(params.book || 'all').trim().toLowerCase().replace(/[^a-z0-9_-]/g, '') || 'all';
+      var bKey = 'WOTAN_INFAMOUS_V1_' + bBook.slice(0, 24);
+      try {
+        var cachedBook = CacheService.getScriptCache().get(bKey);
+        if (cachedBook) return ContentService.createTextOutput(cachedBook).setMimeType(ContentService.MimeType.JSON);
+      } catch (eBk) {}
+      var bPayload = getInfamousBooksPayload(getVaultSpreadsheetFast_(), bBook);
+      try {
+        var bStr = JSON.stringify(bPayload);
+        if (bStr.length < 95000) CacheService.getScriptCache().put(bKey, bStr, 180);
+      } catch (eBkPut) {}
+      return jsonResponse(bPayload);
     }
 
     if (action === 'dvdsConfig') {
-      return jsonResponse(getDvdsConfig_(getVaultSpreadsheet()));
+      try {
+        var cachedDvds = CacheService.getScriptCache().get('WOTAN_DVDS_CFG_V1');
+        if (cachedDvds) return ContentService.createTextOutput(cachedDvds).setMimeType(ContentService.MimeType.JSON);
+      } catch (eDv) {}
+      var dPayload = getDvdsConfig_(getVaultSpreadsheetFast_());
+      try {
+        var dStr = JSON.stringify(dPayload);
+        if (dStr.length < 95000) CacheService.getScriptCache().put('WOTAN_DVDS_CFG_V1', dStr, 300);
+      } catch (eDvPut) {}
+      return jsonResponse(dPayload);
+    }
+
+    if (action === 'adminBootstrap') {
+      var cache = CacheService.getScriptCache();
+      var bKeys = [
+        'WOTAN_LEAGUE_DATA_V1',
+        'WOTAN_INFAMOUS_V1_all',
+        'WOTAN_CREWS_V1_league2027',
+        'WOTAN_DVDS_CFG_V1',
+        'WOTAN_PARALLAX_RIG_CONFIG_V1',
+        'WOTAN_ENTRIES_V1_bayview_0',
+        'WOTAN_ENTRIES_V1_league2027_0'
+      ];
+      var hits = {};
+      try { hits = cache.getAll(bKeys) || {}; } catch (eGet) { hits = {}; }
+      var bVault = null;
+      var ensureVault = function () { if (!bVault) bVault = getVaultSpreadsheetFast_(); return bVault; };
+      var putIfFits = function (k, obj, ttl) {
+        try {
+          var s = JSON.stringify(obj);
+          if (s.length < 95000) cache.put(k, s, ttl);
+          return s;
+        } catch (eP) { return JSON.stringify(obj); }
+      };
+      var parseOr = function (raw, buildFn) {
+        if (raw) { try { return JSON.parse(raw); } catch (e) {} }
+        return buildFn();
+      };
+      var leagueRaw = hits.WOTAN_LEAGUE_DATA_V1 || putIfFits('WOTAN_LEAGUE_DATA_V1', (function () {
+        var v = ensureVault(); var lp = getLeagueDataPayload(v); lp.leagueSeason = getEventCurrentSeason_(v, 'league2027'); return lp;
+      })(), 180);
+      var bookRaw = hits.WOTAN_INFAMOUS_V1_all || putIfFits('WOTAN_INFAMOUS_V1_all', getInfamousBooksPayload(ensureVault(), 'all'), 180);
+      var crewsRaw = hits.WOTAN_CREWS_V1_league2027 || putIfFits('WOTAN_CREWS_V1_league2027', { ok: true, crews: getCrewList_(ensureVault(), 'league2027') }, 180);
+      var dvdsRaw = hits.WOTAN_DVDS_CFG_V1 || putIfFits('WOTAN_DVDS_CFG_V1', getDvdsConfig_(ensureVault()), 300);
+      var rigRaw = hits.WOTAN_PARALLAX_RIG_CONFIG_V1 || (function () {
+        var r = getParallaxRigConfig(ensureVault());
+        putIfFits('WOTAN_PARALLAX_RIG_CONFIG_V1', r, 21600);
+        return JSON.stringify(r);
+      })();
+      var bvRaw = hits.WOTAN_ENTRIES_V1_bayview_0 || JSON.stringify(getEntriesPayload('bayview', 0));
+      var lgRaw = hits.WOTAN_ENTRIES_V1_league2027_0 || JSON.stringify(getEntriesPayload('league2027', 0));
+      var outJson = '{"ok":true'
+        + ',"leagueData":' + leagueRaw
+        + ',"infamousBook":' + bookRaw
+        + ',"crews":' + crewsRaw
+        + ',"dvdsConfig":' + dvdsRaw
+        + ',"parallaxRig":{"ok":true,"parallaxRig":' + rigRaw + '}'
+        + ',"bayview":' + bvRaw
+        + ',"league2027":' + lgRaw
+        + (function () {
+          var st = String(params.session || '').trim();
+          if (!st) return '';
+          try {
+            var sv = ensureVault();
+            var su = resolveSession(sv, st);
+            if (!su || !isAdminUser(su)) return '';
+            var sgRaw = hits.WOTAN_SUGGESTIONS_V1 || cache.get('WOTAN_SUGGESTIONS_V1');
+            if (!sgRaw) {
+              var sSh = sv.getSheetByName('Suggestions');
+              var sRows = (sSh && sSh.getLastRow() >= 2) ? sSh.getRange(2, 1, sSh.getLastRow() - 1, 5).getDisplayValues() : [];
+              var sList = sRows.map(function (r) { return { id: String(r[0] || ''), nickname: String(r[1] || ''), email: String(r[2] || ''), text: String(r[3] || ''), createdAt: String(r[4] || '') }; }).reverse();
+              sgRaw = putIfFits('WOTAN_SUGGESTIONS_V1', { ok: true, suggestions: sList }, 120);
+            }
+            return ',"suggestions":' + sgRaw;
+          } catch (eSg) { return ''; }
+        })()
+        + '}';
+      return ContentService.createTextOutput(outJson).setMimeType(ContentService.MimeType.JSON);
     }
 
     if (action === 'driverProfiles') {
@@ -1640,6 +1824,18 @@ function doGet(e) {
         if (cachedProfs) return ContentService.createTextOutput(cachedProfs).setMimeType(ContentService.MimeType.JSON);
       } catch (e) {}
       return jsonResponse(getAllDriverProfilesPayload(getVaultSpreadsheet()));
+    }
+
+    if (action === 'playerCars') {
+      return handleGetPlayerCars_(params);
+    }
+
+    if (action === 'battleCardsData') {
+      return jsonResponse(handleGetBattleCardsData_(params));
+    }
+
+    if (action === 'deadInviteData') {
+      return jsonResponse(handleGetDeadInviteData_(params));
     }
 
     if (action === 'discordRegistrationList') {
@@ -1685,7 +1881,13 @@ function doGet(e) {
     }
 
     var eventKey = String(params.event || 'bayview').trim();
-    return jsonResponse(getEntriesPayload(eventKey, Number(params.season || 0)));
+    var reqSeasonParam = Number(params.season || 0);
+    var reqSeasonNorm = (reqSeasonParam && reqSeasonParam >= 1) ? Math.floor(reqSeasonParam) : 0;
+    try {
+      var cachedEventRaw = CacheService.getScriptCache().get('WOTAN_ENTRIES_V1_' + eventKey.toLowerCase() + '_' + reqSeasonNorm);
+      if (cachedEventRaw) return ContentService.createTextOutput(cachedEventRaw).setMimeType(ContentService.MimeType.JSON);
+    } catch (eEvRaw) {}
+    return jsonResponse(getEntriesPayload(eventKey, reqSeasonParam));
   } catch (err) {
     return jsonResponse({ ok: false, error: String(err) });
   }
@@ -1765,6 +1967,53 @@ function ensureUserPasswordHashColumn_(sh) {
   return lastCol + 1;
 }
 
+function playerExistsInRaceTrackerCache_(targetLower) {
+  try {
+    var cache = CacheService.getScriptCache();
+    var metaRaw = cache.get('rt_driver_names_v1_meta');
+    var namesMap = null;
+    if (metaRaw) {
+      var meta = JSON.parse(metaRaw);
+      var chunks = [];
+      for (var c = 0; c < Number(meta.chunks || 0); c++) {
+        var part = cache.get('rt_driver_names_v1_' + c);
+        if (part === null) { chunks = null; break; }
+        chunks.push(part);
+      }
+      if (chunks) {
+        namesMap = chunks.join('\n');
+      }
+    }
+    if (namesMap === null) {
+      var rtRes = UrlFetchApp.fetch('https://raw.githubusercontent.com/wotanrace/wotan_race/main/RACE_TRACKER/drivers/index.json', { muteHttpExceptions: true });
+      if (rtRes.getResponseCode() >= 200 && rtRes.getResponseCode() < 300) {
+        var idx = JSON.parse(rtRes.getContentText());
+        var list = Array.isArray(idx.drivers) ? idx.drivers : [];
+        var normalized = [];
+        for (var d = 0; d < list.length; d++) {
+          var nm = String((list[d] && list[d].nickname) || '').trim().toLowerCase();
+          if (nm) normalized.push(nm);
+        }
+        namesMap = '\n' + normalized.join('\n') + '\n';
+        var chunkSize = 80000;
+        var count = Math.ceil(namesMap.length / chunkSize);
+        if (count <= 8) {
+          var entries = {};
+          for (var k = 0; k < count; k++) {
+            entries['rt_driver_names_v1_' + k] = namesMap.slice(k * chunkSize, (k + 1) * chunkSize);
+          }
+          entries['rt_driver_names_v1_meta'] = JSON.stringify({ chunks: count });
+          cache.putAll(entries, 600);
+        }
+      }
+    }
+    if (namesMap && namesMap.indexOf('\n' + targetLower + '\n') !== -1) return true;
+  } catch (err) {
+    console.warn('RACE_TRACKER drivers lookup failed during claim:', err && err.message ? err.message : err);
+  }
+  return false;
+}
+
 function playerExistsInRegistrationRoster_(nickname) {
   var target = String(nickname || '').trim().toLowerCase();
   if (!target) return false;
@@ -1792,6 +2041,7 @@ function playerExistsInRegistrationRoster_(nickname) {
   } catch (err) {
     console.warn('Bayview player archive lookup failed during claim:', err && err.message ? err.message : err);
   }
+  if (playerExistsInRaceTrackerCache_(target)) return true;
   var vault = getVaultSpreadsheet();
   for (var eventKey in SHEETS_CONFIG) {
     var eventSs = getEventSpreadsheet(eventKey);
@@ -1833,19 +2083,50 @@ function handleGeneratePlayerClaimCode_(data) {
   return issuePlayerClaimCode_(vault, nickname, guard.user.email);
 }
 
-function issuePlayerClaimCode_(vault, nickname, issuer) {
+function issuePlayerClaimCode_(vault, nickname, issuer, options) {
+  var opts = options && typeof options === 'object' ? options : {};
+  var isSelfService = opts.selfService === true;
   if (nickname.length < 2) return jsonResponse({ ok: false, error: 'Enter a valid player nickname.' });
   if (!checkRateLimit_('player_claim_code_' + nickname.toLowerCase(), 3, 600)) return jsonResponse({ ok: false, error: 'Code generation limit reached. Try again later.' });
   if (!playerExistsInRegistrationRoster_(nickname)) return jsonResponse({ ok: false, error: 'This nickname is not present in a player registration roster.' });
   var sh = vault.getSheetByName('PlayerClaimCodes');
   var last = sh.getLastRow();
-  if (last >= 2) {
-    var rows = sh.getRange(2, 1, last - 1, 7).getDisplayValues();
-    for (var i = 0; i < rows.length; i++) if (String(rows[i][1] || '').trim().toLowerCase() === nickname.toLowerCase() && String(rows[i][4] || '') === 'ACTIVE') sh.getRange(i + 2, 5).setValue('REVOKED');
+  var rows = last >= 2 ? sh.getRange(2, 1, last - 1, 7).getDisplayValues() : [];
+  if (isSelfService) {
+    var weekMs = 7 * 24 * 60 * 60 * 1000;
+    var selfIssuer = 'DiscordSelf:' + String(opts.discordUserId || '').trim();
+    var nickLower = nickname.toLowerCase();
+    var latestSelfMs = 0;
+    for (var j = 0; j < rows.length; j++) {
+      var rowNick = String(rows[j][1] || '').trim().toLowerCase();
+      var rowIssuer = String(rows[j][2] || '').trim();
+      if (rowIssuer.indexOf('DiscordSelf:') !== 0) continue;
+      if (rowNick !== nickLower && rowIssuer !== selfIssuer) continue;
+      var createdMs = Date.parse(String(rows[j][5] || '').trim());
+      if (isFinite(createdMs) && createdMs > latestSelfMs) latestSelfMs = createdMs;
+    }
+    var nowMs = Date.now();
+    if (latestSelfMs > 0 && (nowMs - latestSelfMs) < weekMs) {
+      var nextMs = latestSelfMs + weekMs;
+      var nextIso = new Date(nextMs).toISOString();
+      var remainingMs = nextMs - nowMs;
+      var remDays = Math.floor(remainingMs / 86400000);
+      var remHours = Math.floor((remainingMs % 86400000) / 3600000);
+      var remMins = Math.max(1, Math.ceil((remainingMs % 3600000) / 60000));
+      var waitLabel = remDays > 0 ? (remDays + 'd ' + remHours + 'h') : (remHours > 0 ? (remHours + 'h ' + remMins + 'm') : (remMins + 'm'));
+      return jsonResponse({
+        ok: false,
+        weeklyLimited: true,
+        nextAllowedAt: nextIso,
+        retryAfterMs: remainingMs,
+        error: 'Weekly limit reached: only 1 self-service token per 7 days. Next reset available in ' + waitLabel + ' (' + nextIso.slice(0, 16).replace('T', ' ') + ' UTC) or ask an Admin.'
+      });
+    }
   }
+  for (var i = 0; i < rows.length; i++) if (String(rows[i][1] || '').trim().toLowerCase() === nickname.toLowerCase() && String(rows[i][4] || '') === 'ACTIVE') sh.getRange(i + 2, 5).setValue('REVOKED');
   var code = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '').toUpperCase();
   sh.appendRow([computeSha256Hex(code), nickname, String(issuer || 'admin'), '0', 'ACTIVE', nowIso(), '']);
-  return jsonResponse({ ok: true, nickname: nickname, code: code, expiresAt: null, oneTime: true });
+  return jsonResponse({ ok: true, nickname: nickname, code: code, expiresAt: null, oneTime: true, selfService: isSelfService });
 }
 
 function handleDiscordGeneratePlayerClaimCode_(requestData) {
@@ -1868,7 +2149,8 @@ function handleDiscordGeneratePlayerClaimCode_(requestData) {
   var nonce = String(payload.nonce || '').trim();
   var discordUserId = String(payload.discordUserId || '').trim();
   var nickname = String(payload.nickname || '').trim().slice(0, 60);
-  if (payload.action !== 'reset_password' || !/^\d{17,20}$/.test(discordUserId) || nickname.length < 2 || !/^\d{13}$/.test(String(payload.issuedAt || '')) || Math.abs(Date.now() - issuedAt) > 120000 || !/^[a-f0-9-]{32,36}$/i.test(nonce)) {
+  var isSelfService = payload.action === 'reset_my_password';
+  if ((payload.action !== 'reset_password' && !isSelfService) || !/^\d{17,20}$/.test(discordUserId) || nickname.length < 2 || !/^\d{13}$/.test(String(payload.issuedAt || '')) || Math.abs(Date.now() - issuedAt) > 120000 || !/^[a-f0-9-]{32,36}$/i.test(nonce)) {
     return jsonResponse({ ok: false, error: 'Expired or invalid Discord reset request.' });
   }
   var cache = CacheService.getScriptCache();
@@ -1876,7 +2158,10 @@ function handleDiscordGeneratePlayerClaimCode_(requestData) {
   if (cache.get(nonceKey)) return jsonResponse({ ok: false, error: 'This Discord reset request was already used.' });
   cache.put(nonceKey, '1', 300);
   var vault = getVaultSpreadsheet();
-  return issuePlayerClaimCode_(vault, nickname, 'Discord:' + discordUserId);
+  if (isSelfService) {
+    return issuePlayerClaimCode_(vault, nickname, 'DiscordSelf:' + discordUserId, { selfService: true, discordUserId: discordUserId });
+  }
+  return issuePlayerClaimCode_(vault, nickname, 'Discord:' + discordUserId, { selfService: false });
 }
 
 function handleManualGeneratePlayerClaimCode_(requestData) {
@@ -2091,7 +2376,7 @@ function handleEmailRegisterPost(data) {
     }
   }
 
-  if (email === TEST_OWNER_EMAIL) {
+  if (LIVE_API_OWNER_EMAILS.indexOf(email) !== -1) {
     return jsonResponse({ ok: false, error: 'Owner account requires Google or GitHub OAuth sign-in.' });
   }
   if (password.length < 6) {
@@ -2179,7 +2464,7 @@ function handleEmailLoginPost(data) {
   if (!identifier || !password) {
     return jsonResponse({ ok: false, error: 'Enter both your nickname/email and password.' });
   }
-  if (identifier === TEST_OWNER_EMAIL) {
+  if (LIVE_API_OWNER_EMAILS.indexOf(identifier) !== -1) {
     return jsonResponse({ ok: false, error: 'Owner account requires Google or GitHub OAuth sign-in.' });
   }
   if (!checkRateLimit_('login_' + identifier, 8, 600)) {
@@ -2305,47 +2590,184 @@ function normalizeCommunityRoom_(rawRoom) {
   return '';
 }
 
-function getProfileSocialPayload_(vault, nickname, currentUser) {
+function profileSocialCacheKey_(nickOrTarget) {
+  var raw = String(nickOrTarget || '').trim().toLowerCase();
+  if (raw.indexOf('driver-dislike:') === 0) raw = raw.slice('driver-dislike:'.length);
+  else if (raw.indexOf('driver:') === 0) raw = raw.slice('driver:'.length);
+  return 'WOTAN_PROFSOC_PUB_V2_' + computeSha256Hex(raw).slice(0, 24);
+}
+
+function clearProfileSocialCache_(nickOrTarget) {
+  if (!nickOrTarget) return;
+  try {
+    CacheService.getScriptCache().remove(profileSocialCacheKey_(nickOrTarget));
+  } catch (e) {}
+}
+
+function magazineMediaCacheKey_(mediaKey) {
+  var clean = String(mediaKey || '').trim().replace(/[^a-zA-Z0-9_\-]/g, '').slice(0, 80);
+  return 'WOTAN_MMEDIA_V1_' + computeSha256Hex(clean).slice(0, 24);
+}
+
+function clearMagazineMediaCache_(mediaKey) {
+  if (!mediaKey) return;
+  try {
+    CacheService.getScriptCache().remove(magazineMediaCacheKey_(mediaKey));
+  } catch (e) {}
+}
+
+function getProfileSocialPayload_(vault, nickname, currentUser, includeMedia) {
   var nick = String(nickname || '').trim().slice(0, 60);
-  var target = 'driver:' + nick.toLowerCase();
-  var sh = vault.getSheetByName('ProfileReactions');
-  var likes = 0, dislikes = 0, userReaction = '';
+  var nickLower = nick.toLowerCase();
+  var target = 'driver:' + nickLower;
+  var dislikeTarget = 'driver-dislike:' + nickLower;
   var viewerEmail = currentUser ? String(currentUser.email || '').toLowerCase() : '';
-  if (sh && sh.getLastRow() >= 2) {
-    var rows = sh.getRange(2, 1, sh.getLastRow() - 1, 4).getDisplayValues();
-    for (var i = 0; i < rows.length; i++) {
-      if (String(rows[i][0] || '') !== target) continue;
-      var reaction = String(rows[i][3] || '').toLowerCase();
-      if (reaction === 'like') likes++;
-      if (reaction === 'dislike') dislikes++;
-      if (viewerEmail && String(rows[i][1] || '').trim().toLowerCase() === viewerEmail) userReaction = reaction;
+
+  var reactionLikes = 0, reactionDislikes = 0, userReaction = '';
+  var prSh = vault.getSheetByName('ProfileReactions');
+  if (prSh && prSh.getLastRow() >= 2) {
+    var prRows = prSh.getRange(2, 1, prSh.getLastRow() - 1, 4).getDisplayValues();
+    for (var i = 0; i < prRows.length; i++) {
+      if (String(prRows[i][0] || '') !== target) continue;
+      var reaction = String(prRows[i][3] || '').toLowerCase();
+      if (reaction === 'like') reactionLikes++;
+      if (reaction === 'dislike') reactionDislikes++;
+      if (viewerEmail && String(prRows[i][1] || '').trim().toLowerCase() === viewerEmail) userReaction = reaction;
     }
   }
-  var community = getCommunityPayload(vault, target, currentUser);
-  var profileUser = findUserRowByLogin(vault, nick);
-  var avatarConfig = profileUser ? getUserAvatarConfig(vault, profileUser.email) : null;
-  var adminPhotos = vault.getSheetByName('AdminProfilePhotos');
+
+  var pageLikes = 0, pageDislikes = 0, userPageLike = false, userPageDislike = false;
+  var pointsMap = {};
+  var plSh = vault.getSheetByName('PageLikes');
+  if (plSh && plSh.getLastRow() >= 2) {
+    var plRows = plSh.getRange(2, 1, plSh.getLastRow() - 1, 2).getDisplayValues();
+    for (var pl = 0; pl < plRows.length; pl++) {
+      var plTarget = String(plRows[pl][0] || '').trim();
+      var plEmail = String(plRows[pl][1] || '').trim().toLowerCase();
+      if (plEmail) pointsMap[plEmail] = (pointsMap[plEmail] || 0) + 1;
+      if (plTarget === target) {
+        pageLikes++;
+        if (viewerEmail && plEmail === viewerEmail) userPageLike = true;
+      } else if (plTarget === dislikeTarget) {
+        pageDislikes++;
+        if (viewerEmail && plEmail === viewerEmail) userPageDislike = true;
+      }
+    }
+  }
+
+  var profilePhotoByNick = {};
   var adminPhotoRow = null;
+  var adminPhotos = vault.getSheetByName('AdminProfilePhotos');
   if (adminPhotos && adminPhotos.getLastRow() >= 2) {
     var photoRows = adminPhotos.getRange(2, 1, adminPhotos.getLastRow() - 1, 9).getDisplayValues();
-    for (var p = 0; p < photoRows.length; p++) if (String(photoRows[p][0] || '').toLowerCase() === nick.toLowerCase()) { adminPhotoRow = photoRows[p]; break; }
+    for (var p = 0; p < photoRows.length; p++) {
+      var pKey = String(photoRows[p][0] || '').trim().toLowerCase();
+      if (!pKey) continue;
+      profilePhotoByNick[pKey] = String(photoRows[p][3] || '').trim();
+      if (!adminPhotoRow && pKey === nickLower) adminPhotoRow = photoRows[p];
+    }
   }
+
+  var profileUser = null;
+  var usersSh = vault.getSheetByName('Users');
+  if (nickLower && usersSh && usersSh.getLastRow() >= 2) {
+    var uRows = usersSh.getRange(2, 1, usersSh.getLastRow() - 1, 5).getDisplayValues();
+    for (var u = 0; u < uRows.length; u++) {
+      var rowEmail = String(uRows[u][0] || '').trim().toLowerCase();
+      var rowNick = String(uRows[u][3] || '').trim();
+      if (rowEmail === nickLower || (rowNick && rowNick.toLowerCase() === nickLower)) {
+        profileUser = { email: rowEmail, nickname: rowNick };
+        if (rowEmail === nickLower) break;
+      }
+    }
+  }
+
+  var countryByEmail = {};
+  var avatarConfig = null;
+  var avatarSheet = vault.getSheetByName('UserAvatars');
+  var profileEmail = profileUser ? profileUser.email : '';
+  if (avatarSheet && avatarSheet.getLastRow() >= 2) {
+    var avatarRows = avatarSheet.getRange(2, 1, avatarSheet.getLastRow() - 1, 10).getDisplayValues();
+    for (var av = 0; av < avatarRows.length; av++) {
+      var avEmail = String(avatarRows[av][0] || '').trim().toLowerCase();
+      if (!avEmail) continue;
+      countryByEmail[avEmail] = String(avatarRows[av][4] || '').trim();
+      if (profileEmail && avEmail === profileEmail) avatarConfig = parseUserAvatarRow_(avatarRows[av]);
+    }
+  }
+
+  var comments = [];
+  var seenCommentKeys = {};
+  var cSh = vault.getSheetByName('Comments');
+  if (cSh && cSh.getLastRow() >= 2) {
+    var cCols = Math.max(10, Math.min(12, cSh.getLastColumn() || 10));
+    var cRows = cSh.getRange(2, 1, cSh.getLastRow() - 1, cCols).getDisplayValues();
+    for (var cf = 0; cf < cRows.length; cf++) {
+      var cfAuthor = String(cRows[cf][2] || '').trim().toLowerCase();
+      var cfLikes = Number(cRows[cf][7] || '0');
+      if (cfAuthor && cfLikes > 0) pointsMap[cfAuthor] = (pointsMap[cfAuthor] || 0) + cfLikes;
+    }
+    for (var j = cRows.length - 1; j >= 0; j--) {
+      var r = cRows[j];
+      if (String(r[1] || '').trim() !== target) continue;
+      var authorEmail = String(r[2] || '').trim().toLowerCase();
+      var likedBy = [];
+      try { likedBy = JSON.parse(String(r[8] || '[]')); } catch (e) { likedBy = []; }
+      var pageNums = [];
+      try {
+        var parsedNums = JSON.parse(String(r[11] || '[]'));
+        if (Array.isArray(parsedNums)) pageNums = parsedNums;
+      } catch (e2) { pageNums = []; }
+      var authorNickname = String(r[3] || '').trim();
+      var commentText = String(r[6] || '').trim();
+      var duplicateKey = authorEmail + '|' + commentText.replace(/\s+/g, ' ').toLowerCase();
+      if (seenCommentKeys[duplicateKey]) continue;
+      seenCommentKeys[duplicateKey] = true;
+      var elo = computeEloFromPoints(pointsMap[authorEmail] || 0);
+      comments.push({
+        id: String(r[0] || '').trim(),
+        targetId: target,
+        nickname: authorNickname,
+        provider: String(r[4] || '').trim(),
+        avatarUrl: String(r[5] || '').trim(),
+        profilePhotoKey: profilePhotoByNick[authorNickname.toLowerCase()] || '',
+        nationality: countryByEmail[authorEmail] || '',
+        text: commentText,
+        likesCount: likedBy.length,
+        userLiked: viewerEmail ? likedBy.indexOf(viewerEmail) !== -1 : false,
+        eloRank: elo.rank,
+        eloPoints: elo.points,
+        itemTags: [],
+        createdAt: String(r[9] || '').trim(),
+        pageTag: String(r[10] || '').trim(),
+        pageNums: pageNums
+      });
+    }
+  }
+
   var reports = vault.getSheetByName('ProfileReports');
   var reportCount = 0;
   if (reports && reports.getLastRow() >= 2) {
     var reportRows = reports.getRange(2, 2, reports.getLastRow() - 1, 6).getDisplayValues();
-    for (var r = 0; r < reportRows.length; r++) if (String(reportRows[r][0] || '').trim().toLowerCase() === nick.toLowerCase() && String(reportRows[r][5] || 'OPEN') !== 'CLOSED') reportCount++;
+    for (var rp = 0; rp < reportRows.length; rp++) {
+      if (String(reportRows[rp][0] || '').trim().toLowerCase() === nickLower && String(reportRows[rp][5] || 'OPEN') !== 'CLOSED') reportCount++;
+    }
   }
-  return {
+
+  var carShowcase = adminPhotoRow ? adminPhotoRow.slice(3, 6) : (avatarConfig && Array.isArray(avatarConfig.carShowcase) ? avatarConfig.carShowcase : ['', '', '']);
+  var profilePhotoKey = adminPhotoRow ? String(adminPhotoRow[8] || '') : '';
+  var payload = {
     ok: true,
     nickname: nick,
-    likes: likes,
-    dislikes: dislikes,
-    userReaction: userReaction,
-    commentsCount: community.commentsCount || 0,
-    comments: community.comments || [],
-    carShowcase: adminPhotoRow ? adminPhotoRow.slice(3, 6) : (avatarConfig && Array.isArray(avatarConfig.carShowcase) ? avatarConfig.carShowcase : ['', '', '']),
-    profilePhotoKey: adminPhotoRow ? String(adminPhotoRow[8] || '') : '',
+    likes: pageLikes + reactionLikes,
+    dislikes: pageDislikes + reactionDislikes,
+    pageLikes: pageLikes,
+    pageDislikes: pageDislikes,
+    userReaction: userReaction || (userPageLike ? 'like' : (userPageDislike ? 'dislike' : '')),
+    commentsCount: comments.length,
+    comments: comments,
+    carShowcase: carShowcase,
+    profilePhotoKey: profilePhotoKey,
     avatarUrl: '',
     nationality: String(avatarConfig && avatarConfig.countryName || ''),
     countryCode: String(avatarConfig && avatarConfig.countryCode || ''),
@@ -2356,6 +2778,19 @@ function getProfileSocialPayload_(vault, nickname, currentUser) {
     reportCount: reportCount,
     isOwner: Boolean(currentUser && profileUser && currentUser.email === profileUser.email)
   };
+  if (!currentUser && nickLower) {
+    try {
+      var serialized = JSON.stringify(payload);
+      if (serialized.length < 90000) {
+        CacheService.getScriptCache().put(profileSocialCacheKey_(nickLower), serialized, 180);
+      }
+    } catch (ePut) {}
+  }
+  if (includeMedia) {
+    var mediaKeys = [].concat(Array.isArray(carShowcase) ? carShowcase : [], profilePhotoKey ? [profilePhotoKey] : []).filter(Boolean);
+    payload.media = mediaKeys.length ? getMagazineMediaMapCached_(vault, mediaKeys) : {};
+  }
+  return payload;
 }
 
 function handleSavePilotProfileDetails_(data) {
@@ -2377,6 +2812,7 @@ function handleSavePilotProfileDetails_(data) {
   }
   var values = [user.email, cfg.sex || 'male', cfg.ethnicity || 'caucasian', cfg.hair || 'short', safeText(cfg.countryName || ''), cfg.countryCode || '', cfg.car1 || '', cfg.car2 || '', JSON.stringify(cfg), nowIso()];
   if (row > 0) sh.getRange(row, 1, 1, 10).setValues([values]); else sh.appendRow(values);
+  clearProfileSocialCache_(user.nickname);
   return jsonResponse({ ok: true, user: buildUserPayload(vault, user) });
 }
 
@@ -2396,6 +2832,7 @@ function handleReportPilotProfile_(data) {
     for (var i = 0; i < rows.length; i++) if (String(rows[i][0] || '').toLowerCase() === nick.toLowerCase() && String(rows[i][1] || '').toLowerCase() === email && Date.now() - new Date(rows[i][4]).getTime() < 86400000) return jsonResponse({ ok: false, error: 'You already reported this profile in the last 24 hours.' });
   }
   sh.appendRow([Utilities.getUuid(), nick, email, reason, safeText(String(data.details || '').trim().slice(0, 300)), nowIso(), 'OPEN']);
+  clearProfileSocialCache_(nick);
   return jsonResponse({ ok: true });
 }
 
@@ -2423,7 +2860,8 @@ function handleToggleProfileReaction_(data) {
   } else {
     sh.appendRow([target, user.email, safeText(user.nickname), reaction, nowIso()]);
   }
-  var payload = getProfileSocialPayload_(vault, nick, user);
+  clearProfileSocialCache_(nick);
+  var payload = getProfileSocialPayload_(vault, nick, user, false);
   payload.user = buildUserPayload(vault, user);
   return jsonResponse(payload);
 }
@@ -2615,6 +3053,10 @@ function handleSaveProfileCarImages_(data) {
   }
   var values = [targetNickname.toLowerCase(), targetNickname, targetCar, keys[0] || '', keys[1] || '', keys[2] || '', nowIso(), admin.email, portraitKey || ''];
   if (photoRow > 0) photoSheet.getRange(photoRow, 1, 1, 9).setValues([values]); else photoSheet.appendRow(values);
+  clearProfileSocialCache_(targetNickname);
+  clearMagazineMediaCache_(oldPortraitKey);
+  clearMagazineMediaCache_(portraitKey);
+  for (var ck = 0; ck < 3; ck++) { clearMagazineMediaCache_(oldKeys[ck]); clearMagazineMediaCache_(keys[ck]); }
   return jsonResponse({ ok: true, nickname: targetNickname, car: targetCar, profilePhotoKey: portraitKey || '', carShowcase: keys });
 }
 
@@ -2644,6 +3086,7 @@ function handleToggleLikePost(data) {
   } else {
     sh.appendRow([target, user.email, safeText(user.nickname), nowIso()]);
   }
+  if (target.indexOf('driver:') === 0 || target.indexOf('driver-dislike:') === 0) clearProfileSocialCache_(target);
 
   var comm = getCommunityPayload(vault, target, user);
   comm.user = buildUserPayload(vault, user);
@@ -2710,6 +3153,7 @@ function handlePostComment(data) {
   } finally {
     lock.releaseLock();
   }
+  if (target.indexOf('driver:') === 0) clearProfileSocialCache_(target);
 
   var comm = getCommunityPayload(vault, target, user);
   comm.user = buildUserPayload(vault, user);
@@ -2743,6 +3187,7 @@ function handleToggleCommentLike(data) {
       }
     }
   }
+  if (target.indexOf('driver:') === 0) clearProfileSocialCache_(target);
   var comm = getCommunityPayload(vault, target, user);
   comm.user = buildUserPayload(vault, user);
   return jsonResponse(comm);
@@ -2768,6 +3213,7 @@ function handleDeleteComment(data) {
       }
     }
   }
+  if (target.indexOf('driver:') === 0) clearProfileSocialCache_(target);
   var comm = getCommunityPayload(vault, target, guard.user);
   comm.user = buildUserPayload(vault, guard.user);
   return jsonResponse(comm);
@@ -2967,21 +3413,34 @@ function handleSubmitSuggestion(data) {
   }
   var sh = ensureSheetHeaders(vault, 'Suggestions', ['SuggestionId', 'Nickname', 'Email', 'Suggestion', 'CreatedAt']);
   sh.appendRow([Utilities.getUuid(), safeText(user.nickname), String(user.email || '').toLowerCase(), safeText(suggestion), nowIso()]);
+  try { CacheService.getScriptCache().remove('WOTAN_SUGGESTIONS_V1'); } catch (e) {}
   return jsonResponse({ ok: true });
 }
 
 function handleListSuggestions(data) {
-  var vault = getVaultSpreadsheet();
+  if (!String(data.sessionToken || '').trim()) return jsonResponse({ ok: false, authRequired: true, error: 'Sign in required.' });
+  var vault = getVaultSpreadsheetFast_();
   var guard = requireAdminUser(vault, data.sessionToken || '');
   if (!guard.ok) return guard.response;
-  var sh = ensureSheetHeaders(vault, 'Suggestions', ['SuggestionId', 'Nickname', 'Email', 'Suggestion', 'CreatedAt']);
+  try {
+    var cachedSug = CacheService.getScriptCache().get('WOTAN_SUGGESTIONS_V1');
+    if (cachedSug) return ContentService.createTextOutput(cachedSug).setMimeType(ContentService.MimeType.JSON);
+  } catch (eSug) {}
+  var sh = vault.getSheetByName('Suggestions');
+  if (!sh) sh = ensureSheetHeaders(vault, 'Suggestions', ['SuggestionId', 'Nickname', 'Email', 'Suggestion', 'CreatedAt']);
   var last = sh.getLastRow();
-  if (last < 2) return jsonResponse({ ok: true, suggestions: [] });
-  var rows = sh.getRange(2, 1, last - 1, 5).getDisplayValues();
-  var suggestions = rows.map(function (r) {
-    return { id: String(r[0] || ''), nickname: String(r[1] || ''), email: String(r[2] || ''), text: String(r[3] || ''), createdAt: String(r[4] || '') };
-  }).reverse();
-  return jsonResponse({ ok: true, suggestions: suggestions });
+  var suggestions = [];
+  if (last >= 2) {
+    var rows = sh.getRange(2, 1, last - 1, 5).getDisplayValues();
+    suggestions = rows.map(function (r) {
+      return { id: String(r[0] || ''), nickname: String(r[1] || ''), email: String(r[2] || ''), text: String(r[3] || ''), createdAt: String(r[4] || '') };
+    }).reverse();
+  }
+  var payloadStr = JSON.stringify({ ok: true, suggestions: suggestions });
+  try {
+    if (payloadStr.length < 95000) CacheService.getScriptCache().put('WOTAN_SUGGESTIONS_V1', payloadStr, 120);
+  } catch (eSugPut) {}
+  return ContentService.createTextOutput(payloadStr).setMimeType(ContentService.MimeType.JSON);
 }
 
 function getLeagueDataPayload(vault) {
@@ -3308,6 +3767,8 @@ function handleSaveEventSeason(data) {
   }
 
   setSettingValue_(vault, 'SEASON_LEAGUE2027', String(seasonNum), guard.user.email);
+  try { CacheService.getScriptCache().remove('WOTAN_LEAGUE_DATA_V1'); } catch (e) {}
+  clearEntriesCache_('league2027');
   var ss = getEventSpreadsheet('league2027');
   if (ss) getEventSeasonSheet_(ss, seasonNum, true);
 
@@ -3379,6 +3840,7 @@ function handleSaveLeagueRound(data) {
     sh.appendRow(rowVals);
   }
 
+  try { CacheService.getScriptCache().remove('WOTAN_LEAGUE_DATA_V1'); } catch (e) {}
   var payload = getLeagueDataPayload(vault);
   payload.savedRoundId = roundId;
   payload.user = buildUserPayload(vault, guard.user);
@@ -3415,6 +3877,7 @@ function handleDeleteLeagueRound(data) {
     }
   }
 
+  try { CacheService.getScriptCache().remove('WOTAN_LEAGUE_DATA_V1'); } catch (e) {}
   var payload = getLeagueDataPayload(vault);
   payload.user = buildUserPayload(vault, guard.user);
   return jsonResponse(payload);
@@ -3600,6 +4063,7 @@ function handleSaveInfamousEntry(data) {
     sh.appendRow(rowVals);
   }
 
+  try { CacheService.getScriptCache().removeAll(['WOTAN_INFAMOUS_V1_all', 'WOTAN_INFAMOUS_V1_' + bookKey]); } catch (e) {}
   var payload = getInfamousBooksPayload(vault, data.returnAll ? 'all' : bookKey);
   payload.savedEntryId = entryId;
   payload.user = buildUserPayload(vault, guard.user);
@@ -3625,6 +4089,7 @@ function handleDeleteInfamousEntry(data) {
     }
   }
 
+  try { CacheService.getScriptCache().removeAll(['WOTAN_INFAMOUS_V1_all', 'WOTAN_INFAMOUS_V1_bayview', 'WOTAN_INFAMOUS_V1_rockport', 'WOTAN_INFAMOUS_V1_khandestine', 'WOTAN_INFAMOUS_V1_peak-squad']); } catch (e) {}
   var payload = getInfamousBooksPayload(vault, data.returnAll === false ? String(data.bookKey || 'all') : 'all');
   payload.user = buildUserPayload(vault, guard.user);
   return jsonResponse(payload);
@@ -3698,6 +4163,7 @@ function handleSaveUserAvatar(data) {
   }
   try {
     if (user.nickname && user.nickname.toLowerCase() !== user.email.toLowerCase()) {
+      clearProfileSocialCache_(user.nickname);
       upsertDriverProfileRow_(vault, {
         nickname: user.nickname,
         countryName: countryName,
@@ -3796,36 +4262,76 @@ function getMagazinesPayload(vault) {
   };
 }
 
+function getMagazineMediaMapCached_(vault, keys) {
+  var requested = (Array.isArray(keys) ? keys : []).map(function (k) { return String(k || '').trim(); }).filter(Boolean).slice(0, 12);
+  var media = {};
+  if (!requested.length) return media;
+
+  var cache = null;
+  try { cache = CacheService.getScriptCache(); } catch (e) { cache = null; }
+  var missing = {};
+  var missingCount = 0;
+  var cacheLookupKeys = [];
+  var keyByCacheId = {};
+  for (var i = 0; i < requested.length; i++) {
+    var rk = requested[i];
+    var ck = magazineMediaCacheKey_(rk);
+    if (keyByCacheId[ck]) continue;
+    cacheLookupKeys.push(ck);
+    keyByCacheId[ck] = rk;
+  }
+  var cachedValues = {};
+  if (cache && cacheLookupKeys.length) {
+    try { cachedValues = cache.getAll(cacheLookupKeys) || {}; } catch (e2) { cachedValues = {}; }
+  }
+  for (var ci = 0; ci < cacheLookupKeys.length; ci++) {
+    var lKey = cacheLookupKeys[ci];
+    var origKey = keyByCacheId[lKey];
+    if (Object.prototype.hasOwnProperty.call(cachedValues, lKey) && cachedValues[lKey] !== null) {
+      if (cachedValues[lKey] !== '__MISS__') media[origKey] = cachedValues[lKey];
+    } else {
+      missing[origKey] = true;
+      missingCount++;
+    }
+  }
+  if (!missingCount) return media;
+
+  var ss = vault || getVaultSpreadsheetFast_();
+  var sh = ss ? ss.getSheetByName('MagazineMedia') : null;
+  var last = sh ? sh.getLastRow() : 1;
+  var chunksByKey = {};
+  if (last >= 2) {
+    var rows = sh.getRange(2, 1, last - 1, 5).getDisplayValues();
+    for (var j = 0; j < rows.length; j++) {
+      var mk = String(rows[j][0] || '').trim();
+      if (!missing[mk]) continue;
+      var idx = Number(rows[j][2] || 0) || 0;
+      var chunkVal = String(rows[j][4] || '');
+      if (chunkVal.indexOf('CHUNK:') === 0) chunkVal = chunkVal.slice(6);
+      if (!chunksByKey[mk]) chunksByKey[mk] = [];
+      chunksByKey[mk].push({ idx: idx, data: chunkVal });
+    }
+  }
+  for (var key in missing) {
+    if (!Object.prototype.hasOwnProperty.call(missing, key)) continue;
+    var chunks = chunksByKey[key];
+    if (chunks && chunks.length) {
+      chunks.sort(function (a, b) { return a.idx - b.idx; });
+      var joined = chunks.map(function (c) { return c.data; }).join('');
+      media[key] = joined;
+      if (cache && joined.length < 90000) {
+        try { cache.put(magazineMediaCacheKey_(key), joined, 600); } catch (ePut) {}
+      }
+    } else if (cache) {
+      try { cache.put(magazineMediaCacheKey_(key), '__MISS__', 120); } catch (eMiss) {}
+    }
+  }
+  return media;
+}
+
 function getMagazineMediaPayload(vault, rawKeys) {
   var requested = String(rawKeys || '').split(',').map(function (k) { return k.trim(); }).filter(Boolean).slice(0, 12);
-  var media = {};
-  if (!requested.length) return { ok: true, media: media };
-
-  var wanted = {};
-  for (var i = 0; i < requested.length; i++) wanted[requested[i]] = true;
-
-  var sh = vault.getSheetByName('MagazineMedia');
-  var last = sh ? sh.getLastRow() : 1;
-  if (last < 2) return { ok: true, media: media };
-
-  var rows = sh.getRange(2, 1, last - 1, 5).getDisplayValues();
-  var chunksByKey = {};
-  for (var j = 0; j < rows.length; j++) {
-    var mk = String(rows[j][0] || '').trim();
-    if (!wanted[mk]) continue;
-    var idx = Number(rows[j][2] || 0) || 0;
-    var chunkVal = String(rows[j][4] || '');
-    if (chunkVal.indexOf('CHUNK:') === 0) chunkVal = chunkVal.slice(6);
-    if (!chunksByKey[mk]) chunksByKey[mk] = [];
-    chunksByKey[mk].push({ idx: idx, data: chunkVal });
-  }
-
-  for (var key in chunksByKey) {
-    if (!Object.prototype.hasOwnProperty.call(chunksByKey, key)) continue;
-    chunksByKey[key].sort(function (a, b) { return a.idx - b.idx; });
-    media[key] = chunksByKey[key].map(function (c) { return c.data; }).join('');
-  }
-  return { ok: true, media: media };
+  return { ok: true, media: getMagazineMediaMapCached_(vault, requested) };
 }
 
 function upsertMagazineMediaRows_(sh, mediaKey, dataUrl, userEmail) {
@@ -3858,6 +4364,7 @@ function upsertMagazineMediaRows_(sh, mediaKey, dataUrl, userEmail) {
     var startRow = Math.max(2, sh.getLastRow() + 1);
     sh.getRange(startRow, 1, newRows.length, 7).setValues(newRows);
   }
+  clearMagazineMediaCache_(key);
   return true;
 }
 
@@ -4106,13 +4613,336 @@ function handleGenerateMagazineImage(data) {
   return jsonResponse({ ok: false, error: lastErr });
 }
 
+function getPageAnalyticsSheet_(vault) {
+  var sh = vault.getSheetByName('PageAnalytics');
+  if (!sh) sh = ensureSheetHeaders(vault, 'PageAnalytics', ['PagePath', 'Views', 'TotalTimeMs', 'LastViewAt', 'UpdatedAt']);
+  return sh;
+}
+
+function getPageHeatmapSheet_(vault) {
+  var sh = vault.getSheetByName('PageHeatmap');
+  if (!sh) sh = ensureSheetHeaders(vault, 'PageHeatmap', ['BucketType', 'BucketKey', 'Hits', 'UpdatedAt']);
+  return sh;
+}
+
+function getRecentVisitsSheet_(vault) {
+  var sh = vault.getSheetByName('RecentVisits');
+  if (!sh) sh = ensureSheetHeaders(vault, 'RecentVisits', ['Timestamp', 'PagePath', 'Country', 'Source', 'Lang', 'Tz', 'HourBRT']);
+  return sh;
+}
+
+function normalizeAnalyticsPath_(rawPath) {
+  var p = String(rawPath || '').trim().toLowerCase();
+  var qIdx = p.indexOf('?');
+  if (qIdx !== -1) p = p.slice(0, qIdx);
+  var hIdx = p.indexOf('#');
+  if (hIdx !== -1) p = p.slice(0, hIdx);
+  p = p.replace(/index\.html$/i, '');
+  if (!p) p = '/';
+  if (p.charAt(0) !== '/') p = '/' + p;
+  if (p.charAt(p.length - 1) !== '/') p += '/';
+  p = p.replace(/\/{2,}/g, '/');
+  if (p.length > 80 || !/^\/[a-z0-9_\-\/]*$/.test(p)) return '';
+  if (p === '/status/' || p === '/admin/' || p.indexOf('/status/') === 0 || p.indexOf('/admin/') === 0) return '';
+  return p;
+}
+
+function normalizeAnalyticsCountry_(rawCode) {
+  var cc = String(rawCode || '').trim().toUpperCase().replace(/[^A-Z]/g, '').slice(0, 2);
+  return cc.length === 2 ? cc : 'UN';
+}
+
+function normalizeAnalyticsSource_(rawSource) {
+  var s = String(rawSource || '').trim().slice(0, 48).replace(/[\r\n\t]+/g, ' ');
+  return s || 'Direct / Bookmark';
+}
+
+function bumpHeatmapBuckets_(vault, updates, ts) {
+  var sh = getPageHeatmapSheet_(vault);
+  var last = sh.getLastRow();
+  var rows = last >= 2 ? sh.getRange(2, 1, last - 1, 4).getDisplayValues() : [];
+  var idxMap = {};
+  for (var i = 0; i < rows.length; i++) {
+    var bt = String(rows[i][0] || '').trim();
+    var bk = String(rows[i][1] || '').trim();
+    if (bt && bk) idxMap[bt + '|' + bk] = i;
+  }
+  for (var u = 0; u < updates.length; u++) {
+    var item = updates[u];
+    var mapKey = item.type + '|' + item.key;
+    if (Object.prototype.hasOwnProperty.call(idxMap, mapKey)) {
+      var rIdx = idxMap[mapKey];
+      var curHits = Math.max(0, Number(rows[rIdx][2] || 0) || 0) + 1;
+      rows[rIdx] = [item.type, item.key, curHits, ts];
+      sh.getRange(2 + rIdx, 1, 1, 4).setValues([[item.type, item.key, curHits, ts]]);
+    } else {
+      sh.appendRow([item.type, item.key, 1, ts]);
+      idxMap[mapKey] = rows.length;
+      rows.push([item.type, item.key, 1, ts]);
+    }
+  }
+}
+
+function handleTrackPageView_(data) {
+  var pagePath = normalizeAnalyticsPath_(data.pagePath || data.path || '');
+  if (!pagePath) return jsonResponse({ ok: true, ignored: true, reason: 'path' });
+
+  var eventType = String(data.eventType || 'join').trim().toLowerCase();
+  if (eventType !== 'join' && eventType !== 'heartbeat' && eventType !== 'leave') {
+    eventType = 'join';
+  }
+
+  var visitId = String(data.visitId || '').trim().replace(/[^a-zA-Z0-9_\-]/g, '').slice(0, 64);
+  var deltaMs = Math.round(Number(data.deltaMs || 0) || 0);
+  if (deltaMs < 0) deltaMs = 0;
+  if (deltaMs > 120000) deltaMs = 120000;
+
+  var vault = getVaultSpreadsheetFast_();
+  var sessionToken = String(data.sessionToken || '').trim();
+  if (sessionToken) {
+    var viewer = resolveSession(vault, sessionToken);
+    if (viewer && (isAdminUser(viewer) || String(viewer.email || '').trim().toLowerCase() === TEST_OWNER_EMAIL)) {
+      return jsonResponse({ ok: true, ignored: true, reason: 'admin' });
+    }
+  }
+
+  var isNewJoin = false;
+  if (eventType === 'join') {
+    if (visitId) {
+      try {
+        var cache = CacheService.getScriptCache();
+        var joinKey = 'WOTAN_PV_JOIN_' + visitId;
+        if (cache.get(joinKey) === '1') {
+          isNewJoin = false;
+        } else {
+          cache.put(joinKey, '1', 21600);
+          isNewJoin = true;
+        }
+      } catch (eCache) {
+        isNewJoin = true;
+      }
+    } else {
+      isNewJoin = true;
+    }
+  }
+
+  if (!isNewJoin && deltaMs < 1000) {
+    return jsonResponse({ ok: true, skipped: true });
+  }
+
+  var sh = getPageAnalyticsSheet_(vault);
+  var last = sh.getLastRow();
+  var rowNum = -1;
+  var curViews = 0;
+  var curTimeMs = 0;
+  var curLastView = '';
+  if (last >= 2) {
+    var rows = sh.getRange(2, 1, last - 1, 5).getDisplayValues();
+    for (var i = 0; i < rows.length; i++) {
+      if (String(rows[i][0] || '').trim() === pagePath) {
+        rowNum = 2 + i;
+        curViews = Math.max(0, Number(rows[i][1] || 0) || 0);
+        curTimeMs = Math.max(0, Number(rows[i][2] || 0) || 0);
+        curLastView = String(rows[i][3] || '').trim();
+        break;
+      }
+    }
+  }
+
+  var now = new Date();
+  var ts = now.toISOString();
+  var nextViews = curViews + (isNewJoin ? 1 : 0);
+  var nextTimeMs = curTimeMs + deltaMs;
+  var nextLastView = isNewJoin ? ts : (curLastView || ts);
+  if (rowNum > 0) {
+    sh.getRange(rowNum, 1, 1, 5).setValues([[pagePath, nextViews, nextTimeMs, nextLastView, ts]]);
+  } else {
+    sh.appendRow([pagePath, nextViews, nextTimeMs, nextLastView, ts]);
+  }
+
+  if (isNewJoin) {
+    try {
+      var brtDate = new Date(now.getTime() - 3 * 3600000);
+      var brtDow = brtDate.getUTCDay(); // 0=Dom, 1=Seg .. 6=Sab
+      var brtHour = brtDate.getUTCHours(); // 0..23 BRT
+      var hourKey = 'd' + String(brtDow) + '_h' + String(brtHour);
+      var countryCode = normalizeAnalyticsCountry_(data.country);
+      var sourceLabel = normalizeAnalyticsSource_(data.source || data.referrer);
+      var lang = String(data.lang || '').trim().slice(0, 16);
+      var tz = String(data.tz || '').trim().slice(0, 48);
+      bumpHeatmapBuckets_(vault, [
+        { type: 'hour', key: hourKey },
+        { type: 'country', key: countryCode },
+        { type: 'source', key: sourceLabel }
+      ], ts);
+      var rvSh = getRecentVisitsSheet_(vault);
+      rvSh.appendRow([ts, pagePath, countryCode, sourceLabel, lang, tz, String(brtHour)]);
+      var rvLast = rvSh.getLastRow();
+      if (rvLast > 55) {
+        rvSh.deleteRows(2, rvLast - 51);
+      }
+    } catch (eHm) {}
+  }
+
+  return jsonResponse({ ok: true, pagePath: pagePath, joined: isNewJoin });
+}
+
+function handleGetPageAnalytics_(data) {
+  var vault = getVaultSpreadsheetFast_();
+  var guard = requireAdminUser(vault, data.sessionToken || '');
+  if (!guard.ok) return guard.response;
+
+  var sh = getPageAnalyticsSheet_(vault);
+  var last = sh.getLastRow();
+  var pages = [];
+  var totalViews = 0;
+  var totalTimeMs = 0;
+  if (last >= 2) {
+    var rows = sh.getRange(2, 1, last - 1, 5).getDisplayValues();
+    for (var i = 0; i < rows.length; i++) {
+      var path = String(rows[i][0] || '').trim();
+      if (!path) continue;
+      var views = Math.max(0, Number(rows[i][1] || 0) || 0);
+      var timeMs = Math.max(0, Number(rows[i][2] || 0) || 0);
+      totalViews += views;
+      totalTimeMs += timeMs;
+      pages.push({
+        pagePath: path,
+        views: views,
+        totalTimeMs: timeMs,
+        avgTimeMs: views > 0 ? Math.round(timeMs / views) : 0,
+        lastViewAt: String(rows[i][3] || '').trim(),
+        updatedAt: String(rows[i][4] || '').trim()
+      });
+    }
+  }
+  pages.sort(function (a, b) {
+    return (b.views - a.views) || (b.totalTimeMs - a.totalTimeMs) || a.pagePath.localeCompare(b.pagePath);
+  });
+
+  var matrix = [];
+  var byHour = [];
+  var byDay = [0, 0, 0, 0, 0, 0, 0];
+  for (var d = 0; d < 7; d++) {
+    var row = [];
+    for (var h = 0; h < 24; h++) row.push(0);
+    matrix.push(row);
+  }
+  for (var hh = 0; hh < 24; hh++) byHour.push(0);
+  var maxCell = 0;
+  var countryRows = [];
+  var sourceRows = [];
+  var totalCountryHits = 0;
+  var totalSourceHits = 0;
+
+  var hmSh = getPageHeatmapSheet_(vault);
+  var hmLast = hmSh.getLastRow();
+  if (hmLast >= 2) {
+    var hmData = hmSh.getRange(2, 1, hmLast - 1, 4).getDisplayValues();
+    for (var m = 0; m < hmData.length; m++) {
+      var bType = String(hmData[m][0] || '').trim();
+      var bKey = String(hmData[m][1] || '').trim();
+      var hits = Math.max(0, Number(hmData[m][2] || 0) || 0);
+      if (!bType || !bKey || !hits) continue;
+      if (bType === 'hour') {
+        var mt = bKey.match(/^d(\d)_h(\d{1,2})$/);
+        if (mt) {
+          var dow = Number(mt[1]);
+          var hr = Number(mt[2]);
+          if (dow >= 0 && dow <= 6 && hr >= 0 && hr <= 23) {
+            matrix[dow][hr] += hits;
+            byHour[hr] += hits;
+            byDay[dow] += hits;
+            if (matrix[dow][hr] > maxCell) maxCell = matrix[dow][hr];
+          }
+        }
+      } else if (bType === 'country') {
+        totalCountryHits += hits;
+        countryRows.push({ code: bKey, views: hits });
+      } else if (bType === 'source') {
+        totalSourceHits += hits;
+        sourceRows.push({ source: bKey, views: hits });
+      }
+    }
+  }
+  countryRows.sort(function (a, b) { return (b.views - a.views) || a.code.localeCompare(b.code); });
+  sourceRows.sort(function (a, b) { return (b.views - a.views) || a.source.localeCompare(b.source); });
+  for (var ci = 0; ci < countryRows.length; ci++) {
+    countryRows[ci].sharePct = totalCountryHits > 0 ? Math.round((countryRows[ci].views / totalCountryHits) * 1000) / 10 : 0;
+  }
+  for (var si = 0; si < sourceRows.length; si++) {
+    sourceRows[si].sharePct = totalSourceHits > 0 ? Math.round((sourceRows[si].views / totalSourceHits) * 1000) / 10 : 0;
+  }
+
+  var recent = [];
+  var rvSh = getRecentVisitsSheet_(vault);
+  var rvLast = rvSh.getLastRow();
+  if (rvLast >= 2) {
+    var rvRows = rvSh.getRange(2, 1, rvLast - 1, 7).getDisplayValues();
+    for (var r = rvRows.length - 1; r >= 0 && recent.length < 25; r--) {
+      var rTs = String(rvRows[r][0] || '').trim();
+      if (!rTs) continue;
+      recent.push({
+        at: rTs,
+        pagePath: String(rvRows[r][1] || '').trim(),
+        country: String(rvRows[r][2] || 'UN').trim(),
+        source: String(rvRows[r][3] || 'Direct / Bookmark').trim(),
+        lang: String(rvRows[r][4] || '').trim(),
+        tz: String(rvRows[r][5] || '').trim()
+      });
+    }
+  }
+
+  return jsonResponse({
+    ok: true,
+    pages: pages,
+    totals: {
+      pagesCount: pages.length,
+      views: totalViews,
+      totalTimeMs: totalTimeMs,
+      avgTimeMs: totalViews > 0 ? Math.round(totalTimeMs / totalViews) : 0
+    },
+    heatmap: {
+      matrix: matrix,
+      maxCell: maxCell,
+      byHour: byHour,
+      byDay: byDay,
+      tzLabel: 'BRT (UTC-03:00)'
+    },
+    countries: countryRows,
+    sources: sourceRows,
+    recent: recent,
+    excludedAdmin: TEST_OWNER_EMAIL,
+    generatedAt: nowIso()
+  });
+}
+
+function handleResetPageAnalytics_(data) {
+  var vault = getVaultSpreadsheetFast_();
+  var guard = requireAdminUser(vault, data.sessionToken || '');
+  if (!guard.ok) return guard.response;
+
+  var sh = getPageAnalyticsSheet_(vault);
+  if (sh.getLastRow() >= 2) sh.deleteRows(2, sh.getLastRow() - 1);
+  var hmSh = getPageHeatmapSheet_(vault);
+  if (hmSh.getLastRow() >= 2) hmSh.deleteRows(2, hmSh.getLastRow() - 1);
+  var rvSh = getRecentVisitsSheet_(vault);
+  if (rvSh.getLastRow() >= 2) rvSh.deleteRows(2, rvSh.getLastRow() - 1);
+  return jsonResponse({ ok: true, resetAt: nowIso() });
+}
+
 function doPost(e) {
   var lock = LockService.getScriptLock();
+  var lockAcquired = false;
   try {
-    lock.waitLock(12000);
     var raw = (e && e.postData && e.postData.contents) ? e.postData.contents : '{}';
     var data = JSON.parse(raw);
     var action = String(data.action || 'registerRace').trim();
+    var isReadOnlyPost = (action === 'getPageAnalytics' || action === 'listSuggestions' || action === 'listSaveRewardCodes' || action === 'liveApiStatus' || action === 'adminListLiveApiKeys');
+    if (!isReadOnlyPost) {
+      lock.waitLock(12000);
+      lockAcquired = true;
+    }
 
 
     if (action === 'syncDiscordRegistration' || action === 'syncDiscordRosterBatch') return handleDiscordRosterSyncPost_(data);
@@ -4169,6 +4999,25 @@ function doPost(e) {
     if (action === 'deleteRaceEntry') return handleDeleteRaceEntry(data);
     if (action === 'submitSuggestion') return handleSubmitSuggestion(data);
     if (action === 'listSuggestions') return handleListSuggestions(data);
+    if (action === 'trackPageView') return handleTrackPageView_(data);
+    if (action === 'getPageAnalytics') return handleGetPageAnalytics_(data);
+    if (action === 'resetPageAnalytics') return handleResetPageAnalytics_(data);
+    if (action === 'liveApiStatus') return handleLiveApiStatus_(data);
+    if (action === 'mintLiveApiKey') return handleMintLiveApiKey_(data);
+    if (action === 'revokeOwnLiveApiKey') return handleRevokeOwnLiveApiKey_(data);
+    if (action === 'verifyLiveApiKey') return handleVerifyLiveApiKey_(data);
+    if (action === 'adminListLiveApiKeys') return handleAdminListLiveApiKeys_(data);
+    if (action === 'adminMintLiveApiKey') return handleAdminMintLiveApiKey_(data);
+    if (action === 'adminRevokeLiveApiKey') return handleAdminRevokeLiveApiKey_(data);
+    if (action === 'adminUnbindLiveApiKey') return handleAdminUnbindLiveApiKey_(data);
+    if (action === 'adminSetLiveSyncSecret') return handleAdminSetLiveSyncSecret_(data);
+    if (action === 'savePlayerCarBlueprint') return handleSavePlayerCarBlueprintSite_(data);
+    if (action === 'discordSavePlayerCarBlueprint') return handleDiscordSavePlayerCarBlueprint_(data);
+    if (action === 'forgeBattleCard') return jsonResponse(handleForgeBattleCardPost_(data));
+    if (action === 'recordBattleCardMatch') return jsonResponse(handleRecordBattleCardMatchPost_(data));
+    if (action === 'createDeadInvite') return jsonResponse(handleCreateDeadInvitePost_(data));
+    if (action === 'respondDeadInvite') return jsonResponse(handleRespondDeadInvitePost_(data));
+    if (action === 'recordDeadInviteRace') return jsonResponse(handleRecordDeadInviteRacePost_(data));
 
     var eventKey = String(data.event || '').trim();
     var cfg = SHEETS_CONFIG[eventKey];
@@ -4287,13 +5136,16 @@ function doPost(e) {
       }
     }
 
+    clearEntriesCache_(eventKey);
     var updated = getEntriesPayload(eventKey, activeSeason);
     updated.insertedRow = targetRow;
     return jsonResponse(updated);
   } catch (err) {
     return jsonResponse({ ok: false, error: 'Server error: ' + String(err) });
   } finally {
-    lock.releaseLock();
+    if (lockAcquired) {
+      try { lock.releaseLock(); } catch (eRel) {}
+    }
   }
 }
 
@@ -4419,7 +5271,8 @@ function upsertDriverProfileRow_(vault, opts) {
     car: finalCar1,
     backupCar: finalCar2,
     source: source,
-    claimed: Boolean(finalCountry || finalCar1)
+    claimed: Boolean(finalCountry || finalCar1),
+    updatedAt: nowTs
   };
 }
 
@@ -4631,7 +5484,7 @@ function handleSyncChatDriverProfilePost_(requestData) {
     countryName: countryName,
     countryCode: countryCode,
     car1: car1,
-    source: 'INGAME_CHAT',
+    source: forceAdminOverwrite ? 'MANUAL_CHAT' : 'INGAME_CHAT',
     enforceOwnership: !forceAdminOverwrite,
     allowOverwriteOnlySource: !forceAdminOverwrite
   });
@@ -4753,4 +5606,1749 @@ function handleChangeDriverCarPost_(requestData) {
   });
   if (!saved || saved.conflict) return jsonResponse({ ok: false, error: saved && saved.error ? saved.error : 'Could not save the new car.' });
   return jsonResponse({ ok: true, profile: saved });
+}
+
+// =====================================================================
+// PRIVATE GOOGLE DRIVE LIVE API KEYS DATABASE (OWNER-ONLY STORAGE)
+// Stored strictly private in wotanrace@gmail.com Google Drive
+// (shared only with horustriunfante@gmail.com). Never exposed publicly.
+// =====================================================================
+
+var PRIVATE_LIVE_API_HEADERS_ = [
+  'KeyId', 'KeyHash', 'MaskedKey', 'OwnerEmail', 'Nickname',
+  'DiscordId', 'DiscordHandle', 'Label', 'BrowserHint', 'BoundInstallId',
+  'Status', 'CreatedAt', 'CreatedBy', 'BoundAt', 'LastUsedAt',
+  'LastBrowserUa', 'RevokedAt', 'RevokedBy', 'Notes'
+];
+
+var PRIVATE_LIVE_AUDIT_HEADERS_ = [
+  'Timestamp', 'Event', 'KeyId', 'Actor', 'Nickname', 'Details'
+];
+
+function isLiveApiOwnerUser_(user) {
+  if (!user) return false;
+  var em = String(user.email || '').trim().toLowerCase();
+  var prov = String(user.provider || '').trim().toLowerCase();
+  return LIVE_API_OWNER_EMAILS.indexOf(em) !== -1 && (prov === 'google' || prov === 'github');
+}
+
+function requireLiveApiOwner_(vault, sessionToken) {
+  var user = resolveSession(vault, sessionToken);
+  if (!user) {
+    return { ok: false, response: jsonResponse({ ok: false, authRequired: true, error: 'Sign in required.' }) };
+  }
+  if (!isLiveApiOwnerUser_(user)) {
+    return {
+      ok: false,
+      response: jsonResponse({
+        ok: false,
+        adminRequired: true,
+        error: 'Access denied. Only wotanrace@gmail.com or horustriunfante@gmail.com OAuth can manage the private API DB.'
+      })
+    };
+  }
+  return { ok: true, user: user };
+}
+
+function getPrivateLiveApiDbSpreadsheet_() {
+  var props = PropertiesService.getScriptProperties();
+  var dbId = String(props.getProperty('PRIVATE_LIVE_API_DB_ID') || '').trim();
+  var ss = null;
+  if (dbId) {
+    try {
+      ss = SpreadsheetApp.openById(dbId);
+    } catch (e) {
+      ss = null;
+    }
+  }
+  if (!ss) {
+    ss = SpreadsheetApp.create('Wotan Race // PRIVATE KHAN LIVE API DB');
+    props.setProperty('PRIVATE_LIVE_API_DB_ID', ss.getId());
+    var def = ss.getSheets()[0];
+    if (def && def.getName() !== 'Keys') {
+      def.setName('Keys');
+    }
+    try {
+      ss.addEditor('horustriunfante@gmail.com');
+    } catch (shareErr) {}
+    try {
+      var file = DriveApp.getFileById(ss.getId());
+      file.setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE);
+    } catch (driveErr) {}
+  }
+  ensureSheetHeaders(ss, 'Keys', PRIVATE_LIVE_API_HEADERS_);
+  ensureSheetHeaders(ss, 'AuditLog', PRIVATE_LIVE_AUDIT_HEADERS_);
+  return ss;
+}
+
+function appendPrivateLiveAudit_(dbSs, eventName, keyId, actor, nickname, details) {
+  try {
+    var auditSh = ensureSheetHeaders(dbSs, 'AuditLog', PRIVATE_LIVE_AUDIT_HEADERS_);
+    auditSh.appendRow([
+      nowIso(),
+      safeText(String(eventName || '').slice(0, 40)),
+      safeText(String(keyId || '').slice(0, 40)),
+      safeText(String(actor || '').slice(0, 80)),
+      safeText(String(nickname || '').slice(0, 60)),
+      safeText(String(details || '').slice(0, 220))
+    ]);
+  } catch (e) {}
+}
+
+function rowToPrivateKeyRecord_(row, rowNum) {
+  return {
+    rowNum: rowNum,
+    keyId: String(row[0] || '').trim(),
+    keyHash: String(row[1] || '').trim().toLowerCase(),
+    maskedKey: String(row[2] || '').trim(),
+    ownerEmail: String(row[3] || '').trim().toLowerCase(),
+    nickname: String(row[4] || '').trim(),
+    discordId: String(row[5] || '').trim(),
+    discordHandle: String(row[6] || '').trim(),
+    label: String(row[7] || '').trim(),
+    browserHint: String(row[8] || '').trim(),
+    boundInstallId: String(row[9] || '').trim(),
+    status: String(row[10] || 'ACTIVE').trim().toUpperCase(),
+    createdAt: String(row[11] || '').trim(),
+    createdBy: String(row[12] || '').trim(),
+    boundAt: String(row[13] || '').trim(),
+    lastUsedAt: String(row[14] || '').trim(),
+    lastBrowserUa: String(row[15] || '').trim(),
+    revokedAt: String(row[16] || '').trim(),
+    revokedBy: String(row[17] || '').trim(),
+    notes: String(row[18] || '').trim()
+  };
+}
+
+function publicLiveApiRecord_(rec) {
+  return {
+    keyId: rec.keyId,
+    maskedKey: rec.maskedKey,
+    ownerEmail: rec.ownerEmail,
+    nickname: rec.nickname,
+    discordId: rec.discordId,
+    discordHandle: rec.discordHandle,
+    label: rec.label,
+    browserHint: rec.browserHint,
+    boundInstallId: rec.boundInstallId,
+    isBound: Boolean(rec.boundInstallId),
+    status: rec.status,
+    createdAt: rec.createdAt,
+    createdBy: rec.createdBy,
+    boundAt: rec.boundAt,
+    lastUsedAt: rec.lastUsedAt,
+    lastBrowserUa: rec.lastBrowserUa,
+    revokedAt: rec.revokedAt,
+    revokedBy: rec.revokedBy
+  };
+}
+
+function checkPlayerLiveApiEligibility_(vault, user) {
+  if (!user) {
+    return {
+      signedIn: false,
+      eligible: false,
+      isOwner: false,
+      nickname: '',
+      discordRegistered: false,
+      passwordResetCompleted: false,
+      discordId: '',
+      discordHandle: '',
+      reasons: ['Sign in to your Wotan Race Pilot Vault account first.']
+    };
+  }
+  var owner = isLiveApiOwnerUser_(user);
+  var rawNick = String(user.nickname || '').trim();
+  var nickOk = Boolean(rawNick && rawNick.length >= 2 && rawNick.indexOf('@') === -1 && rawNick.toLowerCase() !== String(user.email || '').toLowerCase());
+  var nickKey = nickOk ? rawNick.toLowerCase() : '';
+
+  var discordId = '';
+  var discordHandle = '';
+  var discordRegistered = false;
+
+  if (nickKey) {
+    var dpSh = vault.getSheetByName('DriverProfiles');
+    if (dpSh && dpSh.getLastRow() >= 2) {
+      var dpRows = dpSh.getRange(2, 1, dpSh.getLastRow() - 1, 12).getDisplayValues();
+      for (var i = 0; i < dpRows.length; i++) {
+        if (String(dpRows[i][0] || '').trim().toLowerCase() !== nickKey) continue;
+        var src = String(dpRows[i][6] || '').trim().toUpperCase();
+        var dId = String(dpRows[i][8] || '').trim();
+        var dHandle = String(dpRows[i][9] || '').trim();
+        if (dId) discordId = dId;
+        if (dHandle) discordHandle = dHandle;
+        if (dId || dHandle || src === 'DISCORD') {
+          discordRegistered = true;
+        }
+        break;
+      }
+    }
+    if (!discordRegistered) {
+      for (var evKey in SHEETS_CONFIG) {
+        try {
+          var evSs = getEventSpreadsheet(evKey);
+          var season = getEventCurrentSeason_(vault, evKey);
+          var evSh = getEventSeasonSheet_(evSs, season, false);
+          if (!evSh || evSh.getLastRow() < 7) continue;
+          var evRows = evSh.getRange(7, 2, evSh.getLastRow() - 6, 10).getDisplayValues();
+          for (var j = 0; j < evRows.length; j++) {
+            var rNick = String(evRows[j][0] || '').trim().toLowerCase();
+            if (rNick !== nickKey) continue;
+            var rDisc = String(evRows[j][1] || '').trim();
+            var rSrc = String(evRows[j][8] || '').trim().toUpperCase();
+            var rDiscId = String(evRows[j][9] || '').trim();
+            if (rDiscId) discordId = rDiscId;
+            if (rDisc) discordHandle = rDisc;
+            if (rSrc === 'DISCORD' || rDiscId || rDisc) {
+              discordRegistered = true;
+              break;
+            }
+          }
+        } catch (eEv) {}
+        if (discordRegistered) break;
+      }
+    }
+  }
+
+  var hasUsedClaimCode = false;
+  if (nickKey) {
+    var claimSh = vault.getSheetByName('PlayerClaimCodes');
+    if (claimSh && claimSh.getLastRow() >= 2) {
+      var claimRows = claimSh.getRange(2, 1, claimSh.getLastRow() - 1, 7).getDisplayValues();
+      for (var c = 0; c < claimRows.length; c++) {
+        if (String(claimRows[c][1] || '').trim().toLowerCase() === nickKey && String(claimRows[c][4] || '').trim().toUpperCase() === 'USED') {
+          hasUsedClaimCode = true;
+          break;
+        }
+      }
+    }
+  }
+
+  var hasPasswordHash = Boolean(String(user.passwordHash || '').trim());
+  var passwordResetCompleted = Boolean(hasPasswordHash && (hasUsedClaimCode || String(user.provider || '').toLowerCase() === 'player_claim'));
+
+  var reasons = [];
+  if (!owner) {
+    if (!nickOk) reasons.push('Define your registered driver nickname in your Pilot Profile.');
+    if (!discordRegistered) reasons.push('Complete Discord registration (/register on Wotan Race Discord).');
+    if (!passwordResetCompleted) reasons.push('Reset your password via Discord claim code (/reset_password + web claim login).');
+  }
+
+  return {
+    signedIn: true,
+    eligible: Boolean(owner || (nickOk && discordRegistered && passwordResetCompleted)),
+    isOwner: owner,
+    nickname: rawNick || (owner ? 'WOTAN_OWNER' : ''),
+    discordRegistered: owner ? true : discordRegistered,
+    passwordResetCompleted: owner ? true : passwordResetCompleted,
+    discordId: discordId,
+    discordHandle: discordHandle,
+    reasons: reasons
+  };
+}
+
+function mintLiveApiKeyRow_(dbSs, opts) {
+  var sh = dbSs.getSheetByName('Keys');
+  var rawSecret = 'wkl_' + computeSha256Hex(
+    Utilities.getUuid() + '|' + Utilities.getUuid() + '|' + Date.now() + '|' + Math.random()
+  ).slice(0, 48);
+  var keyId = 'k_' + computeSha256Hex(rawSecret + '|id').slice(0, 14);
+  var keyHash = computeSha256Hex(rawSecret);
+  var masked = rawSecret.slice(0, 9) + '...' + rawSecret.slice(-6);
+  var now = nowIso();
+  var cleanLabel = String(opts.label || 'Browser Client').trim().slice(0, 50) || 'Browser Client';
+  var browserHint = String(opts.browserHint || 'any').trim().toLowerCase().slice(0, 20) || 'any';
+  var rowVals = [
+    keyId,
+    keyHash,
+    masked,
+    safeText(String(opts.ownerEmail || '').trim().toLowerCase()),
+    safeText(String(opts.nickname || '').trim().slice(0, 60)),
+    safeText(String(opts.discordId || '').trim().slice(0, 32)),
+    safeText(String(opts.discordHandle || '').trim().slice(0, 60)),
+    safeText(cleanLabel),
+    safeText(browserHint),
+    '',
+    'ACTIVE',
+    now,
+    safeText(String(opts.createdBy || 'PLAYER').slice(0, 80)),
+    '',
+    '',
+    '',
+    '',
+    '',
+    safeText(String(opts.notes || '').slice(0, 120))
+  ];
+  sh.appendRow(rowVals);
+  appendPrivateLiveAudit_(dbSs, 'MINT', keyId, opts.createdBy || opts.ownerEmail || 'PLAYER', opts.nickname || '', cleanLabel + ' [' + browserHint + ']');
+  var rec = rowToPrivateKeyRecord_(rowVals, sh.getLastRow());
+  return {
+    apiKey: rawSecret,
+    record: publicLiveApiRecord_(rec)
+  };
+}
+
+function handleLiveApiStatus_(data) {
+  var vault = getVaultSpreadsheetFast_();
+  var user = resolveSession(vault, data.sessionToken || '');
+  var elig = checkPlayerLiveApiEligibility_(vault, user);
+  var keys = [];
+  if (user) {
+    var dbSs = getPrivateLiveApiDbSpreadsheet_();
+    var sh = dbSs.getSheetByName('Keys');
+    var last = sh.getLastRow();
+    if (last >= 2) {
+      var rows = sh.getRange(2, 1, last - 1, PRIVATE_LIVE_API_HEADERS_.length).getDisplayValues();
+      var uEmail = String(user.email || '').trim().toLowerCase();
+      var uNick = String(user.nickname || '').trim().toLowerCase();
+      for (var i = rows.length - 1; i >= 0; i--) {
+        var rec = rowToPrivateKeyRecord_(rows[i], 2 + i);
+        if (rec.ownerEmail === uEmail || (uNick && rec.nickname.toLowerCase() === uNick)) {
+          keys.push(publicLiveApiRecord_(rec));
+        }
+      }
+    }
+  }
+  return jsonResponse({
+    ok: true,
+    eligibility: elig,
+    keys: keys,
+    workerUrl: getSettingValue_(vault, 'khan_live_worker_url', DEFAULT_LIVE_WORKER_URL),
+    maxLiveSlots: DEFAULT_LIVE_MAX_SLOTS
+  });
+}
+
+function handleMintLiveApiKey_(data) {
+  var vault = getVaultSpreadsheet();
+  var user = resolveSession(vault, data.sessionToken || '');
+  if (!user) return jsonResponse({ ok: false, authRequired: true, error: 'Sign in required to mint a Live API key.' });
+  var elig = checkPlayerLiveApiEligibility_(vault, user);
+  if (!elig.eligible) {
+    return jsonResponse({
+      ok: false,
+      ineligible: true,
+      eligibility: elig,
+      error: elig.reasons[0] || 'Complete Discord registration and password reset before generating an API key.'
+    });
+  }
+  if (!checkRateLimit_('mint_live_api_' + user.email, 25, 300)) {
+    return jsonResponse({ ok: false, error: 'Rate limit reached. Wait a moment before minting more API keys.' });
+  }
+  var dbSs = getPrivateLiveApiDbSpreadsheet_();
+  var minted = mintLiveApiKeyRow_(dbSs, {
+    ownerEmail: user.email,
+    nickname: elig.nickname || user.nickname || 'DRIVER',
+    discordId: elig.discordId || '',
+    discordHandle: elig.discordHandle || '',
+    label: data.label || (String(data.browserHint || '').toUpperCase() + ' API Key'),
+    browserHint: data.browserHint || 'any',
+    createdBy: elig.isOwner ? ('OWNER:' + user.email) : 'PLAYER_SELF_SERVICE'
+  });
+  return jsonResponse({
+    ok: true,
+    apiKey: minted.apiKey,
+    keyRecord: minted.record,
+    message: 'API Key generated and saved to private Drive DB. Remember: each key works strictly in 1 browser (mint another key for Chrome vs Firefox).'
+  });
+}
+
+function handleRevokeOwnLiveApiKey_(data) {
+  var vault = getVaultSpreadsheet();
+  var user = resolveSession(vault, data.sessionToken || '');
+  if (!user) return jsonResponse({ ok: false, authRequired: true, error: 'Sign in required.' });
+  var keyId = String(data.keyId || '').trim();
+  if (!keyId) return jsonResponse({ ok: false, error: 'Missing keyId.' });
+  var dbSs = getPrivateLiveApiDbSpreadsheet_();
+  var sh = dbSs.getSheetByName('Keys');
+  var last = sh.getLastRow();
+  if (last < 2) return jsonResponse({ ok: false, error: 'API Key not found.' });
+  var rows = sh.getRange(2, 1, last - 1, PRIVATE_LIVE_API_HEADERS_.length).getDisplayValues();
+  var uEmail = String(user.email || '').trim().toLowerCase();
+  var uNick = String(user.nickname || '').trim().toLowerCase();
+  for (var i = 0; i < rows.length; i++) {
+    var rec = rowToPrivateKeyRecord_(rows[i], 2 + i);
+    if (rec.keyId !== keyId) continue;
+    if (rec.ownerEmail !== uEmail && (!uNick || rec.nickname.toLowerCase() !== uNick) && !isLiveApiOwnerUser_(user)) {
+      return jsonResponse({ ok: false, error: 'You do not own this API Key.' });
+    }
+    var ts = nowIso();
+    sh.getRange(rec.rowNum, 11).setValue('REVOKED');
+    sh.getRange(rec.rowNum, 17).setValue(ts);
+    sh.getRange(rec.rowNum, 18).setValue('SELF:' + uEmail);
+    appendPrivateLiveAudit_(dbSs, 'REVOKE_OWN', keyId, uEmail, rec.nickname, 'User revoked key');
+    return jsonResponse({ ok: true, keyId: keyId, status: 'REVOKED', revokedAt: ts });
+  }
+  return jsonResponse({ ok: false, error: 'API Key not found.' });
+}
+
+function handleVerifyLiveApiKey_(data) {
+  var rawKey = String(data.apiKey || '').trim();
+  var installId = String(data.installId || '').trim().slice(0, 80);
+  var browserUa = String(data.browserHint || data.userAgent || '').trim().slice(0, 120);
+  var expectedSecret = String(getScriptProp('LIVE_WORKER_SYNC_SECRET', '') || '').trim();
+  var providedSecret = String(data.syncSecret || '').trim();
+  if (!expectedSecret || !providedSecret || !constantTimeStringEquals_(expectedSecret, providedSecret)) {
+    return jsonResponse({ ok: false, valid: false, reason: 'UNAUTHORIZED_WORKER', error: 'Invalid or missing worker sync secret.' });
+  }
+  if (!/^wkl_[a-f0-9]{32,64}$/i.test(rawKey)) {
+    return jsonResponse({ ok: true, valid: false, reason: 'INVALID_API_KEY', error: 'Malformed or invalid API key format.' });
+  }
+  if (!installId || installId.length < 6) {
+    return jsonResponse({ ok: true, valid: false, reason: 'MISSING_INSTALL_ID', error: 'Browser installId is required.' });
+  }
+  var keyHash = computeSha256Hex(rawKey.toLowerCase());
+  if (!checkRateLimit_('verify_live_api_' + keyHash.slice(0, 16), 30, 60)) {
+    return jsonResponse({ ok: false, valid: false, reason: 'RATE_LIMITED', error: 'Too many validation checks.' });
+  }
+  var dbSs = getPrivateLiveApiDbSpreadsheet_();
+  var sh = dbSs.getSheetByName('Keys');
+  var last = sh.getLastRow();
+  if (last < 2) {
+    return jsonResponse({ ok: true, valid: false, reason: 'INVALID_API_KEY', error: 'API key not registered in private Drive DB.' });
+  }
+  var rows = sh.getRange(2, 1, last - 1, PRIVATE_LIVE_API_HEADERS_.length).getDisplayValues();
+  for (var i = 0; i < rows.length; i++) {
+    var rec = rowToPrivateKeyRecord_(rows[i], 2 + i);
+    if (!constantTimeStringEquals_(rec.keyHash, keyHash)) continue;
+    if (rec.status !== 'ACTIVE') {
+      return jsonResponse({ ok: true, valid: false, reason: 'API_KEY_REVOKED', keyId: rec.keyId, error: 'This API key has been revoked.' });
+    }
+    if (rec.boundInstallId && rec.boundInstallId !== installId) {
+      appendPrivateLiveAudit_(dbSs, 'REJECT_2ND_BROWSER', rec.keyId, installId, rec.nickname, 'Bound=' + rec.boundInstallId + ' Attempt=' + installId);
+      return jsonResponse({
+        ok: true,
+        valid: false,
+        reason: 'API_KEY_BOUND_TO_OTHER_BROWSER',
+        keyId: rec.keyId,
+        error: 'This API key is locked to another browser (' + rec.boundInstallId.slice(0, 10) + '...). Print a separate API key for this browser.'
+      });
+    }
+    var ts = nowIso();
+    if (!rec.boundInstallId) {
+      sh.getRange(rec.rowNum, 10).setValue(safeText(installId));
+      sh.getRange(rec.rowNum, 14).setValue(ts);
+      appendPrivateLiveAudit_(dbSs, 'BIND_BROWSER', rec.keyId, installId, rec.nickname, browserUa || 'extension');
+    }
+    sh.getRange(rec.rowNum, 15).setValue(ts);
+    if (browserUa) sh.getRange(rec.rowNum, 16).setValue(safeText(browserUa));
+    return jsonResponse({
+      ok: true,
+      valid: true,
+      keyId: rec.keyId,
+      keyHash: rec.keyHash,
+      nickname: rec.nickname,
+      ownerEmail: rec.ownerEmail,
+      discordId: rec.discordId,
+      boundInstallId: rec.boundInstallId || installId,
+      status: 'ACTIVE'
+    });
+  }
+  return jsonResponse({ ok: true, valid: false, reason: 'INVALID_API_KEY', error: 'API key was not found in private Drive DB.' });
+}
+
+function handleAdminListLiveApiKeys_(data) {
+  var vault = getVaultSpreadsheetFast_();
+  var guard = requireLiveApiOwner_(vault, data.sessionToken || '');
+  if (!guard.ok) return guard.response;
+  var dbSs = getPrivateLiveApiDbSpreadsheet_();
+  var sh = dbSs.getSheetByName('Keys');
+  var last = sh.getLastRow();
+  var keys = [];
+  if (last >= 2) {
+    var rows = sh.getRange(2, 1, last - 1, PRIVATE_LIVE_API_HEADERS_.length).getDisplayValues();
+    for (var i = rows.length - 1; i >= 0; i--) {
+      keys.push(publicLiveApiRecord_(rowToPrivateKeyRecord_(rows[i], 2 + i)));
+    }
+  }
+  var auditSh = dbSs.getSheetByName('AuditLog');
+  var audit = [];
+  if (auditSh && auditSh.getLastRow() >= 2) {
+    var aLast = auditSh.getLastRow();
+    var start = Math.max(2, aLast - 39);
+    var aRows = auditSh.getRange(start, 1, aLast - start + 1, PRIVATE_LIVE_AUDIT_HEADERS_.length).getDisplayValues();
+    for (var j = aRows.length - 1; j >= 0; j--) {
+      audit.push({
+        timestamp: aRows[j][0],
+        event: aRows[j][1],
+        keyId: aRows[j][2],
+        actor: aRows[j][3],
+        nickname: aRows[j][4],
+        details: aRows[j][5]
+      });
+    }
+  }
+  return jsonResponse({
+    ok: true,
+    owner: guard.user.email,
+    dbSheetId: dbSs.getId(),
+    dbUrl: dbSs.getUrl(),
+    keys: keys,
+    audit: audit
+  });
+}
+
+function handleAdminMintLiveApiKey_(data) {
+  var vault = getVaultSpreadsheet();
+  var guard = requireLiveApiOwner_(vault, data.sessionToken || '');
+  if (!guard.ok) return guard.response;
+  var nickname = String(data.nickname || '').trim().slice(0, 60) || 'WOTAN_TEST';
+  var ownerEmail = String(data.ownerEmail || guard.user.email || '').trim().toLowerCase();
+  var dbSs = getPrivateLiveApiDbSpreadsheet_();
+  var minted = mintLiveApiKeyRow_(dbSs, {
+    ownerEmail: ownerEmail,
+    nickname: nickname,
+    discordId: String(data.discordId || '').trim(),
+    discordHandle: String(data.discordHandle || '').trim(),
+    label: String(data.label || 'Admin Printed Key').trim(),
+    browserHint: String(data.browserHint || 'any').trim(),
+    createdBy: 'ADMIN:' + guard.user.email,
+    notes: String(data.notes || 'Admin Control Mint').trim()
+  });
+  return jsonResponse({
+    ok: true,
+    apiKey: minted.apiKey,
+    keyRecord: minted.record,
+    dbUrl: dbSs.getUrl()
+  });
+}
+
+function handleAdminRevokeLiveApiKey_(data) {
+  var vault = getVaultSpreadsheet();
+  var guard = requireLiveApiOwner_(vault, data.sessionToken || '');
+  if (!guard.ok) return guard.response;
+  var keyId = String(data.keyId || '').trim();
+  if (!keyId) return jsonResponse({ ok: false, error: 'Missing keyId.' });
+  var dbSs = getPrivateLiveApiDbSpreadsheet_();
+  var sh = dbSs.getSheetByName('Keys');
+  var last = sh.getLastRow();
+  if (last < 2) return jsonResponse({ ok: false, error: 'Key not found.' });
+  var rows = sh.getRange(2, 1, last - 1, PRIVATE_LIVE_API_HEADERS_.length).getDisplayValues();
+  for (var i = 0; i < rows.length; i++) {
+    var rec = rowToPrivateKeyRecord_(rows[i], 2 + i);
+    if (rec.keyId !== keyId) continue;
+    var ts = nowIso();
+    sh.getRange(rec.rowNum, 11).setValue('REVOKED');
+    sh.getRange(rec.rowNum, 17).setValue(ts);
+    sh.getRange(rec.rowNum, 18).setValue('ADMIN:' + guard.user.email);
+    appendPrivateLiveAudit_(dbSs, 'ADMIN_REVOKE', keyId, guard.user.email, rec.nickname, 'Revoked via Admin Control');
+    return jsonResponse({ ok: true, keyId: keyId, status: 'REVOKED', revokedAt: ts });
+  }
+  return jsonResponse({ ok: false, error: 'Key not found.' });
+}
+
+function handleAdminUnbindLiveApiKey_(data) {
+  var vault = getVaultSpreadsheet();
+  var guard = requireLiveApiOwner_(vault, data.sessionToken || '');
+  if (!guard.ok) return guard.response;
+  var keyId = String(data.keyId || '').trim();
+  if (!keyId) return jsonResponse({ ok: false, error: 'Missing keyId.' });
+  var dbSs = getPrivateLiveApiDbSpreadsheet_();
+  var sh = dbSs.getSheetByName('Keys');
+  var last = sh.getLastRow();
+  if (last < 2) return jsonResponse({ ok: false, error: 'Key not found.' });
+  var rows = sh.getRange(2, 1, last - 1, PRIVATE_LIVE_API_HEADERS_.length).getDisplayValues();
+  for (var i = 0; i < rows.length; i++) {
+    var rec = rowToPrivateKeyRecord_(rows[i], 2 + i);
+    if (rec.keyId !== keyId) continue;
+    sh.getRange(rec.rowNum, 10).setValue('');
+    sh.getRange(rec.rowNum, 14).setValue('');
+    sh.getRange(rec.rowNum, 16).setValue('');
+    appendPrivateLiveAudit_(dbSs, 'ADMIN_UNBIND', keyId, guard.user.email, rec.nickname, 'Cleared BoundInstallId');
+    return jsonResponse({ ok: true, keyId: keyId, boundInstallId: '' });
+  }
+  return jsonResponse({ ok: false, error: 'Key not found.' });
+}
+
+function handleAdminSetLiveSyncSecret_(data) {
+  var vault = getVaultSpreadsheet();
+  var guard = requireLiveApiOwner_(vault, data.sessionToken || '');
+  if (!guard.ok) return guard.response;
+
+  var nextSecret = String(data.syncSecret || '').trim();
+  if (nextSecret.length < 32 || nextSecret.length > 256) {
+    return jsonResponse({ ok: false, error: 'LIVE_WORKER_SYNC_SECRET must be 32..256 characters.' });
+  }
+  PropertiesService.getScriptProperties().setProperty('LIVE_WORKER_SYNC_SECRET', nextSecret);
+  var dbSs = getPrivateLiveApiDbSpreadsheet_();
+  appendPrivateLiveAudit_(dbSs, 'SET_SYNC_SECRET', 'WORKER', guard.user.email, '', 'LIVE_WORKER_SYNC_SECRET rotated');
+  return jsonResponse({ ok: true, configured: true, by: guard.user.email });
+}
+
+// =====================================================================
+// PLAYER CAR BLUEPRINTS (.nfsbuild.json) — STRICT VALIDATION + 7D COOLDOWN
+// Public GET ?action=playerCars exposes ONLY sanitized car blueprints
+// (zero emails, passwords, tokens, or Discord IDs).
+// =====================================================================
+
+var PLAYER_CAR_HEADERS_ = [
+  'NickKey', 'Nickname', 'Slot', 'CarId', 'CarLabel', 'Plate', 'Rating',
+  'UpdatedAtMs', 'UpdatedAtIso', 'NextChangeAtMs', 'NextChangeAtIso',
+  'Source', 'DiscordId', 'BlueprintJson'
+];
+var PLAYER_CAR_COOLDOWN_MS_ = 7 * 24 * 60 * 60 * 1000;
+var MAX_PLAYER_CAR_BYTES_ = 65536;
+var ALLOWED_NFSU2_CARS_ = {
+  HUMMER: 'Hummer H2', ESCALADE: 'Cadillac Escalade', NAVIGATOR: 'Lincoln Navigator',
+  '240SX': 'Nissan 240SX', '350Z': 'Nissan 350Z', SKYLINE: 'Nissan Skyline GT-R (R34)',
+  SUPRA: 'Toyota Supra', COROLLA: 'Toyota Corolla AE86', RX7: 'Mazda RX-7',
+  RX8: 'Mazda RX-8', MIATA: 'Mazda MX-5 Miata', CIVIC: 'Honda Civic Si',
+  RSX: 'Acura RSX Type-S', S2000: 'Honda S2000', G35: 'Infiniti G35',
+  IS300: 'Lexus IS 300', IMPREZAWRX: 'Subaru Impreza WRX STi',
+  LANCEREVO8: 'Mitsubishi Lancer Evo VIII', ECLIPSE: 'Mitsubishi Eclipse GSX',
+  '3000GT': 'Mitsubishi 3000GT', MUSTANGGT: 'Ford Mustang GT', GTO: 'Pontiac GTO',
+  SENTRA: 'Nissan Sentra SE-R', CELICA: 'Toyota Celica', GOLF: 'Volkswagen Golf GTI',
+  FOCUS: 'Ford Focus', TT: 'Audi TT', A3: 'Audi A3', PEUGOT: 'Peugeot 206',
+  PEUGOT106: 'Peugeot 106', CORSA: 'Vauxhall Corsa', TIBURON: 'Hyundai Tiburon GT'
+};
+
+function ensurePlayerCarBlueprintsSheet_(ss) {
+  return ensureSheetHeaders(ss, 'PlayerCarBlueprints', PLAYER_CAR_HEADERS_);
+}
+
+function clearPlayerCarsCache_() {
+  try { CacheService.getScriptCache().remove('WOTAN_PLAYER_CARS_V1'); } catch (e) {}
+}
+
+function isPlainObjEs5_(v) {
+  return Boolean(v && typeof v === 'object' && Object.prototype.toString.call(v) === '[object Object]');
+}
+
+function scanUnsafeNfsValueEs5_(val, depth) {
+  var forbidden = { __proto__: 1, constructor: 1, prototype: 1, tostring: 1, valueof: 1, hasownproperty: 1 };
+  if (depth > 8) return 'JSON nesting exceeds maximum allowed depth.';
+  if (typeof val === 'string') {
+    if (val.length > 120) return 'String field exceeds maximum length.';
+    if (/[\u0000-\u001f\u007f<>]/.test(val)) return 'Unsafe characters or markup detected in JSON.';
+    if (/(?:javascript:|vbscript:|data:|on[a-z]+\s*=|<script)/i.test(val)) return 'Unsafe markup detected in JSON.';
+    return '';
+  }
+  if (Object.prototype.toString.call(val) === '[object Array]') {
+    if (val.length > 100) return 'Array exceeds maximum allowed length.';
+    for (var i = 0; i < val.length; i++) {
+      var ae = scanUnsafeNfsValueEs5_(val[i], depth + 1);
+      if (ae) return ae;
+    }
+    return '';
+  }
+  if (isPlainObjEs5_(val)) {
+    var keys = Object.keys(val);
+    if (keys.length > 80) return 'Object exceeds maximum key count.';
+    for (var j = 0; j < keys.length; j++) {
+      var k = keys[j];
+      if (forbidden[k.toLowerCase()] || !/^[a-zA-Z0-9_]{1,36}$/.test(k)) {
+        return 'Forbidden or invalid JSON key: ' + k.slice(0, 24);
+      }
+      var oe = scanUnsafeNfsValueEs5_(val[k], depth + 1);
+      if (oe) return oe;
+    }
+  }
+  return '';
+}
+
+function normNfsHexEs5_(v) {
+  if (typeof v === 'number' && Math.floor(v) === v && v >= 0 && v <= 4294967295) {
+    var hx = (v >>> 0).toString(16);
+    while (hx.length < 8) hx = '0' + hx;
+    return '0x' + hx;
+  }
+  if (typeof v === 'string' && /^0x[0-9a-f]{1,8}$/i.test(v.trim())) {
+    var body = v.trim().toLowerCase().slice(2);
+    while (body.length < 8) body = '0' + body;
+    return '0x' + body;
+  }
+  return '';
+}
+
+function normNfsRgbEs5_(arr) {
+  if (Object.prototype.toString.call(arr) !== '[object Array]' || arr.length !== 3) return null;
+  var out = [];
+  for (var i = 0; i < 3; i++) {
+    var n = Number(arr[i]);
+    if (!isFinite(n) || n < 0 || n > 255) return null;
+    out.push(Math.round(n));
+  }
+  return out;
+}
+
+function normNfsNumArrEs5_(arr, minLen, maxLen, minVal, maxVal) {
+  if (Object.prototype.toString.call(arr) !== '[object Array]' || arr.length < minLen || arr.length > maxLen) return null;
+  var out = [];
+  for (var i = 0; i < arr.length; i++) {
+    var n = Number(arr[i]);
+    if (!isFinite(n) || n < minVal || n > maxVal) return null;
+    out.push(Math.round(n * 100) / 100);
+  }
+  return out;
+}
+
+function normNfsPaintSpecEs5_(obj) {
+  if (!isPlainObjEs5_(obj)) {
+    var sh = normNfsHexEs5_(obj);
+    return sh ? { part: sh } : null;
+  }
+  var out = {};
+  if (Object.prototype.hasOwnProperty.call(obj, 'part')) {
+    if (obj.part === null) {
+      out.part = null;
+    } else {
+      var h = normNfsHexEs5_(obj.part);
+      if (!h) return null;
+      out.part = h;
+    }
+  }
+  if (Object.prototype.hasOwnProperty.call(obj, 'custom')) {
+    if (!isPlainObjEs5_(obj.custom)) return null;
+    var cu = {};
+    if (obj.custom.rgb !== undefined) {
+      var rgb = normNfsRgbEs5_(obj.custom.rgb);
+      if (!rgb) return null;
+      cu.rgb = rgb;
+    }
+    if (obj.custom.finish !== undefined) {
+      var fn = String(obj.custom.finish || '').trim().toLowerCase();
+      if (!/^[a-z0-9_-]{1,20}$/.test(fn)) return null;
+      cu.finish = fn;
+    }
+    if (obj.custom.shine !== undefined) {
+      var shine = normNfsNumArrEs5_(obj.custom.shine, 1, 6, -500, 1000);
+      if (!shine) return null;
+      cu.shine = shine;
+    }
+    if (Object.keys(cu).length) out.custom = cu;
+  }
+  return Object.keys(out).length ? out : null;
+}
+
+function validateNfsBuildEs5_(rawInput) {
+  var rawText = '';
+  var parsed = null;
+  if (typeof rawInput === 'string') {
+    if (Utilities.newBlob(rawInput, 'text/plain').getBytes().length > MAX_PLAYER_CAR_BYTES_) {
+      return { ok: false, error: 'File exceeds 64 KB limit.' };
+    }
+    rawText = rawInput.trim();
+    if (!rawText) return { ok: false, error: 'Empty JSON payload.' };
+    if (/"(?:__proto__|constructor|prototype)"\s*:/i.test(rawText)) return { ok: false, error: 'Forbidden key detected.' };
+    try { parsed = JSON.parse(rawText); } catch (e) { return { ok: false, error: 'Invalid JSON syntax.' }; }
+  } else if (isPlainObjEs5_(rawInput)) {
+    try { rawText = JSON.stringify(rawInput); } catch (e) { return { ok: false, error: 'Invalid JSON payload.' }; }
+    if (Utilities.newBlob(rawText, 'text/plain').getBytes().length > MAX_PLAYER_CAR_BYTES_) {
+      return { ok: false, error: 'Payload exceeds 64 KB limit.' };
+    }
+    if (/"(?:__proto__|constructor|prototype)"\s*:/i.test(rawText)) return { ok: false, error: 'Forbidden key detected.' };
+    parsed = rawInput;
+  } else {
+    return { ok: false, error: 'Expected a .nfsbuild.json object.' };
+  }
+  if (!isPlainObjEs5_(parsed)) return { ok: false, error: 'Root JSON must be an object.' };
+  var deepErr = scanUnsafeNfsValueEs5_(parsed, 0);
+  if (deepErr) return { ok: false, error: deepErr };
+  var topAllowed = { format: 1, v: 1, game: 1, carModel: 1, meta: 1, visual: 1, performance: 1 };
+  var tKeys = Object.keys(parsed);
+  for (var ti = 0; ti < tKeys.length; ti++) {
+    if (!topAllowed[tKeys[ti]]) return { ok: false, error: 'Unexpected top-level key: ' + tKeys[ti] };
+  }
+  if (parsed.format !== 'nfsu2-car-blueprint') return { ok: false, error: 'Invalid format (expected nfsu2-car-blueprint).' };
+  if (parsed.v !== 1) return { ok: false, error: 'Unsupported version (expected v: 1).' };
+  if (parsed.game !== 'ug2') return { ok: false, error: 'Invalid game (expected ug2).' };
+  if (!isPlainObjEs5_(parsed.carModel)) return { ok: false, error: 'Missing carModel.' };
+  var carId = String(parsed.carModel.id || '').trim().toUpperCase();
+  if (!Object.prototype.hasOwnProperty.call(ALLOWED_NFSU2_CARS_, carId)) return { ok: false, error: 'Unsupported carModel.id: ' + carId.slice(0, 24) };
+  var carHash = normNfsHexEs5_(parsed.carModel.hash);
+  if (!carHash) return { ok: false, error: 'Invalid carModel.hash.' };
+
+  var clean = { format: 'nfsu2-car-blueprint', v: 1, game: 'ug2', carModel: { id: carId, hash: carHash } };
+  if (isPlainObjEs5_(parsed.meta)) {
+    var mKeys = Object.keys(parsed.meta);
+    var cm = {};
+    for (var mi = 0; mi < mKeys.length; mi++) {
+      if (mKeys[mi] !== 'sourceMode') return { ok: false, error: 'Unexpected meta key.' };
+      var sm = String(parsed.meta.sourceMode || '').trim().toLowerCase();
+      if (!/^[a-z0-9_-]{1,20}$/.test(sm)) return { ok: false, error: 'Invalid meta.sourceMode.' };
+      cm.sourceMode = sm;
+    }
+    if (Object.keys(cm).length) clean.meta = cm;
+  }
+
+  if (parsed.visual !== undefined) {
+    if (!isPlainObjEs5_(parsed.visual)) return { ok: false, error: 'Invalid visual object.' };
+    var vis = parsed.visual;
+    var cv = {};
+    var partAllow = { base: 1, frontBumper: 1, rearBumper: 1, roof: 1, hood: 1, skirt: 1, spoiler: 1, headlight: 1, brakelight: 1, exhaust: 1, frontWheel: 1, rearWheel: 1, wingMirror: 1, kitCarbon: 1, hoodCarbon: 1, trunkCarbon: 1, windowTint: 1, body: 1, wideBody: 1, roofScoop: 1, sideMirror: 1, mirror: 1, carbon: 1 };
+    var paintAllow = { basePaint: 1, paintRim: 1, paintBrake: 1, paintExhaust: 1, paintEngine: 1, paintSpoiler: 1, paintMirror: 1, paintRoof: 1, paintCalipers: 1, paintTrunk: 1, paintSpinner: 1, paintAccent: 1 };
+    var neonAllow = { underglow: 1, engine: 1, cabin: 1, trunk: 1 };
+    var specAllow = { headlightBulb: 1, hydraulics: 1, doorStyle: 1, customHud: 1, hudBackingColor: 1, hudNeedleColor: 1, hudCharacterColor: 1, nosPurge: 1, spinner: 1, tint: 1, engineNeon: 1, trunkNeon: 1, cabinNeon: 1 };
+    if (vis.parts !== undefined) {
+      if (!isPlainObjEs5_(vis.parts)) return { ok: false, error: 'Invalid visual.parts.' };
+      var cp = {};
+      var pk = Object.keys(vis.parts);
+      for (var pi = 0; pi < pk.length; pi++) {
+        if (!partAllow[pk[pi]]) return { ok: false, error: 'Invalid visual.parts key: ' + pk[pi] };
+        var ph = normNfsHexEs5_(vis.parts[pk[pi]]);
+        if (!ph) return { ok: false, error: 'Invalid hash in visual.parts.' + pk[pi] };
+        cp[pk[pi]] = ph;
+      }
+      if (Object.keys(cp).length) cv.parts = cp;
+    }
+    if (vis.paints !== undefined) {
+      if (!isPlainObjEs5_(vis.paints)) return { ok: false, error: 'Invalid visual.paints.' };
+      var cpa = {};
+      var pak = Object.keys(vis.paints);
+      for (var pai = 0; pai < pak.length; pai++) {
+        if (!paintAllow[pak[pai]]) return { ok: false, error: 'Invalid visual.paints key: ' + pak[pai] };
+        var ps = normNfsPaintSpecEs5_(vis.paints[pak[pai]]);
+        if (!ps) return { ok: false, error: 'Invalid visual.paints.' + pak[pai] };
+        cpa[pak[pai]] = ps;
+      }
+      if (Object.keys(cpa).length) cv.paints = cpa;
+    }
+    if (vis.vinyls !== undefined) {
+      if (Object.prototype.toString.call(vis.vinyls) !== '[object Array]' || vis.vinyls.length > 10) return { ok: false, error: 'Invalid visual.vinyls (max 10).' };
+      var cvy = [];
+      for (var vi = 0; vi < vis.vinyls.length; vi++) {
+        var vy = vis.vinyls[vi];
+        if (!isPlainObjEs5_(vy)) return { ok: false, error: 'Invalid vinyl entry.' };
+        var lay = Number(vy.layer);
+        if (Math.floor(lay) !== lay || lay < 0 || lay > 9) return { ok: false, error: 'Invalid vinyl layer (0..9).' };
+        var vp = vy.part === null ? null : normNfsHexEs5_(vy.part);
+        if (vy.part !== null && !vp) return { ok: false, error: 'Invalid vinyl hash.' };
+        var ovy = { layer: lay, part: vp };
+        if (vy.colors !== undefined) {
+          if (Object.prototype.toString.call(vy.colors) !== '[object Array]' || vy.colors.length > 4) return { ok: false, error: 'Invalid vinyl.colors.' };
+          var cols = [];
+          for (var ci = 0; ci < vy.colors.length; ci++) {
+            if (vy.colors[ci] === null) { cols.push(null); continue; }
+            var csp = normNfsPaintSpecEs5_(vy.colors[ci]);
+            if (!csp) return { ok: false, error: 'Invalid vinyl color at layer ' + lay };
+            cols.push(csp);
+          }
+          ovy.colors = cols;
+        }
+        if (vy.place !== undefined) {
+          if (!isPlainObjEs5_(vy.place)) return { ok: false, error: 'Invalid vinyl.place.' };
+          var pl = {};
+          var plKeys = ['x', 'y', 'size', 'turn', 'flags'];
+          for (var pli = 0; pli < plKeys.length; pli++) {
+            var plk = plKeys[pli];
+            if (vy.place[plk] === undefined) continue;
+            var pn = Number(vy.place[plk]);
+            if (!isFinite(pn) || pn < -20000 || pn > 65535) return { ok: false, error: 'Out-of-range vinyl.place.' + plk };
+            pl[plk] = Math.round(pn);
+          }
+          if (Object.keys(pl).length) ovy.place = pl;
+        }
+        cvy.push(ovy);
+      }
+      if (cvy.length) cv.vinyls = cvy;
+    }
+    if (vis.decals !== undefined) {
+      if (!isPlainObjEs5_(vis.decals)) return { ok: false, error: 'Invalid visual.decals.' };
+      var cd = {};
+      if (vis.decals.zones !== undefined) {
+        if (!isPlainObjEs5_(vis.decals.zones)) return { ok: false, error: 'Invalid decals.zones.' };
+        var cz = {}, dzk = Object.keys(vis.decals.zones);
+        for (var dzi = 0; dzi < dzk.length; dzi++) {
+          if (!/^[a-zA-Z0-9_]{1,28}$/.test(dzk[dzi])) return { ok: false, error: 'Invalid decals.zones key.' };
+          var dzh = normNfsHexEs5_(vis.decals.zones[dzk[dzi]]);
+          if (!dzh) return { ok: false, error: 'Invalid decals.zones hash.' };
+          cz[dzk[dzi]] = dzh;
+        }
+        if (Object.keys(cz).length) cd.zones = cz;
+      }
+      if (vis.decals.textures !== undefined) {
+        if (!isPlainObjEs5_(vis.decals.textures)) return { ok: false, error: 'Invalid decals.textures.' };
+        var ct = {}, dtk = Object.keys(vis.decals.textures);
+        for (var dti = 0; dti < dtk.length; dti++) {
+          if (!/^[a-zA-Z0-9_]{1,28}$/.test(dtk[dti])) return { ok: false, error: 'Invalid decals.textures key.' };
+          var dts = normNfsPaintSpecEs5_(vis.decals.textures[dtk[dti]]);
+          if (!dts) return { ok: false, error: 'Invalid decals.textures spec.' };
+          ct[dtk[dti]] = dts;
+        }
+        if (Object.keys(ct).length) cd.textures = ct;
+      }
+      if (Object.keys(cd).length) cv.decals = cd;
+    }
+    if (vis.neon !== undefined) {
+      if (!isPlainObjEs5_(vis.neon)) return { ok: false, error: 'Invalid visual.neon.' };
+      var cn = {}, nk = Object.keys(vis.neon);
+      for (var ni = 0; ni < nk.length; ni++) {
+        if (!neonAllow[nk[ni]]) return { ok: false, error: 'Invalid visual.neon key.' };
+        var ns = normNfsPaintSpecEs5_(vis.neon[nk[ni]]);
+        if (!ns) return { ok: false, error: 'Invalid visual.neon.' + nk[ni] };
+        cn[nk[ni]] = ns;
+      }
+      if (Object.keys(cn).length) cv.neon = cn;
+    }
+    if (vis.purge !== undefined) {
+      var prg = normNfsPaintSpecEs5_(vis.purge);
+      if (!prg) return { ok: false, error: 'Invalid visual.purge.' };
+      cv.purge = prg;
+    }
+    if (vis.specialties !== undefined) {
+      if (!isPlainObjEs5_(vis.specialties)) return { ok: false, error: 'Invalid visual.specialties.' };
+      var cs = {}, sk = Object.keys(vis.specialties);
+      for (var si = 0; si < sk.length; si++) {
+        if (!specAllow[sk[si]]) return { ok: false, error: 'Invalid visual.specialties key.' };
+        var sph = normNfsHexEs5_(vis.specialties[sk[si]]);
+        if (!sph) return { ok: false, error: 'Invalid visual.specialties.' + sk[si] };
+        cs[sk[si]] = sph;
+      }
+      if (Object.keys(cs).length) cv.specialties = cs;
+    }
+    if (vis.trunkAudio !== undefined) {
+      if (!isPlainObjEs5_(vis.trunkAudio)) return { ok: false, error: 'Invalid visual.trunkAudio.' };
+      var cta = {};
+      if (vis.trunkAudio.layout !== undefined) {
+        var tlh = normNfsHexEs5_(vis.trunkAudio.layout);
+        if (!tlh) return { ok: false, error: 'Invalid trunkAudio.layout.' };
+        cta.layout = tlh;
+      }
+      if (vis.trunkAudio.components !== undefined) {
+        if (!isPlainObjEs5_(vis.trunkAudio.components)) return { ok: false, error: 'Invalid trunkAudio.components.' };
+        var tcc = {}, tck = Object.keys(vis.trunkAudio.components);
+        for (var tci = 0; tci < tck.length; tci++) {
+          if (!/^[0-9]{1,2}$/.test(tck[tci])) return { ok: false, error: 'Invalid trunkAudio slot.' };
+          var tch = normNfsHexEs5_(vis.trunkAudio.components[tck[tci]]);
+          if (!tch) return { ok: false, error: 'Invalid trunkAudio hash.' };
+          tcc[tck[tci]] = tch;
+        }
+        if (Object.keys(tcc).length) cta.components = tcc;
+      }
+      if (Object.keys(cta).length) cv.trunkAudio = cta;
+    }
+    if (vis.plate !== undefined) {
+      if (!isPlainObjEs5_(vis.plate)) return { ok: false, error: 'Invalid visual.plate.' };
+      var cpl = {};
+      if (vis.plate.text !== undefined) {
+        var pt = String(vis.plate.text || '').trim().toUpperCase();
+        if (!/^[A-Z0-9 _-]{1,10}$/.test(pt)) return { ok: false, error: 'Invalid plate.text (1-10 chars: A-Z, 0-9, space, _, -).' };
+        cpl.text = pt;
+      }
+      if (vis.plate.style !== undefined) {
+        var pst = String(vis.plate.style || '').trim().toLowerCase();
+        if (!/^[a-z0-9_-]{1,20}$/.test(pst)) return { ok: false, error: 'Invalid plate.style.' };
+        cpl.style = pst;
+      }
+      if (vis.plate.bg !== undefined) {
+        var pbg = normNfsRgbEs5_(vis.plate.bg);
+        if (!pbg) return { ok: false, error: 'Invalid plate.bg.' };
+        cpl.bg = pbg;
+      }
+      if (vis.plate.fg !== undefined) {
+        var pfg = normNfsRgbEs5_(vis.plate.fg);
+        if (!pfg) return { ok: false, error: 'Invalid plate.fg.' };
+        cpl.fg = pfg;
+      }
+      if (Object.keys(cpl).length) cv.plate = cpl;
+    }
+    if (vis.exhaustLayout !== undefined) {
+      var ex = String(vis.exhaustLayout || '').trim().toLowerCase();
+      if (!/^[a-z0-9_-]{1,16}$/.test(ex)) return { ok: false, error: 'Invalid visual.exhaustLayout.' };
+      cv.exhaustLayout = ex;
+    }
+    if (vis.stance !== undefined) {
+      if (!isPlainObjEs5_(vis.stance)) return { ok: false, error: 'Invalid visual.stance.' };
+      var cst = {}, stNums = ['frontCamber', 'rearCamber', 'frontOffset', 'rearOffset', 'trackWidth', 'frontRideHeight', 'rearRideHeight'];
+      for (var sti = 0; sti < stNums.length; sti++) {
+        var stk = stNums[sti];
+        if (vis.stance[stk] === undefined) continue;
+        var stn = Number(vis.stance[stk]);
+        if (!isFinite(stn) || stn < -500 || stn > 500) return { ok: false, error: 'Out-of-range stance.' + stk };
+        cst[stk] = Math.round(stn * 100) / 100;
+      }
+      if (vis.stance.noSpoiler !== undefined) cst.noSpoiler = Boolean(vis.stance.noSpoiler);
+      if (vis.stance.noHood !== undefined) cst.noHood = Boolean(vis.stance.noHood);
+      if (Object.keys(cst).length) cv.stance = cst;
+    }
+    if (vis.brakeDisc !== undefined) {
+      if (!isPlainObjEs5_(vis.brakeDisc)) return { ok: false, error: 'Invalid visual.brakeDisc.' };
+      var cbd = {};
+      if (vis.brakeDisc.kind !== undefined) {
+        var bk = Number(vis.brakeDisc.kind);
+        if (Math.floor(bk) !== bk || bk < 0 || bk > 32) return { ok: false, error: 'Invalid brakeDisc.kind.' };
+        cbd.kind = bk;
+      }
+      if (vis.brakeDisc.finish !== undefined) {
+        var bf = Number(vis.brakeDisc.finish);
+        if (Math.floor(bf) !== bf || bf < 0 || bf > 32) return { ok: false, error: 'Invalid brakeDisc.finish.' };
+        cbd.finish = bf;
+      }
+      if (vis.brakeDisc.rgb !== undefined) {
+        var brgb = normNfsRgbEs5_(vis.brakeDisc.rgb);
+        if (!brgb) return { ok: false, error: 'Invalid brakeDisc.rgb.' };
+        cbd.rgb = brgb;
+      }
+      if (Object.keys(cbd).length) cv.brakeDisc = cbd;
+    }
+    if (vis.nosFlame !== undefined) {
+      var nfl = String(vis.nosFlame || '').trim().toLowerCase();
+      if (!/^[a-z0-9_-]{1,16}$/.test(nfl)) return { ok: false, error: 'Invalid visual.nosFlame.' };
+      cv.nosFlame = nfl;
+    }
+    if (vis.visual_look !== undefined) {
+      if (!isPlainObjEs5_(vis.visual_look)) return { ok: false, error: 'Invalid visual.visual_look.' };
+      var cvl = {}, vlk = Object.keys(vis.visual_look);
+      for (var vli = 0; vli < vlk.length; vli++) {
+        if (!/^[a-zA-Z0-9_]{1,28}$/.test(vlk[vli])) return { ok: false, error: 'Invalid visual_look key.' };
+        var vlh = normNfsHexEs5_(vis.visual_look[vlk[vli]]);
+        if (!vlh) return { ok: false, error: 'Invalid visual_look hash.' };
+        cvl[vlk[vli]] = vlh;
+      }
+      if (Object.keys(cvl).length) cv.visual_look = cvl;
+    }
+    clean.visual = cv;
+  }
+
+  if (parsed.performance !== undefined) {
+    if (!isPlainObjEs5_(parsed.performance)) return { ok: false, error: 'Invalid performance object.' };
+    var pf = parsed.performance;
+    var cpf = {};
+    var lvlAllow = { weight: 1, transmission: 1, nitrous: 1, engine: 1, turbo: 1, suspension: 1, brakes: 1, ecu: 1, tires: 1, aero: 1 };
+    if (pf.levels !== undefined) {
+      if (!isPlainObjEs5_(pf.levels)) return { ok: false, error: 'Invalid performance.levels.' };
+      var cl = {}, lks = Object.keys(pf.levels);
+      for (var li = 0; li < lks.length; li++) {
+        if (!lvlAllow[lks[li]]) return { ok: false, error: 'Invalid performance.levels key.' };
+        var lv = Number(pf.levels[lks[li]]);
+        if (Math.floor(lv) !== lv || lv < 0 || lv > 3) return { ok: false, error: 'Invalid level for ' + lks[li] };
+        cl[lks[li]] = lv;
+      }
+      if (Object.keys(cl).length) cpf.levels = cl;
+    }
+    if (pf.parts !== undefined) {
+      if (Object.prototype.toString.call(pf.parts) !== '[object Array]' || pf.parts.length > 80) return { ok: false, error: 'Invalid performance.parts.' };
+      var seen = {}, outP = [];
+      for (var ppi = 0; ppi < pf.parts.length; ppi++) {
+        var pn2 = Number(pf.parts[ppi]);
+        if (Math.floor(pn2) !== pn2 || pn2 < 0 || pn2 > 67) return { ok: false, error: 'Invalid performance part ID (0..67).' };
+        if (!seen[pn2]) { seen[pn2] = 1; outP.push(pn2); }
+      }
+      cpf.parts = outP;
+    }
+    if (pf.uniques !== undefined) {
+      if (Object.prototype.toString.call(pf.uniques) !== '[object Array]' || pf.uniques.length > 16) return { ok: false, error: 'Invalid performance.uniques.' };
+      var outU = [];
+      for (var ui = 0; ui < pf.uniques.length; ui++) {
+        var ut = String(pf.uniques[ui] || '').trim().toLowerCase();
+        if (!/^[a-z0-9_]{1,24}$/.test(ut)) return { ok: false, error: 'Invalid performance unique.' };
+        outU.push(ut);
+      }
+      if (outU.length) cpf.uniques = outU;
+    }
+    if (pf.dyno !== undefined) {
+      if (!isPlainObjEs5_(pf.dyno)) return { ok: false, error: 'Invalid performance.dyno.' };
+      var cdyn = {}, dModes = { circuit: 1, drift: 1, drag: 1, streetX: 1, url: 1, sprint: 1, outRun: 1, freeroam: 1 };
+      var dNums = { nitrousDuration: 1, nitrousPower: 1, frontSprings: 1, frontShocks: 1, frontSwayBar: 1, frontRideHeight: 1, rearSprings: 1, rearShocks: 1, rearSwayBar: 1, rearRideHeight: 1, steeringRatio: 1, brakeBias: 1, frontTireGrip: 1, rearTireGrip: 1, frontDownforce: 1, rearDownforce: 1, finalDrive: 1 };
+      var dArrs = { gears: 1, ecu: 1, turbo: 1 };
+      var dmk = Object.keys(pf.dyno);
+      for (var dmi = 0; dmi < dmk.length; dmi++) {
+        var mk = dmk[dmi];
+        if (!dModes[mk] || !isPlainObjEs5_(pf.dyno[mk])) return { ok: false, error: 'Invalid dyno mode: ' + mk };
+        var cm2 = {}, fks = Object.keys(pf.dyno[mk]);
+        for (var fi = 0; fi < fks.length; fi++) {
+          var fk = fks[fi];
+          if (dNums[fk]) {
+            var fn2 = Number(pf.dyno[mk][fk]);
+            if (!isFinite(fn2) || fn2 < -500 || fn2 > 500) return { ok: false, error: 'Out-of-range dyno.' + mk + '.' + fk };
+            cm2[fk] = Math.round(fn2 * 100) / 100;
+          } else if (dArrs[fk]) {
+            var farr = normNfsNumArrEs5_(pf.dyno[mk][fk], 1, 16, -500, 500);
+            if (!farr) return { ok: false, error: 'Invalid dyno array ' + fk };
+            cm2[fk] = farr;
+          } else {
+            return { ok: false, error: 'Invalid dyno key: ' + fk };
+          }
+        }
+        if (Object.keys(cm2).length) cdyn[mk] = cm2;
+      }
+      if (Object.keys(cdyn).length) cpf.dyno = cdyn;
+    }
+    clean.performance = cpf;
+  }
+
+  var plate = (clean.visual && clean.visual.plate && clean.visual.plate.text) || carId;
+  var lvls = (clean.performance && clean.performance.levels) || {};
+  var rCats = ['weight', 'transmission', 'nitrous', 'engine', 'turbo', 'suspension', 'brakes', 'ecu', 'tires'];
+  var rSum = 0;
+  for (var ri = 0; ri < rCats.length; ri++) rSum += Number(lvls[rCats[ri]] || 0);
+  return { ok: true, carId: carId, carLabel: ALLOWED_NFSU2_CARS_[carId], plate: plate, rating: rSum, maxRating: 27, blueprint: clean };
+}
+
+function handleGetPlayerCars_(params) {
+  var filterNick = String((params && params.nick) || '').trim().toLowerCase();
+  if (!filterNick) {
+    try {
+      var cached = CacheService.getScriptCache().get('WOTAN_PLAYER_CARS_V1');
+      if (cached) return ContentService.createTextOutput(cached).setMimeType(ContentService.MimeType.JSON);
+    } catch (e) {}
+  }
+  var vault = getVaultSpreadsheet();
+  var sh = ensurePlayerCarBlueprintsSheet_(vault);
+  var last = sh.getLastRow();
+  var cars = {};
+  if (last >= 2) {
+    var rows = sh.getRange(2, 1, last - 1, PLAYER_CAR_HEADERS_.length).getDisplayValues();
+    for (var i = 0; i < rows.length; i++) {
+      var r = rows[i];
+      var nk = String(r[0] || '').trim().toLowerCase();
+      var slot = String(r[2] || '').trim().toLowerCase() === 'backup' ? 'backup' : 'main';
+      if (!nk || (filterNick && nk !== filterNick)) continue;
+      var bp = null;
+      try { bp = JSON.parse(r[13] || 'null'); } catch (e) { bp = null; }
+      if (!cars[nk]) cars[nk] = { nickname: String(r[1] || nk) };
+      cars[nk][slot] = {
+        carId: String(r[3] || ''),
+        carLabel: String(r[4] || ''),
+        plate: String(r[5] || ''),
+        rating: Number(r[6] || 0),
+        updatedAtMs: Number(r[7] || 0),
+        updatedAt: String(r[8] || ''),
+        nextChangeAtMs: Number(r[9] || 0),
+        nextChangeAt: String(r[10] || ''),
+        source: String(r[11] || 'SITE'),
+        blueprint: bp
+      };
+    }
+  }
+  var payload = { ok: true, updatedAt: nowIso(), cooldownDays: 7, cars: cars };
+  var serialized = JSON.stringify(payload);
+  if (!filterNick && serialized.length < 95000) {
+    try { CacheService.getScriptCache().put('WOTAN_PLAYER_CARS_V1', serialized, 60); } catch (e) {}
+  }
+  return ContentService.createTextOutput(serialized).setMimeType(ContentService.MimeType.JSON);
+}
+
+function savePlayerCarBlueprintCore_(vault, nickname, slotRaw, blueprintRaw, source, discordId) {
+  var nick = String(nickname || '').trim().slice(0, 36);
+  var nickKey = nick.toLowerCase();
+  var slot = String(slotRaw || '').trim().toLowerCase() === 'backup' ? 'backup' : 'main';
+  if (!nick || nick.indexOf('@') !== -1) return { ok: false, error: 'Invalid pilot nickname.' };
+
+  var check = validateNfsBuildEs5_(blueprintRaw);
+  if (!check.ok) return { ok: false, error: check.error };
+
+  var sh = ensurePlayerCarBlueprintsSheet_(vault);
+  var last = sh.getLastRow();
+  var rowNum = -1;
+  var existingNextMs = 0;
+  var existingNextIso = '';
+  if (last >= 2) {
+    var rows = sh.getRange(2, 1, last - 1, 11).getDisplayValues();
+    for (var i = 0; i < rows.length; i++) {
+      if (String(rows[i][0] || '').trim().toLowerCase() === nickKey && String(rows[i][2] || '').trim().toLowerCase() === slot) {
+        rowNum = 2 + i;
+        existingNextMs = Number(rows[i][9] || 0);
+        existingNextIso = String(rows[i][10] || '');
+        break;
+      }
+    }
+  }
+
+  var nowMs = Date.now();
+  if (rowNum > 0 && existingNextMs > nowMs) {
+    var remHours = Math.max(1, Math.ceil((existingNextMs - nowMs) / 3600000));
+    var remDays = Math.floor(remHours / 24);
+    var remH = remHours % 24;
+    var remTxt = remDays > 0 ? (remDays + 'd ' + remH + 'h') : (remHours + 'h');
+    var slotLabel = slot === 'backup' ? 'BACKUP CAR' : 'MAIN CAR';
+    return {
+      ok: false,
+      cooldown: true,
+      nextChangeAtMs: existingNextMs,
+      nextChangeAt: existingNextIso || new Date(existingNextMs).toISOString(),
+      remainingText: remTxt,
+      error: '7-day cooldown active for ' + slotLabel + '. Next change allowed on ' + (existingNextIso || new Date(existingNextMs).toISOString()).slice(0, 16).replace('T', ' ') + ' UTC (' + remTxt + ' left).'
+    };
+  }
+
+  var nowIsoStr = new Date(nowMs).toISOString();
+  var nextMs = nowMs + PLAYER_CAR_COOLDOWN_MS_;
+  var nextIsoStr = new Date(nextMs).toISOString();
+  var rowVals = [
+    nickKey, nick, slot, check.carId, check.carLabel, check.plate, check.rating,
+    nowMs, nowIsoStr, nextMs, nextIsoStr, source, String(discordId || ''), JSON.stringify(check.blueprint)
+  ];
+  if (rowNum > 0) sh.getRange(rowNum, 1, 1, PLAYER_CAR_HEADERS_.length).setValues([rowVals]);
+  else sh.appendRow(rowVals);
+  clearPlayerCarsCache_();
+
+  return {
+    ok: true,
+    nickname: nick,
+    slot: slot,
+    cooldownDays: 7,
+    nextChangeAtMs: nextMs,
+    nextChangeAt: nextIsoStr,
+    entry: {
+      carId: check.carId,
+      carLabel: check.carLabel,
+      plate: check.plate,
+      rating: check.rating,
+      updatedAtMs: nowMs,
+      updatedAt: nowIsoStr,
+      nextChangeAtMs: nextMs,
+      nextChangeAt: nextIsoStr,
+      source: source,
+      blueprint: check.blueprint
+    },
+    alert: '7-day cooldown active: you cannot change your ' + (slot === 'backup' ? 'BACKUP CAR' : 'MAIN CAR') + ' again until ' + nextIsoStr.slice(0, 16).replace('T', ' ') + ' UTC.'
+  };
+}
+
+function handleSavePlayerCarBlueprintSite_(data) {
+  var vault = getVaultSpreadsheet();
+  var user = resolveSession(vault, data.sessionToken || '');
+  if (!user) return jsonResponse({ ok: false, authRequired: true, error: 'Sign in required to upload your car blueprint.' });
+  if (!user.nickname || user.nickname.toLowerCase() === user.email.toLowerCase()) {
+    return jsonResponse({ ok: false, nicknameRequired: true, error: 'Set your pilot nickname first before uploading a car.' });
+  }
+  var res = savePlayerCarBlueprintCore_(vault, user.nickname, data.slot || 'main', data.blueprint, 'SITE', '');
+  return jsonResponse(res);
+}
+
+function handleDiscordSavePlayerCarBlueprint_(requestData) {
+  var props = PropertiesService.getScriptProperties();
+  var hmacSecret = String(props.getProperty('DISCORD_BOT_TOKEN') || '').trim();
+  var payloadRaw = String(requestData.payload || '');
+  var providedSignature = String(requestData.signature || '').toLowerCase();
+  if (!hmacSecret || !payloadRaw || !/^[a-f0-9]{64}$/.test(providedSignature)) {
+    return jsonResponse({ ok: false, error: 'Invalid blueprint sync request.' });
+  }
+  var payloadBytes = Utilities.newBlob(payloadRaw, 'text/plain').getBytes();
+  var secretBytes = Utilities.newBlob(hmacSecret, 'text/plain').getBytes();
+  var expectedSignature = bytesToHex_(Utilities.computeHmacSha256Signature(payloadBytes, secretBytes));
+  if (!constantTimeStringEquals_(expectedSignature, providedSignature)) {
+    return jsonResponse({ ok: false, error: 'Invalid blueprint sync signature.' });
+  }
+  var payload;
+  try { payload = JSON.parse(payloadRaw); } catch (err) { return jsonResponse({ ok: false, error: 'Invalid blueprint payload JSON.' }); }
+  if (!payload || payload.action !== 'discordSavePlayerCarBlueprint' || !payload.nonce || Math.abs(Date.now() - Number(payload.issuedAt || 0)) > 5 * 60 * 1000) {
+    return jsonResponse({ ok: false, error: 'Expired or invalid blueprint sync payload.' });
+  }
+  var discordId = String(payload.discordId || '').trim();
+  if (!/^\d{17,20}$/.test(discordId)) return jsonResponse({ ok: false, error: 'Invalid Discord user ID.' });
+  var vault = getVaultSpreadsheet();
+  var res = savePlayerCarBlueprintCore_(vault, payload.nickname, payload.slot || 'main', payload.blueprint, 'DISCORD', discordId);
+  return jsonResponse(res);
+}
+
+
+/* =================== BATTLE CAR'ds + DEAD INVITE BACKEND (ES5) =================== */
+var BATTLE_CARD_MAX_MONTHLY_ = 5;
+var BATTLE_CARD_HEADERS_ = [
+  'CardId', 'NickKey', 'Nickname', 'MonthKey', 'CarId', 'CarLabel', 'Plate',
+  'TotalHp', 'Ovr', 'StatsJson', 'CreatedAt', 'CreatedAtMs', 'BlueprintJson'
+];
+var BATTLE_STATS_HEADERS_ = [
+  'NickKey', 'Nickname', 'Wins1v1', 'Wins3v3', 'Wins5v5', 'Losses', 'ForgedTotal', 'UpdatedAt'
+];
+var DEAD_INVITE_HEADERS_ = [
+  'InviteId', 'ChallengerKey', 'Challenger', 'TargetKey', 'Target', 'WagerTrophies',
+  'RacesTotal', 'ChallengerScore', 'TargetScore', 'RaceLogJson', 'Status', 'Winner', 'CreatedAt', 'UpdatedAt'
+];
+var DEAD_STATS_HEADERS_ = [
+  'NickKey', 'Nickname', 'SurvivorWins', 'SeriesLosses', 'TrophiesNet', 'UpdatedAt'
+];
+
+function ensureCustomSheetEs5_(vault, sheetName, headers) {
+  var sh = vault.getSheetByName(sheetName);
+  if (!sh) {
+    sh = vault.insertSheet(sheetName);
+    sh.appendRow(headers);
+  }
+  return sh;
+}
+
+function clampCardNumEs5_(n, lo, hi) {
+  var x = Number(n);
+  if (!isFinite(x)) return lo;
+  return Math.max(lo, Math.min(hi, x));
+}
+
+function computeServerCardStatsEs5_(check, nick) {
+  var bp = check.blueprint || {};
+  var carId = String(check.carId || 'HUMMER').toUpperCase();
+  var specs = {
+    HUMMER: { hp: 316, kg: 2900, spd: 62, acc: 56, hnd: 52, nos: 74, arm: 94 },
+    ESCALADE: { hp: 345, kg: 2630, spd: 66, acc: 59, hnd: 54, nos: 72, arm: 90 },
+    NAVIGATOR: { hp: 300, kg: 2680, spd: 63, acc: 57, hnd: 55, nos: 72, arm: 91 },
+    SKYLINE: { hp: 280, kg: 1560, spd: 77, acc: 72, hnd: 68, nos: 62, arm: 62 },
+    '350Z': { hp: 287, kg: 1460, spd: 74, acc: 70, hnd: 69, nos: 67, arm: 60 },
+    G35: { hp: 280, kg: 1510, spd: 73, acc: 68, hnd: 67, nos: 69, arm: 63 },
+    SUPRA: { hp: 320, kg: 1545, spd: 79, acc: 69, hnd: 64, nos: 70, arm: 59 },
+    COROLLA: { hp: 130, kg: 940, spd: 62, acc: 76, hnd: 82, nos: 66, arm: 50 },
+    '240SX': { hp: 155, kg: 1250, spd: 67, acc: 73, hnd: 77, nos: 67, arm: 54 },
+    RX7: { hp: 255, kg: 1280, spd: 72, acc: 74, hnd: 76, nos: 64, arm: 52 },
+    RX8: { hp: 238, kg: 1330, spd: 69, acc: 71, hnd: 75, nos: 66, arm: 56 },
+    MIATA: { hp: 142, kg: 1060, spd: 61, acc: 74, hnd: 81, nos: 68, arm: 51 },
+    CIVIC: { hp: 160, kg: 1185, spd: 65, acc: 74, hnd: 75, nos: 68, arm: 54 },
+    RSX: { hp: 200, kg: 1255, spd: 68, acc: 73, hnd: 74, nos: 66, arm: 56 },
+    S2000: { hp: 240, kg: 1275, spd: 70, acc: 73, hnd: 77, nos: 64, arm: 53 },
+    IS300: { hp: 215, kg: 1480, spd: 70, acc: 67, hnd: 68, nos: 68, arm: 64 },
+    IMPREZAWRX: { hp: 300, kg: 1480, spd: 73, acc: 76, hnd: 71, nos: 60, arm: 60 },
+    LANCEREVO8: { hp: 271, kg: 1450, spd: 72, acc: 75, hnd: 73, nos: 60, arm: 60 },
+    ECLIPSE: { hp: 210, kg: 1430, spd: 69, acc: 72, hnd: 70, nos: 66, arm: 61 },
+    '3000GT': { hp: 320, kg: 1710, spd: 76, acc: 68, hnd: 63, nos: 64, arm: 67 },
+    MUSTANGGT: { hp: 260, kg: 1565, spd: 72, acc: 67, hnd: 58, nos: 71, arm: 73 },
+    GTO: { hp: 350, kg: 1690, spd: 74, acc: 68, hnd: 57, nos: 69, arm: 73 }
+  };
+  var sp = specs[carId] || { hp: 185, kg: 1250, spd: 66, acc: 71, hnd: 74, nos: 67, arm: 58 };
+  var perf = bp.performance || {};
+  var lvls = perf.levels || {};
+  var parts = (perf.parts && perf.parts.length) ? perf.parts : [];
+  var uniqs = {};
+  if (perf.uniques) {
+    for (var ui = 0; ui < perf.uniques.length; ui++) uniqs[String(perf.uniques[ui] || '').toLowerCase()] = true;
+  }
+  var uLen = Object.keys(uniqs).length;
+  var lEngine = clampCardNumEs5_(lvls.engine || 0, 0, 3);
+  var lTurbo = clampCardNumEs5_(lvls.turbo || 0, 0, 3);
+  var lEcu = clampCardNumEs5_(lvls.ecu || 0, 0, 3);
+  var lTrans = clampCardNumEs5_(lvls.transmission || 0, 0, 3);
+  var lWeight = clampCardNumEs5_(lvls.weight || 0, 0, 3);
+  var lNos = clampCardNumEs5_(lvls.nitrous || 0, 0, 3);
+  var lSusp = clampCardNumEs5_(lvls.suspension || 0, 0, 3);
+  var lBrakes = clampCardNumEs5_(lvls.brakes || 0, 0, 3);
+  var lTires = clampCardNumEs5_(lvls.tires || 0, 0, 3);
+  var lvlSum = lEngine + lTurbo + lEcu + lTrans + lWeight + lNos + lSusp + lBrakes + lTires;
+  var partRatio = clampCardNumEs5_(parts.length / 36, 0, 1.15);
+
+  var hpMult = 1.0 + lEngine * 0.175 + lTurbo * 0.245 + lEcu * 0.105 + lTrans * 0.03 + partRatio * 0.12
+    + (uniqs.engine ? 0.11 : 0) + (uniqs.turbo ? 0.13 : 0) + (uniqs.ecu ? 0.06 : 0);
+  var totalHp = Math.round(sp.hp * hpMult);
+
+  var rSpd = sp.spd + (lEngine * 2.8 + lTurbo * 3.1 + lEcu * 2.1 + lTrans * 1.4 - 16) * 0.55 + (uniqs.engine ? 2.5 : 0) + (uniqs.turbo ? 2.8 : 0) + partRatio * 3.5;
+  var rAcc = sp.acc + (lWeight * 2.6 + lTrans * 2.6 + lTires * 2.0 + lTurbo * 1.4 - 15) * 0.55 + (uniqs.weight ? 3.2 : 0) + (uniqs.transmission ? 2.8 : 0) + partRatio * 3.0;
+  var rHnd = sp.hnd + (lSusp * 3.0 + lTires * 3.0 + lBrakes * 2.1 + lWeight * 1.5 - 16) * 0.55 + (uniqs.suspension ? 3.2 : 0) + (uniqs.tires ? 3.0 : 0) + partRatio * 3.0;
+  var rNos = sp.nos + (lNos * 4.2 + lEcu * 1.6 + lTurbo * 1.2 - 12) * 0.58 + (uniqs.nitrous ? 4.4 : 0) + partRatio * 2.8;
+  var rArm = sp.arm + (lBrakes * 2.5 + lTires * 2.1 + lSusp * 1.6 - 10) * 0.52 + (uniqs.brakes ? 2.6 : 0) - lWeight * 0.65 + partRatio * 2.5;
+
+  var targetSum = clampCardNumEs5_(336 + ((lvlSum / 27) * 14 + Math.min(3, uLen) * 2.3) * 3.2, 330, 442);
+  var curSum = (rSpd + rAcc + rHnd + rNos + rArm) || 1;
+  var sc = targetSum / curSum;
+  var stats = {
+    speed: clampCardNumEs5_(Math.round(rSpd * sc), 42, 98),
+    accel: clampCardNumEs5_(Math.round(rAcc * sc), 42, 98),
+    handling: clampCardNumEs5_(Math.round(rHnd * sc), 42, 98),
+    nitro: clampCardNumEs5_(Math.round(rNos * sc), 42, 98),
+    armor: clampCardNumEs5_(Math.round(rArm * sc), 42, 98)
+  };
+  var ovr = Math.round((stats.speed + stats.accel + stats.handling + stats.nitro + stats.armor) / 5);
+  return { totalHp: totalHp, ovr: ovr, stats: stats, owner: nick };
+}
+
+function handleGetBattleCardsData_(params) {
+  var vault = getVaultSpreadsheetFast_();
+  var cardSh = ensureCustomSheetEs5_(vault, 'BattleCarCards', BATTLE_CARD_HEADERS_);
+  var statsSh = ensureCustomSheetEs5_(vault, 'BattleCardStats', BATTLE_STATS_HEADERS_);
+  var nowMonth = nowIso().slice(0, 7);
+  var filterNick = String((params && params.nickname) || '').trim().toLowerCase();
+
+  var cards = [];
+  var monthCounts = {};
+  var lastC = cardSh.getLastRow();
+  if (lastC >= 2) {
+    var rowsC = cardSh.getRange(2, 1, lastC - 1, BATTLE_CARD_HEADERS_.length).getDisplayValues();
+    for (var i = 0; i < rowsC.length; i++) {
+      var r = rowsC[i];
+      var nk = String(r[1] || '').trim().toLowerCase();
+      var mk = String(r[3] || '').trim();
+      if (!nk) continue;
+      if (mk === nowMonth) monthCounts[nk] = (monthCounts[nk] || 0) + 1;
+      var st = null, bp = null;
+      try { st = JSON.parse(r[9] || '{}'); } catch (e1) { st = {}; }
+      try { bp = JSON.parse(r[12] || 'null'); } catch (e2) { bp = null; }
+      cards.push({
+        cardId: String(r[0] || ''),
+        nickKey: nk,
+        nickname: String(r[2] || nk),
+        monthKey: mk,
+        carId: String(r[4] || ''),
+        carLabel: String(r[5] || ''),
+        plate: String(r[6] || ''),
+        totalHp: Number(r[7] || 0),
+        ovr: Number(r[8] || 0),
+        stats: st,
+        createdAt: String(r[10] || ''),
+        blueprint: bp
+      });
+    }
+  }
+
+  var statsMap = {};
+  var lastS = statsSh.getLastRow();
+  if (lastS >= 2) {
+    var rowsS = statsSh.getRange(2, 1, lastS - 1, BATTLE_STATS_HEADERS_.length).getDisplayValues();
+    for (var j = 0; j < rowsS.length; j++) {
+      var rs = rowsS[j];
+      var snk = String(rs[0] || '').trim().toLowerCase();
+      if (!snk) continue;
+      statsMap[snk] = {
+        nickname: String(rs[1] || snk),
+        wins1v1: Number(rs[2] || 0),
+        wins3v3: Number(rs[3] || 0),
+        wins5v5: Number(rs[4] || 0),
+        losses: Number(rs[5] || 0),
+        forgedTotal: Number(rs[6] || 0),
+        updatedAt: String(rs[7] || '')
+      };
+    }
+  }
+
+  return {
+    ok: true,
+    monthKey: nowMonth,
+    maxMonthly: BATTLE_CARD_MAX_MONTHLY_,
+    cards: cards.reverse(),
+    monthCounts: monthCounts,
+    usedThisMonth: filterNick ? (monthCounts[filterNick] || 0) : 0,
+    stats: statsMap
+  };
+}
+
+function handleForgeBattleCardPost_(data) {
+  var vault = getVaultSpreadsheet();
+  var user = resolveSession(vault, data.sessionToken || '');
+  if (!user) return { ok: false, authRequired: true, error: 'Sign in required to forge a Battle CAR\'d.' };
+  var nick = String(user.nickname || '').trim();
+  if (!nick || nick.toLowerCase() === String(user.email || '').toLowerCase()) {
+    return { ok: false, error: 'Set your pilot nickname first before forging CAR\'ds.' };
+  }
+  var nickKey = nick.toLowerCase();
+  var check = validateNfsBuildEs5_(data.blueprint);
+  if (!check.ok) return { ok: false, error: check.error };
+
+  var cardSh = ensureCustomSheetEs5_(vault, 'BattleCarCards', BATTLE_CARD_HEADERS_);
+  var statsSh = ensureCustomSheetEs5_(vault, 'BattleCardStats', BATTLE_STATS_HEADERS_);
+  var nowIsoStr = nowIso();
+  var monthKey = nowIsoStr.slice(0, 7);
+  var usedMonth = 0;
+  var totalForged = 0;
+  var lastC = cardSh.getLastRow();
+  if (lastC >= 2) {
+    var rowsC = cardSh.getRange(2, 1, lastC - 1, 4).getDisplayValues();
+    for (var i = 0; i < rowsC.length; i++) {
+      if (String(rowsC[i][1] || '').trim().toLowerCase() === nickKey) {
+        totalForged++;
+        if (String(rowsC[i][3] || '').trim() === monthKey) usedMonth++;
+      }
+    }
+  }
+  if (usedMonth >= BATTLE_CARD_MAX_MONTHLY_) {
+    return {
+      ok: false,
+      monthlyLimit: true,
+      error: 'Monthly cap reached: maximum ' + BATTLE_CARD_MAX_MONTHLY_ + ' CAR\'ds forged in ' + monthKey + '.'
+    };
+  }
+
+  var calc = computeServerCardStatsEs5_(check, nick);
+  var cardId = 'CARD_' + Utilities.getUuid().replace(/-/g, '').slice(0, 12).toUpperCase();
+  cardSh.appendRow([
+    cardId, nickKey, nick, monthKey, check.carId, check.carLabel, check.plate,
+    calc.totalHp, calc.ovr, JSON.stringify(calc.stats), nowIsoStr, Date.now(), JSON.stringify(check.blueprint)
+  ]);
+
+  totalForged += 1;
+  var sRowNum = -1;
+  var curS = [nickKey, nick, 0, 0, 0, 0, totalForged, nowIsoStr];
+  var lastS = statsSh.getLastRow();
+  if (lastS >= 2) {
+    var rowsS = statsSh.getRange(2, 1, lastS - 1, BATTLE_STATS_HEADERS_.length).getDisplayValues();
+    for (var j = 0; j < rowsS.length; j++) {
+      if (String(rowsS[j][0] || '').trim().toLowerCase() === nickKey) {
+        sRowNum = 2 + j;
+        curS = [
+          nickKey, nick,
+          Number(rowsS[j][2] || 0), Number(rowsS[j][3] || 0), Number(rowsS[j][4] || 0),
+          Number(rowsS[j][5] || 0), Math.max(totalForged, Number(rowsS[j][6] || 0) + 1), nowIsoStr
+        ];
+        break;
+      }
+    }
+  }
+  if (sRowNum > 0) statsSh.getRange(sRowNum, 1, 1, BATTLE_STATS_HEADERS_.length).setValues([curS]);
+  else statsSh.appendRow(curS);
+
+  return {
+    ok: true,
+    card: {
+      cardId: cardId,
+      nickKey: nickKey,
+      nickname: nick,
+      monthKey: monthKey,
+      carId: check.carId,
+      carLabel: check.carLabel,
+      plate: check.plate,
+      totalHp: calc.totalHp,
+      ovr: calc.ovr,
+      stats: calc.stats,
+      createdAt: nowIsoStr,
+      blueprint: check.blueprint
+    },
+    usedThisMonth: usedMonth + 1,
+    maxMonthly: BATTLE_CARD_MAX_MONTHLY_
+  };
+}
+
+function handleRecordBattleCardMatchPost_(data) {
+  var vault = getVaultSpreadsheet();
+  var user = resolveSession(vault, data.sessionToken || '');
+  if (!user) return { ok: false, authRequired: true, error: 'Sign in required.' };
+  var nick = String(user.nickname || '').trim();
+  var nickKey = nick.toLowerCase();
+  if (!checkRateLimit_('bcard_match_' + nickKey, 6, 60)) {
+    return { ok: false, error: 'Match cooldown active. Wait a few seconds.' };
+  }
+  var mode = String(data.mode || '1v1').toLowerCase();
+  if (mode !== '1v1' && mode !== '3v3' && mode !== '5v5') mode = '1v1';
+  var won = Boolean(data.won);
+  var nowIsoStr = nowIso();
+
+  var statsSh = ensureCustomSheetEs5_(vault, 'BattleCardStats', BATTLE_STATS_HEADERS_);
+  var lastS = statsSh.getLastRow();
+  var rowNum = -1;
+  var cur = [nickKey, nick, 0, 0, 0, 0, 0, nowIsoStr];
+  if (lastS >= 2) {
+    var rowsS = statsSh.getRange(2, 1, lastS - 1, BATTLE_STATS_HEADERS_.length).getDisplayValues();
+    for (var i = 0; i < rowsS.length; i++) {
+      if (String(rowsS[i][0] || '').trim().toLowerCase() === nickKey) {
+        rowNum = 2 + i;
+        cur = [
+          nickKey, nick,
+          Number(rowsS[i][2] || 0), Number(rowsS[i][3] || 0), Number(rowsS[i][4] || 0),
+          Number(rowsS[i][5] || 0), Number(rowsS[i][6] || 0), nowIsoStr
+        ];
+        break;
+      }
+    }
+  }
+  if (won) {
+    if (mode === '1v1') cur[2] += 1;
+    else if (mode === '3v3') cur[3] += 1;
+    else if (mode === '5v5') cur[4] += 1;
+  } else {
+    cur[5] += 1;
+  }
+  if (rowNum > 0) statsSh.getRange(rowNum, 1, 1, BATTLE_STATS_HEADERS_.length).setValues([cur]);
+  else statsSh.appendRow(cur);
+
+  return {
+    ok: true,
+    stats: { nickname: nick, wins1v1: cur[2], wins3v3: cur[3], wins5v5: cur[4], losses: cur[5], forgedTotal: cur[6] }
+  };
+}
+
+function fetchOverallWinsMapEs5_() {
+  var cache = CacheService.getScriptCache();
+  try {
+    var c = cache.get('WOTAN_OVERALL_WINS_MAP_V1');
+    if (c) return JSON.parse(c);
+  } catch (e) {}
+  var out = {};
+  try {
+    var res = UrlFetchApp.fetch('https://raw.githubusercontent.com/wotanrace/wotan_race/main/RACE_TRACKER/overall.json?t=' + Math.floor(Date.now() / 60000), { muteHttpExceptions: true });
+    if (res.getResponseCode() === 200) {
+      var obj = JSON.parse(res.getContentText() || '{}');
+      var list = obj.ranking || [];
+      for (var i = 0; i < list.length; i++) {
+        var r = list[i];
+        var nk = String((r && r.winner) || '').trim().toLowerCase();
+        if (nk) out[nk] = { name: String(r.winner), wins: Number(r.wins || 0), trophies: Number(r.trophies || 0) };
+      }
+      var ser = JSON.stringify(out);
+      if (ser.length < 95000) cache.put('WOTAN_OVERALL_WINS_MAP_V1', ser, 120);
+    }
+  } catch (e2) {}
+  return out;
+}
+
+function handleGetDeadInviteData_(params) {
+  var vault = getVaultSpreadsheetFast_();
+  var invSh = ensureCustomSheetEs5_(vault, 'DeadInvites', DEAD_INVITE_HEADERS_);
+  var stSh = ensureCustomSheetEs5_(vault, 'DeadInviteStats', DEAD_STATS_HEADERS_);
+
+  var invites = [];
+  var lastI = invSh.getLastRow();
+  if (lastI >= 2) {
+    var rowsI = invSh.getRange(2, 1, lastI - 1, DEAD_INVITE_HEADERS_.length).getDisplayValues();
+    for (var i = 0; i < rowsI.length; i++) {
+      var r = rowsI[i];
+      var log = [];
+      try { log = JSON.parse(r[9] || '[]'); } catch (e) { log = []; }
+      invites.push({
+        inviteId: String(r[0] || ''),
+        challengerKey: String(r[1] || ''),
+        challenger: String(r[2] || ''),
+        targetKey: String(r[3] || ''),
+        target: String(r[4] || ''),
+        wagerTrophies: Number(r[5] || 250),
+        racesTotal: Number(r[6] || 9),
+        challengerScore: Number(r[7] || 0),
+        targetScore: Number(r[8] || 0),
+        raceLog: log,
+        status: String(r[10] || 'PENDING'),
+        winner: String(r[11] || ''),
+        createdAt: String(r[12] || ''),
+        updatedAt: String(r[13] || '')
+      });
+    }
+  }
+
+  var stats = {};
+  var lastS = stSh.getLastRow();
+  if (lastS >= 2) {
+    var rowsS = stSh.getRange(2, 1, lastS - 1, DEAD_STATS_HEADERS_.length).getDisplayValues();
+    for (var j = 0; j < rowsS.length; j++) {
+      var rs = rowsS[j];
+      var nk = String(rs[0] || '').trim().toLowerCase();
+      if (!nk) continue;
+      stats[nk] = {
+        nickname: String(rs[1] || nk),
+        survivorWins: Number(rs[2] || 0),
+        seriesLosses: Number(rs[3] || 0),
+        trophiesNet: Number(rs[4] || 0),
+        updatedAt: String(rs[5] || '')
+      };
+    }
+  }
+
+  return { ok: true, minWinsRequired: 250, wagerTrophies: 250, racesTotal: 9, invites: invites.reverse(), stats: stats };
+}
+
+function handleCreateDeadInvitePost_(data) {
+  var vault = getVaultSpreadsheet();
+  var user = resolveSession(vault, data.sessionToken || '');
+  if (!user) return { ok: false, authRequired: true, error: 'Sign in required to send a DEAD INVITE.' };
+  var challenger = String(user.nickname || '').trim();
+  var cKey = challenger.toLowerCase();
+  var target = String(data.targetNickname || '').trim().slice(0, 48);
+  var tKey = target.toLowerCase();
+  if (!tKey || cKey === tKey) return { ok: false, error: 'Select a valid rival pilot.' };
+
+  var winsMap = fetchOverallWinsMapEs5_();
+  var cInfo = winsMap[cKey] || { wins: 0 };
+  var tInfo = winsMap[tKey] || { wins: 0, name: target };
+  if (cInfo.wins < 250) {
+    return { ok: false, error: 'Locked: ' + challenger + ' has ' + cInfo.wins + ' wins (250+ total wins required).' };
+  }
+  if (tInfo.wins < 250) {
+    return { ok: false, error: 'Locked: target ' + target + ' has ' + tInfo.wins + ' wins (250+ required).' };
+  }
+
+  var invSh = ensureCustomSheetEs5_(vault, 'DeadInvites', DEAD_INVITE_HEADERS_);
+  var lastI = invSh.getLastRow();
+  if (lastI >= 2) {
+    var rows = invSh.getRange(2, 1, lastI - 1, 11).getDisplayValues();
+    for (var i = 0; i < rows.length; i++) {
+      var st = String(rows[i][10] || '');
+      if (st !== 'PENDING' && st !== 'ACCEPTED') continue;
+      var pairA = String(rows[i][1] || ''), pairB = String(rows[i][3] || '');
+      if ((pairA === cKey && pairB === tKey) || (pairA === tKey && pairB === cKey)) {
+        return { ok: false, error: 'An active DEAD INVITE already exists between these two drivers.' };
+      }
+    }
+  }
+
+  var nowIsoStr = nowIso();
+  var id = 'DEAD_' + Utilities.getUuid().replace(/-/g, '').slice(0, 10).toUpperCase();
+  invSh.appendRow([id, cKey, challenger, tKey, tInfo.name || target, 250, 9, 0, 0, '[]', 'PENDING', '', nowIsoStr, nowIsoStr]);
+  return { ok: true, inviteId: id, status: 'PENDING', wagerTrophies: 250, racesTotal: 9 };
+}
+
+function handleRespondDeadInvitePost_(data) {
+  var vault = getVaultSpreadsheet();
+  var user = resolveSession(vault, data.sessionToken || '');
+  if (!user) return { ok: false, authRequired: true, error: 'Sign in required.' };
+  var nickKey = String(user.nickname || '').trim().toLowerCase();
+  var inviteId = String(data.inviteId || '').trim();
+  var accept = Boolean(data.accept);
+
+  var invSh = ensureCustomSheetEs5_(vault, 'DeadInvites', DEAD_INVITE_HEADERS_);
+  var lastI = invSh.getLastRow();
+  if (lastI < 2) return { ok: false, error: 'Dead Invite not found.' };
+  var rows = invSh.getRange(2, 1, lastI - 1, DEAD_INVITE_HEADERS_.length).getDisplayValues();
+  for (var i = 0; i < rows.length; i++) {
+    if (String(rows[i][0] || '') !== inviteId) continue;
+    if (String(rows[i][10] || '') !== 'PENDING') return { ok: false, error: 'Invite is no longer pending.' };
+    if (String(rows[i][3] || '') !== nickKey && !isAdminUser(user)) {
+      return { ok: false, error: 'Only the challenged pilot can accept or decline.' };
+    }
+    var newStatus = accept ? 'ACCEPTED' : 'DECLINED';
+    invSh.getRange(2 + i, 11).setValue(newStatus);
+    invSh.getRange(2 + i, 14).setValue(nowIso());
+    return { ok: true, inviteId: inviteId, status: newStatus };
+  }
+  return { ok: false, error: 'Dead Invite not found.' };
+}
+
+function bumpDeadStatEs5_(stSh, nk, nick, wonSeries, trophyDelta) {
+  var nowIsoStr = nowIso();
+  var lastS = stSh.getLastRow();
+  var rowNum = -1;
+  var cur = [nk, nick, 0, 0, 0, nowIsoStr];
+  if (lastS >= 2) {
+    var rows = stSh.getRange(2, 1, lastS - 1, DEAD_STATS_HEADERS_.length).getDisplayValues();
+    for (var i = 0; i < rows.length; i++) {
+      if (String(rows[i][0] || '').trim().toLowerCase() === nk) {
+        rowNum = 2 + i;
+        cur = [nk, nick, Number(rows[i][2] || 0), Number(rows[i][3] || 0), Number(rows[i][4] || 0), nowIsoStr];
+        break;
+      }
+    }
+  }
+  if (wonSeries) cur[2] += 1;
+  else cur[3] += 1;
+  cur[4] += trophyDelta;
+  if (rowNum > 0) stSh.getRange(rowNum, 1, 1, DEAD_STATS_HEADERS_.length).setValues([cur]);
+  else stSh.appendRow(cur);
+}
+
+function handleRecordDeadInviteRacePost_(data) {
+  var vault = getVaultSpreadsheet();
+  var user = resolveSession(vault, data.sessionToken || '');
+  if (!user) return { ok: false, authRequired: true, error: 'Sign in required.' };
+  var nickKey = String(user.nickname || '').trim().toLowerCase();
+  var inviteId = String(data.inviteId || '').trim();
+  var winKey = String(data.raceWinnerNick || '').trim().toLowerCase();
+  var note = String(data.trackNote || '').trim().slice(0, 60);
+
+  var invSh = ensureCustomSheetEs5_(vault, 'DeadInvites', DEAD_INVITE_HEADERS_);
+  var stSh = ensureCustomSheetEs5_(vault, 'DeadInviteStats', DEAD_STATS_HEADERS_);
+  var lastI = invSh.getLastRow();
+  if (lastI < 2) return { ok: false, error: 'Dead Invite not found.' };
+  var rows = invSh.getRange(2, 1, lastI - 1, DEAD_INVITE_HEADERS_.length).getDisplayValues();
+  for (var i = 0; i < rows.length; i++) {
+    if (String(rows[i][0] || '') !== inviteId) continue;
+    var r = rows[i];
+    if (String(r[10] || '') !== 'ACCEPTED') return { ok: false, error: 'Match must be ACCEPTED before logging races.' };
+    var cKey = String(r[1] || ''), cName = String(r[2] || '');
+    var tKey = String(r[3] || ''), tName = String(r[4] || '');
+    if (nickKey !== cKey && nickKey !== tKey && !isAdminUser(user)) {
+      return { ok: false, error: 'Only duel participants or admin can record Dead Canyon races.' };
+    }
+    if (winKey !== cKey && winKey !== tKey) return { ok: false, error: 'Race winner must be challenger or target.' };
+
+    var cScore = Number(r[7] || 0);
+    var tScore = Number(r[8] || 0);
+    if (winKey === cKey) cScore += 1; else tScore += 1;
+    var log = [];
+    try { log = JSON.parse(r[9] || '[]'); } catch (e) { log = []; }
+    log.push({ race: log.length + 1, winner: winKey === cKey ? cName : tName, note: note, at: nowIso() });
+
+    var racesDone = cScore + tScore;
+    var status = 'ACCEPTED';
+    var seriesWinner = '';
+    if (cScore >= 5 || tScore >= 5 || racesDone >= 9) {
+      status = 'COMPLETED';
+      var cWon = cScore > tScore;
+      seriesWinner = cWon ? cName : tName;
+      bumpDeadStatEs5_(stSh, cKey, cName, cWon, cWon ? 250 : -250);
+      bumpDeadStatEs5_(stSh, tKey, tName, !cWon, !cWon ? 250 : -250);
+    }
+    var rowIdx = 2 + i;
+    invSh.getRange(rowIdx, 8, 1, 7).setValues([[cScore, tScore, JSON.stringify(log), status, seriesWinner, r[12], nowIso()]]);
+    return { ok: true, inviteId: inviteId, challengerScore: cScore, targetScore: tScore, status: status, winner: seriesWinner };
+  }
+  return { ok: false, error: 'Dead Invite not found.' };
 }

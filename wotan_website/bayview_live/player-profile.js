@@ -470,7 +470,7 @@
           .then(r => (r.ok ? r.json() : null))
           .catch(() => null)
       : Promise.resolve(null);
-    const req = fetchLive.then(live => {
+    const baseFetch = fetchLive.then(live => {
       if (live && live.ok && live.seeded && Array.isArray(live.definitions)) {
         const now = Date.now();
         achievementsData = { definitions: live.definitions, seeded: true, updatedAt: live.updatedAt || '', _loadedAt: now };
@@ -488,7 +488,16 @@
           }
           return achievementsData || { definitions: [], _loadedAt: Date.now() };
         })
-        .catch(() => achievementsData || { definitions: [], _loadedAt: Date.now() });
+      }).catch(() => achievementsData || { definitions: [], _loadedAt: Date.now() });
+    });
+    const req = Promise.all([
+      baseFetch,
+      api ? fetch(api + '?action=battleCardsData').then(r => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null),
+      api ? fetch(api + '?action=deadInviteData').then(r => r.ok ? r.json() : null).catch(() => null),
+    ]).then(([achRes, bcRes, diRes]) => {
+      if (bcRes && bcRes.stats) window.__wotanModeBattleStats = bcRes.stats;
+      if (diRes && diRes.stats) window.__wotanModeDeadStats = diRes.stats;
+      return achRes;
     }).finally(() => {
       if (achievementsPromise === req) achievementsPromise = null;
     });
@@ -535,7 +544,9 @@
   function getMergedAchievementDefs() {
     const raw = (achievementsData && Array.isArray(achievementsData.definitions)) ? achievementsData.definitions.slice() : [];
     const seen = new Set(raw.map(d => String((d && d.id) || '').toLowerCase()));
-    BUILTIN_WIN_MILESTONES.forEach(m => { if (!seen.has(m.id)) raw.push(Object.assign({}, m)); });
+    BUILTIN_WIN_MILESTONES.forEach(m => { if (!seen.has(m.id)) { raw.push(Object.assign({}, m)); seen.add(m.id); } });
+    const modeBuiltins = (window.WotanSiteNav && window.WotanSiteNav.MODE_ACHIEVEMENTS) || [];
+    modeBuiltins.forEach(m => { if (!seen.has(m.id)) { raw.push(Object.assign({}, m)); seen.add(m.id); } });
     return raw.filter(d => d && d.enabled !== false).sort((a, b) => (Number(a.order != null ? a.order : 99) - Number(b.order != null ? b.order : 99)) || String(a.title || '').localeCompare(String(b.title || '')));
   }
   function resolveDriverWins(name) {
@@ -579,10 +590,14 @@
     const defs = getMergedAchievementDefs();
     if (!key || !defs.length) return [];
     const driverWins = winsOverride != null ? Math.max(0, Number(winsOverride) || 0) : resolveDriverWins(name);
+    const bStatsMap = window.__wotanModeBattleStats || {};
+    const dStatsMap = window.__wotanModeDeadStats || {};
     const unlocked = defs.filter(def => {
+      const idLow = String(def.id || '').toLowerCase();
       const hasPlayer = def.players && typeof def.players === 'object' && Object.prototype.hasOwnProperty.call(def.players, key);
-      const minWins = WIN_MILESTONE_MAP[String(def.id || '').toLowerCase()] || 0;
-      return Boolean(hasPlayer || (minWins > 0 && driverWins >= minWins));
+      const minWins = WIN_MILESTONE_MAP[idLow] || 0;
+      const modeHit = Boolean(window.WotanSiteNav && window.WotanSiteNav.matchModeBadge && window.WotanSiteNav.matchModeBadge(idLow, bStatsMap[key], dStatsMap[key]));
+      return Boolean(hasPlayer || modeHit || (minWins > 0 && driverWins >= minWins));
     });
     const eventCards = [];
     const milestoneDefs = [];

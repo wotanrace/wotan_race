@@ -205,6 +205,8 @@
 
     const itemsAfterPortal = [
       { key: 'bayview-live', navKey: 'bayview-live', label: 'BAYVIEW', href: linkBase + 'bayview_live/' },
+      { key: 'battle_cards', label: "CAR'ds", href: linkBase + 'battle_cards/' },
+      { key: 'dead_invite', label: 'DEAD INVITE', href: linkBase + 'dead_invite/' },
       { key: 'goat-cup', label: 'GOAT', href: linkBase + 'goat_cup/' },
       { key: 'league2027', label: '2027 LEAGUE', href: linkBase + 'league/' },
       { key: 'doom', label: 'DOOM', href: linkBase + 'doom/', doom: true },
@@ -489,5 +491,41 @@
     const s = readSession();
     if (s && s.user) markAdminOptOutIfOwner(s.user);
   };
-  window.WotanSiteNav = { render: render, mount: mount };
+  const MODE_BADGE_SPECS = [
+    ['cards_forge_1', "FORGED 1 CAR'd", "CAR'ds // BLUEPRINT FORGED", '1 CAR', 'FORGED', '1 CAR', 20, '#0e1118', '#eab308', '#d4af37', '/assets/licenses/ach_battle_cards.webp?v=20261226bc1', 'Forge 1 custom .nfsbuild.json card in Battle CAR\'ds.', 'forged', 1],
+    ['cards_forge_3', "FORGED 3 CAR'ds", "CAR'ds // SQUADRON GARAGE", '3 CARS', 'FORGED', '3 CARS', 21, '#0e1118', '#facc15', '#d4af37', '/assets/licenses/ach_battle_cards.webp?v=20261226bc1', 'Forge 3 car cards in Battle CAR\'ds.', 'forged', 3],
+    ['cards_forge_5', 'FULL DECK 5/5', "CAR'ds // FULL MONTHLY DECK", '5/5 DECK', 'FORGED', 'FULL DECK', 22, '#11160d', '#39ff14', '#eab308', '/assets/licenses/ach_battle_cards.webp?v=20261226bc1', 'Forge 5 car cards in Battle CAR\'ds to complete a Full 5x5 Deck.', 'forged', 5],
+    ['cards_1v1_1', '1x1 DUELIST I', "BATTLE CAR'ds // 1x1 MODE", '1x 1x1', '1x1 WINS', '1x WIN', 23, '#0c1018', '#facc15', '#ca8a04', '/assets/licenses/ach_battle_cards.webp?v=20261226bc1', 'Win 1 Battle CAR\'ds 1x1 duel.', 'wins1v1', 1],
+    ['cards_1v1_5', '1x1 DUELIST V', "BATTLE CAR'ds // 1x1 MODE", '5x 1x1', '1x1 WINS', '5x WINS', 24, '#161209', '#fde047', '#eab308', '/assets/licenses/ach_battle_cards.webp?v=20261226bc1', 'Win 5 Battle CAR\'ds 1x1 duels.', 'wins1v1', 5],
+    ['cards_1v1_10', '1x1 OVERLORD X', "BATTLE CAR'ds // 1x1 MASTER", '10x 1x1', '1x1 WINS', '10x WINS', 25, '#191306', '#39ff14', '#fde047', '/assets/licenses/ach_battle_cards.webp?v=20261226bc1', 'Win 10 Battle CAR\'ds 1x1 duels.', 'wins1v1', 10],
+    ['cards_3v3_1', '3x3 SQUAD I', "BATTLE CAR'ds // 3x3 MODE", '1x 3x3', '3x3 WINS', '1x WIN', 26, '#0c1018', '#facc15', '#ca8a04', '/assets/licenses/ach_battle_cards.webp?v=20261226bc1', 'Win 1 Battle CAR\'ds 3x3 squadron battle.', 'wins3v3', 1],
+    ['cards_3v3_5', '3x3 SQUAD V', "BATTLE CAR'ds // 3x3 MODE", '5x 3x3', '3x3 WINS', '5x WINS', 27, '#161209', '#fde047', '#eab308', '/assets/licenses/ach_battle_cards.webp?v=20261226bc1', 'Win 5 Battle CAR\'ds 3x3 squadron battles.', 'wins3v3', 5],
+    ['cards_3v3_10', '3x3 WARLORD X', "BATTLE CAR'ds // 3x3 MASTER", '10x 3x3', '3x3 WINS', '10x WINS', 28, '#191306', '#39ff14', '#fde047', '/assets/licenses/ach_battle_cards.webp?v=20261226bc1', 'Win 10 Battle CAR\'ds 3x3 squadron battles.', 'wins3v3', 10],
+    ['cards_5v5_1', '5x5 DECKMASTER I', "BATTLE CAR'ds // 5x5 MODE", '1x 5x5', '5x5 WINS', '1x WIN', 29, '#0c1018', '#facc15', '#ca8a04', '/assets/licenses/ach_battle_cards.webp?v=20261226bc1', 'Win 1 Battle CAR\'ds 5x5 full-deck clash.', 'wins5v5', 1],
+    ['cards_5v5_5', '5x5 DECKMASTER V', "BATTLE CAR'ds // 5x5 MODE", '5x 5x5', '5x5 WINS', '5x WINS', 30, '#161209', '#fde047', '#eab308', '/assets/licenses/ach_battle_cards.webp?v=20261226bc1', 'Win 5 Battle CAR\'ds 5x5 full-deck clashes.', 'wins5v5', 5],
+    ['cards_5v5_10', '5x5 EMPEROR X', "BATTLE CAR'ds // 5x5 SUPREME", '10x 5x5', '5x5 WINS', '10x WINS', 31, '#191306', '#39ff14', '#fde047', '/assets/licenses/ach_battle_cards.webp?v=20261226bc1', 'Win 10 Battle CAR\'ds 5x5 full-deck clashes.', 'wins5v5', 10],
+    ['survivor_1x', 'SURVIVOR 1x', 'DEAD INVITE // TIER I BASIC', '1x SURVIVOR', 'TIER I', '1x SERIES', 32, '#111827', '#94a3b8', '#475569', '/assets/licenses/ach_survivor_gold.webp?v=20261226di1', 'Survive 1 mortal 9-race Dead Invite series (250+ wins gate, 250 trophy wager).', 'survivor', 1],
+    ['survivor_3x', 'SURVIVOR 3x', 'DEAD INVITE // TIER II STEEL', '3x SURVIVOR', 'TIER II', '3x SERIES', 33, '#1f100b', '#fb923c', '#9a3412', '/assets/licenses/ach_survivor_gold.webp?v=20261226di1', 'Survive 3 Dead Invite 9-race Dead Canyon series.', 'survivor', 3],
+    ['survivor_5x', 'SURVIVOR 5x', 'DEAD INVITE // TIER III CRIMSON', '5x SURVIVOR', 'TIER III', '5x SERIES', 34, '#2b070c', '#ef4444', '#991b1b', '/assets/licenses/ach_survivor_gold.webp?v=20261226di1', 'Survive 5 Dead Invite 9-race Dead Canyon series.', 'survivor', 5],
+    ['survivor_7x', 'SURVIVOR 7x', 'DEAD INVITE // TIER IV HELLFIRE', '7x SURVIVOR', 'TIER IV', '7x SERIES', 35, '#2e1505', '#f59e0b', '#d97706', '/assets/licenses/ach_survivor_gold.webp?v=20261226di1', 'Survive 7 Dead Invite 9-race Dead Canyon series.', 'survivor', 7],
+    ['survivor_9x', 'SURVIVOR 9x', 'DEAD INVITE // TIER V DOURADACO', '9x DOURADACO', 'TIER V MAX', '9x IMMORTAL', 36, '#362403', '#fde047', '#fbbf24', '/assets/licenses/ach_survivor_gold.webp?v=20261226di1', 'Ultimate golden crown: survive 9 mortal Dead Invite series in Dead Canyons.', 'survivor', 9]
+  ];
+  const MODE_ACHIEVEMENTS = MODE_BADGE_SPECS.map(s => ({
+    id: s[0], title: s[1], subtitle: s[2], badgeLabel: s[3], metricLabel: s[4], metricValue: s[5],
+    footer: 'WOTAN RACE', order: s[6], style: 'custom', color: s[7], accent: s[8], frameColor: s[9],
+    icon: 'skull', enabled: true, image: s[10], logicNote: s[11], ruleField: s[12], ruleMin: s[13], players: {}
+  }));
+  function matchModeBadge(defId, bRow, dRow) {
+    const spec = MODE_ACHIEVEMENTS.find(m => m.id === String(defId || '').toLowerCase());
+    if (!spec) return false;
+    const b = bRow || {};
+    const d = dRow || {};
+    if (spec.ruleField === 'forged') return Number(b.forgedTotal || 0) >= spec.ruleMin;
+    if (spec.ruleField === 'wins1v1') return Number(b.wins1v1 || 0) >= spec.ruleMin;
+    if (spec.ruleField === 'wins3v3') return Number(b.wins3v3 || 0) >= spec.ruleMin;
+    if (spec.ruleField === 'wins5v5') return Number(b.wins5v5 || 0) >= spec.ruleMin;
+    if (spec.ruleField === 'survivor') return Number(d.survivorWins || 0) >= spec.ruleMin;
+    return false;
+  }
+  window.WotanSiteNav = { render: render, mount: mount, getSession: readSession, MODE_ACHIEVEMENTS: MODE_ACHIEVEMENTS, matchModeBadge: matchModeBadge };
 })();

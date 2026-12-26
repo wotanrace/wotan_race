@@ -24,6 +24,8 @@
   let activeFilter = 'all';
   let defs = [];
   let ranking = [];
+  let battleStats = {};
+  let deadStats = {};
   const mediaCache = {};
 
   try {
@@ -46,6 +48,10 @@
     const out = Array.isArray(list) ? list.slice() : [];
     const seen = new Set(out.map(d => String((d && d.id) || '').toLowerCase()));
     BUILTIN_MILESTONES.forEach(m => {
+      if (!seen.has(m.id)) out.push(Object.assign({}, m));
+    });
+    const modeBuiltins = (window.WotanSiteNav && window.WotanSiteNav.MODE_ACHIEVEMENTS) || [];
+    modeBuiltins.forEach(m => {
       if (!seen.has(m.id)) out.push(Object.assign({}, m));
     });
     return out
@@ -111,6 +117,19 @@
         const matched = ranking.filter(r => Number(r && r.wins || 0) >= minWins);
         holderCount = matched.length;
         holders = matched.slice(0, 8).map(r => `${r.winner} (${Number(r.wins).toLocaleString()})`);
+      } else if (window.WotanSiteNav && window.WotanSiteNav.matchModeBadge && (String(def.id).startsWith('cards_') || String(def.id).startsWith('survivor_'))) {
+        const allKeys = new Set([...Object.keys(battleStats), ...Object.keys(deadStats)]);
+        const matched = [];
+        allKeys.forEach(nk => {
+          if (window.WotanSiteNav.matchModeBadge(def.id, battleStats[nk], deadStats[nk])) {
+            const label = (battleStats[nk] && battleStats[nk].nickname) || (deadStats[nk] && deadStats[nk].nickname) || nk;
+            matched.push(label);
+          }
+        });
+        const entries = Object.values(def.players || {});
+        const merged = Array.from(new Set([...matched, ...entries.map(p => String((p && p.nickname) || '')).filter(Boolean)]));
+        holderCount = merged.length;
+        holders = merged.slice(0, 8);
       } else {
         const entries = Object.values(def.players || {});
         holderCount = entries.length;
@@ -228,9 +247,20 @@
           }).catch(() => {})
       : Promise.resolve();
 
+    const modeTask = api
+      ? Promise.allSettled([
+          fetch(api + '?action=battleCardsData').then(r => r.ok ? r.json() : null),
+          fetch(api + '?action=deadInviteData').then(r => r.ok ? r.json() : null),
+        ]).then(([bcR, diR]) => {
+          if (bcR.status === 'fulfilled' && bcR.value && bcR.value.stats) battleStats = bcR.value.stats;
+          if (diR.status === 'fulfilled' && diR.value && diR.value.stats) deadStats = diR.value.stats;
+          render();
+        }).catch(() => {})
+      : Promise.resolve();
+
     await Promise.all([staticTask, overallTask]);
     hydrateMedia();
-    await liveTask;
+    await Promise.all([liveTask, modeTask]);
   }
 
   init();
