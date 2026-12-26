@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-26T07:24:55.145375+00:00",
+  "updatedAt": "2026-12-26T07:35:12.537495+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -12989,6 +12989,24 @@
         },
         "zugas": {
           "nickname": "ZUGAS"
+        },
+        "blue_heart": {
+          "nickname": "Blue_Heart"
+        },
+        "clay2k": {
+          "nickname": "Clay2k"
+        },
+        "masterkarate": {
+          "nickname": "MASTERKARATE"
+        },
+        "mr_spidey": {
+          "nickname": "Mr_Spidey"
+        },
+        "sublvls_cp": {
+          "nickname": "SUBLVLS_cp"
+        },
+        "undertaker_kim": {
+          "nickname": "undertaker_kim"
         }
       }
     },
