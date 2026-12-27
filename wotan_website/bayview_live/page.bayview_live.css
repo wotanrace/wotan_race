@@ -6111,4 +6111,13 @@ html[data-samsung-mobile="true"] .bv-claim-popover {
      matching the driver names below it. */
   .bv-table th { text-align: center; }
   .bv-table th.bv-th-driver { text-align: left; }
+  /* WINS group centered as one piece: equal gap on both sides,
+     never pushed against the right separator. */
+  .bv-win-trophy-wrap { justify-content: center; }
+  .bv-win-trophy-wrap .bv-mono { flex: 0 0 auto; min-width: 0; }
+  /* DOOM group centered as one piece; the progress bar spans exactly
+     from under the first digit to the trophy/skull — it does NOT
+     stretch to the column edges. Extra room becomes side gap. */
+  .bv-doom-cell { width: fit-content; margin: 0 auto; }
+  .bv-doom-val { flex: 0 0 auto; min-width: 0; }
 }
