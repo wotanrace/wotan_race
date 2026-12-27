@@ -77,7 +77,8 @@
   // (linked discordId, or registered via Discord).
   // Verified seal: ONLY drivers registered on the site AND present in the
   // Wotan_Race Discord server (cross-checked 2026-12-27, 23 drivers).
-  // Update this list when the site x Discord cross-check is re-run.
+  // Seed list; the worker auto-link sweep (every 15 min) adds new
+  // site+Discord drivers and this page merges the live list on load.
   const VERIFIED_DRIVERS = new Set([
     '_mono', '_toxicvenom_', 'aguxtep', 'firebitek', 'fsavage972',
     'gimjeongeun', 'hisokarb', 'hitoribocchi', 'j0gr', 'jayctrs',
@@ -85,6 +86,10 @@
     'scandalouz', 'scharnhorst', 'skadi', 'suzuna tsuzuri', 'toninot',
     'u2br-jackson', 'yuv0o', 'zinci'
   ]);
+  fetch('https://quiet-credit-fb04.wotanrace.workers.dev/verified-drivers')
+    .then((r) => r.json())
+    .then((d) => { (d.nicknames || []).forEach((n) => VERIFIED_DRIVERS.add(String(n).trim().toLowerCase())); })
+    .catch(() => {});
   function isVerifiedDriver(prof) {
     if (!prof) return false;
     return VERIFIED_DRIVERS.has(String(prof.nickname || '').trim().toLowerCase());
