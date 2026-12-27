@@ -75,13 +75,19 @@
   // fills the card behind a dark gradient fade, drifting like cloth.
   // Verified seal: site-registered profile WITH Discord link
   // (linked discordId, or registered via Discord).
+  // Verified seal: ONLY drivers registered on the site AND present in the
+  // Wotan_Race Discord server (cross-checked 2026-12-27, 23 drivers).
+  // Update this list when the site x Discord cross-check is re-run.
+  const VERIFIED_DRIVERS = new Set([
+    '_mono', '_toxicvenom_', 'aguxtep', 'firebitek', 'fsavage972',
+    'gimjeongeun', 'hisokarb', 'hitoribocchi', 'j0gr', 'jayctrs',
+    'kaishir0u', 'kire', 'mrrebel', 'nocci_magadavo', 'noi',
+    'scandalouz', 'scharnhorst', 'skadi', 'suzuna tsuzuri', 'toninot',
+    'u2br-jackson', 'yuv0o', 'zinci'
+  ]);
   function isVerifiedDriver(prof) {
     if (!prof) return false;
-    // discordHandle alone is self-reported text, NOT proof of
-    // Discord membership — only a linked discordId counts.
-    if (String(prof.discordId || '').trim()) return true;
-    const src = String(prof.source || '').trim().toUpperCase();
-    return src === 'DISCORD' || src.startsWith('DISCORD_REG_');
+    return VERIFIED_DRIVERS.has(String(prof.nickname || '').trim().toLowerCase());
   }
   function verifiedSealHtml(prof) {
     return isVerifiedDriver(prof)
