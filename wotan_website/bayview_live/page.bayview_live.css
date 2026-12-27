@@ -1967,16 +1967,21 @@
   letter-spacing: 0.03em;
 }
 
+.bv-table th.bv-th-wins,
+.bv-table td.bv-td-wins {
+  width: 78px;
+  max-width: 78px;
+}
 .bv-win-trophy-wrap {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 7px;
 }
 
 .bv-win-trophy-wrap .bv-mono {
   display: inline-block;
-  width: 32px;
-  min-width: 32px;
+  width: 40px;
+  min-width: 40px;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
@@ -2026,8 +2031,8 @@
 }
 .bv-table th.bv-th-doom,
 .bv-table td.bv-td-doom {
-  width: 92px;
-  max-width: 92px;
+  width: 104px;
+  max-width: 104px;
 }
 .bv-doom-cell {
   --doom-prox: 0;
@@ -2044,7 +2049,7 @@
 .bv-doom-top-row {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: 7px;
   line-height: 1;
 }
 .bv-doom-trophy {
@@ -2056,8 +2061,8 @@
   flex: 0 0 15px;
 }
 .bv-doom-val {
-  width: 32px;
-  min-width: 32px;
+  width: 40px;
+  min-width: 40px;
   text-align: right;
   font-variant-numeric: tabular-nums;
   color: #d8ffe0;
