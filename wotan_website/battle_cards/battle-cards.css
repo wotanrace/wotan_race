@@ -549,13 +549,12 @@
   color: #ffffff;
 }
 
-/* Battle CAR'ds hero art glow: lift CARD/GAME lettering off the dark hero */
-.bc-hero-mount .home-hero-hummer {
-  filter: drop-shadow(0 0 6px rgba(255, 214, 120, 0.55)) drop-shadow(0 0 18px rgba(255, 60, 60, 0.35)) brightness(1.12) contrast(1.05);
-}
-.bc-hero-mount .home-hero-logo-cards-image {
-  filter: drop-shadow(0 0 10px rgba(255, 214, 120, 0.65)) drop-shadow(0 0 26px rgba(255, 60, 60, 0.4)) brightness(1.1);
-}
+/* No red/gold drop glow on the CARD/GAME Hummers (owner call).
+   Wheel neon underglow is code (.home-hero-wheel-neon) but sits at
+   z-index 1 behind the Hummers layer (z-index 2) on this page:
+   lift it above the cars so the underglow shows. */
+.bc-hero-mount .home-hero-hummer { filter: brightness(1.05) contrast(1.03); }
+.bc-hero-mount .home-hero-wheel-neon { z-index: 3; }
 /* Right Hummer art already faces outward with readable GAME lettering:
    cancel the shared hero mirror flip on this page only. */
 .bc-hero-mount .home-hero-hummer-right {
