@@ -1987,16 +1987,17 @@
 
 .bv-table th.bv-th-wins,
 .bv-table td.bv-td-wins {
-  width: 78px;
-  max-width: 78px;
+  width: 108px;
+  max-width: 108px;
 }
 .bv-table td.bv-td-wins {
-  padding-right: 3px;
+  padding-left: 14px;
+  padding-right: 12px;
 }
 .bv-win-trophy-wrap {
   display: flex;
   align-items: center;
-  gap: 15px;
+  gap: 18px;
   width: 100%;
 }
 
@@ -6064,4 +6065,12 @@ html[data-samsung-mobile="true"] .bv-claim-popover {
 .bv-table th.bv-th-winpct,
 .bv-table td.bv-td-winpct {
   text-align: center;
+}
+.bv-table th.bv-th-besttime,
+.bv-table td.bv-td-besttime {
+  width: 96px;
+  max-width: 96px;
+}
+.bv-time-cs {
+  font-size: 1.2em;
 }
