@@ -1996,7 +1996,7 @@
 .bv-win-trophy-wrap {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 15px;
   width: 100%;
 }
 
@@ -6060,6 +6060,8 @@ html[data-samsung-mobile="true"] .bv-claim-popover {
   white-space: nowrap;
 }
 .bv-table th.bv-th-besttime,
-.bv-table th.bv-th-recent-time {
+.bv-table th.bv-th-recent-time,
+.bv-table th.bv-th-winpct,
+.bv-table td.bv-td-winpct {
   text-align: center;
 }

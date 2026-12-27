@@ -1020,7 +1020,7 @@
                     <th class="bv-th-car">CAR</th>
                     <th title="General Lifetime Wins">WIN (ALL)</th>
                     <th class="bv-th-doom" title="DOOM Season Wins in active 10,000-race cycle (target: 777)">DOOM (10K)</th>
-                    <th>WIN %</th>
+                    <th class="bv-th-winpct">WIN %</th>
                     <th class="bv-th-besttime">BEST TIME</th>
                     <th class="bv-th-lastwin">LAST WIN (<span data-time-zone-heading>${esc(getSelectedTimeZone().tag)}</span>)</th>
                     <th class="bv-th-bounty">BOUNTY</th>
@@ -2804,6 +2804,22 @@
       return `<span class="bv-doom-trophy" style="color:${fill};filter:${glow}" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19"><path d="M7 4h10v2.5h2.5v2.2c0 2-1.4 3.6-3.4 3.9A4.8 4.8 0 0 1 13 15.8V18h3v2H8v-2h3v-2.2a4.8 4.8 0 0 1-3.1-3.2C5.9 12.3 4.5 10.7 4.5 8.7V6.5H7V4Zm0 4H6v.7c0 1.1.7 2 1.7 2.3A7 7 0 0 1 7 8Zm10 0a7 7 0 0 1-.7 3c1-.3 1.7-1.2 1.7-2.3V8h-1Z" fill="currentColor" stroke="${stroke}" stroke-width="0.9"/></svg></span>`;
     }
 
+    // BOUNTY $ uses the DOOM gradient scheme: near-black at the bottom,
+    // neon green with glow at the top, scaled by value vs the biggest bounty.
+    function bountyGradientStyle(ratio) {
+      const t = Math.max(0, Math.min(1, Number(ratio) || 0));
+      const r = Math.round(24 + t * (57 - 24));
+      const g = Math.round(28 + t * (255 - 28));
+      const b = Math.round(32 + t * (20 - 32));
+      const glow = t > 0.08 ? `0 0 ${(2 + t * 8).toFixed(1)}px rgba(57, 255, 20, ${(0.18 + t * 0.68).toFixed(2)})` : 'none';
+      return `color:rgb(${r}, ${g}, ${b});text-shadow:${glow}`;
+    }
+    function bountyValueOf(p) {
+      if (!p) return 0;
+      if (state.sortBy === 'skulls') return Number(getSkullCounts(p.winner).totalBountyValue || 0);
+      return Number(p.totalPrizeValue || String(p.totalPrize || '').replace(/[^0-9.-]/g, '') || 0);
+    }
+
     function buildRankTrophyHtml(rank, compact) {
       const r = Number(rank || 0);
       const cls = r === 1 ? 'is-gold-diamond' : (r === 2 ? 'is-silver' : (r === 3 ? 'is-bronze' : 'is-silhouette'));
@@ -2943,7 +2959,7 @@ ${streaksMode
             ? '<th class="bv-th-streak">CURRENT STREAK</th><th class="bv-th-streak">BEST STREAK</th><th class="bv-th-lastwin">LAST WIN</th>'
             : skullsMode
             ? '<th class="bv-th-skull is-gold">GOLD <span class="bv-skull-emoji is-gold" aria-hidden="true">💀</span></th><th class="bv-th-skull is-silver">SILVER <span class="bv-skull-emoji is-silver" aria-hidden="true">💀</span></th><th class="bv-th-skull is-bronze">BRONZE <span class="bv-skull-emoji is-bronze" aria-hidden="true">💀</span></th><th class="bv-th-besttime">BEST TIME</th><th class="bv-th-bounty">BOUNTY</th>'
-            : '<th class="bv-th-wins" title="General Lifetime Wins">WINS</th><th class="bv-th-doom" title="DOOM Season Wins in 10,000-race cycle (target: 777)">DOOM</th><th>WIN %</th><th class="bv-th-besttime">BEST TIME</th><th class="bv-th-lastwin">LAST WIN (<span data-time-zone-heading>' + esc(getSelectedTimeZone().tag) + '</span>)</th><th class="bv-th-bounty">BOUNTY</th>'}
+            : '<th class="bv-th-wins" title="General Lifetime Wins">WINS</th><th class="bv-th-doom" title="DOOM Season Wins in 10,000-race cycle (target: 777)">DOOM</th><th class="bv-th-winpct">WIN %</th><th class="bv-th-besttime">BEST TIME</th><th class="bv-th-lastwin">LAST WIN (<span data-time-zone-heading>' + esc(getSelectedTimeZone().tag) + '</span>)</th><th class="bv-th-bounty">BOUNTY</th>'}
           <th class="bv-report-th">REPORT</th>`;
       }
       const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
@@ -2955,6 +2971,7 @@ ${streaksMode
       const reportIconSvg = '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>';
 
       const maxCarWins = carsMode ? Math.max(1, ...rows.map(c => Number(c.wins || 0))) : 1;
+      const maxBountyValue = Math.max(1, ...rows.map(p => bountyValueOf(p)));
       const top3DoomProbSet = (!skullsMode && !streaksMode && !carsMode && !recentMode) ? getTop3DoomProbSet(d) : new Set();
       if (rankingTbody) {
         rankingTbody.innerHTML = pageRows.length
@@ -2982,7 +2999,7 @@ ${streaksMode
                       <span class="bv-win-bar-track"><span class="bv-win-bar-fill" style="width:${widthPct}%"></span></span>
                     </div>
                   </td>
-                  <td class="bv-mono">${esc(Number(c.winSharePct || 0).toFixed(1) + '%')}</td>
+                  <td class="bv-mono bv-td-winpct">${esc(Number(c.winSharePct || 0).toFixed(1) + '%')}</td>
                   <td class="bv-mono">${esc(Number(c.driverCount || 0))}</td>
                   <td class="bv-mono">${esc(Number(c.winsPerDriver || 0).toFixed(2))}</td>
                   <td class="bv-mono bv-time-cell">${esc(formatRaceTime(c.bestTime))}</td>
@@ -3104,10 +3121,10 @@ ${streaksMode
                     </div>
                   </td>` : ''}
                   ${skullsMode ? `<td class="bv-skull-cell is-gold"><span class="bv-skull-emoji is-gold" aria-hidden="true">💀</span> ${esc(displaySkullCount(skullCounts.goldSkulls))}</td><td class="bv-skull-cell is-silver"><span class="bv-skull-emoji is-silver" aria-hidden="true">💀</span> ${esc(displaySkullCount(skullCounts.silverSkulls))}</td><td class="bv-skull-cell is-bronze"><span class="bv-skull-emoji is-bronze" aria-hidden="true">💀</span> ${esc(displaySkullCount(skullCounts.bronzeSkulls))}</td>` : ''}
-                  ${!skullsMode && !streaksMode ? `<td class="bv-mono">${esc(sharePct)}</td>` : ''}
+                  ${!skullsMode && !streaksMode ? `<td class="bv-mono bv-td-winpct">${esc(sharePct)}</td>` : ''}
 ${!streaksMode ? `                  <td class="bv-mono bv-time-cell">${esc(formatRaceTime(p.bestTime))}</td>` : ''}
                   ${!skullsMode && !streaksMode ? `<td class="bv-mono bv-td-lastwin">${renderUtcTimeNode(p.lastAt, { seconds: false, tabularClock: true })}</td>` : ''}
-                  <td class="bv-prize">${esc(skullsMode ? formatMoney(skullCounts.totalBountyValue || skullCounts.totalBounty) : formatMoney(p.totalPrizeValue || p.totalPrize))}</td>
+                  <td class="bv-prize" style="${bountyGradientStyle(bountyValueOf(p) / maxBountyValue)}">${esc(skullsMode ? formatMoney(skullCounts.totalBountyValue || skullCounts.totalBounty) : formatMoney(p.totalPrizeValue || p.totalPrize))}</td>
                   <td class="bv-report-td">
                     <button type="button" class="bv-report-btn" data-report-driver="${esc(p.winner)}" data-report-race-id="${esc(rIdStr)}" data-report-race-num="${esc(rNum)}" title="Report ${esc(p.winner)}" aria-label="Report ${esc(p.winner)}">${reportIconSvg}</button>
                   </td>
@@ -3219,7 +3236,7 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell">${esc(forma
                     <span class="bv-mob-car-col">${carCellHtml}</span>
                     ${skullsMode ? `<span class="bv-mob-skull is-gold"><span class="bv-skull-emoji is-gold" aria-hidden="true">💀</span> ${esc(displaySkullCount(skullCounts.goldSkulls))}</span><span class="bv-mob-skull is-silver"><span class="bv-skull-emoji is-silver" aria-hidden="true">💀</span> ${esc(displaySkullCount(skullCounts.silverSkulls))}</span><span class="bv-mob-skull is-bronze"><span class="bv-skull-emoji is-bronze" aria-hidden="true">💀</span> ${esc(displaySkullCount(skullCounts.bronzeSkulls))}</span>` : `<span class="bv-mob-wins bv-mono">${esc(p.wins)}${buildRankTrophyHtml(r, true)}</span><span class="bv-mob-doom bv-mono" style="--doom-prox:${mDoomRatio.toFixed(3)}"><em>${esc(mDoomWins)}</em>${showMobDoomSkull ? buildTableDoomSkullHtml('xs') : ''}</span>`}
                     <span class="bv-mob-time bv-mono">${esc(p.bestTime || '--')}</span>
-                    <span class="bv-mob-prize bv-prize" title="${esc(skullsMode ? skullCounts.totalBounty : (p.totalPrize || compactPrize))}">${esc(skullsMode ? formatCompactMoney(skullCounts.totalBountyValue) : compactPrize)}</span>
+                    <span class="bv-mob-prize bv-prize" style="${bountyGradientStyle(bountyValueOf(p) / maxBountyValue)}" title="${esc(skullsMode ? skullCounts.totalBounty : (p.totalPrize || compactPrize))}">${esc(skullsMode ? formatCompactMoney(skullCounts.totalBountyValue) : compactPrize)}</span>
                     <span class="bv-mob-rep"><button type="button" class="bv-report-btn is-mini" data-report-driver="${esc(p.winner)}" data-report-race-id="${esc(rIdStr)}" data-report-race-num="${esc(rNum)}" aria-label="Report ${esc(p.winner)}">${reportIconSvg}</button></span>
                   </div>
                 `;
