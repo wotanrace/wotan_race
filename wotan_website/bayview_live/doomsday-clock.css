@@ -652,8 +652,8 @@
   background-image: var(--bv-flag);
   background-size: cover;
   background-position: center;
-  filter: blur(22px) saturate(1.2) brightness(0.42);
-  opacity: 0.55;
+  filter: blur(22px) saturate(1.3) brightness(0.55);
+  opacity: 0.75;
 }
 .bv-dc-flag-img {
   position: absolute;
@@ -662,9 +662,9 @@
   background-size: 100% 100%;
   background-position: center;
   background-repeat: no-repeat;
-  filter: saturate(0.92) contrast(1.05) brightness(0.92);
-  -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,0.16) 0%, rgba(0,0,0,0.52) 36%, #000 72%, #000 100%);
-  mask-image: linear-gradient(90deg, rgba(0,0,0,0.16) 0%, rgba(0,0,0,0.52) 36%, #000 72%, #000 100%);
+  filter: saturate(1.12) contrast(1.06) brightness(1.08);
+  -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,0.30) 0%, rgba(0,0,0,0.72) 34%, #000 66%, #000 100%);
+  mask-image: linear-gradient(90deg, rgba(0,0,0,0.30) 0%, rgba(0,0,0,0.72) 34%, #000 66%, #000 100%);
   transform-origin: 50% 50%;
   animation: bvDcFlagWave 7s ease-in-out infinite alternate;
   animation-delay: var(--dc-delay, 0s);
@@ -680,7 +680,7 @@
   inset: 0;
   background:
     repeating-linear-gradient(102deg, rgba(255,255,255,0) 0 46px, rgba(190,255,190,0.06) 66px, rgba(0,0,0,0.12) 88px, rgba(255,255,255,0) 118px),
-    linear-gradient(90deg, rgba(2,10,4,0.95) 0%, rgba(3,18,7,0.84) 40%, rgba(4,28,11,0.58) 76%, rgba(6,36,14,0.46) 100%),
+    linear-gradient(90deg, rgba(2,10,4,0.92) 0%, rgba(3,18,7,0.70) 40%, rgba(4,28,11,0.34) 76%, rgba(6,36,14,0.20) 100%),
     linear-gradient(180deg, rgba(2,10,4,0.30) 0%, rgba(2,10,4,0) 45%, rgba(2,10,4,0.45) 100%);
   background-size: 230% 100%, 100% 100%, 100% 100%;
   animation: bvDcFlagFolds 5.5s ease-in-out infinite alternate;
