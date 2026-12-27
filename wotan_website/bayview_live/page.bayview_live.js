@@ -2517,9 +2517,7 @@
           );
 
       const winnerSubHtml = `<span class="bv-lw-sub">${esc(hasNat ? prof.nationality : 'Unknown')}${hasCar ? ' · ' + esc(minifyCarName(prof.car) || prof.car) : ''}</span>`;
-      const claimStackHtml = (!hasNat || !hasCar)
-        ? `<div class="bv-lw-claim-stack">${hasNat ? '' : natBoxHtml}${hasCar ? '' : carBoxHtml}</div>`
-        : '';
+      const claimStackHtml = ''; // sem frame, nem quando Unknown
 
       const banAlertHtml = lastRace.banAlert && lastRace.banAlert.active
         ? `<div class="bv-ban-banner">⚠ ${esc(formatBanAlertMessage(lastRace.banAlert))}</div>`
@@ -2551,10 +2549,7 @@
                 <span class="bv-lw-sub">${esc(rNat)}${rProf && rProf.car ? ' · ' + esc(rCar) : ''}</span>
               </span>
             </div>
-            ${hasRunnerProf ? '' : `<div class="bv-lw-runner-squares">
-              ${makeSquareBox('NAT', rNat, rNat, 'is-nat-sq')}
-              ${makeSquareBox('CAR', rCar, (rProf && rProf.car) || rCar, 'is-car-sq')}
-            </div>`}
+            ${'' /* sem frame, nem quando Unknown */}
             <span class="bv-lw-runner-time">${esc(rTime)}</span>
           </div>
         `;
