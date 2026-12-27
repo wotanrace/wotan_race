@@ -71,6 +71,14 @@
     return '';
   }
 
+  // Animated flag backdrop for the LAST WINNER podium cards: the flag
+  // fills the card behind a dark gradient fade, drifting like cloth.
+  function flagBackdropHtml(countryName, explicitCode) {
+    const code = resolveFlagCode(countryName, explicitCode);
+    if (!code) return '';
+    return `<span class="bv-flag-wave" aria-hidden="true" style="--bv-flag:url('https://flagcdn.com/w640/${esc(code)}.png')"><span class="bv-flag-wave-img"></span><span class="bv-flag-wave-shade"></span></span>`;
+  }
+
   function normalizeCountryName(countryName, explicitCode) {
     const raw = String(countryName || '').trim();
     if (!raw) return '';
@@ -2508,6 +2516,11 @@
             'is-lw-row'
           );
 
+      const winnerSubHtml = `<span class="bv-lw-sub">${esc(hasNat ? prof.nationality : 'Unknown')}${hasCar ? ' · ' + esc(minifyCarName(prof.car) || prof.car) : ''}</span>`;
+      const claimStackHtml = (!hasNat || !hasCar)
+        ? `<div class="bv-lw-claim-stack">${hasNat ? '' : natBoxHtml}${hasCar ? '' : carBoxHtml}</div>`
+        : '';
+
       const banAlertHtml = lastRace.banAlert && lastRace.banAlert.active
         ? `<div class="bv-ban-banner">⚠ ${esc(formatBanAlertMessage(lastRace.banAlert))}</div>`
         : '';
@@ -2530,15 +2543,18 @@
               : `<div class="bv-runner-sq ${extraCls || ''}"><span class="bv-runner-sq-lbl">${lbl}</span><span class="bv-runner-sq-val">--</span></div>`);
         return `
           <div class="bv-lw-runner-card r${posNum}">
+            ${flagBackdropHtml(rProf && rProf.nationality, rProf && rProf.countryCode)}
             <div class="bv-lw-runner-top">
               <span class="bv-rank-badge bv-rank-${posNum}">#${posNum}</span>
-              <span class="bv-flag-slot bv-runner-flag" title="${esc(rNat)}">${rFlag}</span>
-              <span class="bv-lw-runner-name bv-profile-clickable" data-player-profile="${esc(rName)}" tabindex="0" role="button" aria-label="Open ${esc(rName)} profile" title="${esc(rName)}">${esc(rName)}</span>
+              <span class="bv-lw-name-stack">
+                <span class="bv-lw-runner-name bv-profile-clickable" data-player-profile="${esc(rName)}" tabindex="0" role="button" aria-label="Open ${esc(rName)} profile" title="${esc(rName)}">${esc(rName)}</span>
+                <span class="bv-lw-sub">${esc(rNat)}${rProf && rProf.car ? ' · ' + esc(rCar) : ''}</span>
+              </span>
             </div>
-            <div class="bv-lw-runner-squares">
+            ${hasRunnerProf ? '' : `<div class="bv-lw-runner-squares">
               ${makeSquareBox('NAT', rNat, rNat, 'is-nat-sq')}
               ${makeSquareBox('CAR', rCar, (rProf && rProf.car) || rCar, 'is-car-sq')}
-            </div>
+            </div>`}
             <span class="bv-lw-runner-time">${esc(rTime)}</span>
           </div>
         `;
@@ -2564,16 +2580,16 @@
           ${banAlertHtml}
           <div class="bv-lw-main">
             <div class="bv-lw-left-col">
+              ${flagBackdropHtml(prof && prof.nationality, prof && prof.countryCode)}
               <div class="bv-lw-header-split">
                 <div class="bv-lw-winner-row">
                   <span class="bv-lw-rank1-sq" aria-label="#1 Winner">${lwTrophyWatermark}<span class="bv-lw-rank1-num">#1</span></span>
-                  <span class="bv-flag-slot" data-flag-slot="true" title="${esc((prof && prof.nationality) || 'Player flag')}">${flagHtml}</span>
-                  <div id="bvLwWinnerName" class="bv-lw-name${(!isBannedDriverName(lastRace.winner) && lastRace.winner) ? ' bv-profile-clickable" data-player-profile="' + esc(lastRace.winner) + '" tabindex="0" role="button" aria-label="Open ' + esc(lastRace.winner) + ' profile' : ''}" title="${esc(isBannedDriverName(lastRace.winner) ? CENSORED_LABEL : (lastRace.winner || '--'))}">${esc(isBannedDriverName(lastRace.winner) ? CENSORED_LABEL : (lastRace.winner || '--'))}</div>
+                  <span class="bv-lw-name-stack">
+                    <div id="bvLwWinnerName" class="bv-lw-name${(!isBannedDriverName(lastRace.winner) && lastRace.winner) ? ' bv-profile-clickable" data-player-profile="' + esc(lastRace.winner) + '" tabindex="0" role="button" aria-label="Open ' + esc(lastRace.winner) + ' profile' : ''}" title="${esc(isBannedDriverName(lastRace.winner) ? CENSORED_LABEL : (lastRace.winner || '--'))}">${esc(isBannedDriverName(lastRace.winner) ? CENSORED_LABEL : (lastRace.winner || '--'))}</div>
+                    ${winnerSubHtml}
+                  </span>
                 </div>
-                <div class="bv-lw-claim-stack">
-                  ${natBoxHtml}
-                  ${carBoxHtml}
-                </div>
+                ${claimStackHtml}
               </div>
               <div class="bv-lw-kpis">
                 <div class="bv-lw-kpi">

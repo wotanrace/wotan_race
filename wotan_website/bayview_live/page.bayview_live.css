@@ -6121,3 +6121,92 @@ html[data-samsung-mobile="true"] .bv-claim-popover {
   .bv-doom-cell { width: fit-content; margin: 0 auto; }
   .bv-doom-val { flex: 0 0 auto; min-width: 0; }
 }
+
+/* ===== LAST WINNER waving-flag podium (ui21) =====
+   The driver's flag fills the card behind a dark gradient fade and
+   drifts like cloth: slow pan/skew on the flag itself plus light
+   folds sweeping across it. Nationality/car sit under the name in
+   gray, no frames. */
+.bv-lw-left-col,
+.bv-lw-runner-card {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.bv-flag-wave {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+}
+.bv-flag-wave-img {
+  position: absolute;
+  inset: -14% -7%;
+  background-image: var(--bv-flag);
+  background-size: cover;
+  background-position: center;
+  filter: saturate(1.18) contrast(1.05);
+  transform-origin: 50% 50%;
+  animation: bvFlagWave 7s ease-in-out infinite alternate;
+  will-change: transform, background-position;
+}
+@keyframes bvFlagWave {
+  0%   { transform: translateX(-2.6%) translateY(0.6%) scale(1.09) skewY(-1.4deg); background-position: 38% 50%; }
+  50%  { transform: translateX(0.4%) translateY(-0.8%) scale(1.13) skewY(0.6deg); background-position: 52% 46%; }
+  100% { transform: translateX(2.6%) translateY(0.4%) scale(1.09) skewY(1.4deg); background-position: 64% 52%; }
+}
+.bv-flag-wave-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(102deg, rgba(255,255,255,0) 0 90px, rgba(255,255,255,0.07) 130px, rgba(0,0,0,0.10) 175px, rgba(255,255,255,0) 230px),
+    linear-gradient(90deg, rgba(5,6,10,0.90) 0%, rgba(5,6,10,0.74) 44%, rgba(5,6,10,0.42) 80%, rgba(5,6,10,0.60) 100%),
+    linear-gradient(180deg, rgba(5,6,10,0.35) 0%, rgba(5,6,10,0) 38%, rgba(5,6,10,0.55) 100%);
+  background-size: 230% 100%, 100% 100%, 100% 100%;
+  animation: bvFlagFolds 5.5s ease-in-out infinite alternate;
+}
+@keyframes bvFlagFolds {
+  from { background-position: 0% 0, 0 0, 0 0; }
+  to   { background-position: 72% 0, 0 0, 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bv-flag-wave-img,
+  .bv-flag-wave-shade { animation: none; }
+}
+.bv-lw-header-split {
+  grid-template-columns: minmax(0, 1fr);
+}
+.bv-lw-winner-row .bv-lw-name-stack { flex: 1 1 auto; }
+.bv-lw-name-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.bv-lw-sub {
+  font-family: var(--font-display);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #9aa3b2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 4px rgba(0,0,0,0.85);
+}
+.bv-lw-name,
+.bv-lw-runner-name,
+.bv-lw-runner-time {
+  text-shadow: 0 2px 8px rgba(0,0,0,0.8);
+}
+.bv-lw-runner-card {
+  grid-template-columns: minmax(0, 1fr) auto;
+}
+.bv-lw-runner-card:has(.bv-lw-runner-squares) {
+  grid-template-columns: minmax(110px, 0.82fr) minmax(220px, 1.48fr) 52px;
+}
+.bv-lw-kpi {
+  background: rgba(10,11,16,0.72);
+  backdrop-filter: blur(2px);
+}
