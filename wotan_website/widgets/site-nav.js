@@ -242,6 +242,7 @@
       { key: 'dvds', label: 'DVD', href: linkBase + 'dvds/' },
       { key: 'magazines', label: 'MAG', href: linkBase + 'magazines/' },
       { key: 'bvtv', label: 'LIVE', href: linkBase + 'bvtv/', live: true },
+      { key: 'badges', label: 'BADGES', href: linkBase + 'badges/' },
       { key: 'community', label: 'COMMUNITY', href: linkBase + 'community/' },
       { key: 'socials', label: 'LINKS', href: linkBase + 'socials/' },
     ];

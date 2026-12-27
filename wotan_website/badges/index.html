@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>DRIVER BADGES // Wotan Race</title>
+  <meta name="theme-color" content="#E10600">
+  <meta property="og:title" content="DRIVER BADGES // Wotan Race">
+  <meta property="og:description" content="Every seal next to a driver name on Wotan Race explained: Verified Diamond, Continental, Twitch Project, Liga Clandestina — and the internal Not Verified marker.">
+  <meta property="og:url" content="https://www.wotanrace.org/badges/">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&family=Orbitron:wght@700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../bayview_live/page.style.v20261209textconfig1.css?v=20261222codeauth3">
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;background:#07080c;color:#e8eaf0;font-family:"Exo 2",Arial,sans-serif}
+    .bdg-shell{max-width:1060px;margin:0 auto;padding:28px 18px 60px}
+    .bdg-hero{text-align:center;padding:38px 16px 30px;border:1px solid rgba(255,255,255,.1);border-radius:16px;background:radial-gradient(ellipse at 50% -20%,rgba(225,6,0,.22),transparent 60%),linear-gradient(160deg,#14161d,#0a0b10);box-shadow:0 24px 60px rgba(0,0,0,.55)}
+    .bdg-kicker{margin:0 0 10px;font-size:11px;letter-spacing:.34em;color:#9aa3b2}
+    .bdg-hero h1{margin:0 0 12px;font-family:Orbitron,"Exo 2",sans-serif;font-size:clamp(28px,5vw,46px);letter-spacing:.05em}
+    .bdg-hero p{margin:0 auto;max-width:640px;color:#c9cedb;line-height:1.6;font-size:15px}
+    .bdg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px;margin-top:20px}
+    .bdg-card{border:1px solid rgba(255,255,255,.1);border-radius:14px;background:linear-gradient(160deg,#12141b,#0a0b10);padding:24px 22px;box-shadow:0 16px 40px rgba(0,0,0,.5);scroll-margin-top:90px}
+    .bdg-card:target{border-color:rgba(255,255,255,.45)}
+    .bdg-art{display:flex;justify-content:center;margin-bottom:14px}
+    .bdg-card h2{margin:0 0 4px;text-align:center;font-family:Orbitron,"Exo 2",sans-serif;font-size:18px;letter-spacing:.05em;text-transform:uppercase}
+    .bdg-tag{margin:0 0 14px;text-align:center;font-size:10px;letter-spacing:.3em;color:#9aa3b2}
+    .bdg-card p{margin:0 0 12px;font-size:14px;line-height:1.6;color:#c9cedb}
+    .bdg-how{border-top:1px solid rgba(255,255,255,.1);padding-top:12px}
+    .bdg-how b{color:#fff}
+    .bdg-sample{display:flex;align-items:center;gap:6px;justify-content:center;margin-top:14px;padding:10px;border:1px dashed rgba(255,255,255,.16);border-radius:10px;font-weight:700}
+    .bdg-sample small{color:#9aa3b2;font-weight:600}
+    .bdg-note{margin-top:20px;padding:16px 18px;border:1px solid rgba(255,140,26,.35);border-radius:12px;background:rgba(255,140,26,.06);color:#e8d9c8;font-size:14px;line-height:1.6}
+    .bdg-footer{margin-top:34px;text-align:center;color:#6b7284;font-size:11px;letter-spacing:.3em}
+    .bdg-back{display:inline-block;margin-bottom:16px;color:#c9cedb;text-decoration:none;font-weight:700;font-size:13px;letter-spacing:.08em}
+    .bdg-back:hover{color:#fff}
+  </style>
+</head>
+<body data-page="badges" data-depth="1">
+  <div id="app"></div>
+  <main class="bdg-shell">
+    <a class="bdg-back" href="../bayview_live/">← BAYVIEW LIVE</a>
+    <section class="bdg-hero">
+      <p class="bdg-kicker">WOTAN RACE // DRIVER IDENTITY</p>
+      <h1>DRIVER BADGES</h1>
+      <p>The seals next to a driver name on the Bayview table and profile. A driver can stack several at once. Hover a seal to see its name, click it anywhere on the site to read what it means.</p>
+    </section>
+    <section class="bdg-grid" id="bdgGrid" aria-label="All badges"></section>
+    <div class="bdg-note"><b>About the orange “?”:</b> the empty silhouette is the internal <b>Not Verified</b> marker. It is never shown on the public site — it exists inside the system so the team can see at a glance who still needs to verify. Drivers clear it by joining the Discord and creating a real site account, which turns it into the blue Verified seal.</div>
+    <p class="bdg-footer">WOTAN RACE // DRIVER BADGES</p>
+  </main>
+  <script src="../widgets/site-nav.js?v=20261227bdg1"></script>
+  <script src="../widgets/badges.js?v=20261227bdg1"></script>
+  <script>
+    (function () {
+      if (window.WotanSiteNav) window.WotanSiteNav.mount('app', 'badges', '../');
+      var order = ['verified', 'continental', 'twitch', 'liga', 'unverified'];
+      var sample = { verified: 'Kix_34', continental: 'Driver', twitch: 'Driver', liga: 'Driver', unverified: 'Driver' };
+      var grid = document.getElementById('bdgGrid');
+      grid.innerHTML = order.map(function (k) {
+        var d = window.WotanBadges.DEFS[k];
+        return '<article class="bdg-card" id="' + k + '">'
+          + '<div class="bdg-art">' + window.WotanBadges.svg(k, 96) + '</div>'
+          + '<h2>' + d.name + '</h2><p class="bdg-tag">' + d.tag + '</p>'
+          + '<p>' + d.desc + '</p>'
+          + '<p class="bdg-how"><b>How to get it:</b> ' + d.how + '</p>'
+          + '<div class="bdg-sample">' + sample[k] + ' ' + window.WotanBadges.svg(k, 18) + ' <small>as seen on the table</small></div>'
+          + '</article>';
+      }).join('');
+    })();
+  </script>
+</body>
+</html>
