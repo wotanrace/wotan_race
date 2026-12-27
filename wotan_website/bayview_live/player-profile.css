@@ -1229,3 +1229,10 @@ button.bv-profile-race-car.is-set:hover{border-color:#35cde8;color:#fff}
 .bv-gr-onboard-steps a{color:#7dd3fc;text-decoration:none;font-weight:700}
 .bv-gr-onboard-steps code{color:#a7f3d0;font-family:ui-monospace,Consolas,monospace;font-size:10px}
 @media(max-width:760px){.bv-gr-slots-grid,.bv-gr-onboard-steps{grid-template-columns:1fr}}
+.bv-ach-card.is-money{background:linear-gradient(160deg,#2e7d46 0%,#14532d 45%,#052e16 100%);border:1px solid #d4af37;box-shadow:0 6px 22px rgba(57,255,20,.28),inset 0 0 0 3px rgba(212,175,55,.35),inset 0 1px 0 rgba(255,255,255,.35)}
+.bv-ach-card.is-money .bv-ach-inner{background:radial-gradient(circle at 50% 36%,rgba(57,255,20,.30) 0%,#0a2e16 58%,#04170b 100%);border:1px solid rgba(212,175,55,.75);box-shadow:inset 0 0 18px rgba(57,255,20,.35)}
+.bv-ach-card.is-money .bv-ach-emblem{width:108px;height:108px;margin:0}
+.bv-ach-card.is-money .bv-ach-png{max-width:108px;max-height:108px}
+.bv-ach-card.is-money .bv-ach-pill{background:linear-gradient(90deg,#14532d,#22c55e,#14532d);color:#fff;font-size:11px;letter-spacing:.04em;border:1px solid #d4af37;white-space:nowrap}
+.bv-ach-card.is-money .bv-ach-metric{color:#ffe98a;font-size:12px;font-weight:900;text-shadow:0 0 8px rgba(212,175,55,.8)}
+.bv-ach-card.is-money .bv-ach-title{color:#eaffea;text-shadow:0 0 8px rgba(57,255,20,.7)}
