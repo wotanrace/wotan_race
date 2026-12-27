@@ -6107,4 +6107,8 @@ html[data-samsung-mobile="true"] .bv-claim-popover {
   .bv-table th.bv-report-th, .bv-table td.bv-report-td { width: 8%; }
   .bv-win-trophy-wrap { gap: 14px; }
   .bv-doom-top-row { gap: 14px; }
+  /* Every header centered like its content; only DRIVER stays left,
+     matching the driver names below it. */
+  .bv-table th { text-align: center; }
+  .bv-table th.bv-th-driver { text-align: left; }
 }
