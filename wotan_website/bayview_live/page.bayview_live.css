@@ -1845,11 +1845,13 @@
 
 .bv-table th.bv-th-lastwin,
 .bv-table td.bv-td-lastwin {
-  min-width: 94px;
+  width: 86px;
+  max-width: 86px;
+  min-width: 86px;
 }
 .bv-table td.bv-td-lastwin {
-  padding-left: 5px;
-  padding-right: 5px;
+  padding-left: 3px;
+  padding-right: 3px;
 }
 
 .bv-table td.bv-td-lastwin .bv-utc-wrap {
@@ -2054,12 +2056,12 @@
 }
 .bv-table th.bv-th-doom,
 .bv-table td.bv-td-doom {
-  width: 104px;
-  max-width: 104px;
+  width: 118px;
+  max-width: 118px;
 }
 .bv-table td.bv-td-doom {
-  padding-left: 6px;
-  padding-right: 4px;
+  padding-left: 10px;
+  padding-right: 8px;
 }
 .bv-doom-cell {
   --doom-prox: 0;
@@ -2079,7 +2081,7 @@
 .bv-doom-top-row {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: 14px;
   width: 100%;
   line-height: 1;
 }
@@ -2182,6 +2184,10 @@
   font-size: 0.8rem;
   font-weight: 800;
   letter-spacing: 0.09em;
+}
+/* Ranking BOUNTY: digits/K plain white, gradient lives only on the $ sign */
+.bv-bounty-val {
+  color: #f2f2f2;
 }
 
 /* Mobile 1-Row Compact Ranking Table */
