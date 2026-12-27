@@ -694,3 +694,28 @@
   .bv-dc-flag-img,
   .bv-dc-flag-shade { animation: none; }
 }
+
+/* DOOMSDAY CLOCK title centered (kicker + headline), cycle pill
+   pinned right so it does not pull the title off-center. */
+.bv-dc-head-row {
+  position: relative;
+  justify-content: center;
+  text-align: center;
+}
+.bv-dc-cycle-pill {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  margin-left: 0;
+}
+.bv-dc-headline {
+  justify-content: center;
+  text-align: center;
+}
+@media (max-width: 760px) {
+  .bv-dc-cycle-pill {
+    position: static;
+    transform: none;
+  }
+}
