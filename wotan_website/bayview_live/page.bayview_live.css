@@ -1972,16 +1972,20 @@
   width: 78px;
   max-width: 78px;
 }
+.bv-table td.bv-td-wins {
+  padding-right: 3px;
+}
 .bv-win-trophy-wrap {
-  display: inline-flex;
+  display: flex;
   align-items: center;
-  gap: 7px;
+  gap: 9px;
+  width: 100%;
 }
 
 .bv-win-trophy-wrap .bv-mono {
   display: inline-block;
-  width: 40px;
-  min-width: 40px;
+  flex: 1 1 auto;
+  min-width: 38px;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
@@ -1990,9 +1994,9 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 17px;
-  height: 17px;
-  flex: 0 0 17px;
+  width: 20px;
+  height: 20px;
+  flex: 0 0 20px;
 }
 
 .bv-win-trophy svg {
@@ -2019,9 +2023,9 @@
 }
 
 .bv-win-trophy.is-compact {
-  width: 10px;
-  height: 10px;
-  flex: 0 0 10px;
+  width: 12px;
+  height: 12px;
+  flex: 0 0 12px;
 }
 
 /* DOOM Season (10K Cycle -> 777 Wins) external ranking column */
@@ -2034,35 +2038,58 @@
   width: 104px;
   max-width: 104px;
 }
+.bv-table td.bv-td-doom {
+  padding-left: 6px;
+  padding-right: 4px;
+}
 .bv-doom-cell {
   --doom-prox: 0;
   position: relative;
-  display: inline-flex;
+  display: flex;
   flex-direction: column;
   align-items: stretch;
   gap: 4px;
-  width: fit-content;
+  /* Fixed to the column width: the progress track is the same size on
+     every row, whether the icon is a trophy or the skull. */
+  width: 100%;
   min-width: 0;
   max-width: none;
   overflow: visible;
+  box-sizing: border-box;
 }
 .bv-doom-top-row {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  line-height: 1;
+}
+/* One fixed slot for trophy OR skull (never both), hard against the
+   column separator; the number keeps a small gap from the icon. */
+.bv-doom-icon-slot {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  line-height: 1;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  flex: 0 0 28px;
 }
 .bv-doom-trophy {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 15px;
-  height: 15px;
-  flex: 0 0 15px;
+  width: 19px;
+  height: 19px;
+  flex: 0 0 19px;
+}
+.bv-doom-trophy svg {
+  width: 100%;
+  height: 100%;
+  display: block;
 }
 .bv-doom-val {
-  width: 40px;
-  min-width: 40px;
+  flex: 1 1 auto;
+  min-width: 38px;
   text-align: right;
   font-variant-numeric: tabular-nums;
   color: #d8ffe0;
@@ -2111,7 +2138,7 @@
   overflow: visible;
 }
 .bv-doom-cell-skull {
-  margin: -5px -1px -5px 1px;
+  margin: 0;
   vertical-align: middle;
 }
 @keyframes bvDoomCellSpark {
@@ -2120,8 +2147,7 @@
   100% { transform: translateY(var(--cy)) scale(.15); opacity: 0; }
 }
 @media (max-width: 1180px) {
-  .bv-doom-cell { min-width: 68px; gap: 4px; }
-  .bv-doom-cell-track { min-width: 30px; }
+  .bv-doom-cell { gap: 4px; }
 }
 
 .bv-mono {

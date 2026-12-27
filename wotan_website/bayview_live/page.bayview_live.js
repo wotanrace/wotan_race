@@ -2791,7 +2791,7 @@
       const fill = `rgb(${r}, ${g}, ${b})`;
       const stroke = t > 0.12 ? `rgba(57, 255, 20, ${(0.35 + t * 0.65).toFixed(2)})` : '#3f4756';
       const glow = t > 0.08 ? `drop-shadow(0 0 ${(2 + t * 6).toFixed(1)}px rgba(57, 255, 20, ${(0.18 + t * 0.68).toFixed(2)}))` : 'none';
-      return `<span class="bv-doom-trophy" style="color:${fill};filter:${glow}" aria-hidden="true"><svg viewBox="0 0 24 24" width="15" height="15"><path d="M7 4h10v2.5h2.5v2.2c0 2-1.4 3.6-3.4 3.9A4.8 4.8 0 0 1 13 15.8V18h3v2H8v-2h3v-2.2a4.8 4.8 0 0 1-3.1-3.2C5.9 12.3 4.5 10.7 4.5 8.7V6.5H7V4Zm0 4H6v.7c0 1.1.7 2 1.7 2.3A7 7 0 0 1 7 8Zm10 0a7 7 0 0 1-.7 3c1-.3 1.7-1.2 1.7-2.3V8h-1Z" fill="currentColor" stroke="${stroke}" stroke-width="0.9"/></svg></span>`;
+      return `<span class="bv-doom-trophy" style="color:${fill};filter:${glow}" aria-hidden="true"><svg viewBox="0 0 24 24" width="19" height="19"><path d="M7 4h10v2.5h2.5v2.2c0 2-1.4 3.6-3.4 3.9A4.8 4.8 0 0 1 13 15.8V18h3v2H8v-2h3v-2.2a4.8 4.8 0 0 1-3.1-3.2C5.9 12.3 4.5 10.7 4.5 8.7V6.5H7V4Zm0 4H6v.7c0 1.1.7 2 1.7 2.3A7 7 0 0 1 7 8Zm10 0a7 7 0 0 1-.7 3c1-.3 1.7-1.2 1.7-2.3V8h-1Z" fill="currentColor" stroke="${stroke}" stroke-width="0.9"/></svg></span>`;
     }
 
     function buildRankTrophyHtml(rank, compact) {
@@ -3085,8 +3085,7 @@ ${streaksMode
                     <div class="bv-doom-cell tier-${doomTier}${showDoomSkull ? ' has-doom-skull' : ''}" style="--doom-prox:${doomRatio.toFixed(3)}" title="${esc(doomWins)} / ${doomCycleMeta.triggerWins} DOOM Season wins (Cycle #${doomCycleMeta.cycleNum}: 10,000 races)">
                       <div class="bv-doom-top-row">
                         <span class="bv-mono bv-doom-val">${esc(doomWins)}</span>
-                        ${buildDoomTrophyHtml(doomRatio)}
-                        ${showDoomSkull ? buildTableDoomSkullHtml('sm') : ''}
+                        <span class="bv-doom-icon-slot">${showDoomSkull ? buildTableDoomSkullHtml('sm') : buildDoomTrophyHtml(doomRatio)}</span>
                       </div>
                       <span class="bv-doom-cell-track">
                         <span class="bv-doom-cell-sparks" aria-hidden="true">${doomSparksHtml}</span>
