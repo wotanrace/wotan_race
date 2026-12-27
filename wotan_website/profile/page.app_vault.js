@@ -2629,6 +2629,20 @@
           const gridEl = document.getElementById('profileCarCardsGrid');
           const statusEl = document.getElementById('profileCarCardsStatus');
           const E = window.WotanCarCardsEngine;
+          // Battle CAR'ds uploader is verified-only: registered on the site
+          // AND a member of the Discord server (live verified list).
+          let cardsVerified = false;
+          if (loggedIn) {
+            try {
+              const vr = await fetch('https://quiet-credit-fb04.wotanrace.workers.dev/verified-drivers', { cache: 'no-store' });
+              const vj = vr.ok ? await vr.json() : null;
+              cardsVerified = Boolean(vj && Array.isArray(vj.nicknames)
+                && vj.nicknames.some(n => String(n).trim().toLowerCase() === nickKey));
+            } catch (_) { cardsVerified = false; }
+          }
+          if (loggedIn && !cardsVerified) {
+            if (statusEl) statusEl.innerHTML = '🔒 <strong>VERIFIED ONLY</strong> — Battle CAR\'ds are locked for non-verified pilots. Join the <a href="https://discord.gg/exwPFsSKb" target="_blank" rel="noopener">Wotan Race Discord</a>, register there with the same nickname, and the uploader unlocks automatically.';
+          }
 
           const loadUserSlots = async () => {
             const slots = [null, null, null, null, null];
@@ -2674,9 +2688,9 @@
                   <div class="wcc-empty-slot-icon">+</div>
                   <strong class="wcc-empty-slot-title">NO CAR'd GENERATED</strong>
                   <p class="wcc-empty-slot-sub">Attach a standardized <code>.nfsbuild.json</code> (v1) blueprint to forge this card.</p>
-                  ${loggedIn
+                  ${loggedIn && cardsVerified
                     ? `<label class="wcc-attach-btn">ATTACH .JSON<input type="file" accept=".json,.nfsbuild" data-card-attach-slot="${idx}" hidden></label>`
-                    : `<span class="wcc-empty-slot-sub">Sign in to attach</span>`}
+                    : `<span class="wcc-empty-slot-sub">${loggedIn ? '🔒 Verified pilots only — join the Discord to unlock' : 'Sign in to attach'}</span>`}
                 </article>
               `;
             }).join('');
@@ -2705,6 +2719,7 @@
                 const slotIdx = Number(inp.dataset.cardAttachSlot || 0);
                 inp.value = '';
                 if (!file || !E) return;
+                if (!cardsVerified) { if (statusEl) statusEl.textContent = '🔒 Verified only: join the Discord server to unlock Battle CAR\'ds.'; return; }
                 try {
                   if (statusEl) statusEl.textContent = `Validating ${file.name} for Slot 0${slotIdx + 1}...`;
                   const text = await file.text();
