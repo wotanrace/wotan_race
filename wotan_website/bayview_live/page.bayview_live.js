@@ -1024,7 +1024,7 @@
                   <tr>
                     <th class="bv-th-pos">POS</th>
                     <th class="bv-th-flag">FLAG</th>
-                    <th>DRIVER</th>
+                    <th class="bv-th-driver">DRIVER</th>
                     <th class="bv-th-car">CAR</th>
                     <th title="General Lifetime Wins">WIN (ALL)</th>
                     <th class="bv-th-doom" title="DOOM Season Wins in active 10,000-race cycle (target: 777)">DOOM (10K)</th>
@@ -2966,7 +2966,7 @@
           <th class="bv-th-bounty">BOUNTY</th><th class="bv-report-th">REPORT</th>`;
       } else if (rankingHeadRow) {
         rankingHeadRow.innerHTML = `
-          <th class="bv-th-pos">POS</th><th class="bv-th-flag">FLAG</th><th>DRIVER</th>
+          <th class="bv-th-pos">POS</th><th class="bv-th-flag">FLAG</th><th class="bv-th-driver">DRIVER</th>
           <th class="bv-th-car">CAR</th>
 ${streaksMode
             ? '<th class="bv-th-streak">CURRENT STREAK</th><th class="bv-th-streak">BEST STREAK</th><th class="bv-th-lastwin">LAST WIN</th>'

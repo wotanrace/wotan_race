@@ -6080,3 +6080,31 @@ html[data-samsung-mobile="true"] .bv-claim-popover {
 .bv-time-cs {
   font-size: 1.2em;
 }
+
+/* ===== Standardized ranking columns (ui18) =====
+   One gap system for the whole table: fixed layout, column widths in %,
+   same 12px side padding on every cell, numeric content centered,
+   same 14px number->icon gap in WINS and DOOM. No column steals
+   space from another; CAR is capped like the rest. */
+@media (min-width: 1181px) {
+  .bv-table {
+    table-layout: fixed;
+  }
+  .bv-table th,
+  .bv-table td {
+    padding: 10px 12px;
+  }
+  .bv-table th.bv-th-pos, .bv-table td.bv-td-pos { width: 6%; }
+  .bv-table th.bv-th-flag, .bv-table td.bv-td-flag { width: 5.5%; }
+  .bv-table th.bv-th-driver, .bv-table td.bv-driver-cell { width: 15.5%; }
+  .bv-table th.bv-th-car, .bv-table td.bv-td-car { width: 11%; max-width: none; }
+  .bv-table th.bv-th-wins, .bv-table td.bv-td-wins { width: 9%; max-width: none; }
+  .bv-table th.bv-th-doom, .bv-table td.bv-td-doom { width: 11%; max-width: none; }
+  .bv-table th.bv-th-winpct, .bv-table td.bv-td-winpct { width: 7%; }
+  .bv-table th.bv-th-besttime, .bv-table td.bv-td-besttime { width: 9%; max-width: none; }
+  .bv-table th.bv-th-lastwin, .bv-table td.bv-td-lastwin { width: 9%; max-width: none; min-width: 0; }
+  .bv-table th.bv-th-bounty, .bv-table td.bv-prize { width: 9%; }
+  .bv-table th.bv-report-th, .bv-table td.bv-report-td { width: 8%; }
+  .bv-win-trophy-wrap { gap: 14px; }
+  .bv-doom-top-row { gap: 14px; }
+}
