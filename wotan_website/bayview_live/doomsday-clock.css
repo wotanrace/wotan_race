@@ -739,3 +739,7 @@
 .bv-dc-under-eta { display:flex; align-items:baseline; gap:10px; font:900 13.5px Orbitron,sans-serif; font-variant-numeric:tabular-nums; }
 .bv-dc-under-label { color:#79ff68; font:800 8px Orbitron,sans-serif; letter-spacing:0.1em; }
 .bv-dc-under:hover .bv-dc-under-prob { color:#39ff14; }
+
+.bv-dc-under { text-align:center; justify-items:center; }
+.bv-dc-under-row { justify-content:center; }
+.bv-dc-under-sep { color:#79ff68; font:900 18px Orbitron,sans-serif; }

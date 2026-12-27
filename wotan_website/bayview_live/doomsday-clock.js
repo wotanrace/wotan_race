@@ -199,6 +199,7 @@
         <span class="bv-dc-under-kicker">APOCALYPSE PROBABILITY</span>
         <span class="bv-dc-under-row">
           <strong class="bv-dc-under-prob">${esc(probTxt)}</strong>
+          <span class="bv-dc-under-sep">-</span>
           <span class="bv-dc-under-eta"><span class="bv-dc-under-label">ESTIMATED TIME</span><strong>${esc(etaTxt)}</strong></span>
         </span>
       </a>`;
@@ -266,6 +267,11 @@
       </div>
     `;
 
+    el.style.cursor = 'pointer';
+    el.onclick = (ev) => {
+      if (ev.target.closest('[data-dc-nick]') || ev.target.closest('a')) return;
+      window.location.href = '../doom/#dmApocalypseCalcMount';
+    };
     el.querySelectorAll('[data-dc-nick]').forEach(btn => {
       btn.addEventListener('click', () => {
         const nick = btn.getAttribute('data-dc-nick');
