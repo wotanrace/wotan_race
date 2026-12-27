@@ -64,7 +64,9 @@
     if (!url) return Promise.resolve(null);
     const token = getSessionToken();
     const bsUrl = url + '?action=adminBootstrap' + (token ? '&session=' + encodeURIComponent(token) : '');
-    bootstrapPromise = origFetch(bsUrl, { cache: 'no-store' })
+    const bsAbort = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const bsTimer = bsAbort ? setTimeout(() => { try { bsAbort.abort(); } catch (_) {} }, 12000) : 0;
+    bootstrapPromise = origFetch(bsUrl, { cache: 'no-store', signal: bsAbort ? bsAbort.signal : undefined })
       .then(r => r.ok ? r.json() : null)
       .then(data => {
         if (!data || !data.ok) return null;
@@ -84,7 +86,8 @@
         writeCache(cur);
         return data;
       })
-      .catch(() => null);
+      .catch(() => null)
+      .finally(() => { if (bsTimer) clearTimeout(bsTimer); });
     return bootstrapPromise;
   }
 
@@ -126,7 +129,8 @@
       if (act === 'listSuggestions') {
         const store = readCache();
         const hit = store['p:listSuggestions'];
-        if (hit && hit.text && (Date.now() - Number(hit.at || 0)) < CACHE_TTL_MS) {
+        if (hit && hit.text) {
+          if ((Date.now() - Number(hit.at || 0)) >= CACHE_TTL_MS) setTimeout(() => loadBootstrap(false), 0);
           return Promise.resolve(jsonResp(hit.text));
         }
         return loadBootstrap(false).then(bs => {
@@ -147,9 +151,10 @@
     const store = readCache();
     const entry = store[ck];
     const now = Date.now();
-    if (entry && entry.text && (now - Number(entry.at || 0)) < CACHE_TTL_MS) {
-      if (!refreshedInSession.has(ck) && BOOTSTRAP_KEYS[ck]) {
-        setTimeout(() => loadBootstrap(false), 1200);
+    if (entry && entry.text) {
+      const fresh = (now - Number(entry.at || 0)) < CACHE_TTL_MS;
+      if (!fresh || (!refreshedInSession.has(ck) && BOOTSTRAP_KEYS[ck])) {
+        setTimeout(() => loadBootstrap(false), fresh ? 1200 : 0);
       }
       return Promise.resolve(jsonResp(entry.text));
     }
