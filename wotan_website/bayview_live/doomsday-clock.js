@@ -195,15 +195,12 @@
     }
 
     const sideHtml = `
-      <a class="bv-dc-side" href="../doom/#dmApocalypseCalcMount" title="Open DOOM // 777 Apocalypse Calculator">
-        <div class="bv-dc-side-block">
-          <span class="bv-dc-side-kicker">APOCALYPSE PROBABILITY</span>
-          <strong class="bv-dc-side-prob">${esc(probTxt)}</strong>
-        </div>
-        <div class="bv-dc-side-eta-block">
-          <span class="bv-dc-side-label">ESTIMATED TIME</span>
-          <strong class="bv-dc-side-eta">${esc(etaTxt)}</strong>
-        </div>
+      <a class="bv-dc-under" href="../doom/#dmApocalypseCalcMount" title="Open DOOM // 777 Apocalypse Calculator">
+        <span class="bv-dc-under-kicker">APOCALYPSE PROBABILITY</span>
+        <span class="bv-dc-under-row">
+          <strong class="bv-dc-under-prob">${esc(probTxt)}</strong>
+          <span class="bv-dc-under-eta"><span class="bv-dc-under-label">ESTIMATED TIME</span><strong>${esc(etaTxt)}</strong></span>
+        </span>
       </a>`;
 
     el.innerHTML = `
@@ -265,8 +262,8 @@
             <div class="bv-dc-track"><div class="bv-dc-fill" style="width:${pct.toFixed(2)}%"></div></div>
           </div>
         </div>
+        ${sideHtml}
       </div>
-      ${sideHtml}
     `;
 
     el.querySelectorAll('[data-dc-nick]').forEach(btn => {

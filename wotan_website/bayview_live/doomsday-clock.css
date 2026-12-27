@@ -719,3 +719,23 @@
     transform: none;
   }
 }
+
+/* ui34: clock behind everything, infos under curse bar */
+.bv-doom-clock-wrap, .bv-doom-clock-wrap:has(.bv-dc-side) { grid-template-columns: minmax(0,1fr); }
+.bv-dc-dial-stage {
+  position: absolute; left: 50%; top: 50%;
+  transform: translate(-50%,-50%);
+  width: 240px; height: 240px;
+  z-index: 1; opacity: 0.28; pointer-events: none;
+}
+.bv-dc-center { z-index: 4; }
+.bv-dc-under {
+  display: grid; gap: 2px; text-decoration: none; color: #ebffe6;
+  padding-top: 8px; border-top: 1px solid rgba(57,255,20,0.22);
+}
+.bv-dc-under-kicker { color:#79ff68; font:800 8px Orbitron,sans-serif; letter-spacing:0.1em; }
+.bv-dc-under-row { display:flex; align-items:baseline; justify-content:space-between; gap:16px; flex-wrap:wrap; }
+.bv-dc-under-prob { font:900 22px Orbitron,sans-serif; line-height:1.05; text-shadow:0 0 14px rgba(57,255,20,0.52); font-variant-numeric:tabular-nums; }
+.bv-dc-under-eta { display:flex; align-items:baseline; gap:10px; font:900 13.5px Orbitron,sans-serif; font-variant-numeric:tabular-nums; }
+.bv-dc-under-label { color:#79ff68; font:800 8px Orbitron,sans-serif; letter-spacing:0.1em; }
+.bv-dc-under:hover .bv-dc-under-prob { color:#39ff14; }
