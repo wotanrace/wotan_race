@@ -2909,7 +2909,7 @@ ${streaksMode
             ? '<th class="bv-th-streak">CURRENT STREAK</th><th class="bv-th-streak">BEST STREAK</th><th class="bv-th-lastwin">LAST WIN</th>'
             : skullsMode
             ? '<th class="bv-th-skull is-gold">GOLD <span class="bv-skull-emoji is-gold" aria-hidden="true">💀</span></th><th class="bv-th-skull is-silver">SILVER <span class="bv-skull-emoji is-silver" aria-hidden="true">💀</span></th><th class="bv-th-skull is-bronze">BRONZE <span class="bv-skull-emoji is-bronze" aria-hidden="true">💀</span></th><th>BEST TIME</th><th class="bv-th-bounty">BOUNTY</th>'
-            : '<th title="General Lifetime Wins">WINS</th><th class="bv-th-doom" title="DOOM Season Wins in 10,000-race cycle (target: 777)">DOOM (10K)</th><th>WIN %</th><th>BEST TIME</th><th class="bv-th-lastwin">LAST WIN (<span data-time-zone-heading>' + esc(getSelectedTimeZone().tag) + '</span>)</th><th class="bv-th-bounty">BOUNTY</th>'}
+            : '<th title="General Lifetime Wins">WINS</th><th class="bv-th-doom" title="DOOM Season Wins in 10,000-race cycle (target: 777)">DOOM</th><th>WIN %</th><th>BEST TIME</th><th class="bv-th-lastwin">LAST WIN (<span data-time-zone-heading>' + esc(getSelectedTimeZone().tag) + '</span>)</th><th class="bv-th-bounty">BOUNTY</th>'}
           <th class="bv-report-th">REPORT</th>`;
       }
       const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));

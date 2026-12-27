@@ -1975,9 +1975,9 @@
 
 .bv-win-trophy-wrap .bv-mono {
   display: inline-block;
-  width: auto;
-  min-width: 0;
-  text-align: left;
+  width: 32px;
+  min-width: 32px;
+  text-align: right;
   font-variant-numeric: tabular-nums;
 }
 
@@ -2024,6 +2024,11 @@
   color: #7dff68 !important;
   text-shadow: 0 0 8px rgba(57, 255, 20, 0.32);
 }
+.bv-table th.bv-th-doom,
+.bv-table td.bv-td-doom {
+  width: 90px;
+  max-width: 90px;
+}
 .bv-doom-cell {
   --doom-prox: 0;
   position: relative;
@@ -2031,14 +2036,16 @@
   flex-direction: column;
   align-items: stretch;
   gap: 4px;
-  width: fit-content;
-  min-width: 0;
+  width: 76px;
+  min-width: 76px;
+  max-width: 76px;
   overflow: visible;
 }
 .bv-doom-top-row {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  width: 100%;
   line-height: 1;
 }
 .bv-doom-trophy {
@@ -2050,9 +2057,9 @@
   flex: 0 0 15px;
 }
 .bv-doom-val {
-  width: auto;
-  min-width: 0;
-  text-align: left;
+  width: 32px;
+  min-width: 32px;
+  text-align: right;
   font-variant-numeric: tabular-nums;
   color: #d8ffe0;
   text-shadow: 0 0 calc(2px + var(--doom-prox) * 10px) rgba(57, 255, 20, calc(.2 + var(--doom-prox) * .65));
@@ -5913,6 +5920,9 @@ html[data-samsung-mobile="true"] .bv-claim-popover {
 .bv-table th,
 .bv-table th.bv-th-doom {
   color: #ffffff !important;
+}
+.bv-table th.bv-th-doom {
+  text-shadow: 0 0 8px rgba(57, 255, 20, 0.85), 0 0 14px rgba(57, 255, 20, 0.45) !important;
 }
 .bv-header-search-wrap {
   width: 100% !important;
