@@ -6152,32 +6152,34 @@ html[data-samsung-mobile="true"] .bv-claim-popover {
   filter: blur(30px) saturate(1.35) brightness(0.5);
   opacity: 0.6;
 }
-/* The real flag is shown WHOLE, anchored right, fitted by height —
-   never cropped, never stretched. Colombia shows all three stripes,
-   New Zealand shows canton and stars. */
+/* The flag flows across the WHOLE card, left to right, fitted to the
+   card mold (100% x 100%: whole flag, nothing cropped, no abrupt
+   edge), fading in from the dark left side toward the right. */
 .bv-flag-wave-img {
   position: absolute;
-  inset: -6% 0;
+  inset: -5% -3%;
   background-image: var(--bv-flag);
-  background-size: auto 112%;
-  background-position: right -12px center;
+  background-size: 100% 100%;
+  background-position: center;
   background-repeat: no-repeat;
   filter: saturate(1.15) contrast(1.05);
-  transform-origin: 85% 50%;
+  -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,0.18) 0%, rgba(0,0,0,0.55) 34%, #000 68%, #000 100%);
+  mask-image: linear-gradient(90deg, rgba(0,0,0,0.18) 0%, rgba(0,0,0,0.55) 34%, #000 68%, #000 100%);
+  transform-origin: 50% 50%;
   animation: bvFlagWave 7s ease-in-out infinite alternate;
   will-change: transform;
 }
 @keyframes bvFlagWave {
-  0%   { transform: translateX(-7px) translateY(1px) scale(1.015) skewY(-0.9deg); }
-  50%  { transform: translateX(1px) translateY(-2px) scale(1.03) skewY(0.4deg); }
-  100% { transform: translateX(7px) translateY(1px) scale(1.015) skewY(0.9deg); }
+  0%   { transform: translateX(-1.4%) translateY(0.7%) scale(1.045) skewY(-0.9deg); }
+  50%  { transform: translateX(0.2%) translateY(-0.9%) scale(1.065) skewY(0.35deg); }
+  100% { transform: translateX(1.4%) translateY(0.5%) scale(1.045) skewY(0.9deg); }
 }
 .bv-flag-wave-shade {
   position: absolute;
   inset: 0;
   background:
     repeating-linear-gradient(102deg, rgba(255,255,255,0) 0 90px, rgba(255,255,255,0.07) 130px, rgba(0,0,0,0.10) 175px, rgba(255,255,255,0) 230px),
-    linear-gradient(90deg, rgba(5,6,10,0.93) 0%, rgba(5,6,10,0.80) 40%, rgba(5,6,10,0.45) 72%, rgba(5,6,10,0.30) 100%),
+    linear-gradient(90deg, rgba(5,6,10,0.94) 0%, rgba(5,6,10,0.82) 38%, rgba(5,6,10,0.50) 72%, rgba(5,6,10,0.34) 100%),
     linear-gradient(180deg, rgba(5,6,10,0.35) 0%, rgba(5,6,10,0) 38%, rgba(5,6,10,0.55) 100%);
   background-size: 230% 100%, 100% 100%, 100% 100%;
   animation: bvFlagFolds 5.5s ease-in-out infinite alternate;
