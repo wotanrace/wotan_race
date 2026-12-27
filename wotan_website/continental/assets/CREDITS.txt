@@ -1,0 +1,7 @@
+Continental expansion 3D asset credits
+- City Hotel + Hotel Lobby: Vinish.dev, CC BY 4.0 (https://vinish.dev/free-3d-models)
+- Mushrooms by Danni Bittman [CC-BY] via Poly Pizza (https://poly.pizza/m/f35tumnmt3N)
+- Shroooms by Lee Mason [CC-BY] via Poly Pizza (https://poly.pizza/m/7ZzpNFDTSWS)
+- 1960s Fastback Coupe, Stone Gargoyle Creature, Anatomical Human Skull,
+  Fallen Dead Tree Trunk: Mint free 3D models, CC0 1.0 (https://mint.gg/free-3d-models)
+Models were optimized/recolored in Blender for web performance.
