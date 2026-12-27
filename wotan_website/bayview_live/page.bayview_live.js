@@ -2204,6 +2204,8 @@
 
     function bindStatPillHover() {
       const tip = ensureStatTooltip();
+      const pills = [totalWinnersBadge, totalRacesBadge, totalPlayersBadge, totalClaimedBadge].filter(Boolean);
+      let activePill = null;
       const show = target => {
         const title = target && target.getAttribute('data-stat-title');
         const detail = target && target.getAttribute('data-stat-detail');
@@ -2217,24 +2219,46 @@
         if (top + tRect.height > window.innerHeight - 10) top = Math.max(10, rect.top - tRect.height - 8);
         tip.style.left = Math.round(left) + 'px';
         tip.style.top = Math.round(top) + 'px';
+        activePill = target;
+        pills.forEach(p => p.setAttribute('aria-expanded', String(p === target)));
       };
-      const hide = () => { tip.hidden = true; };
-      [totalWinnersBadge, totalRacesBadge, totalPlayersBadge, totalClaimedBadge].forEach(pill => {
-        if (!pill || pill.dataset.statBound) return;
+      const hide = () => {
+        tip.hidden = true;
+        activePill = null;
+        pills.forEach(p => p.setAttribute('aria-expanded', 'false'));
+      };
+      const toggle = pill => {
+        if (activePill === pill && !tip.hidden) hide();
+        else show(pill);
+      };
+      pills.forEach(pill => {
+        if (pill.dataset.statBound) return;
         pill.dataset.statBound = '1';
-        pill.addEventListener('mouseenter', () => show(pill));
-        pill.addEventListener('mouseleave', hide);
-        pill.addEventListener('focus', () => show(pill));
-        pill.addEventListener('blur', hide);
+        pill.setAttribute('aria-expanded', 'false');
+        // Hover only highlights the pill (neon red, in CSS) to show it is
+        // clickable; the info itself opens only on click/tap or Enter/Space.
         pill.addEventListener('click', ev => {
           ev.stopPropagation();
-          if (tip.hidden) show(pill);
-          else hide();
+          toggle(pill);
+        });
+        pill.addEventListener('keydown', ev => {
+          if (pill.tagName === 'BUTTON') return; // native click handles it
+          if (ev.key === 'Enter' || ev.key === ' ') {
+            ev.preventDefault();
+            ev.stopPropagation();
+            toggle(pill);
+          }
         });
       });
       document.addEventListener('click', ev => {
         if (!ev.target || !ev.target.closest || !ev.target.closest('[data-stat-tip]')) hide();
       });
+      document.addEventListener('keydown', ev => {
+        if (ev.key === 'Escape' && !tip.hidden) hide();
+      });
+      const reposition = () => { if (activePill && !tip.hidden) show(activePill); };
+      window.addEventListener('resize', reposition, { passive: true });
+      window.addEventListener('scroll', reposition, { passive: true });
     }
     bindStatPillHover();
 
@@ -3477,12 +3501,30 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell">${esc(forma
         filterMenu.hidden = !open;
         filterTrigger.setAttribute('aria-expanded', String(open));
       };
+      // Open on pointerdown instead of waiting for the full click
+      // (press + release), so the menu appears the instant it is pressed.
+      let suppressClickUntil = 0;
+      filterTrigger.addEventListener('pointerdown', e => {
+        if (e.pointerType === 'mouse' && e.button !== 0) return;
+        suppressClickUntil = Date.now() + 600;
+        setMenuOpen(filterMenu.hidden);
+      });
       filterTrigger.addEventListener('click', e => {
         e.stopPropagation();
-        setMenuOpen(filterMenu.hidden);
+        if (Date.now() < suppressClickUntil) return; // already toggled on pointerdown
+        setMenuOpen(filterMenu.hidden); // keyboard activation
+      });
+      document.addEventListener('pointerdown', e => {
+        if (!filterMenu.hidden && filterDrop && !filterDrop.contains(e.target)) setMenuOpen(false);
       });
       document.addEventListener('click', e => {
         if (filterDrop && !filterDrop.contains(e.target)) setMenuOpen(false);
+      });
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && !filterMenu.hidden) {
+          setMenuOpen(false);
+          filterTrigger.focus();
+        }
       });
       filterMenu.querySelectorAll('[data-sort]').forEach(opt => {
         opt.addEventListener('click', () => {

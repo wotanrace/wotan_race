@@ -4078,15 +4078,27 @@
   white-space: nowrap;
   flex-shrink: 0;
   box-sizing: border-box;
-  cursor: help;
-  transition: border-color 0.14s ease, color 0.14s ease;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: border-color 0.12s ease, background 0.12s ease, color 0.12s ease, box-shadow 0.12s ease;
 }
 
+/* Hover only signals "clickable" in neon red; the info opens on click. */
 .bv-winners-pill:hover,
 .bv-winners-pill:focus-visible {
-  border-color: rgba(255, 215, 0, 0.55);
+  border-color: rgba(255, 26, 26, 0.95);
+  background: rgba(255, 26, 26, 0.16);
   color: var(--white);
+  box-shadow: 0 0 0 1px rgba(255, 26, 26, 0.55), 0 0 14px rgba(255, 26, 26, 0.55), inset 0 0 10px rgba(255, 26, 26, 0.25);
   outline: none;
+}
+
+.bv-winners-pill[aria-expanded="true"] {
+  border-color: rgba(255, 26, 26, 0.95);
+  background: rgba(255, 26, 26, 0.28);
+  color: var(--white);
+  box-shadow: 0 0 0 1px rgba(255, 26, 26, 0.65), 0 0 16px rgba(255, 26, 26, 0.65), inset 0 0 12px rgba(255, 26, 26, 0.35);
 }
 
 .bv-winners-pill strong {
@@ -5737,10 +5749,21 @@ html[data-samsung-mobile="true"] .bv-claim-popover {
   font-weight: 800;
   letter-spacing: 0.06em;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.12s ease, border-color 0.12s ease, box-shadow 0.12s ease;
 }
-.bv-filter-trigger:hover {
-  background: rgba(239, 68, 68, 0.30);
-  border-color: rgba(239, 68, 68, 0.65);
+.bv-filter-trigger:hover,
+.bv-filter-trigger:focus-visible {
+  background: rgba(255, 26, 26, 0.30);
+  border-color: rgba(255, 26, 26, 0.95);
+  box-shadow: 0 0 0 1px rgba(255, 26, 26, 0.55), 0 0 14px rgba(255, 26, 26, 0.50);
+  outline: none;
+}
+.bv-filter-trigger[aria-expanded="true"] {
+  background: rgba(255, 26, 26, 0.38);
+  border-color: rgba(255, 26, 26, 0.95);
+  box-shadow: 0 0 0 1px rgba(255, 26, 26, 0.65), 0 0 16px rgba(255, 26, 26, 0.60);
 }
 .bv-filter-menu {
   position: absolute;
@@ -5751,12 +5774,17 @@ html[data-samsung-mobile="true"] .bv-claim-popover {
   padding: 6px;
   border-radius: 10px;
   background: #161922;
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.85);
+  border: 1px solid rgba(255, 26, 26, 0.45);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.85), 0 0 18px rgba(255, 26, 26, 0.22);
   display: grid;
   gap: 3px;
+  /* Own compositor layer + containment: opening repaints only the menu,
+     not the ranking table underneath it. */
+  contain: layout paint;
+  transform: translateZ(0);
 }
 .bv-filter-menu[hidden] { display: none; }
+.bv-filter-menu:not([hidden]) { will-change: transform; }
 .bv-filter-opt {
   width: 100%;
   text-align: left;
@@ -5770,12 +5798,18 @@ html[data-samsung-mobile="true"] .bv-claim-popover {
   font-weight: 800;
   letter-spacing: 0.06em;
   cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
-.bv-filter-opt:hover {
-  background: rgba(239, 68, 68, 0.30);
+.bv-filter-opt:hover,
+.bv-filter-opt:focus-visible {
+  background: rgba(255, 26, 26, 0.38);
+  box-shadow: inset 0 0 0 1px rgba(255, 80, 80, 0.65), 0 0 12px rgba(255, 26, 26, 0.35);
+  outline: none;
 }
 .bv-filter-opt.active {
-  background: rgba(239, 68, 68, 0.45);
+  background: rgba(255, 26, 26, 0.45);
+  box-shadow: inset 0 0 0 1px rgba(255, 80, 80, 0.55);
   color: #ffffff;
 }
 .bv-claimed-medallion {
@@ -5817,11 +5851,23 @@ html[data-samsung-mobile="true"] .bv-claim-popover {
   font-weight: 900;
   cursor: pointer;
   flex-shrink: 0;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.12s ease, border-color 0.12s ease, color 0.12s ease, box-shadow 0.12s ease;
 }
-.bv-claimed-q-btn:hover {
-  background: rgba(239, 68, 68, 0.30);
-  border-color: rgba(239, 68, 68, 0.75);
+.bv-claimed-q-btn:hover,
+.bv-claimed-q-btn:focus-visible {
+  background: rgba(255, 26, 26, 0.30);
+  border-color: rgba(255, 26, 26, 0.95);
   color: #ffffff;
+  box-shadow: 0 0 0 1px rgba(255, 26, 26, 0.55), 0 0 14px rgba(255, 26, 26, 0.55);
+  outline: none;
+}
+.bv-claimed-q-btn[aria-expanded="true"] {
+  background: rgba(255, 26, 26, 0.42);
+  border-color: rgba(255, 26, 26, 0.95);
+  color: #ffffff;
+  box-shadow: 0 0 0 1px rgba(255, 26, 26, 0.65), 0 0 16px rgba(255, 26, 26, 0.65);
 }
 .bv-filter-dropdown {
   width: 100%;
