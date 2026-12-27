@@ -101,7 +101,7 @@
 
   var style = document.createElement('style');
   style.textContent = [
-    '.wr-badges{display:inline-flex;align-items:center;gap:3px;flex:0 0 auto}',
+    '.wr-badges{display:inline-flex;align-items:center;gap:3px;flex:0 0 auto;margin-left:4px}',
     '.wr-badge{display:inline-flex;align-items:center;justify-content:center;padding:0;margin:0;border:0;background:none;cursor:pointer;line-height:0;flex:0 0 auto;border-radius:50%}',
     '.wr-badge:hover .wr-badge-svg{transform:scale(1.18)}',
     '.wr-badge-svg{display:block;transition:transform .12s ease;filter:drop-shadow(0 0 4px rgba(0,0,0,.55))}',
