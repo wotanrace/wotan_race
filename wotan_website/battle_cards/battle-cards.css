@@ -556,3 +556,8 @@
 .bc-hero-mount .home-hero-logo-cards-image {
   filter: drop-shadow(0 0 10px rgba(255, 214, 120, 0.65)) drop-shadow(0 0 26px rgba(255, 60, 60, 0.4)) brightness(1.1);
 }
+/* Right Hummer art already faces outward with readable GAME lettering:
+   cancel the shared hero mirror flip on this page only. */
+.bc-hero-mount .home-hero-hummer-right {
+  transform: translate3d(calc(var(--home-hummer-right-x,0px) + var(--parallax-x,0px)),calc(-50% + var(--home-hummer-right-y,0px) + var(--parallax-y,0px)),var(--home-hummer-right-z,0px)) scale(var(--home-hummer-right-scale,1)) !important;
+}
