@@ -15,11 +15,33 @@
   let latestCurrent = null;
   let latestArchive = null;
   let latestDoom = null;
+  let latestProfiles = null;
   let lastArchiveTotal = -1;
   let mountEl = null;
 
   function esc(s) {
     return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  function flagCodeFor(nick) {
+    const prof = latestProfiles && latestProfiles[String(nick || '').trim().toLowerCase()];
+    if (!prof) return '';
+    if (prof.countryCode && /^[a-z]{2}$/i.test(String(prof.countryCode).trim())) return String(prof.countryCode).trim().toLowerCase();
+    if (window.WotanApp && typeof window.WotanApp.resolveCountryCode === 'function') {
+      return window.WotanApp.resolveCountryCode(prof.nationality) || '';
+    }
+    const cfg = window.WOTAN_CONFIG || {};
+    const needle = String(prof.nationality || '').trim().toLowerCase();
+    const hit = (Array.isArray(cfg.COUNTRIES) ? cfg.COUNTRIES : []).find(c => c && String(c.name || '').trim().toLowerCase() === needle);
+    return hit && hit.code ? String(hit.code).toLowerCase() : '';
+  }
+
+  // Waving flag behind the frame, left-to-right gradient fade pulled
+  // to black-green, same treatment as the LAST WINNER podium.
+  function flagBackdropHtml(nick, idx) {
+    const code = flagCodeFor(nick);
+    if (!code) return '';
+    return `<span class="bv-dc-flag-wave" aria-hidden="true" style="--bv-flag:url('https://flagcdn.com/w640/${esc(code)}.png');--dc-delay:${(idx * 0.7).toFixed(1)}s"><span class="bv-dc-flag-img"></span><span class="bv-dc-flag-shade"></span></span>`;
   }
 
   function fmtNum(n) {
@@ -132,6 +154,7 @@
       const nick = String(r.winner || r.nickname || '');
       const w = seasonWinsOf(r);
       return `<button type="button" class="bv-dc-rank-card${idx === 0 ? ' is-p1' : ''}" data-dc-nick="${esc(nick)}" title="Open ${esc(nick)} profile">
+        ${flagBackdropHtml(nick, idx)}
         <span class="bv-dc-pos">#${idx + 1}</span>
         <strong class="bv-dc-nick">${esc(nick)}</strong>
         <span class="bv-dc-trophies">${trophySvg}<em>${fmtNum(w)}</em></span>
@@ -266,14 +289,16 @@
       : null;
 
     try {
-      const [ovR, cuR, dmR] = await Promise.allSettled([
+      const [ovR, cuR, dmR, pfR] = await Promise.allSettled([
         fetch(`${OVERALL_URL}?_=${ts}`, { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)),
         fetch(`${CURRENT_URL}?_=${ts}`, { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)),
         fetch(`${DOOM_URL}?_=${ts}`, { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)),
+        latestProfiles ? Promise.resolve(null) : fetch(`../data/driver_profiles.json?_=${Math.floor(Date.now() / 60000)}`, { cache: 'default' }).then(r => (r.ok ? r.json() : null)),
       ]);
       if (ovR.status === 'fulfilled' && ovR.value && Array.isArray(ovR.value.ranking)) latestData = ovR.value;
       if (cuR.status === 'fulfilled' && cuR.value && Array.isArray(cuR.value.r)) latestCurrent = cuR.value;
       if (dmR.status === 'fulfilled' && dmR.value) latestDoom = dmR.value;
+      if (pfR.status === 'fulfilled' && pfR.value && pfR.value.profiles) latestProfiles = pfR.value.profiles;
       if (ENG && typeof ENG.setSharedSnapshot === 'function') ENG.setSharedSnapshot(latestData, latestCurrent, latestArchive);
     } catch (_) {}
     render();

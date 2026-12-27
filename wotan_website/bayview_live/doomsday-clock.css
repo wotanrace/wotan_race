@@ -622,3 +622,75 @@
   .bv-dc-smoke, .bv-dc-rock, .bv-dc-remaining, .bv-dc-seal, .bv-dc-ash i, .bv-dc-claw,
   .bv-dc-void-portal, .bv-dc-void-smoke, .bv-dc-void-orbit i, .bv-dc-edge-claw, .bv-dc-banner-skull { animation: none; }
 }
+
+/* ===== DOOM rank chips: waving flag behind the frame =====
+   Same treatment as LAST WINNER, fade pulled to black-green. */
+.bv-dc-rank-card {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.bv-dc-rank-card > .bv-dc-pos,
+.bv-dc-rank-card > .bv-dc-nick,
+.bv-dc-rank-card > .bv-dc-trophies {
+  position: relative;
+  z-index: 1;
+  text-shadow: 0 1px 5px rgba(0,0,0,0.9);
+}
+.bv-dc-flag-wave {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  border-radius: inherit;
+}
+.bv-dc-flag-wave::before {
+  content: '';
+  position: absolute;
+  inset: -30%;
+  background-image: var(--bv-flag);
+  background-size: cover;
+  background-position: center;
+  filter: blur(22px) saturate(1.2) brightness(0.42);
+  opacity: 0.55;
+}
+.bv-dc-flag-img {
+  position: absolute;
+  inset: -8% -4%;
+  background-image: var(--bv-flag);
+  background-size: 100% 100%;
+  background-position: center;
+  background-repeat: no-repeat;
+  filter: saturate(0.92) contrast(1.05) brightness(0.92);
+  -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,0.16) 0%, rgba(0,0,0,0.52) 36%, #000 72%, #000 100%);
+  mask-image: linear-gradient(90deg, rgba(0,0,0,0.16) 0%, rgba(0,0,0,0.52) 36%, #000 72%, #000 100%);
+  transform-origin: 50% 50%;
+  animation: bvDcFlagWave 7s ease-in-out infinite alternate;
+  animation-delay: var(--dc-delay, 0s);
+  will-change: transform;
+}
+@keyframes bvDcFlagWave {
+  0%   { transform: translateX(-1.6%) translateY(1%) scale(1.05) skewY(-1deg); }
+  50%  { transform: translateX(0.2%) translateY(-1.2%) scale(1.07) skewY(0.4deg); }
+  100% { transform: translateX(1.6%) translateY(0.8%) scale(1.05) skewY(1deg); }
+}
+.bv-dc-flag-shade {
+  position: absolute;
+  inset: 0;
+  background:
+    repeating-linear-gradient(102deg, rgba(255,255,255,0) 0 46px, rgba(190,255,190,0.06) 66px, rgba(0,0,0,0.12) 88px, rgba(255,255,255,0) 118px),
+    linear-gradient(90deg, rgba(2,10,4,0.95) 0%, rgba(3,18,7,0.84) 40%, rgba(4,28,11,0.58) 76%, rgba(6,36,14,0.46) 100%),
+    linear-gradient(180deg, rgba(2,10,4,0.30) 0%, rgba(2,10,4,0) 45%, rgba(2,10,4,0.45) 100%);
+  background-size: 230% 100%, 100% 100%, 100% 100%;
+  animation: bvDcFlagFolds 5.5s ease-in-out infinite alternate;
+  animation-delay: var(--dc-delay, 0s);
+}
+@keyframes bvDcFlagFolds {
+  from { background-position: 0% 0, 0 0, 0 0; }
+  to   { background-position: 72% 0, 0 0, 0 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .bv-dc-flag-img,
+  .bv-dc-flag-shade { animation: none; }
+}
