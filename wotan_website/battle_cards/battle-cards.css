@@ -548,3 +548,11 @@
   background: linear-gradient(135deg, rgba(234, 179, 8, 0.38), rgba(113, 63, 18, 0.5));
   color: #ffffff;
 }
+
+/* Battle CAR'ds hero art glow: lift CARD/GAME lettering off the dark hero */
+.bc-hero-mount .home-hero-hummer {
+  filter: drop-shadow(0 0 6px rgba(255, 214, 120, 0.55)) drop-shadow(0 0 18px rgba(255, 60, 60, 0.35)) brightness(1.12) contrast(1.05);
+}
+.bc-hero-mount .home-hero-logo-cards-image {
+  filter: drop-shadow(0 0 10px rgba(255, 214, 120, 0.65)) drop-shadow(0 0 26px rgba(255, 60, 60, 0.4)) brightness(1.1);
+}
