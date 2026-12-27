@@ -74,10 +74,12 @@
   // Animated flag backdrop for the LAST WINNER podium cards: the flag
   // fills the card behind a dark gradient fade, drifting like cloth.
   // Verified seal: site-registered profile WITH Discord link
-  // (discordId/discordHandle, or registered via Discord).
+  // (linked discordId, or registered via Discord).
   function isVerifiedDriver(prof) {
     if (!prof) return false;
-    if (String(prof.discordId || '').trim() || String(prof.discordHandle || '').trim()) return true;
+    // discordHandle alone is self-reported text, NOT proof of
+    // Discord membership — only a linked discordId counts.
+    if (String(prof.discordId || '').trim()) return true;
     const src = String(prof.source || '').trim().toUpperCase();
     return src === 'DISCORD' || src.startsWith('DISCORD_REG_');
   }
