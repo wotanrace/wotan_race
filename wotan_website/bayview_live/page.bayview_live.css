@@ -6245,3 +6245,18 @@ html[data-samsung-mobile="true"] .bv-claim-popover {
   filter: drop-shadow(0 0 4px rgba(47,128,255,0.55));
   user-select: none;
 }
+
+/* Readability: table numbers/names use tight tracking. The old
+   0.08em letter-spacing on Orbitron numbers exploded into spaced
+   digits in Opera (and at any zoom-out), hurting readability. */
+.bv-mono,
+.bv-prize,
+.bv-time-cell,
+.bv-td-recent-time,
+.bv-driver-stack .bv-driver-name-only {
+  letter-spacing: 0.02em;
+}
+body {
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
