@@ -195,6 +195,7 @@
   let achActive = window.location.hash === '#achievements';
   let apisActive = window.location.hash === '#apis';
   let playersActive = window.location.hash === '#players';
+  let notifActive = window.location.hash === '#notificacoes';
   let playersPayload = null;
   let playersLoading = false;
   let playersFilter = 'all';
@@ -206,7 +207,7 @@
   let statusObserver = null;
   let mutatingDom = false;
 
-  const EMBEDDED_IDS = ['adminEmbeddedStatusPanel', 'adminEmbeddedAchPanel', 'adminEmbeddedApisPanel', 'adminEmbeddedPlayersPanel'];
+  const EMBEDDED_IDS = ['adminEmbeddedStatusPanel', 'adminEmbeddedAchPanel', 'adminEmbeddedApisPanel', 'adminEmbeddedPlayersPanel', 'adminEmbeddedNotifPanel'];
 
   const ADMIN_SIDEBAR_GROUPS = [
     {
@@ -243,7 +244,8 @@
         { type: 'adm', key: 'save-codes', num: '13', text: 'REWARD CODES' },
         { type: 'adm', key: 'suggestions', num: '14', text: 'SUGGESTIONS' },
         { type: 'status', id: 'admStatusTabBtn', num: '15', text: 'STATUS & ACESSOS' },
-        { type: 'players', id: 'admPlayersTabBtn', num: '16', text: 'PLAYERS REGISTRADOS' }
+        { type: 'players', id: 'admPlayersTabBtn', num: '16', text: 'PLAYERS REGISTRADOS' },
+        { type: 'notif', id: 'admNotifTabBtn', num: '17', text: '🔔 DISPAROS / NOTIFICAÇÕES' }
       ]
     }
   ];
@@ -344,6 +346,7 @@
   function ensurePanel(wsRoot) { return ensureEmbeddedPanel(wsRoot, 'adminEmbeddedStatusPanel', false); }
   function ensureApisPanel(wsRoot) { return ensureEmbeddedPanel(wsRoot, 'adminEmbeddedApisPanel', true); }
   function ensurePlayersPanel(wsRoot) { return ensureEmbeddedPanel(wsRoot, 'adminEmbeddedPlayersPanel', true); }
+  function ensureNotifPanel(wsRoot) { return ensureEmbeddedPanel(wsRoot, 'adminEmbeddedNotifPanel', true); }
 
   function showOnlyEmbeddedPanel(exceptId) {
     EMBEDDED_IDS.forEach(id => {
@@ -400,6 +403,7 @@
     let achBtn = document.getElementById('admAchTabBtn');
     let apisBtn = document.getElementById('admApisTabBtn');
     let playersBtn = document.getElementById('admPlayersTabBtn');
+    let notifBtn = document.getElementById('admNotifTabBtn');
 
     ADMIN_SIDEBAR_GROUPS.forEach(group => {
       const grpEl = document.createElement('div');
@@ -425,6 +429,7 @@
           else if (item.type === 'ach') btn = achBtn;
           else if (item.type === 'apis') btn = apisBtn;
           else if (item.type === 'players') btn = playersBtn;
+          else if (item.type === 'notif') btn = notifBtn;
           if (!btn) {
             btn = document.createElement('button');
             btn.type = 'button';
@@ -436,6 +441,7 @@
           else if (item.type === 'ach') achBtn = btn;
           else if (item.type === 'apis') apisBtn = btn;
           else if (item.type === 'players') playersBtn = btn;
+          else if (item.type === 'notif') notifBtn = btn;
         }
         grpEl.appendChild(btn);
       });
@@ -575,6 +581,7 @@
     achActive = false;
     apisActive = false;
     playersActive = false;
+    notifActive = false;
     if (window.location.hash !== '#status') {
       try { window.history.replaceState(null, '', '#status'); } catch (_) {}
     }
@@ -600,6 +607,7 @@
     statusActive = false;
     apisActive = false;
     playersActive = false;
+    notifActive = false;
     clearInterval(statusTimer);
     statusTimer = 0;
     if (window.location.hash !== '#achievements') {
@@ -630,6 +638,7 @@
     statusActive = false;
     achActive = false;
     playersActive = false;
+    notifActive = false;
     clearInterval(statusTimer);
     statusTimer = 0;
     if (window.location.hash !== '#apis') {
@@ -742,6 +751,7 @@
 
   function activatePlayersTab(forceReload) {
     playersActive = true;
+    notifActive = false;
     statusActive = false;
     achActive = false;
     apisActive = false;
@@ -763,6 +773,90 @@
     loadPlayers(Boolean(forceReload));
   }
 
+  async function renderNotif(msg, isError) {
+    const wsRoot = document.getElementById('adminWorkspaceRoot');
+    if (!wsRoot) return;
+    const panel = ensureNotifPanel(wsRoot);
+    panel.style.display = '';
+    let history = [];
+    try {
+      const token = getSessionToken();
+      const res = await postAnalytics({ action: 'adminListNotifications', sessionToken: token });
+      if (res && res.ok) history = res.notifications || [];
+    } catch (_) {}
+    const rows = history.length ? history.map(n =>
+      '<tr><td>' + esc(String(n.createdAt || '').slice(0, 16).replace('T', ' ')) + '</td>'
+      + '<td>' + (n.target === 'all' ? '🌐 GLOBAL' : '👤 ' + esc(n.target)) + '</td>'
+      + '<td><strong>' + esc(n.title) + '</strong><br><span style="opacity:.75;">' + esc(n.body) + '</span></td>'
+      + '<td>' + Number(n.readCount || 0) + ' leram</td></tr>').join('')
+      : '<tr><td colspan="4" class="st-empty">Nenhum disparo ainda.</td></tr>';
+    panel.innerHTML = '<section class="hud-card"><div class="hud-card-header"><span><span class="hud-header-accent">ADMIN //</span> 🔔 DISPAROS DE NOTIFICAÇÃO</span></div>'
+      + '<div class="hud-card-body">'
+      + (msg ? '<p style="color:' + (isError ? '#ff6b6b' : '#9fd') + ';">' + esc(msg) + '</p>' : '')
+      + '<p style="opacity:.85;">Dispara pro sininho 🔔 do perfil dos players. <strong>GLOBAL</strong> = todo mundo logado. <strong>Personalizado</strong> = só o nickname alvo.</p>'
+      + '<div style="display:grid;gap:10px;max-width:720px;">'
+      + '<label>ALVO<select id="admNotifTargetType" style="display:block;width:100%;padding:9px;background:#0a0f0a;color:#eee;border:1px solid #2a3;"><option value="all">🌐 GLOBAL — todos os players</option><option value="player">👤 PERSONALIZADO — um player</option></select></label>'
+      + '<label id="admNotifNickWrap" style="display:none;">NICKNAME DO PLAYER<input id="admNotifNick" type="text" placeholder="Ex.: Kix_34" style="display:block;width:100%;padding:9px;background:#0a0f0a;color:#eee;border:1px solid #2a3;"></label>'
+      + '<label>TÍTULO<input id="admNotifTitle" type="text" maxlength="120" placeholder="Ex.: GOAT CUP sábado!" style="display:block;width:100%;padding:9px;background:#0a0f0a;color:#eee;border:1px solid #2a3;"></label>'
+      + '<label>MENSAGEM<textarea id="admNotifBody" maxlength="600" rows="3" placeholder="Texto da notificação..." style="display:block;width:100%;padding:9px;background:#0a0f0a;color:#eee;border:1px solid #2a3;"></textarea></label>'
+      + '<label>LINK (OPCIONAL)<input id="admNotifLink" type="text" placeholder="/battle_cards/ ou https://..." style="display:block;width:100%;padding:9px;background:#0a0f0a;color:#eee;border:1px solid #2a3;"></label>'
+      + '<button type="button" id="admNotifSend" class="admin-tab-btn" style="padding:12px;font-weight:900;">🔔 DISPARAR NOTIFICAÇÃO</button>'
+      + '</div>'
+      + '<h4 style="margin:22px 0 8px;">HISTÓRICO DE DISPAROS</h4>'
+      + '<div style="overflow:auto;max-height:50vh;"><table class="st-table" style="width:100%;border-collapse:collapse;"><thead><tr><th style="text-align:left;">DATA</th><th style="text-align:left;">ALVO</th><th style="text-align:left;">NOTIFICAÇÃO</th><th style="text-align:left;">LEITURAS</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
+      + '</div></section>';
+    const typeSel = panel.querySelector('#admNotifTargetType');
+    const nickWrap = panel.querySelector('#admNotifNickWrap');
+    if (typeSel) typeSel.addEventListener('change', () => { nickWrap.style.display = typeSel.value === 'player' ? '' : 'none'; });
+    const sendBtn = panel.querySelector('#admNotifSend');
+    if (sendBtn) sendBtn.addEventListener('click', async () => {
+      const target = typeSel && typeSel.value === 'player'
+        ? String(panel.querySelector('#admNotifNick').value || '').trim()
+        : 'all';
+      if (!target) { renderNotif('Informe o nickname do player alvo.', true); return; }
+      sendBtn.disabled = true;
+      sendBtn.textContent = 'DISPARANDO...';
+      try {
+        const res = await postAnalytics({
+          action: 'adminSendNotification',
+          sessionToken: getSessionToken(),
+          target,
+          title: panel.querySelector('#admNotifTitle').value,
+          body: panel.querySelector('#admNotifBody').value,
+          link: panel.querySelector('#admNotifLink').value
+        });
+        if (!res || !res.ok) throw new Error((res && res.error) || 'Falha no disparo.');
+        renderNotif('🔔 Notificação disparada para ' + (target === 'all' ? 'TODOS os players' : target) + '.', false);
+      } catch (error) {
+        renderNotif('Falha: ' + (error && error.message ? error.message : error), true);
+      }
+    });
+  }
+
+  function activateNotifTab(forceReload) {
+    notifActive = true;
+    playersActive = false;
+    statusActive = false;
+    achActive = false;
+    apisActive = false;
+    clearInterval(statusTimer);
+    statusTimer = 0;
+    if (window.location.hash !== '#notificacoes') {
+      try { window.history.replaceState(null, '', '#notificacoes'); } catch (_) {}
+    }
+    const wsRoot = document.getElementById('adminWorkspaceRoot');
+    if (!wsRoot) return;
+    const tabs = wsRoot.querySelector('.admin-tabs');
+    const btn = document.getElementById('admNotifTabBtn');
+    withObserverPaused(() => {
+      ensureNotifPanel(wsRoot);
+      showOnlyEmbeddedPanel('adminEmbeddedNotifPanel');
+      hideOtherPanels(wsRoot, true);
+      if (tabs && btn) tabs.querySelectorAll('.admin-tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+    });
+    renderNotif('', false);
+  }
+
   function injectStatusTab(fromObserver) {
     const wsRoot = document.getElementById('adminWorkspaceRoot');
     const tabs = wsRoot && wsRoot.querySelector('.admin-tabs');
@@ -773,12 +867,14 @@
     const existingAchPanel = document.getElementById('adminEmbeddedAchPanel');
     const existingApisPanel = document.getElementById('adminEmbeddedApisPanel');
     const existingPlayersPanel = document.getElementById('adminEmbeddedPlayersPanel');
+    const existingNotifPanel = document.getElementById('adminEmbeddedNotifPanel');
     const needsPanel = statusActive && (!existingPanel || !wsRoot.contains(existingPanel));
     const needsAchPanel = achActive && (!existingAchPanel || !wsRoot.contains(existingAchPanel));
     const needsApisPanel = apisActive && (!existingApisPanel || !wsRoot.contains(existingApisPanel));
     const needsPlayersPanel = playersActive && (!existingPlayersPanel || !wsRoot.contains(existingPlayersPanel));
+    const needsNotifPanel = notifActive && (!existingNotifPanel || !wsRoot.contains(existingNotifPanel));
 
-    if (fromObserver && !needsSidebar && tabs.dataset.stWired === '1' && !needsPanel && !needsAchPanel && !needsApisPanel && !needsPlayersPanel) return;
+    if (fromObserver && !needsSidebar && tabs.dataset.stWired === '1' && !needsPanel && !needsAchPanel && !needsApisPanel && !needsPlayersPanel && !needsNotifPanel) return;
 
     withObserverPaused(() => {
       if (needsSidebar) buildSidebarShell(wsRoot, tabs);
@@ -787,6 +883,7 @@
       const achBtn = document.getElementById('admAchTabBtn');
       const apisBtn = document.getElementById('admApisTabBtn');
       const playersBtn = document.getElementById('admPlayersTabBtn');
+      const notifBtn = document.getElementById('admNotifTabBtn');
 
       if (btn && btn.dataset.stBound !== '1') {
         btn.dataset.stBound = '1';
@@ -820,6 +917,14 @@
           activatePlayersTab(false);
         });
       }
+      if (notifBtn && notifBtn.dataset.stBound !== '1') {
+        notifBtn.dataset.stBound = '1';
+        notifBtn.addEventListener('click', ev => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          activateNotifTab(false);
+        });
+      }
       if (tabs.dataset.stWired !== '1') {
         tabs.dataset.stWired = '1';
         tabs.addEventListener('click', ev => {
@@ -829,15 +934,16 @@
           achActive = false;
           apisActive = false;
           playersActive = false;
+    notifActive = false;
           clearInterval(statusTimer);
           statusTimer = 0;
-          if (['#status', '#achievements', '#apis', '#players'].includes(window.location.hash)) {
+          if (['#status', '#achievements', '#apis', '#players', '#notificacoes'].includes(window.location.hash)) {
             try { window.history.replaceState(null, '', window.location.pathname + window.location.search); } catch (_) {}
           }
           withObserverPaused(() => {
             showOnlyEmbeddedPanel(null);
             hideOtherPanels(wsRoot, false);
-            ['admStatusTabBtn', 'admAchTabBtn', 'admApisTabBtn', 'admPlayersTabBtn'].forEach(id => {
+            ['admStatusTabBtn', 'admAchTabBtn', 'admApisTabBtn', 'admPlayersTabBtn', 'admNotifTabBtn'].forEach(id => {
               const el = document.getElementById(id);
               if (el) el.classList.remove('active');
             });
@@ -850,6 +956,7 @@
     else if (achActive && needsAchPanel) activateAchTab(false);
     else if (apisActive && needsApisPanel) activateApisTab();
     else if (playersActive && needsPlayersPanel) activatePlayersTab(false);
+    else if (notifActive && needsNotifPanel) activateNotifTab(false);
   }
 
   function startObserver() {
@@ -861,6 +968,7 @@
       else if (window.location.hash === '#achievements') activateAchTab(false);
       else if (window.location.hash === '#apis') activateApisTab();
       else if (window.location.hash === '#players') activatePlayersTab(false);
+      else if (window.location.hash === '#notificacoes') activateNotifTab(false);
     });
     window.WotanAdminFast = {
       clearCache: clearCache,
@@ -869,7 +977,8 @@
       openStatus: () => activateStatusTab(true),
       openAchievements: () => activateAchTab(false),
       openApis: () => activateApisTab(),
-      openPlayers: () => activatePlayersTab(false)
+      openPlayers: () => activatePlayersTab(false),
+      openNotificacoes: () => activateNotifTab(false)
     };
   }
 

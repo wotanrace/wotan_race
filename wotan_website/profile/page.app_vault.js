@@ -2381,6 +2381,7 @@
             ${isOwnerAdmin(vaultState.user) ? '<button type="button" class="admin-tab-btn" data-prof-tab="photos">06 // ADMIN PHOTOS</button>' : ''}
             <button type="button" class="admin-tab-btn" data-prof-tab="tuning">07 // NFS MW TUNING</button>
             <button type="button" class="admin-tab-btn" data-prof-tab="doom" style="color:#7dff68;border-color:rgba(57,255,20,.48);">08 // DOOM</button>
+            <button type="button" class="admin-tab-btn" data-prof-tab="notifications" style="color:#fbbf24;border-color:rgba(251,191,36,.48);">09 // 🔔 NOTIFICAÇÕES <span id="profNotifBadge" style="display:none;background:#dc2626;color:#fff;border-radius:999px;padding:0 7px;font-size:11px;font-weight:900;"></span></button>
             <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
               <span id="profAdminLinkWrap"></span>
               <a class="admin-action-btn" href="${linkBase}inventory/">VER LOJA FANTASMA &amp; INVENTÁRIO &gt;&gt;&gt;</a>
@@ -2393,6 +2394,12 @@
       `;
 
       const tabBody = document.getElementById('profileTabBody');
+      if (vaultState.user && vaultState.sessionToken) {
+        apiPostAction({ action: 'getNotifications', sessionToken: vaultState.sessionToken }).then(res => {
+          const badge = document.getElementById('profNotifBadge');
+          if (badge && res && res.ok && res.unread > 0) { badge.textContent = String(res.unread); badge.style.display = 'inline-block'; }
+        }).catch(() => null);
+      }
       let activeProfTab = window.location.hash === '#spotify' && canEditOwnAvatar(vaultState.user)
         ? 'spotify'
         : (window.location.hash === '#garage' ? 'garage'
@@ -2400,7 +2407,8 @@
         : (window.location.hash === '#avatar' ? 'avatar'
         : (window.location.hash === '#tuning' ? 'tuning'
         : (window.location.hash === '#doom' ? 'doom'
-        : (window.location.hash === '#photos' && isOwnerAdmin(vaultState.user) ? 'photos' : 'info'))))));
+        : (window.location.hash === '#notifications' ? 'notifications'
+        : (window.location.hash === '#photos' && isOwnerAdmin(vaultState.user) ? 'photos' : 'info')))))));
       let lastProfEmail = (vaultState.user && vaultState.user.email) || '';
       let lastProfSig = JSON.stringify((vaultState.user && vaultState.user.avatarConfig) || null);
       let lastProfAuth = canEditOwnAvatar(vaultState.user);
@@ -2730,7 +2738,7 @@
                   card.cardId = `CARD_${nickKey}_${slotIdx + 1}_${Date.now().toString(36)}`;
                   if (getApiUrl() && vaultState.sessionToken) {
                     try {
-                      await apiPostAction({ action: 'forgeCarCard', sessionToken: vaultState.sessionToken, slot: slotIdx, blueprint: val.blueprint });
+                      await apiPostAction({ action: 'forgeBattleCard', sessionToken: vaultState.sessionToken, slot: slotIdx, blueprint: val.blueprint });
                     } catch (_) {}
                   }
                   const cur = await loadUserSlots();
@@ -2745,6 +2753,48 @@
             });
           };
           renderSlots();
+          return;
+        }
+
+        if (activeProfTab === 'notifications') {
+          const loggedIn = Boolean(user);
+          tabBody.innerHTML = `
+            <section class="hud-card" id="notifications">
+              <div class="hud-card-header"><span class="hud-header-accent">09 //</span> 🔔 NOTIFICAÇÕES</div>
+              <div class="hud-card-body">
+                <div id="profileNotifGate"></div>
+                <div id="profileNotifList"><p class="auth-modal-desc">Carregando notificações...</p></div>
+              </div>
+            </section>`;
+          if (!loggedIn) {
+            mountReadonlyLoginGate(document.getElementById('profileNotifGate'), 'Faça login para ver suas notificações.');
+            document.getElementById('profileNotifList').innerHTML = '';
+            return;
+          }
+          try {
+            const res = await apiPostAction({ action: 'getNotifications', sessionToken: vaultState.sessionToken });
+            const listEl = document.getElementById('profileNotifList');
+            if (!res || !res.ok) throw new Error((res && res.error) || 'Falha ao carregar.');
+            const items = res.notifications || [];
+            listEl.innerHTML = items.length ? items.map(n => `
+              <article style="border:1px solid ${n.read ? 'rgba(255,255,255,.12)' : 'rgba(251,191,36,.55)'};border-radius:10px;padding:12px 14px;margin-bottom:10px;background:${n.read ? 'rgba(255,255,255,.02)' : 'rgba(251,191,36,.07)'};">
+                <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                  <strong>${n.read ? '' : '🔔 '}${escapeHtml(n.title)}</strong>
+                  <small style="opacity:.65;">${escapeHtml(String(n.createdAt || '').slice(0, 16).replace('T', ' '))}${n.target === 'all' ? ' · GLOBAL' : ' · PRA VOCÊ'}</small>
+                </div>
+                <p style="margin:6px 0 0;">${escapeHtml(n.body)}</p>
+                ${n.link ? `<p style="margin:8px 0 0;"><a href="${escapeHtml(n.link)}" ${/^https:/.test(n.link) ? 'target="_blank" rel="noopener"' : ''}>ABRIR →</a></p>` : ''}
+              </article>`).join('')
+              : '<p class="auth-modal-desc">Nenhuma notificação por aqui ainda. Quando rolar novidade, o sininho avisa. 🔔</p>';
+            if (res.unread > 0) {
+              await apiPostAction({ action: 'markNotificationsRead', sessionToken: vaultState.sessionToken }).catch(() => null);
+              const badge = document.getElementById('profNotifBadge');
+              if (badge) badge.style.display = 'none';
+            }
+          } catch (err) {
+            const listEl = document.getElementById('profileNotifList');
+            if (listEl) listEl.innerHTML = `<p class="auth-modal-desc">${escapeHtml(String((err && err.message) || err))}</p>`;
+          }
           return;
         }
 
@@ -3119,7 +3169,7 @@
       document.querySelectorAll('[data-prof-tab]').forEach(btn => {
         btn.addEventListener('click', () => {
           activeProfTab = btn.dataset.profTab;
-          window.location.hash = ['spotify','avatar','tuning','doom','photos'].includes(activeProfTab) ? '#' + activeProfTab : '';
+          window.location.hash = ['spotify','avatar','tuning','doom','photos','notifications','carcards','garage'].includes(activeProfTab) ? '#' + activeProfTab : '';
           renderProfileTabView();
         });
       });

@@ -5014,6 +5014,10 @@ function doPost(e) {
     if (action === 'savePlayerCarBlueprint') return handleSavePlayerCarBlueprintSite_(data);
     if (action === 'discordSavePlayerCarBlueprint') return handleDiscordSavePlayerCarBlueprint_(data);
     if (action === 'forgeBattleCard') return jsonResponse(handleForgeBattleCardPost_(data));
+    if (action === 'getNotifications') return jsonResponse(handleGetNotificationsPost_(data));
+    if (action === 'markNotificationsRead') return jsonResponse(handleMarkNotificationsReadPost_(data));
+    if (action === 'adminSendNotification') return jsonResponse(handleAdminSendNotificationPost_(data));
+    if (action === 'adminListNotifications') return jsonResponse(handleAdminListNotificationsPost_(data));
     if (action === 'recordBattleCardMatch') return jsonResponse(handleRecordBattleCardMatchPost_(data));
     if (action === 'createDeadInvite') return jsonResponse(handleCreateDeadInvitePost_(data));
     if (action === 'respondDeadInvite') return jsonResponse(handleRespondDeadInvitePost_(data));
@@ -7015,6 +7019,9 @@ function handleForgeBattleCardPost_(data) {
     return { ok: false, error: 'Set your pilot nickname first before forging CAR\'ds.' };
   }
   var nickKey = nick.toLowerCase();
+  if (!isVerifiedDriverNick_(nick)) {
+    return { ok: false, verifiedOnly: true, error: 'Verified only: Battle CAR\'ds require site registration + Discord server membership.' };
+  }
   var check = validateNfsBuildEs5_(data.blueprint);
   if (!check.ok) return { ok: false, error: check.error };
 
@@ -7351,4 +7358,114 @@ function handleRecordDeadInviteRacePost_(data) {
     return { ok: true, inviteId: inviteId, challengerScore: cScore, targetScore: tScore, status: status, winner: seriesWinner };
   }
   return { ok: false, error: 'Dead Invite not found.' };
+}
+
+// ===== Player notifications (bell) + verified-only CAR'd forge =====
+var NOTIFICATION_HEADERS_ = ['id', 'target', 'title', 'body', 'link', 'createdAt', 'createdBy', 'readBy'];
+var VERIFIED_DRIVERS_URL_ = 'https://quiet-credit-fb04.wotanrace.workers.dev/verified-drivers';
+
+function isVerifiedDriverNick_(nick) {
+  try {
+    var cache = CacheService.getScriptCache();
+    var raw = cache.get('WOTAN_VERIFIED_DRIVERS_V1');
+    if (!raw) {
+      var res = UrlFetchApp.fetch(VERIFIED_DRIVERS_URL_, { muteHttpExceptions: true });
+      if (res.getResponseCode() !== 200) return false;
+      raw = res.getContentText();
+      cache.put('WOTAN_VERIFIED_DRIVERS_V1', raw, 300);
+    }
+    var data = JSON.parse(raw);
+    var key = String(nick || '').trim().toLowerCase();
+    return (data.nicknames || []).some(function (n) { return String(n).trim().toLowerCase() === key; });
+  } catch (e) { return false; }
+}
+
+function handleGetNotificationsPost_(data) {
+  var vault = getVaultSpreadsheet();
+  var user = resolveSession(vault, data.sessionToken || '');
+  if (!user) return { ok: false, authRequired: true, error: 'Sign in required.' };
+  var nickKey = String(user.nickname || '').trim().toLowerCase();
+  var sh = ensureCustomSheetEs5_(vault, 'Notifications', NOTIFICATION_HEADERS_);
+  var out = [];
+  var last = sh.getLastRow();
+  if (last >= 2) {
+    var rows = sh.getRange(2, 1, last - 1, NOTIFICATION_HEADERS_.length).getDisplayValues();
+    for (var i = rows.length - 1; i >= 0 && out.length < 50; i--) {
+      var target = String(rows[i][1] || '').trim().toLowerCase();
+      if (target !== 'all' && target !== nickKey) continue;
+      var readBy = [];
+      try { readBy = JSON.parse(rows[i][7] || '[]'); } catch (e) { readBy = []; }
+      out.push({
+        id: String(rows[i][0] || ''), target: target,
+        title: String(rows[i][2] || ''), body: String(rows[i][3] || ''),
+        link: String(rows[i][4] || ''), createdAt: String(rows[i][5] || ''),
+        createdBy: String(rows[i][6] || ''),
+        read: readBy.indexOf(nickKey) >= 0
+      });
+    }
+  }
+  var unread = out.filter(function (n) { return !n.read; }).length;
+  return { ok: true, notifications: out, unread: unread };
+}
+
+function handleMarkNotificationsReadPost_(data) {
+  var vault = getVaultSpreadsheet();
+  var user = resolveSession(vault, data.sessionToken || '');
+  if (!user) return { ok: false, authRequired: true, error: 'Sign in required.' };
+  var nickKey = String(user.nickname || '').trim().toLowerCase();
+  var sh = ensureCustomSheetEs5_(vault, 'Notifications', NOTIFICATION_HEADERS_);
+  var last = sh.getLastRow();
+  if (last >= 2) {
+    var rows = sh.getRange(2, 1, last - 1, NOTIFICATION_HEADERS_.length).getDisplayValues();
+    for (var i = 0; i < rows.length; i++) {
+      var target = String(rows[i][1] || '').trim().toLowerCase();
+      if (target !== 'all' && target !== nickKey) continue;
+      var readBy = [];
+      try { readBy = JSON.parse(rows[i][7] || '[]'); } catch (e) { readBy = []; }
+      if (readBy.indexOf(nickKey) < 0) {
+        readBy.push(nickKey);
+        sh.getRange(2 + i, 8).setValue(JSON.stringify(readBy.slice(-500)));
+      }
+    }
+  }
+  return { ok: true };
+}
+
+function handleAdminSendNotificationPost_(data) {
+  var vault = getVaultSpreadsheet();
+  var guard = requireAdminUser(vault, data.sessionToken || '');
+  if (!guard.ok) return { ok: false, error: 'Admin only.' };
+  var target = String(data.target || 'all').trim().toLowerCase().slice(0, 60) || 'all';
+  var title = String(data.title || '').trim().slice(0, 120);
+  var body = String(data.body || '').trim().slice(0, 600);
+  var link = String(data.link || '').trim().slice(0, 300);
+  if (!title || !body) return { ok: false, error: 'Title and body are required.' };
+  if (link && !/^https:\/\//i.test(link) && link.charAt(0) !== '/') link = '';
+  var sh = ensureCustomSheetEs5_(vault, 'Notifications', NOTIFICATION_HEADERS_);
+  var id = 'NTF_' + Utilities.getUuid().replace(/-/g, '').slice(0, 12).toUpperCase();
+  sh.appendRow([id, target, title, body, link, nowIso(), 'ADMIN', '[]']);
+  return { ok: true, id: id, target: target };
+}
+
+function handleAdminListNotificationsPost_(data) {
+  var vault = getVaultSpreadsheet();
+  var guard = requireAdminUser(vault, data.sessionToken || '');
+  if (!guard.ok) return { ok: false, error: 'Admin only.' };
+  var sh = ensureCustomSheetEs5_(vault, 'Notifications', NOTIFICATION_HEADERS_);
+  var out = [];
+  var last = sh.getLastRow();
+  if (last >= 2) {
+    var rows = sh.getRange(2, 1, last - 1, NOTIFICATION_HEADERS_.length).getDisplayValues();
+    for (var i = rows.length - 1; i >= 0 && out.length < 50; i--) {
+      var readBy = [];
+      try { readBy = JSON.parse(rows[i][7] || '[]'); } catch (e) { readBy = []; }
+      out.push({
+        id: String(rows[i][0] || ''), target: String(rows[i][1] || ''),
+        title: String(rows[i][2] || ''), body: String(rows[i][3] || ''),
+        link: String(rows[i][4] || ''), createdAt: String(rows[i][5] || ''),
+        readCount: readBy.length
+      });
+    }
+  }
+  return { ok: true, notifications: out };
 }
