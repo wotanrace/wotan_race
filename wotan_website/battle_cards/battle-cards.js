@@ -13,6 +13,15 @@
     const mount = document.getElementById('bcHeroMount');
     if (!mount || typeof window.WotanRenderHomeHeroFrame !== 'function') return;
     mount.innerHTML = window.WotanRenderHomeHeroFrame('../');
+    // Battle CAR'ds hero art: left Hummer reads CARD, right reads GAME
+    // (pre-mirrored, the hero CSS flips the right Hummer), center cards
+    // read CARDS with the R joker raised.
+    const hummerLeft = mount.querySelector('.home-hero-hummer-left');
+    const hummerRight = mount.querySelector('.home-hero-hummer-right');
+    const logoCards = mount.querySelector('.home-hero-logo-cards-image');
+    if (hummerLeft) hummerLeft.src = '../assets/battle_cards/hummer_card.webp?v=20261227bcart1';
+    if (hummerRight) hummerRight.src = '../assets/battle_cards/hummer_game.webp?v=20261227bcart1';
+    if (logoCards) logoCards.src = '../assets/battle_cards/cards_logo.webp?v=20261227bcart1';
     const hero = mount.querySelector('.home-hero-card');
     if (!hero) return;
     if (typeof window.WotanApplyHomeHeroEffects === 'function') {
