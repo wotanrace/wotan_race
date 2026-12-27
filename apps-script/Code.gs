@@ -1600,6 +1600,21 @@ function doGet(e) {
       return jsonResponse(getCommunityPayload(vault, params.target || 'wotan-portal', user));
     }
 
+    if (action === 'claimedDrivers') {
+      var claimedVault = getVaultSpreadsheetFast_();
+      var usersSheet = claimedVault.getSheetByName('Users');
+      var claimedList = [];
+      if (usersSheet && usersSheet.getLastRow() >= 2) {
+        var userRows = usersSheet.getRange(2, 1, usersSheet.getLastRow() - 1, 4).getDisplayValues();
+        for (var ui = 0; ui < userRows.length; ui++) {
+          var uEmail = String(userRows[ui][0] || '').trim().toLowerCase();
+          var uNick = String(userRows[ui][3] || '').trim();
+          if (uNick && uNick.toLowerCase() !== uEmail) claimedList.push(uNick);
+        }
+      }
+      return jsonResponse({ ok: true, claimed: claimedList });
+    }
+
     if (action === 'profileSocial') {
       var reqNick = String(params.nickname || '').trim().slice(0, 60);
       var includeMedia = String(params.includeMedia || '') === '1' || String(params.includeMedia || '').toLowerCase() === 'true';

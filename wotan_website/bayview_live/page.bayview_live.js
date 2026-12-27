@@ -79,17 +79,23 @@
   // Wotan_Race Discord server (cross-checked 2026-12-27, 23 drivers).
   // Seed list; the worker auto-link sweep (every 15 min) adds new
   // site+Discord drivers and this page merges the live list on load.
-  const VERIFIED_DRIVERS = new Set([
-    '_mono', '_toxicvenom_', 'aguxtep', 'firebitek', 'fsavage972',
-    'gimjeongeun', 'hisokarb', 'hitoribocchi', 'j0gr', 'jayctrs',
-    'kaishir0u', 'kire', 'mrrebel', 'nocci_magadavo', 'noi',
-    'scandalouz', 'scharnhorst', 'skadi', 'suzuna tsuzuri', 'toninot',
-    'u2br-jackson', 'yuv0o', 'zinci'
-  ]);
-  fetch('https://quiet-credit-fb04.wotanrace.workers.dev/verified-drivers')
-    .then((r) => r.json())
-    .then((d) => { (d.nicknames || []).forEach((n) => VERIFIED_DRIVERS.add(String(n).trim().toLowerCase())); })
-    .catch(() => {});
+  // DIAMOND RULE: seal ONLY for Discord member + real site account
+  // (login/password). Verified list (Discord) intersected with claimed
+  // site accounts. Kireee-type (Discord only, no site account) = VISA, no seal.
+  const VERIFIED_DRIVERS = new Set(['1nfernal','_mono','_toxicvenom_','ali_reigns','amroo_9','anxietyandyou','driffer','el_yahir','firebitek','flyzzz','fsavage972','gimjeongeun','hisokarb','hitoribocchi','itzlordbull','j0gr','jayctrs','kailee','kaishir0u','kh0nshu','kicr3b0s','kire','kix_34','metelow','mrrebel','nastyanismo','negggyyy','nocci_magadavo','noi','santana','scandalouz','scharnhorst','sealicuh','shakespear','skadi','suzuna tsuzuri','toninot','u2br-jackson','wangan_emperor','wotan_race','zinci']);
+  const apiBase = String((window.WOTAN_CONFIG || {}).APPS_SCRIPT_URL || '').trim();
+  Promise.all([
+    fetch('https://quiet-credit-fb04.wotanrace.workers.dev/verified-drivers').then((r) => r.json()).catch(() => null),
+    apiBase ? fetch(apiBase + '?action=claimedDrivers').then((r) => r.json()).catch(() => null) : Promise.resolve(null)
+  ]).then(([ver, cl]) => {
+    if (!ver || !cl || !Array.isArray(cl.claimed)) return;
+    const claimed = new Set(cl.claimed.map((n) => String(n).trim().toLowerCase()));
+    VERIFIED_DRIVERS.clear();
+    (ver.nicknames || []).forEach((n) => {
+      const k = String(n).trim().toLowerCase();
+      if (claimed.has(k)) VERIFIED_DRIVERS.add(k);
+    });
+  }).catch(() => {});
   function isVerifiedDriver(prof) {
     if (!prof) return false;
     return VERIFIED_DRIVERS.has(String(prof.nickname || '').trim().toLowerCase());
