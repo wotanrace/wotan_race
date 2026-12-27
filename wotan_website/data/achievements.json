@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-26T12:00:18.882287+00:00",
+  "updatedAt": "2026-12-27T23:25:39.058888+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -13589,6 +13589,396 @@
         },
         "nunam": {
           "nickname": "nunam"
+        }
+      }
+    },
+    {
+      "id": "xmas_winner",
+      "title": "XMAS WINNER",
+      "subtitle": "CHRISTMAS 2026 // 24-25 DEC WINNER",
+      "badgeLabel": "24-25 DEC 2026",
+      "metricLabel": "XMAS WINS",
+      "metricValue": "XMAS WINNER",
+      "footer": "WOTAN RACE",
+      "order": 4,
+      "style": "custom",
+      "color": "#050a0c",
+      "accent": "#fde047",
+      "frameColor": "#d4af37",
+      "icon": "trophy",
+      "enabled": true,
+      "logicNote": "Awarded to every driver who won at least one Bayview race on Christmas, Dec 24-25 2026 (America/Sao_Paulo). Distributed Dec 27 2026 from the official race archive (969 races, 74 winner names, 73 profile keys - IP_Man/Ip_Man share one key).",
+      "image": "/assets/achievements/xmas_winner.svg?v=20261227xmaswin1",
+      "imageKey": "",
+      "bgImage": "/assets/licenses/ach_xmas_2026_bg.webp?v=20261225xmas1",
+      "bgImageKey": "",
+      "frameImage": "",
+      "frameImageKey": "",
+      "players": {
+        "pukisan": {
+          "nickname": "PUKISAN",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "153 XMAS WINS"
+        },
+        "kireee": {
+          "nickname": "Kireee",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "124 XMAS WINS"
+        },
+        "antao": {
+          "nickname": "Antao",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "76 XMAS WINS"
+        },
+        "krawella": {
+          "nickname": "krawella",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "73 XMAS WINS"
+        },
+        "sonofagun": {
+          "nickname": "Sonofagun",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "64 XMAS WINS"
+        },
+        "yuv0o": {
+          "nickname": "YuV0o",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "60 XMAS WINS"
+        },
+        "animosity-": {
+          "nickname": "Animosity-",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "44 XMAS WINS"
+        },
+        "dasig": {
+          "nickname": "DASIG",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "35 XMAS WINS"
+        },
+        "j0gr": {
+          "nickname": "J0gr",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "31 XMAS WINS"
+        },
+        "friendlygoose": {
+          "nickname": "FriendlyGoose",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "24 XMAS WINS"
+        },
+        "fsavage972": {
+          "nickname": "FSavage972",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "24 XMAS WINS"
+        },
+        "kix_34": {
+          "nickname": "Kix_34",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "24 XMAS WINS"
+        },
+        "ken1886": {
+          "nickname": "Ken1886",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "21 XMAS WINS"
+        },
+        "macaframa_14": {
+          "nickname": "MACAFRAMA_14",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "17 XMAS WINS"
+        },
+        "driffer": {
+          "nickname": "DRIFFER",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "14 XMAS WINS"
+        },
+        "so1o": {
+          "nickname": "So1o",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "14 XMAS WINS"
+        },
+        "zinci": {
+          "nickname": "Zinci",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "13 XMAS WINS"
+        },
+        "akina_beast": {
+          "nickname": "Akina_Beast",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "10 XMAS WINS"
+        },
+        "akinabe": {
+          "nickname": "AkinaBe",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "10 XMAS WINS"
+        },
+        "che7": {
+          "nickname": "Che7",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "10 XMAS WINS"
+        },
+        "itzlordbull": {
+          "nickname": "iTzLordBull",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "9 XMAS WINS"
+        },
+        "ip_man": {
+          "nickname": "IP_Man",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "10 XMAS WINS"
+        },
+        "fst_": {
+          "nickname": "fst_",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "7 XMAS WINS"
+        },
+        "velmew": {
+          "nickname": "Velmew",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "7 XMAS WINS"
+        },
+        "kj_520": {
+          "nickname": "KJ_520",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "5 XMAS WINS"
+        },
+        "naxitoelbroko": {
+          "nickname": "naxitoelbroko",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "5 XMAS WINS"
+        },
+        "wangan_emperor": {
+          "nickname": "Wangan_Emperor",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "5 XMAS WINS"
+        },
+        "noi": {
+          "nickname": "Noi",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "4 XMAS WINS"
+        },
+        "r34ct": {
+          "nickname": "R34CT",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "4 XMAS WINS"
+        },
+        "starset_974": {
+          "nickname": "StarSet_974",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "4 XMAS WINS"
+        },
+        "0_zero": {
+          "nickname": "0_Zero",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "3 XMAS WINS"
+        },
+        "2226": {
+          "nickname": "2226",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "3 XMAS WINS"
+        },
+        "b_borisov": {
+          "nickname": "B_Borisov",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "3 XMAS WINS"
+        },
+        "dinnou": {
+          "nickname": "Dinnou",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "3 XMAS WINS"
+        },
+        "drixmonster": {
+          "nickname": "Drixmonster",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "3 XMAS WINS"
+        },
+        "foge": {
+          "nickname": "Foge",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "3 XMAS WINS"
+        },
+        "hanssssss": {
+          "nickname": "Hanssssss",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "3 XMAS WINS"
+        },
+        "k8_t": {
+          "nickname": "k8_t",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "3 XMAS WINS"
+        },
+        "panteksan": {
+          "nickname": "PANTEKSAN",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "3 XMAS WINS"
+        },
+        "banme": {
+          "nickname": "BanMe",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "2 XMAS WINS"
+        },
+        "gaijin07_": {
+          "nickname": "GAIJIN07_",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "2 XMAS WINS"
+        },
+        "iltd": {
+          "nickname": "ILTD",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "2 XMAS WINS"
+        },
+        "jon4h": {
+          "nickname": "JON4H",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "2 XMAS WINS"
+        },
+        "makkauhijauu": {
+          "nickname": "MakKauHijauu",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "2 XMAS WINS"
+        },
+        "padilidapp": {
+          "nickname": "padilidapp",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "2 XMAS WINS"
+        },
+        "scharnhorst": {
+          "nickname": "Scharnhorst",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "2 XMAS WINS"
+        },
+        "_bursaspor_": {
+          "nickname": "_BursaSpor_",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "1 XMAS WIN"
+        },
+        "ali_reigns": {
+          "nickname": "Ali_Reigns",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "1 XMAS WIN"
+        },
+        "ambatron_rusdi": {
+          "nickname": "Ambatron_RUSDI",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "1 XMAS WIN"
+        },
+        "amir1": {
+          "nickname": "AmiR1",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "1 XMAS WIN"
+        },
+        "dejmiodu": {
+          "nickname": "dejmiodu",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "1 XMAS WIN"
+        },
+        "denyadenya34": {
+          "nickname": "denyadenya34",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "1 XMAS WIN"
+        },
+        "eye": {
+          "nickname": "Eye",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "1 XMAS WIN"
+        },
+        "groal": {
+          "nickname": "Groal",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "1 XMAS WIN"
+        },
+        "itseunieinit_": {
+          "nickname": "ItsEunieInit_",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "1 XMAS WIN"
+        },
+        "kaishir0u": {
+          "nickname": "KAiSHiR0U",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "1 XMAS WIN"
+        },
+        "kaz7": {
+          "nickname": "Kaz7",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "1 XMAS WIN"
+        },
+        "luuzah": {
+          "nickname": "Luuzah",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "1 XMAS WIN"
+        },
+        "masija": {
+          "nickname": "Masija",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "1 XMAS WIN"
+        },
+        "moomia": {
+          "nickname": "Moomia",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "1 XMAS WIN"
+        },
+        "moonl1ne": {
+          "nickname": "moonL1NE",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "1 XMAS WIN"
+        },
+        "musl": {
+          "nickname": "Musl",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "1 XMAS WIN"
+        },
+        "mystiques": {
+          "nickname": "Mystiques",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "1 XMAS WIN"
+        },
+        "nastyanismo": {
+          "nickname": "NastyaNismo",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "1 XMAS WIN"
+        },
+        "pe_de_chumbo": {
+          "nickname": "Pe_de_chumbo",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "1 XMAS WIN"
+        },
+        "razerrr": {
+          "nickname": "RazeRRR",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "1 XMAS WIN"
+        },
+        "rev420": {
+          "nickname": "rev420",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "1 XMAS WIN"
+        },
+        "slxxp6127": {
+          "nickname": "slxxp6127",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "1 XMAS WIN"
+        },
+        "streetmachin": {
+          "nickname": "streetmachin",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "1 XMAS WIN"
+        },
+        "t3mpyx": {
+          "nickname": "T3MPYX",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "1 XMAS WIN"
+        },
+        "test5838": {
+          "nickname": "test5838",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "1 XMAS WIN"
+        },
+        "tgekurt": {
+          "nickname": "TGEKurt",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "1 XMAS WIN"
+        },
+        "tui2965": {
+          "nickname": "Tui2965",
+          "badgeLabel": "24-25 DEC 2026",
+          "metricValue": "1 XMAS WIN"
         }
       }
     },
