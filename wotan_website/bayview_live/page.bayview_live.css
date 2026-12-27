@@ -2026,8 +2026,8 @@
 }
 .bv-table th.bv-th-doom,
 .bv-table td.bv-td-doom {
-  width: 90px;
-  max-width: 90px;
+  width: 92px;
+  max-width: 92px;
 }
 .bv-doom-cell {
   --doom-prox: 0;
@@ -2036,16 +2036,15 @@
   flex-direction: column;
   align-items: stretch;
   gap: 4px;
-  width: 76px;
-  min-width: 76px;
-  max-width: 76px;
+  width: fit-content;
+  min-width: 0;
+  max-width: none;
   overflow: visible;
 }
 .bv-doom-top-row {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  width: 100%;
   line-height: 1;
 }
 .bv-doom-trophy {
