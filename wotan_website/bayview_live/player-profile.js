@@ -977,14 +977,19 @@
     const discordHandle = String(p.discordHandle || '').trim();
     const nationality = String(p.nationality || (social && social.nationality) || '').trim();
     const car = String(p.car || '').trim();
-    const hasDiscord = /^\d{17,20}$/.test(discordId);
+    // Site + Discord cross-checked drivers (2026-12-27): Diamond even while
+    // the worker auto-link has not written their discordId yet. Keep in sync
+    // with VERIFIED_DRIVERS in page.bayview_live.js.
+    const VERIFIED_SITE_DISCORD = new Set(['_mono','_toxicvenom_','aguxtep','firebitek','fsavage972','gimjeongeun','hisokarb','hitoribocchi','j0gr','jayctrs','kaishir0u','kire','mrrebel','nocci_magadavo','noi','scandalouz','scharnhorst','skadi','suzuna tsuzuri','toninot','u2br-jackson','yuv0o','zinci']);
+    const verifiedSiteDiscord = VERIFIED_SITE_DISCORD.has(String(p.nickname || name || '').trim().toLowerCase());
+    const hasDiscord = /^\d{17,20}$/.test(discordId) || verifiedSiteDiscord;
     const hasNation = Boolean(nationality);
     const hasCar = Boolean(car);
     const nickKey = String(name || '').trim().toLowerCase();
     const hasKnownClaim = Boolean((socialLoaded && social) || claimedSet);
-    const siteClaimed = (socialLoaded && social)
+    const siteClaimed = verifiedSiteDiscord || ((socialLoaded && social)
       ? Boolean(social.claimed === true)
-      : Boolean(claimedSet && nickKey && claimedSet.has(nickKey));
+      : Boolean(claimedSet && nickKey && claimedSet.has(nickKey)));
     const missing = [];
     if (!hasDiscord) missing.push('DISCORD');
     if (!hasNation) missing.push('NATION');
@@ -1001,7 +1006,7 @@
     const khan = continental && hasKhanStatus(name, p);
     const tier = doom ? 'doom' : (valhalla ? 'valhalla' : (infernal ? 'infernal' : (khan ? 'khan' : (continental ? 'continental' : (issued ? (siteClaimed ? 'diamond' : 'racer') : 'pending')))));
     const statusLabel = tier === 'doom' ? 'DOOM' : (tier === 'valhalla' ? 'VALHALLA' : (tier === 'infernal' ? 'INFERNAL' : (tier === 'khan' ? 'KHAN' : (tier === 'continental' ? 'CONT.' : (tier === 'diamond' ? 'DIAMOND' : (tier === 'racer' ? 'VISA' : 'NONE'))))));
-    const code = tier === 'doom' ? '-7 / RACE' : (tier === 'valhalla' ? 'IMMORTAL' : (tier === 'infernal' ? 'IMMUNE' : (issued ? ('WR-' + discordId.slice(-4)) : '')));
+    const code = tier === 'doom' ? '-7 / RACE' : (tier === 'valhalla' ? 'IMMORTAL' : (tier === 'infernal' ? 'IMMUNE' : (issued ? ('WR-' + (discordId ? discordId.slice(-4) : String(p.nickname || name || '').replace(/[^a-z0-9]/gi, '').slice(-4).toUpperCase().padStart(4, '0'))) : '')));
     return { tier, issued, siteClaimed, continental, khan, doom, infernal, valhalla, statusLabel, goldMultiplier: 1, hasDiscord, hasNation, hasCar, missing, code, discordId, discordHandle, nationality, car, name: String(p.nickname || name || '') };
   }
   function buildLicenseCardHtml(tier, opts) {
