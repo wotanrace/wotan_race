@@ -539,12 +539,16 @@
     { id: 'wins_666', minWins: 666, title: '666 WINS', subtitle: 'CRIMSON CARBON V // 666+ BAYVIEW WINS',  badgeLabel: '666+ WINS', metricLabel: 'EVOLUTION', metricValue: 'EVO V / VI',   footer: 'WOTAN RACE', order: 13, style: 'carbon-4', color: '#2b070c', accent: '#ff2b3d', frameColor: '#1b1f28', icon: 'trophy', enabled: true, logicNote: 'Evolves at 666+ official Bayview Live wins.', players: {} },
     { id: 'wins_999', minWins: 999, title: '999 WINS', subtitle: 'CRIMSON CARBON MAX // 999+ BAYVIEW WINS',badgeLabel: '999+ WINS', metricLabel: 'EVOLUTION', metricValue: 'MAX // VI',    footer: 'WOTAN RACE', order: 14, style: 'carbon-5', color: '#2b070c', accent: '#ff2b3d', frameColor: '#1b1f28', icon: 'crown',  enabled: true, logicNote: 'Final evolution at 999+ official Bayview Live wins.', players: {} }
   ];
+  const BUILTIN_BOUNTY_ACHIEVEMENTS = [
+    { id: 'milionario', minWins: 500, title: 'MILIONÁRIO', subtitle: '$1M BOUNTY // 500+ BAYVIEW WINS', badgeLabel: '$1,000,000 BOUNTY', metricLabel: 'BOUNTY', metricValue: '$1M+', footer: 'WOTAN RACE', order: 8, style: 'carbon-4', color: '#071a08', accent: '#39ff14', frameColor: '#d4af37', icon: 'crown', image: '../assets/achievements/milionario.webp?v=20261227mil1', enabled: true, players: {} }
+  ];
   const WIN_MILESTONE_MAP = Object.fromEntries(BUILTIN_WIN_MILESTONES.map(m => [m.id, m.minWins]));
   const WIN_MILESTONE_STAGE_MAP = Object.fromEntries(BUILTIN_WIN_MILESTONES.map((m, idx) => [m.id, idx + 1]));
   function getMergedAchievementDefs() {
     const raw = (achievementsData && Array.isArray(achievementsData.definitions)) ? achievementsData.definitions.slice() : [];
     const seen = new Set(raw.map(d => String((d && d.id) || '').toLowerCase()));
     BUILTIN_WIN_MILESTONES.forEach(m => { if (!seen.has(m.id)) { raw.push(Object.assign({}, m)); seen.add(m.id); } });
+    BUILTIN_BOUNTY_ACHIEVEMENTS.forEach(m => { if (!seen.has(m.id)) { raw.push(Object.assign({}, m)); seen.add(m.id); } });
     const modeBuiltins = (window.WotanSiteNav && window.WotanSiteNav.MODE_ACHIEVEMENTS) || [];
     modeBuiltins.forEach(m => { if (!seen.has(m.id)) { raw.push(Object.assign({}, m)); seen.add(m.id); } });
     return raw.filter(d => d && d.enabled !== false).sort((a, b) => (Number(a.order != null ? a.order : 99) - Number(b.order != null ? b.order : 99)) || String(a.title || '').localeCompare(String(b.title || '')));
@@ -597,7 +601,8 @@
       const hasPlayer = def.players && typeof def.players === 'object' && Object.prototype.hasOwnProperty.call(def.players, key);
       const minWins = WIN_MILESTONE_MAP[idLow] || 0;
       const modeHit = Boolean(window.WotanSiteNav && window.WotanSiteNav.matchModeBadge && window.WotanSiteNav.matchModeBadge(idLow, bStatsMap[key], dStatsMap[key]));
-      return Boolean(hasPlayer || modeHit || (minWins > 0 && driverWins >= minWins));
+      const bountyHit = idLow === 'milionario' && driverWins >= 500;
+      return Boolean(hasPlayer || modeHit || bountyHit || (minWins > 0 && driverWins >= minWins));
     });
     const eventCards = [];
     const milestoneDefs = [];
