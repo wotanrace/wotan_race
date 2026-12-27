@@ -189,6 +189,11 @@
   let statusActive = window.location.hash === '#status';
   let achActive = window.location.hash === '#achievements';
   let apisActive = window.location.hash === '#apis';
+  let playersActive = window.location.hash === '#players';
+  let playersPayload = null;
+  let playersLoading = false;
+  let playersFilter = 'all';
+  let playersSearch = '';
   let statusSort = 'views';
   let statusPayload = null;
   let statusLoading = false;
@@ -196,7 +201,7 @@
   let statusObserver = null;
   let mutatingDom = false;
 
-  const EMBEDDED_IDS = ['adminEmbeddedStatusPanel', 'adminEmbeddedAchPanel', 'adminEmbeddedApisPanel'];
+  const EMBEDDED_IDS = ['adminEmbeddedStatusPanel', 'adminEmbeddedAchPanel', 'adminEmbeddedApisPanel', 'adminEmbeddedPlayersPanel'];
 
   const ADMIN_SIDEBAR_GROUPS = [
     {
@@ -232,7 +237,8 @@
       items: [
         { type: 'adm', key: 'save-codes', num: '13', text: 'REWARD CODES' },
         { type: 'adm', key: 'suggestions', num: '14', text: 'SUGGESTIONS' },
-        { type: 'status', id: 'admStatusTabBtn', num: '15', text: 'STATUS & ACESSOS' }
+        { type: 'status', id: 'admStatusTabBtn', num: '15', text: 'STATUS & ACESSOS' },
+        { type: 'players', id: 'admPlayersTabBtn', num: '16', text: 'PLAYERS REGISTRADOS' }
       ]
     }
   ];
@@ -332,6 +338,7 @@
   function ensureAchPanel(wsRoot) { return ensureEmbeddedPanel(wsRoot, 'adminEmbeddedAchPanel', false); }
   function ensurePanel(wsRoot) { return ensureEmbeddedPanel(wsRoot, 'adminEmbeddedStatusPanel', false); }
   function ensureApisPanel(wsRoot) { return ensureEmbeddedPanel(wsRoot, 'adminEmbeddedApisPanel', true); }
+  function ensurePlayersPanel(wsRoot) { return ensureEmbeddedPanel(wsRoot, 'adminEmbeddedPlayersPanel', true); }
 
   function showOnlyEmbeddedPanel(exceptId) {
     EMBEDDED_IDS.forEach(id => {
@@ -387,6 +394,7 @@
     let stBtn = document.getElementById('admStatusTabBtn');
     let achBtn = document.getElementById('admAchTabBtn');
     let apisBtn = document.getElementById('admApisTabBtn');
+    let playersBtn = document.getElementById('admPlayersTabBtn');
 
     ADMIN_SIDEBAR_GROUPS.forEach(group => {
       const grpEl = document.createElement('div');
@@ -411,6 +419,7 @@
           if (item.type === 'status') btn = stBtn;
           else if (item.type === 'ach') btn = achBtn;
           else if (item.type === 'apis') btn = apisBtn;
+          else if (item.type === 'players') btn = playersBtn;
           if (!btn) {
             btn = document.createElement('button');
             btn.type = 'button';
@@ -421,6 +430,7 @@
           if (item.type === 'status') stBtn = btn;
           else if (item.type === 'ach') achBtn = btn;
           else if (item.type === 'apis') apisBtn = btn;
+          else if (item.type === 'players') playersBtn = btn;
         }
         grpEl.appendChild(btn);
       });
@@ -559,6 +569,7 @@
     statusActive = true;
     achActive = false;
     apisActive = false;
+    playersActive = false;
     if (window.location.hash !== '#status') {
       try { window.history.replaceState(null, '', '#status'); } catch (_) {}
     }
@@ -583,6 +594,7 @@
     achActive = true;
     statusActive = false;
     apisActive = false;
+    playersActive = false;
     clearInterval(statusTimer);
     statusTimer = 0;
     if (window.location.hash !== '#achievements') {
@@ -612,6 +624,7 @@
     apisActive = true;
     statusActive = false;
     achActive = false;
+    playersActive = false;
     clearInterval(statusTimer);
     statusTimer = 0;
     if (window.location.hash !== '#apis') {
@@ -637,6 +650,114 @@
     }
   }
 
+
+  function playersRows() {
+    const data = playersPayload || { profiles: [], verified: new Set() };
+    let rows = data.profiles.slice();
+    if (playersFilter === 'site') rows = rows.filter(r => r.source === 'WEBSITE' || data.verified.has(r.key));
+    else if (playersFilter === 'discord') rows = rows.filter(r => r.discordId);
+    else if (playersFilter === 'verified') rows = rows.filter(r => data.verified.has(r.key));
+    else if (playersFilter === 'unlinked') rows = rows.filter(r => (r.source === 'WEBSITE') && !r.discordId);
+    if (playersSearch) rows = rows.filter(r => r.key.includes(playersSearch) || String(r.discordHandle || '').toLowerCase().includes(playersSearch));
+    rows.sort((a, b) => String(b.updatedAt || '').localeCompare(String(a.updatedAt || '')) || a.key.localeCompare(b.key));
+    return rows;
+  }
+
+  function renderPlayers(msg, isError) {
+    withObserverPaused(() => {
+      const wsRoot = document.getElementById('adminWorkspaceRoot');
+      if (!wsRoot) return;
+      const panel = ensurePlayersPanel(wsRoot);
+      panel.style.display = '';
+      hideOtherPanels(wsRoot, true);
+      const data = playersPayload || { profiles: [], verified: new Set() };
+      const rows = playersRows();
+      const total = data.profiles.length;
+      const siteCount = data.profiles.filter(r => r.source === 'WEBSITE' || data.verified.has(r.key)).length;
+      const linkedCount = data.profiles.filter(r => r.discordId).length;
+      const verifiedCount = data.profiles.filter(r => data.verified.has(r.key)).length;
+      const body = rows.length ? rows.map(r => {
+        const verified = data.verified.has(r.key);
+        const discord = r.discordId
+          ? '<span style="color:#57f287;font-weight:700;">VINCULADO</span>' + (r.discordHandle ? '<br><small>@' + esc(r.discordHandle) + '</small>' : '')
+          : '<span style="color:#ff6b6b;font-weight:700;">SEM DISCORD</span>' + (r.discordHandle ? '<br><small>@' + esc(r.discordHandle) + ' (digitado)</small>' : '');
+        return '<tr><td><strong>' + esc(r.nickname) + '</strong>' + (verified ? ' <span title="Verificado: site + Discord" style="color:#2f80ff;">✔</span>' : '') + '</td>'
+          + '<td>' + esc(r.nationality || '—') + '</td><td>' + esc(r.car || '—') + '</td>'
+          + '<td>' + esc(r.source || '—') + '</td>'
+          + '<td>' + (r.updatedAt ? esc(formatDate(r.updatedAt)) : '—') + '</td>'
+          + '<td>' + discord + '</td></tr>';
+      }).join('') : '<tr><td colspan="6" class="st-empty">' + (playersLoading ? 'Carregando players…' : 'Nenhum player neste filtro.') + '</td></tr>';
+      const filterBtn = (key, label) => '<button type="button" data-players-filter="' + key + '" class="admin-tab-btn' + (playersFilter === key ? ' active' : '') + '" style="padding:6px 12px;">' + label + '</button>';
+      panel.innerHTML = '<section class="hud-card"><div class="hud-card-header"><span><span class="hud-header-accent">ADMIN //</span> PLAYERS REGISTRADOS</span></div>'
+        + '<div class="hud-card-body">'
+        + (msg ? '<p style="color:' + (isError ? '#ff6b6b' : '#9fd') + ';">' + esc(msg) + '</p>' : '')
+        + '<p style="opacity:.85;">Total: <strong>' + total + '</strong> perfis · Site: <strong>' + siteCount + '</strong> · Discord vinculado: <strong>' + linkedCount + '</strong> · Verificados (site+Discord): <strong>' + verifiedCount + '</strong></p>'
+        + '<p style="opacity:.6;font-size:.85em;">A data é a última atualização do perfil — o banco ainda não guarda a data original do registro. ✔ = selo verificado.</p>'
+        + '<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:10px 0;">'
+        + filterBtn('all', 'TODOS') + filterBtn('site', 'SITE') + filterBtn('discord', 'COM DISCORD') + filterBtn('verified', 'VERIFICADOS ✔') + filterBtn('unlinked', 'SITE SEM DISCORD')
+        + '<input id="admPlayersSearch" type="search" placeholder="Buscar nickname/handle…" value="' + esc(playersSearch) + '" style="flex:1;min-width:180px;padding:8px;background:#0a0f0a;color:#eee;border:1px solid #2a3;">'
+        + '<button type="button" id="admPlayersReload" class="admin-tab-btn" style="padding:6px 12px;">ATUALIZAR</button></div>'
+        + '<div style="overflow:auto;max-height:65vh;"><table class="st-table" style="width:100%;border-collapse:collapse;"><thead><tr>'
+        + '<th style="text-align:left;">NICKNAME</th><th style="text-align:left;">PAÍS</th><th style="text-align:left;">CARRO</th><th style="text-align:left;">ORIGEM</th><th style="text-align:left;">ÚLT. ATUALIZAÇÃO</th><th style="text-align:left;">DISCORD</th>'
+        + '</tr></thead><tbody>' + body + '</tbody></table></div>'
+        + '<p style="opacity:.7;">Mostrando ' + rows.length + ' de ' + total + '.</p>'
+        + '</div></section>';
+      panel.querySelectorAll('[data-players-filter]').forEach(btn => btn.addEventListener('click', () => { playersFilter = btn.dataset.playersFilter; renderPlayers('', false); }));
+      const search = panel.querySelector('#admPlayersSearch');
+      if (search) search.addEventListener('input', () => { playersSearch = search.value.trim().toLowerCase(); const pos = search.selectionStart; renderPlayers('', false); const again = panel.querySelector('#admPlayersSearch'); if (again) { again.focus(); again.setSelectionRange(pos, pos); } });
+      const reload = panel.querySelector('#admPlayersReload');
+      if (reload) reload.addEventListener('click', () => loadPlayers(true));
+    });
+  }
+
+  async function loadPlayers(force) {
+    if (playersLoading) return;
+    if (playersPayload && !force) { renderPlayers('', false); return; }
+    playersLoading = true;
+    renderPlayers('Carregando players…', false);
+    try {
+      const base = getApi();
+      if (!base) throw new Error('APPS_SCRIPT_URL não configurada.');
+      const [profilesRes, verifiedRes] = await Promise.all([
+        origFetch(base + '?action=driverProfiles').then(r => r.json()),
+        origFetch('https://quiet-credit-fb04.wotanrace.workers.dev/verified-drivers').then(r => r.json()).catch(() => ({ nicknames: [] }))
+      ]);
+      const list = Array.isArray(profilesRes.profiles) ? profilesRes.profiles : Object.values(profilesRes.profiles || {});
+      playersPayload = {
+        profiles: list.map(p => ({ ...p, key: String(p.nickname || '').trim().toLowerCase() })).filter(p => p.key),
+        verified: new Set((verifiedRes.nicknames || []).map(n => String(n).trim().toLowerCase()))
+      };
+      playersLoading = false;
+      renderPlayers('', false);
+    } catch (error) {
+      playersLoading = false;
+      renderPlayers('Falha ao carregar players: ' + (error && error.message ? error.message : error), true);
+    }
+  }
+
+  function activatePlayersTab(forceReload) {
+    playersActive = true;
+    statusActive = false;
+    achActive = false;
+    apisActive = false;
+    clearInterval(statusTimer);
+    statusTimer = 0;
+    if (window.location.hash !== '#players') {
+      try { window.history.replaceState(null, '', '#players'); } catch (_) {}
+    }
+    const wsRoot = document.getElementById('adminWorkspaceRoot');
+    if (!wsRoot) return;
+    const tabs = wsRoot.querySelector('.admin-tabs');
+    const btn = document.getElementById('admPlayersTabBtn');
+    withObserverPaused(() => {
+      ensurePlayersPanel(wsRoot);
+      showOnlyEmbeddedPanel('adminEmbeddedPlayersPanel');
+      hideOtherPanels(wsRoot, true);
+      if (tabs && btn) tabs.querySelectorAll('.admin-tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+    });
+    loadPlayers(Boolean(forceReload));
+  }
+
   function injectStatusTab(fromObserver) {
     const wsRoot = document.getElementById('adminWorkspaceRoot');
     const tabs = wsRoot && wsRoot.querySelector('.admin-tabs');
@@ -646,11 +767,13 @@
     const existingPanel = document.getElementById('adminEmbeddedStatusPanel');
     const existingAchPanel = document.getElementById('adminEmbeddedAchPanel');
     const existingApisPanel = document.getElementById('adminEmbeddedApisPanel');
+    const existingPlayersPanel = document.getElementById('adminEmbeddedPlayersPanel');
     const needsPanel = statusActive && (!existingPanel || !wsRoot.contains(existingPanel));
     const needsAchPanel = achActive && (!existingAchPanel || !wsRoot.contains(existingAchPanel));
     const needsApisPanel = apisActive && (!existingApisPanel || !wsRoot.contains(existingApisPanel));
+    const needsPlayersPanel = playersActive && (!existingPlayersPanel || !wsRoot.contains(existingPlayersPanel));
 
-    if (fromObserver && !needsSidebar && tabs.dataset.stWired === '1' && !needsPanel && !needsAchPanel && !needsApisPanel) return;
+    if (fromObserver && !needsSidebar && tabs.dataset.stWired === '1' && !needsPanel && !needsAchPanel && !needsApisPanel && !needsPlayersPanel) return;
 
     withObserverPaused(() => {
       if (needsSidebar) buildSidebarShell(wsRoot, tabs);
@@ -658,6 +781,7 @@
       const btn = document.getElementById('admStatusTabBtn');
       const achBtn = document.getElementById('admAchTabBtn');
       const apisBtn = document.getElementById('admApisTabBtn');
+      const playersBtn = document.getElementById('admPlayersTabBtn');
 
       if (btn && btn.dataset.stBound !== '1') {
         btn.dataset.stBound = '1';
@@ -683,6 +807,14 @@
           activateApisTab();
         });
       }
+      if (playersBtn && playersBtn.dataset.stBound !== '1') {
+        playersBtn.dataset.stBound = '1';
+        playersBtn.addEventListener('click', ev => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          activatePlayersTab(false);
+        });
+      }
       if (tabs.dataset.stWired !== '1') {
         tabs.dataset.stWired = '1';
         tabs.addEventListener('click', ev => {
@@ -691,15 +823,16 @@
           statusActive = false;
           achActive = false;
           apisActive = false;
+          playersActive = false;
           clearInterval(statusTimer);
           statusTimer = 0;
-          if (['#status', '#achievements', '#apis'].includes(window.location.hash)) {
+          if (['#status', '#achievements', '#apis', '#players'].includes(window.location.hash)) {
             try { window.history.replaceState(null, '', window.location.pathname + window.location.search); } catch (_) {}
           }
           withObserverPaused(() => {
             showOnlyEmbeddedPanel(null);
             hideOtherPanels(wsRoot, false);
-            ['admStatusTabBtn', 'admAchTabBtn', 'admApisTabBtn'].forEach(id => {
+            ['admStatusTabBtn', 'admAchTabBtn', 'admApisTabBtn', 'admPlayersTabBtn'].forEach(id => {
               const el = document.getElementById(id);
               if (el) el.classList.remove('active');
             });
@@ -711,6 +844,7 @@
     if (statusActive && needsPanel) activateStatusTab(false);
     else if (achActive && needsAchPanel) activateAchTab(false);
     else if (apisActive && needsApisPanel) activateApisTab();
+    else if (playersActive && needsPlayersPanel) activatePlayersTab(false);
   }
 
   function startObserver() {
@@ -721,6 +855,7 @@
       if (window.location.hash === '#status') activateStatusTab(true);
       else if (window.location.hash === '#achievements') activateAchTab(false);
       else if (window.location.hash === '#apis') activateApisTab();
+      else if (window.location.hash === '#players') activatePlayersTab(false);
     });
     window.WotanAdminFast = {
       clearCache: clearCache,
@@ -728,7 +863,8 @@
       refresh: () => loadBootstrap(true),
       openStatus: () => activateStatusTab(true),
       openAchievements: () => activateAchTab(false),
-      openApis: () => activateApisTab()
+      openApis: () => activateApisTab(),
+      openPlayers: () => activatePlayersTab(false)
     };
   }
 
