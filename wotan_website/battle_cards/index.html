@@ -12,30 +12,31 @@
   <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&family=Orbitron:wght@700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../bayview_live/page.style.v20261209textconfig1.css?v=20261222codeauth3">
   <link rel="stylesheet" href="../bayview_live/page.auth_reg_complete.css?v=20261217pages1">
-  <link rel="stylesheet" href="battle-cards.css?v=20261226bc6">
+  <link rel="stylesheet" href="battle-cards.css?v=20261227bc7">
 </head>
 <body class="bc-page" data-page="battle_cards" data-depth="1">
   <div id="bcNavMount"></div>
 
   <main class="bc-shell">
-    <section class="bc-hero">
-      <div class="bc-hero-art" aria-hidden="true">
-        <img src="../assets/battle_cards/battle_cards_hero.webp?v=20261226bc1" alt="">
-      </div>
-      <div class="bc-hero-overlay"></div>
-      <div class="bc-hero-inner">
+    <!-- Standard Wotan Race hero banner: same parallax Hummer header as Bayview Live,
+         rendered by the shared home-hero engine (see battle-cards.js). -->
+    <div id="bcHeroMount" class="bc-hero-mount"></div>
+    <div class="checkered-strip" aria-hidden="true"></div>
+
+    <section class="bc-intro">
+      <div class="bc-intro-inner">
         <div class="bc-logo-stack">
           <span class="bc-kicker">OFFICIAL COMPETITIVE CARD MODE // WOTAN RACE</span>
           <h1 class="bc-logo"><small>BATTLE</small><span>CAR'<b>ds</b></span></h1>
           <p class="bc-lead">Turn your custom NFS Underground 2 build into a front-view combat trading card stamped with your pilot name, total horsepower, OVR rating, and 5 balanced powers. Build a monthly 5-card deck inside your Pilot Profile and enter <strong>1x1</strong>, <strong>3x3</strong>, or <strong>5x5</strong> ranked card battles.</p>
-          <div class="bc-hero-pills">
+          <div class="bc-intro-pills">
             <span>&#9760; BLACK HUMMER &amp; SKULL THEME</span>
             <span>&#9824; UP TO 5 CAR'ds / MONTH</span>
             <span>&#9830; 1x1 · 3x3 · 5x5 MATCHMAKING</span>
             <span>&#9827; BALANCED 5-STAT COMBAT ENGINE</span>
           </div>
         </div>
-        <div class="bc-hero-badge">
+        <div class="bc-intro-badge">
           <img src="../assets/licenses/ach_battle_cards.webp?v=20261226bc1" alt="Battle CAR'ds Official Crest">
         </div>
       </div>
@@ -155,7 +156,8 @@
 
   <script src="../bayview_live/page.events.v20261209rules1.js?v=20261217pages1"></script>
   <script src="../widgets/site-nav.js?v=20261226nav4"></script>
+  <script src="../bayview_live/page.app.v20261213rewardroute.js?v=20261222codeauth3"></script>
   <script src="car-cards-engine.js?v=20261226bc3"></script>
-  <script src="battle-cards.js?v=20261226bc6"></script>
+  <script src="battle-cards.js?v=20261227bc7"></script>
 </body>
 </html>
