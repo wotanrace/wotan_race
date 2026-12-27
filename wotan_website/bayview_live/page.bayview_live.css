@@ -6228,3 +6228,20 @@ html[data-samsung-mobile="true"] .bv-claim-popover {
   background: rgba(10,11,16,0.72);
   backdrop-filter: blur(2px);
 }
+
+/* Verified seal next to nickname (site profile + Discord) */
+.bv-driver-name-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+}
+.bv-verified-seal {
+  width: 16px;
+  height: 16px;
+  flex: 0 0 auto;
+  object-fit: contain;
+  filter: drop-shadow(0 0 4px rgba(47,128,255,0.55));
+  user-select: none;
+}

@@ -73,6 +73,20 @@
 
   // Animated flag backdrop for the LAST WINNER podium cards: the flag
   // fills the card behind a dark gradient fade, drifting like cloth.
+  // Verified seal: site-registered profile WITH Discord link
+  // (discordId/discordHandle, or registered via Discord).
+  function isVerifiedDriver(prof) {
+    if (!prof) return false;
+    if (String(prof.discordId || '').trim() || String(prof.discordHandle || '').trim()) return true;
+    const src = String(prof.source || '').trim().toUpperCase();
+    return src === 'DISCORD' || src.startsWith('DISCORD_REG_');
+  }
+  function verifiedSealHtml(prof) {
+    return isVerifiedDriver(prof)
+      ? '<svg class="bv-verified-seal" viewBox="0 0 24 24" role="img" aria-label="Verified"><title>Verified — registered on the site + Discord member</title><path d="M12.00 0.80C12.97 0.80 13.81 2.70 14.90 3.06C16.00 3.42 17.80 2.37 18.58 2.94C19.37 3.51 18.93 5.54 19.60 6.47C20.28 7.41 22.35 7.62 22.65 8.54C22.95 9.46 21.40 10.85 21.40 12.00C21.40 13.15 22.95 14.54 22.65 15.46C22.35 16.38 20.28 16.59 19.60 17.53C18.93 18.46 19.37 20.49 18.58 21.06C17.80 21.63 16.00 20.58 14.90 20.94C13.81 21.30 12.97 23.20 12.00 23.20C11.03 23.20 10.19 21.30 9.10 20.94C8.00 20.58 6.20 21.63 5.42 21.06C4.63 20.49 5.07 18.46 4.40 17.53C3.72 16.59 1.65 16.38 1.35 15.46C1.05 14.54 2.60 13.15 2.60 12.00C2.60 10.85 1.05 9.46 1.35 8.54C1.65 7.62 3.72 7.41 4.40 6.47C5.07 5.54 4.63 3.51 5.42 2.94C6.20 2.37 8.00 3.42 9.10 3.06C10.19 2.70 11.03 0.80 12.00 0.80Z" fill="#2f80ff"/><path d="M10.6 15.6 7.4 12.4l-1.5 1.5 4.7 4.7 8.5-8.5-1.5-1.5Z" fill="#fff"/></svg>'
+      : '';
+  }
+
   function flagBackdropHtml(countryName, explicitCode) {
     const code = resolveFlagCode(countryName, explicitCode);
     if (!code) return '';
@@ -3058,7 +3072,7 @@ ${streaksMode
                 return `<tr class="bv-recent-race-row">
                   <td class="bv-td-pos"><span class="bv-rank-badge">#${esc(raceNum || '--')}</span></td>
                   <td class="bv-td-flag">${flagCellHtml}</td>
-                  <td class="bv-driver-cell"><div class="bv-driver-stack"><button type="button" class="bv-driver-name-only" data-player-profile="${esc(winner)}" title="Open ${esc(winner)} profile">${esc(winner)}</button><span class="bv-driver-nat-sub">${natSub}</span></div></td>
+                  <td class="bv-driver-cell"><div class="bv-driver-stack"><span class="bv-driver-name-row"><button type="button" class="bv-driver-name-only" data-player-profile="${esc(winner)}" title="Open ${esc(winner)} profile">${esc(winner)}</button>${verifiedSealHtml(prof)}</span><span class="bv-driver-nat-sub">${natSub}</span></div></td>
                   <td class="bv-table-prof-td bv-td-car">${carTdHtml}</td>
                   <td class="bv-mono bv-td-recent-time bv-time-cell">${formatRaceTimeHtml(bestTime)}</td>
                   <td class="bv-mono bv-recent-diff bv-td-recent-time bv-time-cell ${diffClass}">${esc(diffText)}</td>
@@ -3084,7 +3098,7 @@ ${streaksMode
                 return `<tr class="${rank <= 3 ? 'bv-row-' + rank : ''}">
                   <td class="bv-td-pos"><span class="bv-rank-badge ${rankClass(rank)}">${esc('#' + rank)}</span></td>
                   <td class="bv-td-flag">${flagCellHtml}</td>
-                  <td class="bv-driver-cell"><div class="bv-driver-stack"><button type="button" class="bv-driver-name-only" data-player-profile="${esc(p.winner)}" title="Open ${esc(p.winner)} profile">${esc(p.winner)}</button><span class="bv-driver-nat-sub">${natSub}</span></div></td>
+                  <td class="bv-driver-cell"><div class="bv-driver-stack"><span class="bv-driver-name-row"><button type="button" class="bv-driver-name-only" data-player-profile="${esc(p.winner)}" title="Open ${esc(p.winner)} profile">${esc(p.winner)}</button>${verifiedSealHtml(prof)}</span><span class="bv-driver-nat-sub">${natSub}</span></div></td>
                   <td class="bv-table-prof-td bv-td-car">${carTdHtml}</td>
                   <td class="bv-mono bv-streak-current ${streak.currentStreak ? 'is-active' : ''}">${esc(currentLabel)}</td>
                   <td class="bv-mono bv-streak-best">${esc(bestLabel)}<small>#${esc(streak.recordStartRaceNumber || '—')}–#${esc(streak.recordEndRaceNumber || '—')}</small></td>
@@ -3124,7 +3138,7 @@ ${streaksMode
                 <tr class="${rCls}">
                   <td class="bv-td-pos"><span class="bv-rank-badge ${badgeCls}">${esc('#' + r)}</span></td>
                   <td class="bv-td-flag">${flagCellHtml}</td>
-                  <td class="bv-driver-cell"><div class="bv-driver-stack"><button type="button" class="bv-driver-name-only" data-player-profile="${esc(p.winner)}" title="Open ${esc(p.winner)} profile">${esc(p.winner)}</button><span class="bv-driver-nat-sub">${natSub}</span></div></td>
+                  <td class="bv-driver-cell"><div class="bv-driver-stack"><span class="bv-driver-name-row"><button type="button" class="bv-driver-name-only" data-player-profile="${esc(p.winner)}" title="Open ${esc(p.winner)} profile">${esc(p.winner)}</button>${verifiedSealHtml(prof)}</span><span class="bv-driver-nat-sub">${natSub}</span></div></td>
                   <td class="bv-table-prof-td bv-td-car">${carTdHtml}</td>
                   ${!skullsMode && !streaksMode ? `<td class="bv-td-wins">
                     <div class="bv-win-trophy-wrap">
