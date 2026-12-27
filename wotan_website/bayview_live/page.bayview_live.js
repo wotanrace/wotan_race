@@ -419,17 +419,17 @@
   }
 
   const WORLD_TIME_ZONES = [
-    { flag: '🌐', city: 'UTC', tz: 'UTC', tag: 'UTC', h12: false },
-    { flag: '🇧🇷', city: 'São Paulo', tz: 'America/Sao_Paulo', tag: 'BRT', h12: false },
-    { flag: '🇺🇸', city: 'New York', tz: 'America/New_York', tag: 'ET', h12: true },
-    { flag: '🇺🇸', city: 'Los Angeles', tz: 'America/Los_Angeles', tag: 'PT', h12: true },
-    { flag: '🇬🇧', city: 'London', tz: 'Europe/London', tag: 'UK', h12: false },
-    { flag: '🇫🇷', city: 'Paris', tz: 'Europe/Paris', tag: 'CET', h12: false },
-    { flag: '🇷🇺', city: 'Moscow', tz: 'Europe/Moscow', tag: 'MSK', h12: false },
-    { flag: '🇯🇵', city: 'Tokyo', tz: 'Asia/Tokyo', tag: 'JST', h12: false },
-    { flag: '🇦🇺', city: 'Sydney', tz: 'Australia/Sydney', tag: 'AET', h12: false },
-    { flag: '🇮🇳', city: 'Delhi', tz: 'Asia/Kolkata', tag: 'IST', h12: false },
-    { flag: '🇦🇪', city: 'Dubai', tz: 'Asia/Dubai', tag: 'GST', h12: false }
+    { flag: '🌐', code: '', city: 'UTC', tz: 'UTC', tag: 'UTC', h12: false },
+    { flag: '🇧🇷', code: 'br', city: 'São Paulo', tz: 'America/Sao_Paulo', tag: 'BRT', h12: false },
+    { flag: '🇺🇸', code: 'us', city: 'New York', tz: 'America/New_York', tag: 'ET', h12: true },
+    { flag: '🇺🇸', code: 'us', city: 'Los Angeles', tz: 'America/Los_Angeles', tag: 'PT', h12: true },
+    { flag: '🇬🇧', code: 'gb', city: 'London', tz: 'Europe/London', tag: 'UK', h12: false },
+    { flag: '🇫🇷', code: 'fr', city: 'Paris', tz: 'Europe/Paris', tag: 'CET', h12: false },
+    { flag: '🇷🇺', code: 'ru', city: 'Moscow', tz: 'Europe/Moscow', tag: 'MSK', h12: false },
+    { flag: '🇯🇵', code: 'jp', city: 'Tokyo', tz: 'Asia/Tokyo', tag: 'JST', h12: false },
+    { flag: '🇦🇺', code: 'au', city: 'Sydney', tz: 'Australia/Sydney', tag: 'AET', h12: false },
+    { flag: '🇮🇳', code: 'in', city: 'Delhi', tz: 'Asia/Kolkata', tag: 'IST', h12: false },
+    { flag: '🇦🇪', code: 'ae', city: 'Dubai', tz: 'Asia/Dubai', tag: 'GST', h12: false }
   ];
   const TIME_ZONE_STORAGE_KEY = 'bvPreferredTimezone';
   let selectedTimeZone = 'UTC';
@@ -457,9 +457,19 @@
       : `<span class="bv-utc-clock">${esc(time)}</span>`;
   }
 
+  // Timezone marker: a round dot with the country's flag; UTC gets the
+  // globe emoji. The tag/city stay in the title for clarity.
+  function buildTzFlagDotHtml(zone) {
+    const z = zone || getSelectedTimeZone();
+    const inner = z.code
+      ? `<img class="bv-tz-flag-img" src="https://flagcdn.com/w40/${esc(z.code)}.png" alt="" loading="lazy" onerror="this.remove();">`
+      : '<span class="bv-tz-globe" aria-hidden="true">🌐</span>';
+    return `<span class="bv-utc-tag" title="${esc(z.tag + ' · ' + z.city)}">${inner}</span>`;
+  }
+
   function renderUtcTimeNode(value, opts) {
     const ms = toEpochMs(value);
-    if (!ms) return `<span class="bv-mono bv-lastwin-empty"><span>--</span><span class="bv-utc-tag">${esc(getSelectedTimeZone().tag)}</span></span>`;
+    if (!ms) return `<span class="bv-mono bv-lastwin-empty"><span>--</span>${buildTzFlagDotHtml()}</span>`;
     const includeSeconds = Boolean(opts && opts.seconds);
     const tabularClock = Boolean(opts && opts.tabularClock);
     const utcClock = formatSingleUtc(ms, includeSeconds);
@@ -467,7 +477,7 @@
     return `
       <span class="bv-utc-wrap">
         <span class="bv-utc-time${tabularClock ? ' is-tabular' : ''}" tabindex="0" role="button" aria-label="${esc(utcClock + ' ' + getSelectedTimeZone().city + '; choose timezone')}" data-ts="${esc(ms)}" data-secs="${includeSeconds ? '1' : '0'}" data-tabular="${tabularClock ? '1' : '0'}" title="Choose a timezone">
-          ${clockHtml}<span class="bv-utc-tag">${esc(getSelectedTimeZone().tag)}</span>
+          ${clockHtml}${buildTzFlagDotHtml()}
         </span>
       </span>
     `;
@@ -668,7 +678,7 @@
       const oldClock = node.querySelector('.bv-utc-clock');
       if (oldClock) oldClock.outerHTML = renderClockHtml(time, tabularClock);
       const tag = node.querySelector('.bv-utc-tag');
-      if (tag) tag.textContent = zone.tag;
+      if (tag) tag.outerHTML = buildTzFlagDotHtml(zone);
       node.setAttribute('aria-label', time + ' ' + zone.city + '; choose timezone');
     });
     document.querySelectorAll('[data-time-zone-heading]').forEach(node => { node.textContent = zone.tag; });
@@ -1011,7 +1021,7 @@
                     <th title="General Lifetime Wins">WIN (ALL)</th>
                     <th class="bv-th-doom" title="DOOM Season Wins in active 10,000-race cycle (target: 777)">DOOM (10K)</th>
                     <th>WIN %</th>
-                    <th>BEST TIME</th>
+                    <th class="bv-th-besttime">BEST TIME</th>
                     <th class="bv-th-lastwin">LAST WIN (<span data-time-zone-heading>${esc(getSelectedTimeZone().tag)}</span>)</th>
                     <th class="bv-th-bounty">BOUNTY</th>
                     <th class="bv-report-th">REPORT</th>
@@ -2932,8 +2942,8 @@
 ${streaksMode
             ? '<th class="bv-th-streak">CURRENT STREAK</th><th class="bv-th-streak">BEST STREAK</th><th class="bv-th-lastwin">LAST WIN</th>'
             : skullsMode
-            ? '<th class="bv-th-skull is-gold">GOLD <span class="bv-skull-emoji is-gold" aria-hidden="true">💀</span></th><th class="bv-th-skull is-silver">SILVER <span class="bv-skull-emoji is-silver" aria-hidden="true">💀</span></th><th class="bv-th-skull is-bronze">BRONZE <span class="bv-skull-emoji is-bronze" aria-hidden="true">💀</span></th><th>BEST TIME</th><th class="bv-th-bounty">BOUNTY</th>'
-            : '<th class="bv-th-wins" title="General Lifetime Wins">WINS</th><th class="bv-th-doom" title="DOOM Season Wins in 10,000-race cycle (target: 777)">DOOM</th><th>WIN %</th><th>BEST TIME</th><th class="bv-th-lastwin">LAST WIN (<span data-time-zone-heading>' + esc(getSelectedTimeZone().tag) + '</span>)</th><th class="bv-th-bounty">BOUNTY</th>'}
+            ? '<th class="bv-th-skull is-gold">GOLD <span class="bv-skull-emoji is-gold" aria-hidden="true">💀</span></th><th class="bv-th-skull is-silver">SILVER <span class="bv-skull-emoji is-silver" aria-hidden="true">💀</span></th><th class="bv-th-skull is-bronze">BRONZE <span class="bv-skull-emoji is-bronze" aria-hidden="true">💀</span></th><th class="bv-th-besttime">BEST TIME</th><th class="bv-th-bounty">BOUNTY</th>'
+            : '<th class="bv-th-wins" title="General Lifetime Wins">WINS</th><th class="bv-th-doom" title="DOOM Season Wins in 10,000-race cycle (target: 777)">DOOM</th><th>WIN %</th><th class="bv-th-besttime">BEST TIME</th><th class="bv-th-lastwin">LAST WIN (<span data-time-zone-heading>' + esc(getSelectedTimeZone().tag) + '</span>)</th><th class="bv-th-bounty">BOUNTY</th>'}
           <th class="bv-report-th">REPORT</th>`;
       }
       const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
