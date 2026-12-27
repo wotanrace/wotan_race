@@ -1,7 +1,7 @@
 /* Wotan Race driver badges (selos).
-   Verified/Diamond: computed live by the page (Discord + real site account).
+   Verified Racer: computed live by the page (Discord + real site account).
    Unverified: internal-only silhouette + orange "?", computed for every
-   non-Diamond driver; shown only in internal mode (?internal=1, persisted
+   non-verified driver; shown only in internal mode (?internal=1, persisted
    in localStorage; ?internal=0 turns it off). Never rendered publicly.
    Continental / Twitch / Liga Clandestina: lists in /data/badges.json —
    add the driver's nickname there and publish to award the badge. */
@@ -10,7 +10,7 @@
   var SILHOUETTE = 'M12.00 0.80C12.97 0.80 13.81 2.70 14.90 3.06C16.00 3.42 17.80 2.37 18.58 2.94C19.37 3.51 18.93 5.54 19.60 6.47C20.28 7.41 22.35 7.62 22.65 8.54C22.95 9.46 21.40 10.85 21.40 12.00C21.40 13.15 22.95 14.54 22.65 15.46C22.35 16.38 20.28 16.59 19.60 17.53C18.93 18.46 19.37 20.49 18.58 21.06C17.80 21.63 16.00 20.58 14.90 20.94C13.81 21.30 12.97 23.20 12.00 23.20C11.03 23.20 10.19 21.30 9.10 20.94C8.00 20.58 6.20 21.63 5.42 21.06C4.63 20.49 5.07 18.46 4.40 17.53C3.72 16.59 1.65 16.38 1.35 15.46C1.05 14.54 2.60 13.15 2.60 12.00C2.60 10.85 1.05 9.46 1.35 8.54C1.65 7.62 3.72 7.41 4.40 6.47C5.07 5.54 4.63 3.51 5.42 2.94C6.20 2.37 8.00 3.42 9.10 3.06C10.19 2.70 11.03 0.80 12.00 0.80Z';
   var DEFS = {
     verified: {
-      name: 'Verified — Diamond',
+      name: 'Verified — Racer',
       tag: 'BLUE SEAL',
       desc: 'This driver is verified: a member of the Wotan_Race Discord AND holder of a real account on this site (login, password and recovery). Both are required — Discord alone or a claimed profile alone does not earn the seal.',
       how: 'Join the Wotan_Race Discord and create your account on wotanrace.org with your exact in-game nickname. The seal appears automatically once both sides match.',
@@ -19,7 +19,7 @@
     unverified: {
       name: 'Not Verified',
       tag: 'INTERNAL ONLY',
-      desc: 'Internal marker: this driver is not Diamond-verified yet (missing the Discord membership, the real site account, or both). The empty silhouette with the orange question mark is an attention flag for the team — it is never shown on the public site.',
+      desc: 'Internal marker: this driver is not a Verified Racer yet (missing the Discord membership, the real site account, or both). The empty silhouette with the orange question mark is an attention flag for the team — it is never shown on the public site.',
       how: 'To clear it, the driver joins the Wotan_Race Discord and creates a real account on wotanrace.org. It then becomes the blue Verified seal.',
       fill: 'rgba(130,140,155,0.16)', stroke: '#8a94a6', mark: '<text x="12" y="16.8" text-anchor="middle" font-family="Exo 2,Arial,sans-serif" font-size="13" font-weight="800" fill="#ff8c1a">?</text>'
     },
@@ -72,7 +72,7 @@
     return '<button type="button" class="wr-badge wr-badge-' + badgeKey + '" data-wotan-badge="' + badgeKey + '" data-driver="' + esc(nick || '') + '" title="' + esc(d.name) + ' — click for details" aria-label="' + esc(d.name) + ' badge">' + svg(badgeKey, 16) + '</button>';
   }
 
-  /* opts: { verified: bool } — verified computed by the caller (Diamond rule). */
+  /* opts: { verified: bool } — verified computed by the caller (Discord + real site account rule). */
   function htmlFor(nick, opts) {
     opts = opts || {};
     var out = '';

@@ -1143,7 +1143,8 @@
         </article>`;
     }
     if (tier === 'diamond') {
-      const svg = '<svg viewBox="0 0 64 64" aria-hidden="true"><polygon points="18,12 46,12 58,26 32,54 6,26" fill="currentColor" opacity="0.22"/><polygon points="18,12 46,12 58,26 32,54 6,26" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linejoin="round"/><polyline points="6,26 58,26" fill="none" stroke="currentColor" stroke-width="2.4" opacity="0.8"/><polyline points="18,12 24,26 32,54 40,26 46,12" fill="none" stroke="currentColor" stroke-width="2.2" opacity="0.85"/><path d="M26 20l4 4 8-8" fill="none" stroke="#e0f2fe" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+      // Emblem = blue Verified Racer seal (same drawing as widgets/badges.js), not a diamond.
+      const svg = (window.WotanBadges && window.WotanBadges.svg) ? window.WotanBadges.svg('verified', 64) : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.00 0.80C12.97 0.80 13.81 2.70 14.90 3.06C16.00 3.42 17.80 2.37 18.58 2.94C19.37 3.51 18.93 5.54 19.60 6.47C20.28 7.41 22.35 7.62 22.65 8.54C22.95 9.46 21.40 10.85 21.40 12.00C21.40 13.15 22.95 14.54 22.65 15.46C22.35 16.38 20.28 16.59 19.60 17.53C18.93 18.46 19.37 20.49 18.58 21.06C17.80 21.63 16.00 20.58 14.90 20.94C13.81 21.30 12.97 23.20 12.00 23.20C11.03 23.20 10.19 21.30 9.10 20.94C8.00 20.58 6.20 21.63 5.42 21.06C4.63 20.49 5.07 18.46 4.40 17.53C3.72 16.59 1.65 16.38 1.35 15.46C1.05 14.54 2.60 13.15 2.60 12.00C2.60 10.85 1.05 9.46 1.35 8.54C1.65 7.62 3.72 7.41 4.40 6.47C5.07 5.54 4.63 3.51 5.42 2.94C6.20 2.37 8.00 3.42 9.10 3.06C10.19 2.70 11.03 0.80 12.00 0.80Z" fill="#2f80ff"/><path d="M10.6 15.6 7.4 12.4l-1.5 1.5 4.7 4.7 8.5-8.5-1.5-1.5Z" fill="#fff"/></svg>';
       return `<article class="bv-license-card is-diamond"${tip ? ` title="${esc(tip)}"` : ''}>
           <span class="bv-ach-slot" aria-hidden="true"></span>
           <div class="bv-lic-inner">
