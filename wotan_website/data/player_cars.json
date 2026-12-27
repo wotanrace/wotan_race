@@ -2,7 +2,7 @@
   "ok": true,
   "version": 1,
   "cooldownDays": 7,
-  "updatedAt": "2026-12-25T21:10:00.000Z",
+  "updatedAt": "2026-12-27T04:24:41.000Z",
   "defaultCar": {
     "carId": "HUMMER",
     "carLabel": "Hummer H2",
@@ -100,6 +100,21 @@
       "collector": "wotan",
       "collectorDisplay": "Wotan",
       "garageSlug": "reign"
+    },
+    {
+      "id": "collection:razev1960",
+      "nickname": "RazeV1960",
+      "country": "Russia",
+      "countryCode": "ru",
+      "carId": "240SX",
+      "carLabel": "Nissan 240SX",
+      "plate": "RAZEV",
+      "rating": 27,
+      "trophies": 111,
+      "collectedAt": "2026-12-27",
+      "collector": "wotan",
+      "collectorDisplay": "Wotan",
+      "garageSlug": "razev1960"
     }
   ]
 }
