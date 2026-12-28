@@ -6388,3 +6388,10 @@ body {
 @media (max-width: 720px) {
   .bv-ranking-body.is-doombot-mode .bv-table-wrap { display: block !important; overflow-x: auto; }
 }
+
+/* DOOMBOT excommunicado rows (table only) */
+.bv-doombot-row.is-excommunicado { background: linear-gradient(90deg, rgba(255,32,32,.14), rgba(255,32,32,.03) 55%, transparent); box-shadow: inset 3px 0 0 #ff2020; }
+.bv-doombot-row.is-excommunicado:hover { background: linear-gradient(90deg, rgba(255,32,32,.2), rgba(255,32,32,.05) 55%, transparent); }
+.bv-driver-name-only.is-excommunicado { color: #ff5a5a; }
+.bv-rank-badge.is-excommunicado { color: #ff4040; border-color: rgba(255,64,64,.7); }
+.bv-doombot-excom-chip { display: inline-flex; align-items: center; margin-left: 9px; padding: 2px 7px; border: 1px solid rgba(255,64,64,.75); border-radius: 999px; background: rgba(255,32,32,.14); color: #ff4040; font: 800 0.58rem Orbitron, sans-serif; letter-spacing: .08em; white-space: nowrap; vertical-align: middle; text-shadow: 0 0 8px rgba(255,64,64,.55); }

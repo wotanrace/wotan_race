@@ -1063,7 +1063,7 @@
           </div>
           <div id="bvRankingBody" class="bv-ranking-body">
             <div id="bvDoombotControls" class="bv-doombot-controls-row" hidden>
-              <p class="bv-doombot-note" role="note"><strong>⚠ DOOMBOT DOES NOT BAN ANYONE.</strong> Forensic statistical analysis by Wotan — it never issues an excommunicado order; it delivers clean data to be analyzed together with the race replays, which are fundamental to every bounty hunt / excommunicado analysis. The % column is the 0–100 index expressed as a percentage (estimated probability by the index, not a literal statistical probability). Same score as the DOOMBOT section inside each driver's profile STATISTICS. Top 100 by wins.</p>
+              <p class="bv-doombot-note" role="note"><strong>⚠ DOOMBOT DOES NOT BAN ANYONE.</strong> Forensic statistical analysis by Wotan — it never issues an excommunicado order; it delivers clean data to be analyzed together with the race replays, which are fundamental to every bounty hunt / excommunicado analysis. The % column is the 0–100 index expressed as a percentage (estimated probability by the index, not a literal statistical probability). Same score as the DOOMBOT section inside each driver's profile STATISTICS. Top 100 by wins + 3 excommunicado drivers shown only in this forensic table — they stay banned and absent from every ranking.</p>
               <div class="bv-doombot-controls-bar">
                 <label class="bv-doombot-band-wrap"><span class="bv-filter-prefix"><span class="bv-filter-slash">//</span> BAND</span>
                   <select id="bvDoombotBand" class="bv-doombot-band-select" aria-label="Filter DOOMBOT table by band">
@@ -1079,7 +1079,7 @@
                   <button type="button" class="bv-doombot-sort-btn is-active" data-doombot-sort="suspect" aria-pressed="true">MOST SUSPECT FIRST</button>
                   <button type="button" class="bv-doombot-sort-btn" data-doombot-sort="clean" aria-pressed="false">CLEANEST FIRST</button>
                 </div>
-                <span id="bvDoombotCount" class="bv-doombot-count" aria-live="polite">— / 100</span>
+                <span id="bvDoombotCount" class="bv-doombot-count" aria-live="polite">— / 103</span>
               </div>
             </div>
             <div class="bv-table-wrap">
@@ -1321,6 +1321,7 @@
     let doombotActivated = false;
     let doombotLoadStarted = false;
     let doombotData = null;
+    let doombotExcomRows = null; // 3 excommunicado drivers, DOOMBOT table only
     let doombotLoadError = false;
     let doombotSortMode = 'suspect';
     let doombotBandFilter = '';
@@ -3050,7 +3051,7 @@
       if (rankingTableEl) rankingTableEl.classList.toggle('bv-doombot-rank-table', doombotMode);
       if (doombotMode) {
         if (searchInput) searchInput.placeholder = 'Search driver...';
-        if (rankingTitleEl) rankingTitleEl.innerHTML = 'DOOMBOT <span class="hud-header-accent">//</span> FORENSIC TABLE · TOP 100';
+        if (rankingTitleEl) rankingTitleEl.innerHTML = 'DOOMBOT <span class="hud-header-accent">//</span> FORENSIC TABLE · TOP 100 + 3 EXCOMMUNICADO';
         if (rankingHeadRow) {
           rankingHeadRow.innerHTML = `
             <th class="bv-th-pos">#</th><th class="bv-th-driver">NICKNAME</th>
@@ -3657,11 +3658,11 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
       const doombotTbody = rankingTbody;
       if (doombotLoadError) {
         doombotTbody.innerHTML = '<tr><td colspan="8" class="bv-empty">DOOMBOT could not read the official history right now. Reload the page to try again.</td></tr>';
-        if (doombotCountEl) doombotCountEl.textContent = '— / 100';
+        if (doombotCountEl) doombotCountEl.textContent = '— / 103';
         return;
       }
-      if (!doombotData || !window.WotanDoombot) {
-        doombotTbody.innerHTML = '<tr><td colspan="8" class="bv-empty">DOOMBOT IS READING THE OFFICIAL HISTORY… loading every registered race to score the top 100. This can take a few seconds.</td></tr>';
+      if (!doombotData || doombotExcomRows === null || !window.WotanDoombot) {
+        doombotTbody.innerHTML = '<tr><td colspan="8" class="bv-empty">DOOMBOT IS READING THE OFFICIAL HISTORY… loading every registered race to score the top 100 + 3 excommunicado. This can take a few seconds.</td></tr>';
         return;
       }
       const top = doombotTop100();
@@ -3683,7 +3684,20 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
           reading,
         };
       });
-      const sig = [doombotSortMode, state.filter, doombotBandFilter,
+      (doombotExcomRows || []).forEach(drv => {
+        const reading = doombotReadingFor(drv.name);
+        rows.push({
+          name: drv.name,
+          wins: Number(drv.stats && drv.stats.wins || 0),
+          nationality: drv.nationality || '',
+          countryCode: drv.countryCode || '',
+          car: drv.mainCar || drv.car || '',
+          reading,
+          excommunicado: true,
+          coverage: drv.coverage || '',
+        });
+      });
+      const sig = [doombotSortMode, state.filter, doombotBandFilter, rows.length,
         rows.map(r => [r.name, r.wins, r.nationality, r.countryCode, r.car].join('|')).join(';')].join('#');
       if (!force && sig === doombotRenderSig) return;
       doombotRenderSig = sig;
@@ -3710,7 +3724,7 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
           ? `<span class="bv-doombot-nat">${flagBadge ? `<span class="bv-flag-sq" title="${esc(r.nationality)}">${flagBadge}</span>` : ''}<span title="${esc(r.nationality)}">${esc(minifyCountryName(r.nationality, r.countryCode))}</span></span>`
           : '—';
         const carHtml = r.car ? `<span class="bv-table-car-val" title="${esc(r.car)}">${esc(minifyCarName(r.car) || r.car)}</span>` : '—';
-        const nameHtml = `<button type="button" class="bv-driver-name-only" data-player-profile="${esc(r.name)}" title="Open ${esc(r.name)} profile">${esc(r.name)}</button>`;
+        const nameHtml = `<button type="button" class="bv-driver-name-only${r.excommunicado ? ' is-excommunicado' : ''}" data-player-profile="${esc(r.name)}" title="Open ${esc(r.name)} profile">${esc(r.name)}</button>${r.excommunicado ? `<span class="bv-doombot-excom-chip" title="Excommunicado — shown only in the DOOMBOT forensic table${r.coverage ? ' · ' + esc(r.coverage) : ''}">EXCOMMUNICADO</span>` : ''}`;
         if (r.reading.insufficient) {
           return `<tr class="bv-doombot-row is-insufficient">
             <td class="bv-td-pos"><span class="bv-rank-badge">${idx + 1}</span></td>
@@ -3724,8 +3738,8 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
         const bandLabel = r.reading.band[0];
         const bandCls = r.reading.band[1];
         const bgSize = score > 0 ? `${(10000 / score).toFixed(1)}% 100%` : '100% 100%';
-        return `<tr class="bv-doombot-row ${bandCls}">
-          <td class="bv-td-pos"><span class="bv-rank-badge">${idx + 1}</span></td>
+        return `<tr class="bv-doombot-row ${bandCls}${r.excommunicado ? ' is-excommunicado' : ''}">
+          <td class="bv-td-pos"><span class="bv-rank-badge${r.excommunicado ? ' is-excommunicado' : ''}">${idx + 1}</span></td>
           <td class="bv-driver-cell">${nameHtml}</td>
           <td class="bv-td-nat">${natHtml}</td>
           <td class="bv-table-prof-td bv-td-car">${carHtml}</td>
@@ -3734,7 +3748,7 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
           <td class="bv-mono bv-doombot-prob" title="The 0-100 DOOMBOT index expressed as a percentage">${score}%</td>
           <td><span class="bv-doombot-band-chip ${bandCls}">${esc(bandLabel)}</span></td>
         </tr>`;
-      }).join('') : '<tr><td colspan="8" class="bv-empty">No top-100 driver matches this filter.</td></tr>';
+      }).join('') : '<tr><td colspan="8" class="bv-empty">No DOOMBOT driver matches this filter.</td></tr>';
     }
     function activateDoombotTable() {
       if (doombotActivated) return;
@@ -3752,6 +3766,19 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
         doombotLoadError = true;
         renderDoombotTable(true);
       });
+      if (typeof api.loadExcom === 'function') {
+        api.loadExcom().then(map => {
+          doombotExcomRows = Array.from(map.values());
+          doombotRenderSig = '';
+          renderDoombotTable(true);
+        }).catch(() => {
+          doombotExcomRows = [];
+          doombotRenderSig = '';
+          renderDoombotTable(true);
+        });
+      } else {
+        doombotExcomRows = [];
+      }
     }
     if (doombotControlsEl) {
       if (doombotBandSelect) {

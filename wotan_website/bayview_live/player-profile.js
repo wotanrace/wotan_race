@@ -15,6 +15,12 @@
   let achievementsPromise = null;
   let excommData = null;
   let excommPromise = null;
+  // DOOMBOT excommunicado showcase: exactly these 3 banned drivers are shown
+  // ONLY in the DOOMBOT table and in the profile opened from it. They stay
+  // banned/censored in the scoreboard filter and absent from every ranking.
+  const DOOMBOT_EXCOM_NAMES = new Set(['krawella', 'mista__nugz', 'dom_tore']);
+  let doombotExcomData = null;
+  let doombotExcomPromise = null;
   let continentalData = null;
   let continentalPromise = null;
   let khanData = null;
@@ -165,6 +171,14 @@
     if (!forceFresh && recordsInFlight.has(key)) return recordsInFlight.get(key);
     const task = (async () => {
       try {
+        if (isDoombotExcomName(clean)) {
+          const drv = await loadDoombotExcomDriver(clean).catch(() => null);
+          if (drv) {
+            const data = excomProfileRecords(drv);
+            recordsCache.set(key, { at: Date.now(), data });
+            return data;
+          }
+        }
         const slug = slugFallbackCache.get(key) || trackerSlug(clean);
         const url = TRACKER_RAW_BASE + '/drivers/' + slug + '/profile.json' + (forceFresh ? '?_=' + Date.now() : '');
         const res = await fetch(url, { cache: forceFresh ? 'no-store' : 'default' });
@@ -838,6 +852,122 @@
       .finally(() => { if (excommPromise === req) excommPromise = null; });
     excommPromise = req;
     return req;
+  }
+  function isDoombotExcomName(name) {
+    return DOOMBOT_EXCOM_NAMES.has(String(name || '').trim().toLowerCase());
+  }
+  function loadDoombotExcom() {
+    if (doombotExcomData) return Promise.resolve(doombotExcomData);
+    if (doombotExcomPromise) return doombotExcomPromise;
+    const url = new URL('../data/doombot_excommunicado.json', window.location.href);
+    url.searchParams.set('v', '20261228doombot5');
+    doombotExcomPromise = fetch(url, { cache: 'default' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => {
+        const map = new Map();
+        (d && Array.isArray(d.drivers) ? d.drivers : []).forEach(drv => {
+          if (drv && drv.name && DOOMBOT_EXCOM_NAMES.has(String(drv.name).trim().toLowerCase())) {
+            map.set(String(drv.name).trim().toLowerCase(), drv);
+          }
+        });
+        doombotExcomData = map;
+        return map;
+      })
+      .catch(err => { doombotExcomPromise = null; throw err; });
+    return doombotExcomPromise;
+  }
+  function doombotExcomDriver(name) {
+    if (!doombotExcomData) return null;
+    return doombotExcomData.get(String(name || '').trim().toLowerCase()) || null;
+  }
+  async function loadDoombotExcomDriver(name) {
+    if (!isDoombotExcomName(name)) return null;
+    await loadDoombotExcom();
+    return doombotExcomDriver(name);
+  }
+  function excomFmtTime(sec) {
+    if (sec == null || !Number.isFinite(Number(sec))) return '';
+    const t = Number(sec);
+    return `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
+  }
+  function excomProfileRecords(drv) {
+    const races = (Array.isArray(drv.races) ? drv.races : []).slice().sort((a, b) => Number(b.ts || 0) - Number(a.ts || 0));
+    const recentRaces = races.map(r => ({
+      id: r.id,
+      raceNumber: r.n || '—',
+      finishedAt: r.ts,
+      pos: String(r.pos),
+      position: String(r.pos),
+      time: excomFmtTime(r.time),
+      gap: r.gap != null ? `+${Number(r.gap).toFixed(2)}` : '',
+      car: r.car || '',
+      carSource: r.car ? 'race' : '',
+      winner: r.pos === 1,
+      winnerTime: excomFmtTime(r.winnerTime),
+      silverSkullEarned: false,
+      goldSkullEarned: false,
+      goldSkullCount: 1,
+    }));
+    const carMap = new Map();
+    races.forEach(r => {
+      if (!r.car) return;
+      const e = carMap.get(r.car) || { car: r.car, races: 0, wins: 0, podiums: 0, bestTime: '', bestSec: null, lastUsedAt: 0 };
+      e.races += 1;
+      if (r.pos === 1) e.wins += 1;
+      if (Number.isInteger(r.pos) && r.pos <= 3) e.podiums += 1;
+      if (r.pos === 1 && r.time != null && (e.bestSec == null || r.time < e.bestSec)) { e.bestSec = r.time; e.bestTime = excomFmtTime(r.time); }
+      if (Number(r.ts || 0) > e.lastUsedAt) e.lastUsedAt = Number(r.ts || 0);
+      carMap.set(r.car, e);
+    });
+    return {
+      version: 1, ok: true, nickname: drv.name,
+      nationality: drv.nationality || '', countryCode: drv.countryCode || '',
+      car: drv.car || '', profileCar: drv.car || '', lastObservedCar: drv.mainCar || drv.car || '',
+      recordedRaces: Number(drv.recordedRaces || races.length),
+      totalRaces: Number(drv.recordedRaces || races.length),
+      wins: Number(drv.stats && drv.stats.wins || 0),
+      podiums: Number(drv.podiums || 0),
+      bestTime: excomFmtTime(drv.stats && drv.stats.best),
+      goldSkulls: Number(drv.goldSkulls || 0), silverSkulls: Number(drv.silverSkulls || 0), bronzeSkulls: Number(drv.bronzeSkulls || 0),
+      totalBountyValue: Number(drv.totalBountyValue || 0), totalPrize: drv.totalPrize || '$0',
+      recentRaces, latest: recentRaces.slice(0, 10),
+      carStats: Array.from(carMap.values()).map(({ bestSec, ...rest }) => rest),
+      updatedAt: Number(drv.stats && drv.stats.last || 0),
+      excommunicado: true, banned: true, goldMultiplier: Number(drv.goldMultiplier || 1),
+      doombotExcom: true, coverage: drv.coverage || '', coverageNote: drv.note || '',
+    };
+  }
+  function excomReading(drv) {
+    const st = drv.stats || {};
+    return {
+      insufficient: false, score: Number(st.score || 0), band: doombotBand(Number(st.score || 0)),
+      plays: Number(st.plays || 0), wins: Number(st.wins || 0), winrate: Number(st.winrate || 0),
+      medWin: st.medWin != null ? Number(st.medWin) : null, z: Number(st.z || 0),
+      gap: st.gap != null ? Number(st.gap) : null, floor: Number(st.floor || 0),
+      mainCar: drv.mainCar ? [drv.mainCar, Number(st.mainCarPlays || 0)] : null,
+      carMed: st.carMed != null ? Number(st.carMed) : null,
+      otherBest: st.otherBest != null ? Number(st.otherBest) : null,
+      carDelta: st.carDelta != null ? Number(st.carDelta) : null,
+      best: st.best != null ? Number(st.best) : null,
+      sub110: Number(st.sub110 || 0), sub109: Number(st.sub109 || 0), sub108: Number(st.sub108 || 0),
+      debut: st.debut || null, excommunicado: true,
+    };
+  }
+  function excomDriverAggregate(drv) {
+    const st = drv.stats || {};
+    const cars = new Map(); const carTimes = new Map();
+    (Array.isArray(drv.races) ? drv.races : []).forEach(r => {
+      if (!r.car || r.time == null || !Number.isInteger(r.pos)) return;
+      cars.set(r.car, (cars.get(r.car) || 0) + 1);
+      if (!carTimes.has(r.car)) carTimes.set(r.car, []);
+      carTimes.get(r.car).push(Number(r.time));
+    });
+    return {
+      name: drv.name, plays: Number(st.plays || 0), wins: Number(st.wins || 0),
+      best: st.best != null ? Number(st.best) : null,
+      sub110: Number(st.sub110 || 0), sub109: Number(st.sub109 || 0), sub108: Number(st.sub108 || 0),
+      cars, carTimes,
+    };
   }
   function matchExcommunicado(name, profile) {
     const raw = String(name || '').trim();
@@ -1653,7 +1783,9 @@
 
   function profileHtml(name) {
     selectedProfileCar = '';
-    const profile = provider && provider.getProfile(name) || {};
+    const exDrv = doombotExcomDriver(name);
+    const profile = Object.assign({}, provider && provider.getProfile(name) || {},
+      exDrv ? { nickname: exDrv.name, nationality: exDrv.nationality, countryCode: exDrv.countryCode, car: exDrv.car, excommunicado: true, banned: true, goldMultiplier: exDrv.goldMultiplier } : {});
     const rankingList = provider && provider.getData().ranking || [];
     const rankIndex = rankingList.findIndex(row => String(row.winner || '').trim().toLowerCase() === name.trim().toLowerCase());
     const ranking = rankIndex >= 0 ? rankingList[rankIndex] : null;
@@ -1676,7 +1808,7 @@
     const avgDay = avgTimePerDay(name, races);
     const activeHeaderCar = carSummary.latestRaceCar || (profileRecords && profileRecords.lastObservedCar) || profile.car || (profileRecords && profileRecords.car) || '';
     const carLabel = activeHeaderCar || 'Car not set';
-    const rankBadgeText = rank ? '#' + rank : 'UNRANKED';
+    const rankBadgeText = exDrv ? 'EXCOMMUNICADO' : (rank ? '#' + rank : 'UNRANKED');
     return `<div class="bv-profile-content-columns"><section class="bv-profile-left-column"><div class="bv-profile-identity${flagCode ? ' has-flag-bg' : ''}">${flagBg}${profilePhoto}<div class="bv-profile-identity-main"><div class="bv-profile-title-line"><h2>${esc(name)}</h2>${window.WotanBadges ? window.WotanBadges.htmlFor(name, { verified: liveVerifiedSet ? liveVerifiedSet.has(String(name).trim().toLowerCase()) : undefined }) : ''}<i class="bv-profile-status-dot" aria-hidden="true"></i>${(()=>{const _lic=getDriverLicense(name,profile);const _imm=Boolean(_lic.valhalla||_lic.infernal);return `<span class="bv-mortal-chip ${_imm?'is-immortal':'is-mortal'}">${_imm?'IMMORTAL':'MORTAL'}</span>`;})()}<strong class="bv-profile-top-wins">${shownWins.toLocaleString()} WINS</strong><strong class="bv-profile-rank">${esc(rankBadgeText)}</strong><strong class="bv-profile-best" title="Personal Best">BEST ${esc(bestTime)}</strong><strong class="bv-profile-avg" title="Avg. Race Time / Active Day">AVG ${esc(avgDay)}</strong></div><div class="bv-profile-car-line"><p><button type="button" class="bv-profile-car-link bv-profile-identity-country" data-profile-country="${esc(profile.nationality || social && social.nationality || '')}" ${profile.nationality || social && social.nationality ? '' : 'disabled'}>${esc(profile.nationality || social && social.nationality || 'Nationality not set')}</button><span>//</span> <button type="button" class="bv-profile-car-link" data-profile-car="${esc(activeHeaderCar)}" ${activeHeaderCar ? '' : 'disabled'}>${esc(carLabel)}</button></p>${reportControl}</div></div>${renderReactionInline(name)}</div>
       ${renderDoomSeasonSliderFrame(name, profile, ranking, totalWins)}
       <div class="bv-profile-credentials-row">${renderStatusLicenseCard(name, profile)}${renderAchievementsSection(name, totalWins)}</div>
@@ -1812,7 +1944,7 @@
       <p class="bv-playwin-note">Per-car ratio counts only registered races with a recorded car (${playWinCarPlays.toLocaleString()} of ${recordedRaces.toLocaleString()} plays), so per-car plays may add up to less than the overall total.</p>` : '<p class="bv-playwin-note">No registered races with a recorded car yet, so there is no per-car ratio.</p>'}`;
     return `<section class="bv-tab-section bv-stats-tab-wrap" aria-label="${esc(name)} Statistics">
       <header class="bv-tab-hero-bar">
-        <div><span>WOTAN RACE // STATISTICS</span><h3>STATISTICS — ${esc(name)}</h3><p>${recordedRaces.toLocaleString()} recorded races · ${totalWins.toLocaleString()} wins${skulls ? ` · ${skulls.toLocaleString()} skulls` : ''} · ${observedAll.races.toLocaleString()} observed races in sample</p></div>
+        <div><span>WOTAN RACE // STATISTICS</span><h3>STATISTICS — ${esc(name)}</h3><p>${recordedRaces.toLocaleString()} recorded races · ${totalWins.toLocaleString()} wins${skulls ? ` · ${skulls.toLocaleString()} skulls` : ''} · ${observedAll.races.toLocaleString()} observed races in sample${profileRecords && profileRecords.doombotExcom ? ` · <strong class="bv-excom-inline">EXCOMMUNICADO — ${esc(profileRecords.coverage || 'RECOVERED RACES')}</strong>` : ''}</p></div>
       </header>
       <div class="bv-stats-cards">${cards.map(([label, value]) => `<div class="bv-stats-card"><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`).join('')}</div>
       ${playWinHtml}
@@ -1912,6 +2044,8 @@
   // STATISTICS section and the Bayview Live DOOMBOT table both use this,
   // so the same driver always shows the same score in both places.
   function doombotDriverReading(name, data) {
+    const exDrv = doombotExcomDriver(name);
+    if (exDrv) return excomReading(exDrv);
     const d = data && data.drivers ? data.drivers.get(String(name || '').trim().toLowerCase()) : null;
     if (!d || d.plays < 30) return { insufficient: true, plays: d ? d.plays : 0, wins: d ? d.wins : 0 };
     const medWin = data.median(d.winTimes);
@@ -1936,7 +2070,10 @@
     };
   }
   // Shared with the Bayview Live DOOMBOT table (page.bayview_live.js).
-  window.WotanDoombot = { loadData: loadDoombotData, reading: doombotDriverReading, band: doombotBand };
+  window.WotanDoombot = {
+    loadData: loadDoombotData, reading: doombotDriverReading, band: doombotBand,
+    loadExcom: loadDoombotExcom, excomDriver: doombotExcomDriver, isExcom: isDoombotExcomName,
+  };
   function renderDoombotTabHtml(name, data) {
     const fmt = (t) => t == null ? '—' : `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
     const warn = `<div class="bv-doombot-warn" role="note"><strong>⚠ ATTENTION — DOOMBOT DOES NOT BAN ANYONE.</strong><p>DOOMBOT is a forensic statistical analysis system created by Wotan. It was deliberately built to <b>never issue an excommunicado order</b>. Its job is to deliver clean, comparable data so it can be analyzed <b>together with the race replays</b> — replays are never discarded and are fundamental to every bounty hunt / excommunicado analysis. Statistics alone never ban a driver.</p></div>`;
@@ -1946,9 +2083,10 @@
         <p>It also measures the median gap to 2nd place, how often the driver breaks 1:10 / 1:09 / 1:08, the <b>artificial floor</b> (wins repeated within 0.30s of the personal best — humans have an isolated best with a tail, a constant speed multiplier leaves a repeated floor), and the <b>debut curve</b> (how many registered races until the first elite-level time). The thermometer score is a transparent weighted sum of those signals: median deviation 25% · main-car record delta 25% · proportional winrate 18% · gap to 2nd 10% · debut curve 8% · artificial floor 7% · sub-1:09 rate 7%. Bands: under 15 AUTHENTIC · 15–29 WATCH · 30–59 SUSPECT · 60+ STRONGLY SUSPECT.</p>
         <p>Only registered races from the official history are counted. Car data exists only for part of the history, so main-car metrics use races with a recorded car and say so. A high reading is a reason to open the replays — never a verdict by itself.</p>
       </div>`;
-    const head = `<header class="bv-tab-hero-bar"><div><span>WOTAN RACE // STATISTICS // DOOMBOT</span><h3>DOOMBOT — ${esc(name)}</h3><p>Forensic statistical analysis · registered races only</p></div></header>`;
+    const exDrv = doombotExcomDriver(name);
+    const head = `<header class="bv-tab-hero-bar"><div><span>WOTAN RACE // STATISTICS // DOOMBOT</span><h3>DOOMBOT — ${esc(name)}</h3><p>Forensic statistical analysis · registered races only${exDrv ? ` · <strong class="bv-excom-inline">EXCOMMUNICADO — ${esc(exDrv.coverage || 'RECOVERED RACES')}</strong>` : ''}</p></div></header>`;
     if (!data) return `<section class="bv-tab-section bv-doombot-wrap" aria-label="${esc(name)} DOOMBOT">${head}<div class="bv-ach-empty"><span>DOOMBOT IS READING THE OFFICIAL HISTORY…</span><small>Loading every registered race to build the comparison. This can take a few seconds.</small></div>${warn}</section>`;
-    const d = data.drivers.get(String(name || '').trim().toLowerCase());
+    const d = exDrv ? excomDriverAggregate(exDrv) : data.drivers.get(String(name || '').trim().toLowerCase());
     const reading = doombotDriverReading(name, data);
     if (reading.insufficient) {
       return `<section class="bv-tab-section bv-doombot-wrap" aria-label="${esc(name)} DOOMBOT">${head}
@@ -2246,11 +2384,12 @@
     const bestRaces = (!selectedCarEntry && profileRecords && Array.isArray(profileRecords.best) && profileRecords.best.length >= 10)
       ? profileRecords.best
       : races.filter(r => r.winner && resolveRaceMs(r)).sort((a, b) => resolveRaceMs(a) - resolveRaceMs(b)).slice(0, 10);
-    const rows = profileRaceMode === 'best' ? bestRaces : races.slice(0,10);
-    const title = profileRaceMode === 'best' ? '10 BEST WINS' : 'LAST 10 RACES';
+    const exDrv = doombotExcomDriver(name);
+    const rows = profileRaceMode === 'best' ? bestRaces : (exDrv ? races : races.slice(0,10));
+    const title = profileRaceMode === 'best' ? '10 BEST WINS' : (exDrv ? 'ALL RECOVERED RACES' : 'LAST 10 RACES');
     const detail = selectedCarEntry
       ? `${selectedCarEntry.shortCar.toUpperCase()} ONLY`
-      : (profileRaceMode === 'best' ? 'LOWEST WIN TIME' : 'NEWEST FIRST');
+      : (profileRaceMode === 'best' ? 'LOWEST WIN TIME' : (exDrv ? `${races.length.toLocaleString()} RECOVERED · EXCOMMUNICADO` : 'NEWEST FIRST'));
     const formatRaceMs = (ms) => {
       const totalCs = Math.max(0, Math.round(ms / 10));
       const mins = Math.floor(totalCs / 6000);
@@ -2269,7 +2408,7 @@
       const min = String(d.getMinutes()).padStart(2, '0');
       return `${day}/${mon}, ${hr}:${min}`;
     };
-    const rowsHtml = Array.from({length:10},(_,index)=>{
+    const rowsHtml = Array.from({length:(exDrv && profileRaceMode !== 'best' ? rows.length : 10)},(_,index)=>{
       const race=rows[index];
       if(!race) return `<div class="bv-profile-race is-empty"><b>${index+1}</b><span>—</span><time>—</time><span class="bv-profile-race-car-name">—</span><span>—</span><strong>—</strong><i class="bv-profile-race-gap">—</i><i class="bv-profile-race-diff">—</i><em>—</em></div>`;
       const ms = resolveRaceMs(race);
@@ -2283,10 +2422,10 @@
       const skull = (race.silverSkullEarned ? skullIcon('silver', 'Silver skull earned in this race') : '') + (race.goldSkullEarned ? skullIcon('gold', 'Gold skull earned in this race') : '');
       const raceCar = String(race.carSource || '').toLowerCase() === 'race' ? String(race.car || '').trim() : '';
       const carCell = `<span class="bv-profile-race-car-name">${esc(raceCar || '—')}</span>`;
-      return `<div class="bv-profile-race"><b>${index+1}</b><span class="bv-profile-race-number">#${esc(race.number)}${skull}</span><time>${esc(date)}</time>${carCell}<span class="${race.winner?'is-win':'is-place'}">${race.winner?'WIN':`PLACE <b>${esc(race.pos||'—')}</b>`}</span><strong>${esc(displayTime)}</strong><i class="bv-profile-race-gap ${gapInfo.cls}">${esc(gapInfo.text)}</i><i class="bv-profile-race-diff ${diff<0?'is-faster':diff>0?'is-slower':''}">${esc(diffText)}</i><em>${esc(bestTime)}</em></div>`;
+      return `<div class="bv-profile-race${exDrv ? ' is-excommunicado' : ''}"><b>${index+1}</b><span class="bv-profile-race-number">#${esc(race.number)}${skull}</span><time>${esc(date)}</time>${carCell}<span class="${race.winner?'is-win':'is-place'}">${race.winner?'WIN':`PLACE <b>${esc(race.pos||'—')}</b>`}</span><strong>${esc(displayTime)}</strong><i class="bv-profile-race-gap ${gapInfo.cls}">${esc(gapInfo.text)}</i><i class="bv-profile-race-diff ${diff<0?'is-faster':diff>0?'is-slower':''}">${esc(diffText)}</i><em>${esc(bestTime)}</em>${exDrv ? '<span class="bv-excom-race-tag">EXCOMMUNICADO</span>' : ''}</div>`;
     }).join('');
     const resetCarBtn = selectedCarEntry ? `<button type="button" class="bv-profile-race-reset-car" data-profile-car-filter="">ALL CARS</button>` : '';
-    return `<section class="bv-profile-race-frame"><div class="bv-profile-race-frame-head"><div><h3>${title}</h3><span>// ${detail}</span></div><div class="bv-profile-race-head-actions">${resetCarBtn}<button type="button" data-profile-race-toggle>${profileRaceMode==='best'?'SHOW LAST 10':'SHOW BEST 10'}</button></div></div><div class="bv-profile-race-column-head"><span>#</span><span>RACE</span><span>DATE</span><span>CAR</span><span>RESULT</span><span>${profileRaceMode==='best'?'WIN TIME':'TIME'}</span><span>GAP</span><span>DIFF</span><span>BEST</span></div><div class="bv-profile-race-list">${rowsHtml}</div></section>`;
+    return `<section class="bv-profile-race-frame${exDrv ? ' is-excommunicado' : ''}"><div class="bv-profile-race-frame-head"><div><h3>${title}</h3><span>// ${detail}</span></div><div class="bv-profile-race-head-actions">${resetCarBtn}<button type="button" data-profile-race-toggle>${profileRaceMode==='best'?(exDrv?'SHOW ALL RECOVERED':'SHOW LAST 10'):'SHOW BEST 10'}</button></div></div><div class="bv-profile-race-column-head"><span>#</span><span>RACE</span><span>DATE</span><span>CAR</span><span>RESULT</span><span>${profileRaceMode==='best'?'WIN TIME':'TIME'}</span><span>GAP</span><span>DIFF</span><span>BEST</span>${exDrv ? '<span class="bv-excom-col-head">STATUS</span>' : ''}</div><div class="bv-profile-race-list">${rowsHtml}</div>${exDrv && exDrv.note ? `<p class="bv-excom-race-note">${esc(exDrv.note)}</p>` : ''}</section>`;
   }
   function openCarRanking(car) {
     const model = String(car || '').trim();
@@ -3105,6 +3244,13 @@
       if (activeTab === 'overview') patchOverviewRaces();
       else if (activeTab === 'achievements' || activeTab === 'statistics') renderTab();
     }).catch(() => {});
+    if (isDoombotExcomName(currentName)) {
+      loadDoombotExcom().then(() => {
+        if (!isAlive()) return;
+        if (activeTab === 'overview') patchOverviewRaces();
+        else if (activeTab === 'statistics') renderTab();
+      }).catch(() => {});
+    }
     if (!socialLoaded) {
       getProfileSocial(false).then(() => {
         if (!isAlive()) return;
