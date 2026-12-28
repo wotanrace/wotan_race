@@ -1905,23 +1905,15 @@
     const score = Math.round(100 * Object.keys(weights).reduce((s, k) => s + parts[k] * weights[k], 0));
     return { score, parts, weights };
   }
-  function renderDoombotTabHtml(name, data) {
-    const fmt = (t) => t == null ? '—' : `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
-    const warn = `<div class="bv-doombot-warn" role="note"><strong>⚠ ATTENTION — DOOMBOT DOES NOT BAN ANYONE.</strong><p>DOOMBOT is a forensic statistical analysis system created by Wotan. It was deliberately built to <b>never issue an excommunicado order</b>. Its job is to deliver clean, comparable data so it can be analyzed <b>together with the race replays</b> — replays are never discarded and are fundamental to every bounty hunt / excommunicado analysis. Statistics alone never ban a driver.</p></div>`;
-    const how = `<div class="bv-tab-subhead"><h4>HOW DOOMBOT COMPARES</h4><span>FORENSIC STATISTICAL ANALYSIS</span></div>
-      <div class="bv-doombot-how">
-        <p>DOOMBOT is a <b>Forensic Statistical Analysis</b> system based on scientific and mathematical models. Every driver is compared against three references at the same time: <b>(1) the field</b> — the median winner time of the last 3,000 registered races, using median and MAD (robust statistics that resist outliers); <b>(2) the same car</b> — the driver's median in their main car versus the best time any other driver ever set in that car; and <b>(3) the contemporary elite</b> — the most-winning established drivers of the era.</p>
-        <p>It also measures the median gap to 2nd place, how often the driver breaks 1:10 / 1:09 / 1:08, the <b>artificial floor</b> (wins repeated within 0.30s of the personal best — humans have an isolated best with a tail, a constant speed multiplier leaves a repeated floor), and the <b>debut curve</b> (how many registered races until the first elite-level time). The thermometer score is a transparent weighted sum of those signals: median deviation 25% · main-car record delta 25% · proportional winrate 18% · gap to 2nd 10% · debut curve 8% · artificial floor 7% · sub-1:09 rate 7%. Bands: under 15 AUTHENTIC · 15–29 WATCH · 30–59 SUSPECT · 60+ STRONGLY SUSPECT.</p>
-        <p>Only registered races from the official history are counted. Car data exists only for part of the history, so main-car metrics use races with a recorded car and say so. A high reading is a reason to open the replays — never a verdict by itself.</p>
-      </div>`;
-    const head = `<header class="bv-tab-hero-bar"><div><span>WOTAN RACE // STATISTICS // DOOMBOT</span><h3>DOOMBOT — ${esc(name)}</h3><p>Forensic statistical analysis · registered races only</p></div></header>`;
-    if (!data) return `<section class="bv-tab-section bv-doombot-wrap" aria-label="${esc(name)} DOOMBOT">${head}<div class="bv-ach-empty"><span>DOOMBOT IS READING THE OFFICIAL HISTORY…</span><small>Loading every registered race to build the comparison. This can take a few seconds.</small></div>${warn}</section>`;
-    const d = data.drivers.get(String(name || '').trim().toLowerCase());
-    if (!d || d.plays < 30) {
-      return `<section class="bv-tab-section bv-doombot-wrap" aria-label="${esc(name)} DOOMBOT">${head}
-        <div class="bv-ach-empty"><span>INSUFFICIENT DATA</span><small>${d ? `${d.plays.toLocaleString()} registered finishes` : 'No registered finishes'} — DOOMBOT needs at least 30 registered plays before it will read a driver. No score is shown rather than a false one.</small></div>
-        ${warn}${how}</section>`;
-    }
+  function doombotBand(score) {
+    return score >= 60 ? ['STRONGLY SUSPECT', 'is-strong'] : score >= 30 ? ['SUSPECT', 'is-suspect'] : score >= 15 ? ['WATCH', 'is-watch'] : ['AUTHENTIC', 'is-authentic'];
+  }
+  // Single source of truth for a driver's DOOMBOT reading: the profile
+  // STATISTICS section and the Bayview Live DOOMBOT table both use this,
+  // so the same driver always shows the same score in both places.
+  function doombotDriverReading(name, data) {
+    const d = data && data.drivers ? data.drivers.get(String(name || '').trim().toLowerCase()) : null;
+    if (!d || d.plays < 30) return { insufficient: true, plays: d ? d.plays : 0, wins: d ? d.wins : 0 };
     const medWin = data.median(d.winTimes);
     const z = medWin == null ? 0 : (medWin - data.eraMedian) / (1.4826 * data.eraMad);
     const gap = data.median(d.gaps);
@@ -1936,7 +1928,35 @@
     }
     const m = { plays: d.plays, wins: d.wins, winrate: d.wins / d.plays, z, gap, floor, debut: d.debut, sub109: d.sub109, carDelta };
     const { score } = doombotScore(m);
-    const band = score >= 60 ? ['STRONGLY SUSPECT', 'is-strong'] : score >= 30 ? ['SUSPECT', 'is-suspect'] : score >= 15 ? ['WATCH', 'is-watch'] : ['AUTHENTIC', 'is-authentic'];
+    return {
+      insufficient: false, score, band: doombotBand(score),
+      plays: d.plays, wins: d.wins, winrate: m.winrate,
+      medWin, z, gap, floor, mainCar, carMed, otherBest, carDelta,
+      best: d.best, sub110: d.sub110, sub109: d.sub109, sub108: d.sub108, debut: d.debut,
+    };
+  }
+  // Shared with the Bayview Live DOOMBOT table (page.bayview_live.js).
+  window.WotanDoombot = { loadData: loadDoombotData, reading: doombotDriverReading, band: doombotBand };
+  function renderDoombotTabHtml(name, data) {
+    const fmt = (t) => t == null ? '—' : `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
+    const warn = `<div class="bv-doombot-warn" role="note"><strong>⚠ ATTENTION — DOOMBOT DOES NOT BAN ANYONE.</strong><p>DOOMBOT is a forensic statistical analysis system created by Wotan. It was deliberately built to <b>never issue an excommunicado order</b>. Its job is to deliver clean, comparable data so it can be analyzed <b>together with the race replays</b> — replays are never discarded and are fundamental to every bounty hunt / excommunicado analysis. Statistics alone never ban a driver.</p></div>`;
+    const how = `<div class="bv-tab-subhead"><h4>HOW DOOMBOT COMPARES</h4><span>FORENSIC STATISTICAL ANALYSIS</span></div>
+      <div class="bv-doombot-how">
+        <p>DOOMBOT is a <b>Forensic Statistical Analysis</b> system based on scientific and mathematical models. Every driver is compared against three references at the same time: <b>(1) the field</b> — the median winner time of the last 3,000 registered races, using median and MAD (robust statistics that resist outliers); <b>(2) the same car</b> — the driver's median in their main car versus the best time any other driver ever set in that car; and <b>(3) the contemporary elite</b> — the most-winning established drivers of the era.</p>
+        <p>It also measures the median gap to 2nd place, how often the driver breaks 1:10 / 1:09 / 1:08, the <b>artificial floor</b> (wins repeated within 0.30s of the personal best — humans have an isolated best with a tail, a constant speed multiplier leaves a repeated floor), and the <b>debut curve</b> (how many registered races until the first elite-level time). The thermometer score is a transparent weighted sum of those signals: median deviation 25% · main-car record delta 25% · proportional winrate 18% · gap to 2nd 10% · debut curve 8% · artificial floor 7% · sub-1:09 rate 7%. Bands: under 15 AUTHENTIC · 15–29 WATCH · 30–59 SUSPECT · 60+ STRONGLY SUSPECT.</p>
+        <p>Only registered races from the official history are counted. Car data exists only for part of the history, so main-car metrics use races with a recorded car and say so. A high reading is a reason to open the replays — never a verdict by itself.</p>
+      </div>`;
+    const head = `<header class="bv-tab-hero-bar"><div><span>WOTAN RACE // STATISTICS // DOOMBOT</span><h3>DOOMBOT — ${esc(name)}</h3><p>Forensic statistical analysis · registered races only</p></div></header>`;
+    if (!data) return `<section class="bv-tab-section bv-doombot-wrap" aria-label="${esc(name)} DOOMBOT">${head}<div class="bv-ach-empty"><span>DOOMBOT IS READING THE OFFICIAL HISTORY…</span><small>Loading every registered race to build the comparison. This can take a few seconds.</small></div>${warn}</section>`;
+    const d = data.drivers.get(String(name || '').trim().toLowerCase());
+    const reading = doombotDriverReading(name, data);
+    if (reading.insufficient) {
+      return `<section class="bv-tab-section bv-doombot-wrap" aria-label="${esc(name)} DOOMBOT">${head}
+        <div class="bv-ach-empty"><span>INSUFFICIENT DATA</span><small>${d ? `${d.plays.toLocaleString()} registered finishes` : 'No registered finishes'} — DOOMBOT needs at least 30 registered plays before it will read a driver. No score is shown rather than a false one.</small></div>
+        ${warn}${how}</section>`;
+    }
+    const { medWin, z, gap, floor, mainCar, carMed, otherBest, carDelta, score, band } = reading;
+    const m = { winrate: reading.winrate };
     const pulseDur = score < 15 ? '0s' : `${Math.max(0.45, 2.4 - score / 45).toFixed(2)}s`;
     // Elite reference: 7 most-winning drivers with 300+ plays, excluding the subject.
     const elite = Array.from(data.drivers.values()).filter(x => x.plays >= 300 && x.name.toLowerCase() !== String(name).trim().toLowerCase()).sort((a, b) => b.wins - a.wins).slice(0, 7);

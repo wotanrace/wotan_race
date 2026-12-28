@@ -1086,6 +1086,56 @@
           </div>
         </section>
 
+        <section id="bvDoombotCard" class="hud-card bv-doombot-card" aria-label="DOOMBOT forensic table, top 100 drivers">
+          <div class="hud-card-header roster-card-header bv-doombot-header">
+            <div class="bv-ranking-title-row">
+              <span>DOOMBOT <span class="hud-header-accent">//</span> FORENSIC TABLE · TOP 100</span>
+            </div>
+            <div class="bv-header-controls bv-doombot-controls">
+              <div class="bv-header-search-wrap">
+                <input id="bvDoombotSearch" class="bv-search-input bv-header-search" type="search" placeholder="Search driver..." autocomplete="off" aria-label="Search DOOMBOT table by nickname">
+              </div>
+              <label class="bv-doombot-band-wrap"><span class="bv-filter-prefix"><span class="bv-filter-slash">//</span> BAND</span>
+                <select id="bvDoombotBand" class="bv-doombot-band-select" aria-label="Filter DOOMBOT table by band">
+                  <option value="">ALL BANDS</option>
+                  <option value="STRONGLY SUSPECT">STRONGLY SUSPECT</option>
+                  <option value="SUSPECT">SUSPECT</option>
+                  <option value="WATCH">WATCH</option>
+                  <option value="AUTHENTIC">AUTHENTIC</option>
+                  <option value="INSUFFICIENT DATA">INSUFFICIENT DATA</option>
+                </select>
+              </label>
+              <div class="bv-doombot-sort" role="group" aria-label="DOOMBOT sort order">
+                <button type="button" class="bv-doombot-sort-btn is-active" data-doombot-sort="suspect" aria-pressed="true">MOST SUSPECT FIRST</button>
+                <button type="button" class="bv-doombot-sort-btn" data-doombot-sort="clean" aria-pressed="false">CLEANEST FIRST</button>
+              </div>
+              <span id="bvDoombotCount" class="bv-doombot-count" aria-live="polite">— / 100</span>
+            </div>
+          </div>
+          <div id="bvDoombotBody" class="bv-doombot-body">
+            <p class="bv-doombot-note" role="note"><strong>⚠ DOOMBOT DOES NOT BAN ANYONE.</strong> Forensic statistical analysis by Wotan — it never issues an excommunicado order; it delivers clean data to be analyzed together with the race replays, which are fundamental to every bounty hunt / excommunicado analysis. The % column is the 0–100 index expressed as a percentage (estimated probability by the index, not a literal statistical probability). Same score as the DOOMBOT section inside each driver's profile STATISTICS.</p>
+            <div class="bv-table-wrap">
+              <table class="bv-table bv-doombot-rank-table">
+                <thead>
+                  <tr>
+                    <th class="bv-th-pos">#</th>
+                    <th class="bv-th-driver">NICKNAME</th>
+                    <th class="bv-th-nat">NATIONALITY</th>
+                    <th class="bv-th-car">CAR</th>
+                    <th class="bv-th-cheatbar">CHEAT BAR</th>
+                    <th class="bv-th-score" title="DOOMBOT score, 0 to 100">SCORE</th>
+                    <th class="bv-th-prob" title="The 0-100 index expressed as a percentage">PROBABILITY</th>
+                    <th class="bv-th-band">BAND</th>
+                  </tr>
+                </thead>
+                <tbody id="bvDoombotTbody">
+                  <tr><td colspan="8" class="bv-empty" id="bvDoombotStatus">DOOMBOT table loads when this section scrolls into view.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
         <section id="bvTop3Card" class="hud-card bv-top3-card" aria-label="Top 3 Overall">
           <div class="hud-card-header roster-card-header bv-centered-header">
             <span>TOP 3 <span class="hud-header-accent">//</span> OVERALL</span>
@@ -1290,7 +1340,23 @@
     const historyCountEl = document.getElementById('bvHistoryCount');
     const historyListEl = document.getElementById('bvHistoryList');
     const historyCollapseToggle = document.getElementById('bvHistoryCollapseToggle');
+    const doombotCard = document.getElementById('bvDoombotCard');
+    const doombotTbody = document.getElementById('bvDoombotTbody');
+    const doombotCountEl = document.getElementById('bvDoombotCount');
+    const doombotSearchInput = document.getElementById('bvDoombotSearch');
+    const doombotBandSelect = document.getElementById('bvDoombotBand');
     const raceLookup = new Map();
+    // DOOMBOT table state: archive loads lazily, only when the section is
+    // about to be seen; readings are cached per driver for the session.
+    let doombotActivated = false;
+    let doombotLoadStarted = false;
+    let doombotData = null;
+    let doombotLoadError = false;
+    let doombotSortMode = 'suspect';
+    let doombotFilterText = '';
+    let doombotBandFilter = '';
+    let doombotRenderSig = '';
+    const doombotReadingCache = new Map();
 
     function getDriverProfile(name) {
       const k = String(name || '').trim().toLowerCase();
@@ -1526,6 +1592,7 @@
       renderPodium();
       renderRankingViews();
       if (state.data) renderLastRaceAndHistory();
+      renderDoombotTable();
     }
 
     function mergeProfiles(incoming, saveToDisk) {
@@ -3579,6 +3646,159 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
     });
     window.addEventListener('resize', () => { requestAnimationFrame(fitSpotlightDriverName); }, { passive: true });
 
+    function doombotTop100() {
+      const ranking = (state.data && Array.isArray(state.data.ranking)) ? state.data.ranking : [];
+      return ranking.slice()
+        .sort((a, b) => (Number(b.wins || 0) - Number(a.wins || 0)) || (Number(a.rank || 0) - Number(b.rank || 0)))
+        .slice(0, 100);
+    }
+    function doombotReadingFor(name) {
+      const key = String(name || '').trim().toLowerCase();
+      if (!doombotReadingCache.has(key)) {
+        doombotReadingCache.set(key, window.WotanDoombot.reading(name, doombotData));
+      }
+      return doombotReadingCache.get(key);
+    }
+    function renderDoombotTable(force) {
+      if (!doombotCard || !doombotTbody || !doombotActivated) return;
+      if (doombotLoadError) {
+        doombotTbody.innerHTML = '<tr><td colspan="8" class="bv-empty">DOOMBOT could not read the official history right now. Reload the page to try again.</td></tr>';
+        if (doombotCountEl) doombotCountEl.textContent = '— / 100';
+        return;
+      }
+      if (!doombotData || !window.WotanDoombot) {
+        doombotTbody.innerHTML = '<tr><td colspan="8" class="bv-empty">DOOMBOT IS READING THE OFFICIAL HISTORY… loading every registered race to score the top 100. This can take a few seconds.</td></tr>';
+        return;
+      }
+      const top = doombotTop100();
+      if (!top.length) {
+        doombotTbody.innerHTML = '<tr><td colspan="8" class="bv-empty">Waiting for the overall ranking…</td></tr>';
+        return;
+      }
+      const rows = top.map(entry => {
+        const name = String(entry.winner || '');
+        const prof = getDriverProfile(name);
+        const reading = doombotReadingFor(name);
+        const car = (prof && prof.car) || (reading && reading.mainCar ? reading.mainCar[0] : '');
+        return {
+          name,
+          wins: Number(entry.wins || 0),
+          nationality: (prof && prof.nationality) || '',
+          countryCode: (prof && prof.countryCode) || '',
+          car: car || '',
+          reading,
+        };
+      });
+      const sig = [doombotSortMode, doombotFilterText, doombotBandFilter,
+        rows.map(r => [r.name, r.wins, r.nationality, r.countryCode, r.car].join('|')).join(';')].join('#');
+      if (!force && sig === doombotRenderSig) return;
+      doombotRenderSig = sig;
+      const needle = doombotFilterText.trim().toLowerCase();
+      const visible = rows.filter(r => {
+        if (needle && !r.name.toLowerCase().includes(needle)) return false;
+        if (doombotBandFilter) {
+          const band = r.reading.insufficient ? 'INSUFFICIENT DATA' : r.reading.band[0];
+          if (band !== doombotBandFilter) return false;
+        }
+        return true;
+      }).sort((a, b) => {
+        const ai = a.reading.insufficient, bi = b.reading.insufficient;
+        if (ai !== bi) return ai ? 1 : -1; // insufficient data always last
+        if (ai && bi) return b.wins - a.wins;
+        return doombotSortMode === 'clean'
+          ? (a.reading.score - b.reading.score) || (b.wins - a.wins)
+          : (b.reading.score - a.reading.score) || (b.wins - a.wins);
+      });
+      if (doombotCountEl) doombotCountEl.textContent = `${visible.length} / ${rows.length}`;
+      doombotTbody.innerHTML = visible.length ? visible.map((r, idx) => {
+        const flagBadge = (r.nationality || r.countryCode) ? renderFlagBadgeHtml(r.nationality, r.countryCode) : '';
+        const natHtml = r.nationality
+          ? `<span class="bv-doombot-nat">${flagBadge ? `<span class="bv-flag-sq" title="${esc(r.nationality)}">${flagBadge}</span>` : ''}<span title="${esc(r.nationality)}">${esc(minifyCountryName(r.nationality, r.countryCode))}</span></span>`
+          : '—';
+        const carHtml = r.car ? `<span class="bv-table-car-val" title="${esc(r.car)}">${esc(minifyCarName(r.car) || r.car)}</span>` : '—';
+        const nameHtml = `<button type="button" class="bv-driver-name-only" data-player-profile="${esc(r.name)}" title="Open ${esc(r.name)} profile">${esc(r.name)}</button>`;
+        if (r.reading.insufficient) {
+          return `<tr class="bv-doombot-row is-insufficient">
+            <td class="bv-td-pos"><span class="bv-rank-badge">${idx + 1}</span></td>
+            <td class="bv-driver-cell">${nameHtml}</td>
+            <td class="bv-td-nat">${natHtml}</td>
+            <td class="bv-table-prof-td bv-td-car">${carHtml}</td>
+            <td colspan="4" class="bv-doombot-insufficient">INSUFFICIENT DATA <small>(${r.reading.plays.toLocaleString()} registered plays · needs 30+)</small></td>
+          </tr>`;
+        }
+        const score = r.reading.score;
+        const bandLabel = r.reading.band[0];
+        const bandCls = r.reading.band[1];
+        const bgSize = score > 0 ? `${(10000 / score).toFixed(1)}% 100%` : '100% 100%';
+        return `<tr class="bv-doombot-row ${bandCls}">
+          <td class="bv-td-pos"><span class="bv-rank-badge">${idx + 1}</span></td>
+          <td class="bv-driver-cell">${nameHtml}</td>
+          <td class="bv-td-nat">${natHtml}</td>
+          <td class="bv-table-prof-td bv-td-car">${carHtml}</td>
+          <td class="bv-td-cheatbar"><span class="bv-doombot-cheat-track" role="img" aria-label="DOOMBOT cheat bar ${score} of 100, ${esc(bandLabel)}"><span class="bv-doombot-cheat-fill${score >= 60 ? ' is-pulse' : ''}" style="width:${score}%;background-size:${bgSize}"></span></span></td>
+          <td class="bv-mono bv-doombot-score">${score}/100</td>
+          <td class="bv-mono bv-doombot-prob" title="The 0-100 DOOMBOT index expressed as a percentage">${score}%</td>
+          <td><span class="bv-doombot-band-chip ${bandCls}">${esc(bandLabel)}</span></td>
+        </tr>`;
+      }).join('') : '<tr><td colspan="8" class="bv-empty">No top-100 driver matches this filter.</td></tr>';
+    }
+    function activateDoombotTable() {
+      if (doombotActivated) return;
+      doombotActivated = true;
+      if (doombotLoadStarted) { renderDoombotTable(true); return; }
+      doombotLoadStarted = true;
+      renderDoombotTable(true);
+      const api = window.WotanDoombot;
+      if (!api || typeof api.loadData !== 'function') { doombotLoadError = true; renderDoombotTable(true); return; }
+      api.loadData().then(data => {
+        doombotData = data;
+        doombotRenderSig = '';
+        renderDoombotTable(true);
+      }).catch(() => {
+        doombotLoadError = true;
+        renderDoombotTable(true);
+      });
+    }
+    if (doombotCard) {
+      if ('IntersectionObserver' in window) {
+        const doombotObserver = new IntersectionObserver(entries => {
+          if (entries.some(en => en.isIntersecting)) {
+            doombotObserver.disconnect();
+            activateDoombotTable();
+          }
+        }, { rootMargin: '600px 0px' });
+        doombotObserver.observe(doombotCard);
+      } else {
+        activateDoombotTable();
+      }
+      if (doombotSearchInput) {
+        doombotSearchInput.addEventListener('input', ev => {
+          doombotFilterText = ev.target.value || '';
+          activateDoombotTable();
+          renderDoombotTable();
+        });
+      }
+      if (doombotBandSelect) {
+        doombotBandSelect.addEventListener('change', ev => {
+          doombotBandFilter = ev.target.value || '';
+          activateDoombotTable();
+          renderDoombotTable();
+        });
+      }
+      doombotCard.querySelectorAll('[data-doombot-sort]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          doombotSortMode = btn.getAttribute('data-doombot-sort') === 'clean' ? 'clean' : 'suspect';
+          doombotCard.querySelectorAll('[data-doombot-sort]').forEach(b => {
+            const active = b === btn;
+            b.classList.toggle('is-active', active);
+            b.setAttribute('aria-pressed', active ? 'true' : 'false');
+          });
+          activateDoombotTable();
+          renderDoombotTable();
+        });
+      });
+    }
+
     function renderAllDataViews() {
       raceLookup.clear();
       renderTelemetry();
@@ -3586,6 +3806,7 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
       renderPodium();
       renderRankingViews();
       renderLastRaceAndHistory();
+      renderDoombotTable();
     }
 
     function bindCollapse(toggleBtn, bodyEl, cardEl, stateKey, labelName) {

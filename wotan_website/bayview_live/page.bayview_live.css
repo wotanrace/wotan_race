@@ -6317,3 +6317,65 @@ body {
   .bv-lw-trophy-2, .bv-lw-trophy-3 { height: 60px; }
   .bv-lw-kpis { grid-template-columns: repeat(2, minmax(74px, 1fr)); }
 }
+
+/* DOOMBOT forensic table (top 100) — same visual language as the ranking */
+.bv-doombot-controls { flex-wrap: wrap; gap: 10px; }
+.bv-doombot-band-wrap { display: inline-flex; align-items: center; gap: 8px; }
+.bv-doombot-band-select {
+  background: #101118; color: #e8ecf4; border: 1px solid #35384c; border-radius: 6px;
+  padding: 7px 8px; font: 800 0.62rem Orbitron, sans-serif; letter-spacing: 0.06em;
+  outline: none; cursor: pointer;
+}
+.bv-doombot-band-select:focus { border-color: #39e07a; box-shadow: 0 0 0 1px rgba(57,224,122,.45); }
+.bv-doombot-sort { display: inline-flex; border: 1px solid #35384c; border-radius: 6px; overflow: hidden; }
+.bv-doombot-sort-btn {
+  background: #101118; color: #8a93a3; border: 0; padding: 8px 11px; cursor: pointer;
+  font: 800 0.62rem Orbitron, sans-serif; letter-spacing: 0.06em; white-space: nowrap;
+}
+.bv-doombot-sort-btn + .bv-doombot-sort-btn { border-left: 1px solid #35384c; }
+.bv-doombot-sort-btn:hover { color: #fff; }
+.bv-doombot-sort-btn.is-active { background: linear-gradient(135deg, rgba(57,224,122,.22), rgba(57,224,122,.06)); color: #39e07a; box-shadow: inset 0 0 0 1px rgba(57,224,122,.5); }
+.bv-doombot-count { color: #39e07a; font: 800 0.68rem Orbitron, sans-serif; letter-spacing: 0.06em; white-space: nowrap; }
+.bv-doombot-body { padding: 0 0 6px; }
+.bv-doombot-note {
+  margin: 12px 14px 4px; padding: 10px 13px; border: 1px solid rgba(255,154,61,.65); border-radius: 9px;
+  background: linear-gradient(145deg, rgba(255,154,61,.12), rgba(255,64,64,.06));
+  color: #e8ecf4; font: 600 11.5px/1.55 'Exo 2', sans-serif;
+}
+.bv-doombot-note strong { color: #ffb35c; font-family: Orbitron, sans-serif; font-size: 11px; letter-spacing: .05em; }
+.bv-doombot-rank-table { min-width: 820px; }
+.bv-doombot-rank-table th.bv-th-cheatbar, .bv-doombot-rank-table td.bv-td-cheatbar { width: 24%; min-width: 170px; }
+.bv-doombot-rank-table th.bv-th-score, .bv-doombot-rank-table th.bv-th-prob,
+.bv-doombot-rank-table td.bv-doombot-score, .bv-doombot-rank-table td.bv-doombot-prob { text-align: center; white-space: nowrap; }
+.bv-doombot-nat { display: inline-flex; align-items: center; gap: 7px; white-space: nowrap; }
+.bv-doombot-nat .bv-flag-sq { margin: 0; width: 22px; height: 22px; flex: 0 0 auto; }
+.bv-doombot-cheat-track {
+  display: block; height: 13px; border-radius: 7px; overflow: hidden;
+  background: #171a24; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08);
+}
+.bv-doombot-cheat-fill {
+  display: block; height: 100%; min-width: 3px; border-radius: 7px;
+  background-image: linear-gradient(90deg, #1db954 0%, #7ed321 15%, #ffd23d 32%, #ff9a3d 55%, #ff4040 80%, #c40000 100%);
+  background-repeat: no-repeat;
+}
+.bv-doombot-cheat-fill.is-pulse { animation: bv-doombot-cheat-pulse 0.9s ease-in-out infinite; }
+@keyframes bv-doombot-cheat-pulse {
+  0%, 100% { filter: brightness(1); box-shadow: 0 0 4px rgba(255,40,40,.35); }
+  50% { filter: brightness(1.45); box-shadow: 0 0 16px rgba(255,40,40,.95); }
+}
+.bv-doombot-score { color: #fff; font-weight: 800; }
+.bv-doombot-row.is-authentic .bv-doombot-score, .bv-doombot-row.is-authentic .bv-doombot-prob { color: #39e07a; }
+.bv-doombot-row.is-watch .bv-doombot-score, .bv-doombot-row.is-watch .bv-doombot-prob { color: #ffd23d; }
+.bv-doombot-row.is-suspect .bv-doombot-score, .bv-doombot-row.is-suspect .bv-doombot-prob { color: #ff9a3d; }
+.bv-doombot-row.is-strong .bv-doombot-score, .bv-doombot-row.is-strong .bv-doombot-prob { color: #ff4040; }
+.bv-doombot-band-chip {
+  display: inline-block; padding: 3px 8px; border-radius: 999px; white-space: nowrap;
+  font: 800 0.56rem Orbitron, sans-serif; letter-spacing: .06em; border: 1px solid #35384c; color: #8a93a3;
+}
+.bv-doombot-band-chip.is-authentic { color: #39e07a; border-color: rgba(57,224,122,.55); background: rgba(57,224,122,.08); }
+.bv-doombot-band-chip.is-watch { color: #ffd23d; border-color: rgba(255,210,61,.55); background: rgba(255,210,61,.08); }
+.bv-doombot-band-chip.is-suspect { color: #ff9a3d; border-color: rgba(255,154,61,.6); background: rgba(255,154,61,.1); }
+.bv-doombot-band-chip.is-strong { color: #ff4040; border-color: rgba(255,64,64,.65); background: rgba(255,64,64,.12); }
+.bv-doombot-insufficient { color: #8a93a3; font: 800 0.62rem Orbitron, sans-serif; letter-spacing: .06em; }
+.bv-doombot-insufficient small { font-family: 'Exo 2', sans-serif; font-weight: 600; letter-spacing: 0; }
+@media (prefers-reduced-motion: reduce) { .bv-doombot-cheat-fill.is-pulse { animation: none; } }
