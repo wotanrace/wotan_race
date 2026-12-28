@@ -1213,6 +1213,22 @@
           <div class="bv-lic-footer">CONTINENTAL</div>
         </article>`;
     }
+    if (tier === 'twitch') {
+      const svg = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M14 6h38v30L40 48h-9l-7 7v-7H14z" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linejoin="round"/><path d="M28 18v13M41 18v13" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg>';
+      return `<article class="bv-license-card is-twitch"${tip ? ` title="${esc(tip)}"` : ''}>
+          <span class="bv-ach-slot" aria-hidden="true"></span>
+          <span class="bv-twitch-orbs" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+          <div class="bv-lic-inner">
+            <span class="bv-lic-watermark" aria-hidden="true">${svg}</span>
+            <div class="bv-lic-title">TWITCH</div>
+            <div class="bv-lic-emblem">${svg}</div>
+            <div class="bv-lic-name">${esc(labelName)}</div>
+            <div class="bv-lic-pill">STREAMER</div>
+            <div class="bv-lic-code">${esc(code)}</div>
+          </div>
+          <div class="bv-lic-footer">TWITCH // LIVE</div>
+        </article>`;
+    }
     if (tier === 'diamond') {
       // Emblem = blue Verified Racer seal (same drawing as widgets/badges.js), not a diamond.
       const svg = (window.WotanBadges && window.WotanBadges.svg) ? window.WotanBadges.svg('verified', 64) : '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12.00 0.80C12.97 0.80 13.81 2.70 14.90 3.06C16.00 3.42 17.80 2.37 18.58 2.94C19.37 3.51 18.93 5.54 19.60 6.47C20.28 7.41 22.35 7.62 22.65 8.54C22.95 9.46 21.40 10.85 21.40 12.00C21.40 13.15 22.95 14.54 22.65 15.46C22.35 16.38 20.28 16.59 19.60 17.53C18.93 18.46 19.37 20.49 18.58 21.06C17.80 21.63 16.00 20.58 14.90 20.94C13.81 21.30 12.97 23.20 12.00 23.20C11.03 23.20 10.19 21.30 9.10 20.94C8.00 20.58 6.20 21.63 5.42 21.06C4.63 20.49 5.07 18.46 4.40 17.53C3.72 16.59 1.65 16.38 1.35 15.46C1.05 14.54 2.60 13.15 2.60 12.00C2.60 10.85 1.05 9.46 1.35 8.54C1.65 7.62 3.72 7.41 4.40 6.47C5.07 5.54 4.63 3.51 5.42 2.94C6.20 2.37 8.00 3.42 9.10 3.06C10.19 2.70 11.03 0.80 12.00 0.80Z" fill="#2f80ff"/><path d="M10.6 15.6 7.4 12.4l-1.5 1.5 4.7 4.7 8.5-8.5-1.5-1.5Z" fill="#fff"/></svg>';
@@ -1353,6 +1369,7 @@
       { key: 'racer', cls: 'is-visa', tag: 'TIER 1', name: 'VISA', sample: 'RACER', code: 'WR-4076', desc: 'Discord verified with nationality + car synced. Official WR-XXXX ID.' },
       { key: 'diamond', cls: 'is-diamond', tag: 'TIER 2', name: 'DIAMOND', sample: 'CHAMP', code: 'WR-4544', desc: 'Discord verified + password reset & profile managed on WotanRace.org.' },
       { key: 'continental', cls: 'is-continental', tag: 'TIER 3', name: 'CONTINENTAL', sample: 'APEX', code: 'WR-4544', desc: 'Requires Diamond. Runs the telemetry extension (throttle, brake, nitrous & angles) for enhanced track heatmaps.' },
+      { key: 'twitch', cls: 'is-twitch', tag: 'TIER 3.5 // STREAM', name: 'TWITCH', sample: 'STREAMER', code: 'WR-4544', desc: 'Requires Continental. Twitch streamer license: live races broadcast with the Wotan overlay and telemetry on stream.' },
       { key: 'khan', cls: 'is-khan', tag: 'TIER 4', name: 'KHAN', sample: 'KHAN', code: 'WR-2027', desc: 'Requires Continental. Registered in Khandestine League 2027 with CSV telemetry submitted in all official league races.' },
       { key: 'doom', cls: 'is-doom', tag: 'TIER 5 // CURSE', name: 'DOOM', sample: 'REAPER', code: '-7 / RACE', desc: 'The 777 Curse: first to 777 wins per 10k-race cycle. Collect 1 Top 100 soul (Infernals immune), -7 decay per race until sacrificed.' },
       { key: 'infernal', cls: 'is-infernal', tag: 'TIER 6 // ETERNAL', name: 'INFERNAL', sample: 'LEGEND', code: 'IMMUNE', desc: 'Earned immediately after DOOM completes a Top 100 sacrifice: immortal immunity, never collectable, can still claim DOOM again at 777.' },

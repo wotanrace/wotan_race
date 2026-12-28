@@ -1301,3 +1301,20 @@ button.bv-featured-car-slot:hover .bv-featured-car-plus{color:#ff4b53}
 .bv-featured-picker-status{color:#ff8a90;font:600 12px 'Exo 2',sans-serif}
 .bv-featured-picker-save{padding:9px 18px;border:1px solid #c5222c;border-radius:8px;background:#321317;color:#fff;font:800 10px Orbitron,sans-serif;letter-spacing:.08em;cursor:pointer}
 @media(max-width:900px){.bv-featured-cars{margin-top:12px}.bv-featured-car-slot{min-height:88px}}
+
+.bv-license-card.is-twitch{background:linear-gradient(155deg,#e9d5ff 0%,#a970ff 22%,#6441a5 48%,#180a2e 72%,#9146ff 90%,#e9d5ff 100%);box-shadow:0 8px 30px rgba(145,70,255,.55),0 0 18px rgba(169,112,255,.4),inset 0 1px 0 rgba(255,255,255,.85)}
+.bv-license-card.is-twitch .bv-lic-inner{background:radial-gradient(circle at 50% 28%,rgba(169,112,255,.5) 0%,rgba(100,65,165,.6) 40%,#150826 72%,#07020f 100%);border:1px solid rgba(216,180,254,.75);box-shadow:inset 0 0 24px rgba(145,70,255,.4)}
+.bv-license-card.is-twitch .bv-lic-watermark{color:#c084fc;opacity:.16}
+.bv-license-card.is-twitch .bv-lic-title{color:#f3e8ff;text-shadow:0 0 12px rgba(169,112,255,.95),0 1px 4px #000}
+.bv-license-card.is-twitch .bv-lic-emblem{color:#e9d5ff;filter:drop-shadow(0 0 12px rgba(169,112,255,.9))}
+.bv-twitch-orbs{position:absolute;inset:0;z-index:3;pointer-events:none;overflow:hidden;border-radius:inherit}
+.bv-twitch-orbs i{position:absolute;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff 0%,#e9d5ff 28%,rgba(169,112,255,.75) 55%,rgba(145,70,255,0) 78%);filter:blur(.4px);animation:bv-twitch-orb 3.6s ease-in-out infinite alternate}
+.bv-twitch-orbs i:nth-child(1){width:34px;height:34px;left:6%;top:12%}
+.bv-twitch-orbs i:nth-child(2){width:18px;height:18px;left:72%;top:8%;animation-delay:-.8s;animation-duration:2.9s}
+.bv-twitch-orbs i:nth-child(3){width:26px;height:26px;left:82%;top:52%;animation-delay:-1.6s}
+.bv-twitch-orbs i:nth-child(4){width:14px;height:14px;left:14%;top:68%;animation-delay:-2.2s;animation-duration:3.1s}
+.bv-twitch-orbs i:nth-child(5){width:10px;height:10px;left:52%;top:20%;animation-delay:-.4s;animation-duration:2.4s}
+.bv-twitch-orbs i:nth-child(6){width:20px;height:20px;left:38%;top:82%;animation-delay:-2.8s}
+@keyframes bv-twitch-orb{0%{transform:translate(0,0) scale(.82);opacity:.45}50%{opacity:1}100%{transform:translate(10px,-16px) scale(1.18);opacity:.65}}
+.bv-lic-guide-card.is-twitch.is-current{border-color:#c084fc;background:linear-gradient(180deg,#2a0a4a,#12041f);box-shadow:0 0 24px rgba(145,70,255,.45)}
+.bv-lic-guide-card.is-twitch .bv-lic-guide-card-top em{color:#e9d5ff;text-shadow:0 0 8px rgba(169,112,255,.85)}
