@@ -484,7 +484,7 @@
 .bv-profile-status-box{min-width:0;display:flex;flex-direction:column;padding:10px 11px 11px;border:1px solid #30333d;border-radius:8px;background:linear-gradient(180deg,#15171e 0%,#0f1116 100%)}
 .bv-status-head{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:9px}
 .bv-status-title-wrap{display:inline-flex;align-items:center;gap:5px}
-.bv-status-head h3{margin:0;color:#32d2ef;font:800 10px Orbitron,sans-serif;letter-spacing:.09em}
+.bv-status-head h3{margin:0;color:#fff;font:800 10px Orbitron,sans-serif;letter-spacing:.09em}
 .bv-status-help{position:relative;display:inline-grid;width:15px;height:15px;place-items:center;padding:0;border:1px solid #485266;border-radius:50%;background:#1b202b;color:#aeb8c8;font:800 9px 'Exo 2',Orbitron,sans-serif;line-height:1;cursor:pointer;transition:border-color .15s,color .15s,background .15s,box-shadow .15s}
 .bv-status-help:hover,.bv-status-help:focus-visible{border-color:#38bdf8;background:#0e2a3a;color:#e0f2fe;box-shadow:0 0 8px rgba(56,189,248,.4);outline:none}
 .bv-status-help::after{content:"Click to read details";position:absolute;left:-6px;bottom:calc(100% + 7px);transform:translateY(2px);padding:4px 8px;border:1px solid #38bdf8;border-radius:5px;background:#0b131d;color:#e0f2fe;font:700 9px 'Exo 2',sans-serif;letter-spacing:.02em;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .14s,transform .14s;box-shadow:0 6px 18px rgba(0,0,0,.65);z-index:20}
@@ -810,7 +810,7 @@
 /* Achievements badge deck (iRacing-style vertical credential cards) */
 .bv-profile-achievements{margin:10px 0 8px;padding:10px 11px 11px;border:1px solid #30333d;border-radius:8px;background:linear-gradient(180deg,#15171e 0%,#0f1116 100%)}
 .bv-ach-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
-.bv-ach-head h3{margin:0;color:#32d2ef;font:800 10px Orbitron,sans-serif;letter-spacing:.09em}
+.bv-ach-head h3{margin:0;color:#fff;font:800 10px Orbitron,sans-serif;letter-spacing:.09em}
 .bv-ach-head span{padding:2px 7px;border:1px solid #3a404d;border-radius:999px;background:#1a1e27;color:#c9d2df;font:700 8px Orbitron,sans-serif;letter-spacing:.06em}
 .bv-ach-guide-dialog{width:min(1120px,96vw)}
 .bv-ach-guide-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(148px,1fr));gap:10px;align-items:stretch}
