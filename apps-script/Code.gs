@@ -1602,6 +1602,9 @@ function doGet(e) {
 
     if (action === 'claimedDrivers') {
       var claimedVault = getVaultSpreadsheetFast_();
+      if (!claimedVault.getSheetByName('Users') || claimedVault.getSheetByName('Users').getLastRow() < 2) {
+        claimedVault = getVaultSpreadsheet();
+      }
       var usersSheet = claimedVault.getSheetByName('Users');
       var claimedList = [];
       if (usersSheet && usersSheet.getLastRow() >= 2) {
@@ -2789,6 +2792,8 @@ function getProfileSocialPayload_(vault, nickname, currentUser, includeMedia) {
     carShowcaseTargetCar: adminPhotoRow ? String(adminPhotoRow[2] || '') : String(avatarConfig && avatarConfig.carShowcaseTargetCar || ''),
     reflection: String(avatarConfig && avatarConfig.reflection || '').slice(0, 500),
     spotifyUrl: String(avatarConfig && avatarConfig.spotifyUrl || ''),
+    featuredAchievements: sanitizeFeaturedList_(avatarConfig && avatarConfig.featuredAchievements, 80) || [],
+    featuredCars: sanitizeFeaturedList_(avatarConfig && avatarConfig.featuredCars, 80) || [],
     claimed: Boolean(profileUser && profileUser.nickname && String(profileUser.nickname).toLowerCase() !== String(profileUser.email).toLowerCase()),
     reportCount: reportCount,
     isOwner: Boolean(currentUser && profileUser && currentUser.email === profileUser.email)
@@ -2808,6 +2813,18 @@ function getProfileSocialPayload_(vault, nickname, currentUser, includeMedia) {
   return payload;
 }
 
+function sanitizeFeaturedList_(value, maxLen) {
+  if (!Array.isArray(value)) return null;
+  var out = [], seen = {};
+  for (var i = 0; i < value.length && out.length < 3; i++) {
+    var item = String(value[i] || '').trim().slice(0, maxLen || 80);
+    if (!item || seen[item.toLowerCase()]) continue;
+    seen[item.toLowerCase()] = true;
+    out.push(item);
+  }
+  return out;
+}
+
 function handleSavePilotProfileDetails_(data) {
   var vault = getVaultSpreadsheet();
   var user = resolveSession(vault, data.sessionToken || '');
@@ -2819,6 +2836,16 @@ function handleSavePilotProfileDetails_(data) {
   var cfg = getUserAvatarConfig(vault, user.email) || getDefaultAvatarConfig();
   if (Object.prototype.hasOwnProperty.call(data, 'reflection')) cfg.reflection = reflection;
   if (Object.prototype.hasOwnProperty.call(data, 'spotifyUrl')) cfg.spotifyUrl = spotifyUrl;
+  if (Object.prototype.hasOwnProperty.call(data, 'featuredAchievements')) {
+    var featuredAchievements = sanitizeFeaturedList_(data.featuredAchievements, 80);
+    if (!featuredAchievements) return jsonResponse({ ok: false, error: 'featuredAchievements must be an array of up to 3 achievement ids.' });
+    cfg.featuredAchievements = featuredAchievements;
+  }
+  if (Object.prototype.hasOwnProperty.call(data, 'featuredCars')) {
+    var featuredCars = sanitizeFeaturedList_(data.featuredCars, 80);
+    if (!featuredCars) return jsonResponse({ ok: false, error: 'featuredCars must be an array of up to 3 car names.' });
+    cfg.featuredCars = featuredCars;
+  }
   var sh = vault.getSheetByName('UserAvatars');
   var row = -1;
   if (sh.getLastRow() >= 2) {
@@ -2828,7 +2855,7 @@ function handleSavePilotProfileDetails_(data) {
   var values = [user.email, cfg.sex || 'male', cfg.ethnicity || 'caucasian', cfg.hair || 'short', safeText(cfg.countryName || ''), cfg.countryCode || '', cfg.car1 || '', cfg.car2 || '', JSON.stringify(cfg), nowIso()];
   if (row > 0) sh.getRange(row, 1, 1, 10).setValues([values]); else sh.appendRow(values);
   clearProfileSocialCache_(user.nickname);
-  return jsonResponse({ ok: true, user: buildUserPayload(vault, user) });
+  return jsonResponse({ ok: true, featuredAchievements: cfg.featuredAchievements || [], featuredCars: cfg.featuredCars || [], user: buildUserPayload(vault, user) });
 }
 
 function handleReportPilotProfile_(data) {
@@ -4987,7 +5014,7 @@ function doPost(e) {
     if (action === 'setNickname') return handleSetNicknamePost(data);
     if (action === 'saveUserAvatar') return handleSaveUserAvatar(data);
     if (action === 'saveProfileCarImages') return handleSaveProfileCarImages_(data);
-    if (action === 'savePilotProfileDetails') return handleSavePilotProfileDetails_(data);
+    if (action === 'savePilotProfileDetails' || action === 'saveProfileFeatured') return handleSavePilotProfileDetails_(data);
     if (action === 'reportPilotProfile') return handleReportPilotProfile_(data);
     if (action === 'saveParallaxRig') return handleSaveParallaxRig(data);
     if (action === 'saveBayviewLiveDisplay') return handleSaveBayviewLiveDisplay(data);

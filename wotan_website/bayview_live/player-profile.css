@@ -1236,3 +1236,68 @@ button.bv-profile-race-car.is-set:hover{border-color:#35cde8;color:#fff}
 .bv-ach-card.is-money .bv-ach-pill{background:linear-gradient(90deg,#14532d,#22c55e,#14532d);color:#fff;font-size:11px;letter-spacing:.04em;border:1px solid #d4af37;white-space:nowrap}
 .bv-ach-card.is-money .bv-ach-metric{color:#ffe98a;font-size:12px;font-weight:900;text-shadow:0 0 8px rgba(212,175,55,.8)}
 .bv-ach-card.is-money .bv-ach-title{color:#eaffea;text-shadow:0 0 8px rgba(57,255,20,.7)}
+
+/* Overview 2026-12-28: sem preview do mural/chips de carro; colunas mesma altura,
+   Spotify na esquerda (base), LAST 10 preenchendo a altura da direita. */
+.bv-player-profile-body{display:flex;flex-direction:column}
+.bv-profile-content-columns{flex:1 1 auto;align-items:stretch;min-height:0}
+.bv-profile-left-column,.bv-profile-right-column{min-height:0;height:100%}
+.bv-profile-left-column .bv-profile-spotify{margin-top:auto;padding-top:12px}
+.bv-profile-right-column .bv-profile-race-frame{display:flex;flex:1 1 auto;flex-direction:column;min-height:0}
+.bv-profile-right-column .bv-profile-race-list{flex:1 1 auto;grid-template-rows:repeat(10,minmax(42px,1fr));min-height:0}
+.bv-profile-right-column .bv-profile-race{height:100%}
+.bv-profile-race-car-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#d7dde8;font:600 11.5px 'Exo 2',sans-serif;text-align:left}
+.bv-profile-content-columns.is-loading .bv-profile-right-column .bv-profile-skel-races{display:grid;flex:1 1 auto;grid-template-rows:repeat(10,minmax(35px,1fr));gap:6px}
+/* Aba STATISTICS */
+.bv-stats-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.bv-stats-card{display:flex;flex-direction:column;justify-content:center;gap:5px;min-height:64px;padding:11px 13px;border:1px solid #303441;border-radius:9px;background:linear-gradient(145deg,#161820,#0f1117)}
+.bv-stats-card span{color:#8a93a3;font:800 8.5px Orbitron,sans-serif;letter-spacing:.1em}
+.bv-stats-card strong{color:#fff;font:800 14px Orbitron,sans-serif;overflow-wrap:anywhere}
+.bv-stats-table-wrap{overflow-x:auto;border:1px solid #303441;border-radius:9px;background:#11131a}
+.bv-stats-table{width:100%;min-width:860px;border-collapse:collapse;font:600 11.5px 'Exo 2',sans-serif;color:#d7dde8}
+.bv-stats-table th{padding:10px 11px;border-bottom:1px solid #2b2f3a;color:#8a93a3;font:800 8.5px Orbitron,sans-serif;letter-spacing:.08em;text-align:right;white-space:nowrap}
+.bv-stats-table th:first-child{text-align:left}
+.bv-stats-table td{padding:9px 11px;border-bottom:1px solid #20232d;text-align:right;white-space:nowrap}
+.bv-stats-table tbody tr:last-child td{border-bottom:0}
+.bv-stats-table tbody tr:hover{background:rgba(49,205,233,.05)}
+.bv-stats-table td.bv-stats-car{text-align:left;color:#fff;font-weight:700}
+@media(max-width:900px){
+  .bv-profile-content-columns{height:auto}
+  .bv-profile-left-column,.bv-profile-right-column{height:auto}
+  .bv-profile-left-column .bv-profile-spotify{margin-top:12px;padding-top:0}
+  .bv-profile-right-column .bv-profile-race-list{grid-template-rows:none}
+  .bv-profile-right-column .bv-profile-race{height:auto}
+  .bv-stats-cards{grid-template-columns:repeat(auto-fit,minmax(128px,1fr))}
+}
+/* Featured collected cars + driver license + achievements mode (2026-12-28) */
+.bv-profile-right-column .bv-profile-spotify{margin-top:0;flex:0 0 auto}
+.bv-featured-cars{margin-top:auto;padding-top:12px}
+.bv-featured-cars-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
+.bv-featured-cars-head h3{margin:0;color:#e8ecf4;font:800 11px Orbitron,sans-serif;letter-spacing:.08em}
+.bv-featured-cars-head span{color:#8b93a5;font:700 10px Orbitron,sans-serif}
+.bv-featured-cars-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.bv-featured-car-slot{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:104px;padding:10px;border:1px dashed #3a4256;border-radius:12px;background:#10131c;color:#aeb6c8;text-align:center;overflow:hidden}
+button.bv-featured-car-slot{cursor:pointer;font:inherit}
+button.bv-featured-car-slot:hover{border-color:#e3212a;color:#fff}
+.bv-featured-car-slot.is-filled{border-style:solid;border-color:#2c3448;background:#141926;color:#eef1f8}
+.bv-featured-car-plus{font:300 40px/1 'Exo 2',sans-serif;color:#5b657d}
+button.bv-featured-car-slot:hover .bv-featured-car-plus{color:#ff4b53}
+.bv-featured-car-empty{font:700 8.5px Orbitron,sans-serif;letter-spacing:.1em;color:#77809a}
+.bv-featured-car-img{width:100%;height:62px;object-fit:cover;border-radius:8px}
+.bv-featured-car-name{font:700 11px 'Exo 2',sans-serif;line-height:1.25}
+.bv-profile-status-box.is-clickable{cursor:pointer}
+.bv-profile-status-box.is-clickable:focus-visible{outline:2px solid #e3212a;outline-offset:2px}
+.bv-mortal-chip{padding:3px 8px;border-radius:999px;font:800 9px Orbitron,sans-serif;letter-spacing:.08em;border:1px solid #3a4256;color:#aeb6c8}
+.bv-mortal-chip.is-immortal{border-color:#d4af37;color:#ffd95e;background:rgba(212,175,55,.12);box-shadow:0 0 12px rgba(212,175,55,.25)}
+.bv-ach-mode{padding:3px 8px;border-radius:999px;font:800 8.5px Orbitron,sans-serif;letter-spacing:.1em;border:1px solid #3a4256;color:#8b93a5}
+.bv-ach-mode.is-featured{border-color:#1ed760;color:#1ed760}
+.bv-featured-choose{padding:4px 9px;border:1px solid #3a4256;border-radius:999px;background:#141926;color:#e8ecf4;font:800 8.5px Orbitron,sans-serif;letter-spacing:.08em;cursor:pointer}
+.bv-featured-choose:hover{border-color:#e3212a;color:#fff}
+.bv-featured-picker-note{margin:0 0 10px;color:#aeb6c8;font:600 12px 'Exo 2',sans-serif}
+.bv-featured-picker-list{display:grid;gap:6px;max-height:46vh;overflow:auto}
+.bv-featured-picker-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border:1px solid #2c3448;border-radius:8px;background:#10131c;color:#e8ecf4;font:600 13px 'Exo 2',sans-serif;cursor:pointer}
+.bv-featured-picker-item:hover{border-color:#e3212a}
+.bv-featured-picker-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}
+.bv-featured-picker-status{color:#ff8a90;font:600 12px 'Exo 2',sans-serif}
+.bv-featured-picker-save{padding:9px 18px;border:1px solid #c5222c;border-radius:8px;background:#321317;color:#fff;font:800 10px Orbitron,sans-serif;letter-spacing:.08em;cursor:pointer}
+@media(max-width:900px){.bv-featured-cars{margin-top:12px}.bv-featured-car-slot{min-height:88px}}

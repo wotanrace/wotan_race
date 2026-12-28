@@ -24,6 +24,7 @@
   let playerCarsData = null;
   let playerCarsPromise = null;
   let garageUploadFeedback = { slot: '', type: '', text: '' };
+  let renderTabRef = async () => {};
   let claimedSet = null;
   let claimedPromise = null;
   const CLAIMED_CACHE_KEY = 'wotan_bv_claimed_drivers_v1';
@@ -683,10 +684,80 @@
   }
   function renderAchievementsSection(name, winsOverride) {
     const badges = getPlayerAchievements(name, winsOverride);
+    const featuredIds = (social && Array.isArray(social.featuredAchievements)) ? social.featuredAchievements : [];
+    const featured = featuredIds.map(id => badges.find(b => String(b.id) === String(id))).filter(Boolean).slice(0, 3);
+    const isFeatured = featured.length > 0;
+    const shown = isFeatured ? featured : badges.slice().sort(() => Math.random() - 0.5).slice(0, 3);
+    const modeLabel = isFeatured ? 'FEATURED' : 'SHUFFLE';
+    const ownerBtn = social && social.isOwner ? `<button type="button" class="bv-featured-choose" data-featured-achievements>CHOOSE 3</button>` : '';
     const body = badges.length
-      ? `<div class="bv-ach-deck">${badges.map(b => buildAchCardMarkup(b, name)).join('')}</div>`
+      ? `<div class="bv-ach-deck">${shown.map(b => buildAchCardMarkup(b, name)).join('')}</div>`
       : `<div class="bv-ach-empty"><span>${achievementsData ? 'NO ACHIEVEMENTS YET' : 'LOADING ACHIEVEMENTS…'}</span><small>${achievementsData ? 'Win 11+ Bayview races or join events to unlock badges.' : ''}</small></div>`;
-    return `<section class="bv-profile-achievements"><header class="bv-ach-head"><div class="bv-status-title-wrap"><h3>ACHIEVEMENTS</h3><button type="button" class="bv-status-help" data-ach-guide title="Click to read details" aria-label="Click to read achievements details">?</button></div><span>${badges.length} ${badges.length === 1 ? 'BADGE' : 'BADGES'}</span></header>${body}</section>`;
+    return `<section class="bv-profile-achievements"><header class="bv-ach-head"><div class="bv-status-title-wrap"><h3>ACHIEVEMENTS</h3><span class="bv-ach-mode ${isFeatured ? 'is-featured' : 'is-shuffle'}">${modeLabel}</span>${ownerBtn}</div><span>${badges.length} ${badges.length === 1 ? 'BADGE' : 'BADGES'}</span></header>${body}</section>`;
+  }
+  function featuredCarCandidates(name, profile, carSummary) {
+    const out = [], seen = new Set();
+    const push = (car) => { const c = String(car || '').trim(); if (c && !seen.has(c.toLowerCase())) { seen.add(c.toLowerCase()); out.push(c); } };
+    ((carSummary && carSummary.list) || []).forEach(c => push(c.car));
+    push(profileRecords && profileRecords.lastObservedCar);
+    push(profile && profile.car);
+    push(profileRecords && profileRecords.car);
+    push(profileRecords && profileRecords.backupCar);
+    push(profile && profile.backupCar);
+    return out;
+  }
+  function renderFeaturedCars(name, profile, carSummary) {
+    const chosen = (social && Array.isArray(social.featuredCars)) ? social.featuredCars.slice(0, 3) : [];
+    const showcase = (social && Array.isArray(social.carShowcase)) ? social.carShowcase : [];
+    const isOwner = Boolean(social && social.isOwner);
+    const slots = [0, 1, 2].map(i => {
+      const car = String(chosen[i] || '').trim();
+      const key = showcase[i] || '';
+      const src = key ? cachedMediaSrc(key) : '';
+      const inner = car
+        ? `${src || key ? `<img class="bv-featured-car-img"${src ? ` src="${esc(src)}"` : ' style="display:none"'}${key ? ` data-featured-car-key="${esc(key)}"` : ''} alt="${esc(car)}">` : ''}<span class="bv-featured-car-name">${esc(car)}</span>`
+        : `<span class="bv-featured-car-plus" aria-hidden="true">+</span><span class="bv-featured-car-empty">${isOwner ? 'SELECT CAR' : 'EMPTY SLOT'}</span>`;
+      return isOwner
+        ? `<button type="button" class="bv-featured-car-slot${car ? ' is-filled' : ' is-empty'}" data-featured-cars title="Choose your 3 collected cars">${inner}</button>`
+        : `<div class="bv-featured-car-slot${car ? ' is-filled' : ' is-empty'}">${inner}</div>`;
+    }).join('');
+    return `<section class="bv-featured-cars"><header class="bv-featured-cars-head"><h3>COLLECTED CARS</h3><span>${chosen.length}/3</span></header><div class="bv-featured-cars-row">${slots}</div></section>`;
+  }
+  function openFeaturedPicker(kind) {
+    document.getElementById('bvFeaturedPickerModal')?.remove();
+    const isCars = kind === 'cars';
+    const profile = provider && provider.getProfile(currentName) || {};
+    const items = isCars
+      ? featuredCarCandidates(currentName, profile, buildDynamicCarBreakdown(getRaceList(currentName))).map(car => ({ value: car, label: car }))
+      : getPlayerAchievements(currentName, resolveDriverWins(currentName)).map(b => ({ value: String(b.id), label: b.title }));
+    const current = ((isCars ? social && social.featuredCars : social && social.featuredAchievements) || []).map(String);
+    const modal = document.createElement('div');
+    modal.id = 'bvFeaturedPickerModal';
+    modal.className = 'bv-profile-data-modal';
+    modal.innerHTML = `<section class="bv-profile-data-dialog" role="dialog" aria-modal="true" aria-label="Choose featured ${isCars ? 'cars' : 'achievements'}"><header><div><span>WOTAN RACE // FEATURED</span><strong>${isCars ? 'YOUR 3 COLLECTED CARS' : 'YOUR 3 ACHIEVEMENTS'}</strong></div><button type="button" data-profile-data-close aria-label="Close">×</button></header><div class="bv-profile-data-body"><p class="bv-featured-picker-note">Pick up to 3, in display order.</p><div class="bv-featured-picker-list">${items.length ? items.map(it => `<label class="bv-featured-picker-item"><input type="checkbox" value="${esc(it.value)}"${current.includes(it.value) ? ' checked' : ''}><span>${esc(it.label)}</span></label>`).join('') : '<p class="bv-profile-data-empty">Nothing to choose yet.</p>'}</div><div class="bv-featured-picker-actions"><span class="bv-featured-picker-status" role="status" aria-live="polite"></span><button type="button" class="bv-featured-picker-save">SAVE</button></div></div></section>`;
+    document.body.appendChild(modal);
+    modal.addEventListener('click', ev => { if (ev.target === modal || ev.target.closest('[data-profile-data-close]')) modal.remove(); });
+    modal.addEventListener('change', () => {
+      const checked = [...modal.querySelectorAll('input:checked')];
+      if (checked.length > 3) { checked[checked.length - 1].checked = false; modal.querySelector('.bv-featured-picker-status').textContent = 'Max 3.'; }
+    });
+    modal.querySelector('.bv-featured-picker-save').addEventListener('click', async () => {
+      const state = authState();
+      const status = modal.querySelector('.bv-featured-picker-status');
+      if (!state || !state.sessionToken) { status.textContent = 'Sign in first.'; return; }
+      const picked = [...modal.querySelectorAll('input:checked')].map(i => i.value).slice(0, 3);
+      const payload = { action: 'saveProfileFeatured', sessionToken: state.sessionToken };
+      if (isCars) payload.featuredCars = picked; else payload.featuredAchievements = picked;
+      status.textContent = 'Saving…';
+      try {
+        const result = await window.WotanApp.apiPostAction(payload);
+        if (!result || !result.ok) throw new Error((result && result.error) || 'Save failed.');
+        modal.remove();
+        invalidateSocial(currentName);
+        await getProfileSocial(true);
+        await renderTabRef();
+      } catch (error) { status.textContent = error.message || 'Save failed.'; }
+    });
   }
   function openAchievementsGuide(name) {
     document.getElementById('bvAchGuideModal')?.remove();
@@ -1270,7 +1341,9 @@
         tooltip: `Unregistered — join Discord (nationality + car) to unlock your Visa license. Missing: ${lic.missing.join(', ')}`,
       });
     }
-    return `<section class="bv-profile-status-box"><header class="bv-status-head"><div class="bv-status-title-wrap"><h3>STATUS</h3><button type="button" class="bv-status-help" data-license-guide="${esc(lic.tier)}" title="Click to read details" aria-label="Click to read license hierarchy details">?</button></div><span class="${badgeCls}">${esc(lic.statusLabel)}</span></header>${card}</section>`;
+    const immortal = Boolean(lic.valhalla || lic.infernal);
+    const mortalLabel = immortal ? 'IMMORTAL' : 'MORTAL';
+    return `<section class="bv-profile-status-box is-clickable" data-license-guide="${esc(lic.tier)}" role="button" tabindex="0" title="Click to read license hierarchy details" aria-label="Driver license: ${esc(lic.statusLabel)}, ${mortalLabel}. Click for details"><header class="bv-status-head"><div class="bv-status-title-wrap"><h3>DRIVER LICENSE</h3></div><span class="bv-mortal-chip ${immortal ? 'is-immortal' : 'is-mortal'}">${mortalLabel}</span><span class="${badgeCls}">${esc(lic.statusLabel)}</span></header>${card}</section>`;
   }
   function openLicenseGuide(currentTier) {
     document.getElementById('bvLicenseGuideModal')?.remove();
@@ -1562,6 +1635,7 @@
   }
 
   function profileHtml(name) {
+    selectedProfileCar = '';
     const profile = provider && provider.getProfile(name) || {};
     const rankingList = provider && provider.getData().ranking || [];
     const rankIndex = rankingList.findIndex(row => String(row.winner || '').trim().toLowerCase() === name.trim().toLowerCase());
@@ -1572,15 +1646,8 @@
     const observedBest = races.filter(r => r.winner && timeMs(r.time)).map(r => r.time).sort((a,b) => timeMs(a)-timeMs(b))[0] || '';
     const overallBestTime = String((profileRecords && profileRecords.bestTime) || (ranking && ranking.bestTime) || observedBest || '—');
     const carSummary = buildDynamicCarBreakdown(races);
-    const selectedCarEntry = selectedProfileCar
-      ? carSummary.list.find(c => c.car.toLowerCase() === selectedProfileCar.toLowerCase()) || { car: selectedProfileCar, shortCar: shortCarLabel(selectedProfileCar), wins: 0, races: 0, bestTime: '' }
-      : null;
-    const filteredRaces = selectedProfileCar
-      ? races.filter(r => String(r.car || '').trim().toLowerCase() === selectedProfileCar.toLowerCase())
-      : races;
-    const shownWins = selectedCarEntry ? selectedCarEntry.wins : totalWins;
-    const filteredBest = filteredRaces.filter(r => r.winner && timeMs(r.time)).map(r => r.time).sort((a,b) => timeMs(a)-timeMs(b))[0] || '';
-    const bestTime = selectedCarEntry ? (selectedCarEntry.bestTime || filteredBest || '—') : overallBestTime;
+    const shownWins = totalWins;
+    const bestTime = overallBestTime;
     const flagCode = profile.countryCode || (window.WotanApp && window.WotanApp.resolveCountryCode ? window.WotanApp.resolveCountryCode(profile.nationality) : '');
     const flagBg = flagCode ? `<img class="bv-profile-flag-bg" src="https://flagcdn.com/w640/${esc(String(flagCode).toLowerCase())}.png" alt="" aria-hidden="true">` : '';
     const profilePhoto = social && social.profilePhotoKey ? `<img class="bv-profile-photo" data-profile-photo-key="${esc(social.profilePhotoKey)}" alt="${esc(name)} profile photo">` : (social && social.avatarUrl ? `<img class="bv-profile-photo" src="${esc(social.avatarUrl)}" alt="${esc(name)} profile photo">` : `<span class="bv-profile-photo bv-profile-photo-placeholder" role="img" aria-label="${esc(name)} profile image not set">${esc(String(name || 'D').trim().slice(0,1).toUpperCase())}</span>`);
@@ -1589,23 +1656,16 @@
       ? `<section class="bv-profile-spotify is-compact"><div class="bv-profile-spotify-head"><span>SPOTIFY PICK // ONE TRACK</span><a href="#spotify-tutorial" class="bv-spotify-tutorial-link" data-spotify-tutorial>Tutorial ↗</a></div><iframe src="https://open.spotify.com/embed/track/${esc(spotifyMatch[1])}" title="${esc(name)} Spotify track" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" height="80"></iframe></section>`
       : `<section class="bv-profile-spotify is-compact"><div class="bv-profile-spotify-head"><span>SPOTIFY PICK // ONE TRACK</span><a href="#spotify-tutorial" class="bv-spotify-tutorial-link" data-spotify-tutorial>Tutorial ↗</a></div><div class="bv-profile-spotify-empty" role="group" aria-label="Empty Spotify player"><div class="bv-profile-spotify-empty-left"><span class="bv-profile-spotify-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M17.9 10.9C14.7 9 9.35 8.8 6.3 9.75c-.5.15-1-.15-1.15-.6-.15-.5.15-1 .6-1.15 3.55-1.05 9.4-.85 13.1 1.35.45.25.6.85.35 1.3-.25.35-.85.5-1.3.25zm-.1 2.8c-.25.35-.7.5-1.05.25-2.7-1.65-6.8-2.15-9.95-1.15-.4.1-.85-.1-.95-.5-.1-.4.1-.85.5-.95 3.65-1.1 8.15-.55 11.25 1.35.3.15.45.65.2 1zm-1.2 2.75c-.2.3-.55.4-.85.2-2.35-1.45-5.3-1.75-8.8-.95-.35.1-.65-.15-.75-.45-.1-.35.15-.65.45-.75 3.8-.85 7.1-.5 9.7 1.1.35.15.4.55.25.85z"/></svg></span><div class="bv-profile-spotify-empty-copy"><span class="bv-spotify-brand-txt">Spotify</span><strong>No track set yet.</strong><small>Add one Spotify track to this profile.</small></div></div><div class="bv-profile-spotify-empty-right"><small>PLAYER PREVIEW</small><button type="button" aria-label="No track selected" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5-11-6.5z"/></svg></button></div></div></section>`;
     const reportControl = social && !social.isOwner ? `<details class="bv-profile-report"><summary class="bv-profile-report-trigger" aria-label="Report profile" title="Report profile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 22 20H2L12 3Z"/><path d="M9.5 9a2.6 2.6 0 1 1 3.6 2.4c-.8.4-1.1.8-1.1 1.6"/><circle cx="12" cy="16.5" r=".7" fill="currentColor" stroke="none"/></svg></summary><form class="bv-profile-report-form"><select name="reason" required><option value="">Choose a reason</option><option>Inappropriate photo</option><option>Nudity or sexual content</option><option>Harassment or hate</option><option>Spam or impersonation</option><option>Other</option></select><textarea name="details" maxlength="300" placeholder="Optional details"></textarea><button type="submit">SEND REPORT</button></form></details>` : '';
-    const avgDay = avgTimePerDay(name, filteredRaces);
-    const activeHeaderCar = selectedProfileCar || carSummary.latestRaceCar || (profileRecords && profileRecords.lastObservedCar) || profile.car || (profileRecords && profileRecords.car) || '';
+    const avgDay = avgTimePerDay(name, races);
+    const activeHeaderCar = carSummary.latestRaceCar || (profileRecords && profileRecords.lastObservedCar) || profile.car || (profileRecords && profileRecords.car) || '';
     const carLabel = activeHeaderCar || 'Car not set';
-    const rankBadgeText = selectedCarEntry ? shortCarLabel(selectedCarEntry.car).toUpperCase() : (rank ? '#' + rank : 'UNRANKED');
-    const carSwitcherHtml = carSummary.hasObserved && carSummary.list.length
-      ? `<div class="bv-profile-car-switcher" role="group" aria-label="Filter profile wins by race car">
-          <button type="button" class="bv-profile-car-chip${!selectedProfileCar ? ' is-active' : ''}" data-profile-car-filter=""><b>ALL CARS</b><span>${totalWins.toLocaleString()}W</span></button>
-          ${carSummary.list.map(c => `<button type="button" class="bv-profile-car-chip${selectedProfileCar.toLowerCase() === c.car.toLowerCase() ? ' is-active' : ''}" data-profile-car-filter="${esc(c.car)}" title="${esc(c.car)} (${c.wins} wins · ${c.races} races)"><b>${esc(c.shortCar)}</b><span>${c.wins}W</span></button>`).join('')}
-        </div>`
-      : '';
+    const rankBadgeText = rank ? '#' + rank : 'UNRANKED';
     return `<div class="bv-profile-content-columns"><section class="bv-profile-left-column"><div class="bv-profile-identity${flagCode ? ' has-flag-bg' : ''}">${flagBg}${profilePhoto}<div class="bv-profile-identity-main"><div class="bv-profile-title-line"><h2>${esc(name)}</h2>${window.WotanBadges ? window.WotanBadges.htmlFor(name, { verified: liveVerifiedSet ? liveVerifiedSet.has(String(name).trim().toLowerCase()) : undefined }) : ''}<i class="bv-profile-status-dot" aria-hidden="true"></i><strong class="bv-profile-top-wins">${shownWins.toLocaleString()} WINS</strong><strong class="bv-profile-rank">${esc(rankBadgeText)}</strong><strong class="bv-profile-best" title="Personal Best">BEST ${esc(bestTime)}</strong><strong class="bv-profile-avg" title="Avg. Race Time / Active Day">AVG ${esc(avgDay)}</strong></div><div class="bv-profile-car-line"><p><button type="button" class="bv-profile-car-link bv-profile-identity-country" data-profile-country="${esc(profile.nationality || social && social.nationality || '')}" ${profile.nationality || social && social.nationality ? '' : 'disabled'}>${esc(profile.nationality || social && social.nationality || 'Nationality not set')}</button><span>//</span> <button type="button" class="bv-profile-car-link" data-profile-car="${esc(activeHeaderCar)}" ${activeHeaderCar ? '' : 'disabled'}>${esc(carLabel)}</button></p>${reportControl}</div></div>${renderReactionInline(name)}</div>
       ${renderDoomSeasonSliderFrame(name, profile, ranking, totalWins)}
-      ${carSwitcherHtml}
       <div class="bv-profile-credentials-row">${renderStatusLicenseCard(name, profile)}${renderAchievementsSection(name, totalWins)}</div>
       ${social && social.reflection ? `<section class="bv-profile-reflection"><span>PERSONAL REFLECTION</span><p>${esc(social.reflection)}</p></section>` : ''}
-      ${spotifySection}
-      </section><section class="bv-profile-right-column">${profileRaceFrame(name, filteredRaces, bestTime, selectedCarEntry)}${renderWallPreview()}</section></div>`;
+      ${renderFeaturedCars(name, profile, carSummary)}
+      </section><section class="bv-profile-right-column">${spotifySection}${profileRaceFrame(name, races, bestTime, null)}</section></div>`;
   }
   function renderAchievementsTabHtml(name) {
     const rankingList = provider && provider.getData().ranking || [];
@@ -1623,6 +1683,114 @@
       </header>
       <div class="bv-tab-subhead"><h4>EARNED BADGES</h4><span>${badges.length} EARNED</span></div>
       ${earnedHtml}
+    </section>`;
+  }
+
+  function renderStatisticsTabHtml(name) {
+    const profile = provider && provider.getProfile(name) || {};
+    const ranking = (provider && provider.getData().ranking || []).find(row => String(row.winner || '').trim().toLowerCase() === name.trim().toLowerCase());
+    const races = getRaceList(name);
+    const breakdown = buildDynamicCarBreakdown(races);
+    const fmtMs = (ms) => {
+      if (!ms || !Number.isFinite(ms)) return '—';
+      const totalCs = Math.round(ms / 10);
+      return `${Math.floor(totalCs / 6000)}:${String(Math.floor((totalCs % 6000) / 100)).padStart(2, '0')}.${String(totalCs % 100).padStart(2, '0')}`;
+    };
+    const pct = (part, whole) => (whole > 0 && part <= whole) ? `${((part / whole) * 100).toFixed(1)}%` : '—';
+    const fmtDate = (ts) => {
+      if (!ts) return '—';
+      const d = new Date(ts);
+      return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+    };
+    const gapSeconds = (race) => {
+      if (!race || race.winner) return null;
+      const raw = String(race.gap || '').trim();
+      const gm = raw.match(/^\+\s*(\d+(?:\.\d+)?)$/);
+      if (gm) return Number(gm[1]);
+      const own = timeMs(race.time), win = timeMs(race.winnerTime);
+      return (own && win && own >= win) ? (own - win) / 1000 : null;
+    };
+    // Amostra observada (corridas com carro registrado na corrida), por carro e geral.
+    const observedByCar = new Map();
+    const observedAll = { races: 0, times: [], positions: [], gaps: [] };
+    races.forEach(race => {
+      const ms = timeMs(race.time);
+      const pos = Number(race.pos);
+      const gap = gapSeconds(race);
+      observedAll.races += 1;
+      if (ms) observedAll.times.push(ms);
+      if (Number.isFinite(pos) && pos > 0) observedAll.positions.push(pos);
+      if (gap != null) observedAll.gaps.push(gap);
+      const car = String(race.carSource || '').toLowerCase() === 'race' ? String(race.car || '').trim() : '';
+      if (!car) return;
+      const key = car.toLowerCase();
+      const entry = observedByCar.get(key) || { races: 0, times: [], positions: [], gaps: [], lastUsedAt: 0 };
+      entry.races += 1;
+      if (ms) entry.times.push(ms);
+      if (Number.isFinite(pos) && pos > 0) entry.positions.push(pos);
+      if (gap != null) entry.gaps.push(gap);
+      const at = epoch(race.finishedAt);
+      if (at > entry.lastUsedAt) entry.lastUsedAt = at;
+      observedByCar.set(key, entry);
+    });
+    const avg = (list) => list.length ? list.reduce((sum, n) => sum + n, 0) / list.length : 0;
+    const podiumsByCar = new Map();
+    (profileRecords && Array.isArray(profileRecords.carStats) ? profileRecords.carStats : []).forEach(cs => {
+      const car = String(cs && cs.car || '').trim();
+      if (car) podiumsByCar.set(car.toLowerCase(), Math.max(0, Number(cs.podiums) || 0));
+    });
+    const totalWins = Number(profileRecords && profileRecords.wins != null ? profileRecords.wins : (ranking && ranking.wins || races.filter(r => r.winner).length || 0));
+    const recordedRaces = Number((profileRecords && (profileRecords.recordedRaces || profileRecords.totalRaces)) || 0) || races.length;
+    const totalPodiums = Number(profileRecords && profileRecords.podiums || 0);
+    const observedBest = races.filter(r => r.winner && timeMs(r.time)).map(r => r.time).sort((a, b) => timeMs(a) - timeMs(b))[0] || '';
+    const overallBestTime = String((profileRecords && profileRecords.bestTime) || (ranking && ranking.bestTime) || observedBest || '—');
+    const mostWinsCar = breakdown.list.length ? breakdown.list[0] : null;
+    const fastestCar = breakdown.list.filter(c => c.bestMs > 0).sort((a, b) => a.bestMs - b.bestMs)[0] || null;
+    const currentCar = breakdown.latestRaceCar || (profileRecords && profileRecords.lastObservedCar) || profile.car || (profileRecords && profileRecords.car) || '';
+    const skulls = profileRecords ? (Number(profileRecords.goldSkulls || 0) + Number(profileRecords.silverSkulls || 0) + Number(profileRecords.bronzeSkulls || 0)) : 0;
+    const cards = [
+      ['RECORDED RACES', recordedRaces.toLocaleString()],
+      ['WINS', totalWins.toLocaleString()],
+      ['WIN %', pct(totalWins, recordedRaces)],
+      ['PODIUMS', totalPodiums ? totalPodiums.toLocaleString() : '—'],
+      ['PODIUM %', totalPodiums ? pct(totalPodiums, recordedRaces) : '—'],
+      ['BEST TIME', overallBestTime],
+      ['AVG TIME (OBSERVED)', observedAll.times.length ? fmtMs(avg(observedAll.times)) : '—'],
+      ['AVG POSITION (OBSERVED)', observedAll.positions.length ? avg(observedAll.positions).toFixed(1) : '—'],
+      ['AVG GAP TO WINNER (OBSERVED)', observedAll.gaps.length ? `+${avg(observedAll.gaps).toFixed(2)}s` : '—'],
+      ['MOST WINS CAR', mostWinsCar ? `${mostWinsCar.car} · ${mostWinsCar.wins.toLocaleString()}W` : '—'],
+      ['FASTEST CAR', fastestCar ? `${fastestCar.car} · ${fastestCar.bestTime}` : '—'],
+      ['CURRENT / LAST OBSERVED CAR', currentCar || '—'],
+    ];
+    const rows = breakdown.list.map(c => {
+      const obs = observedByCar.get(c.car.toLowerCase()) || { races: 0, times: [], positions: [], gaps: [], lastUsedAt: 0 };
+      const podiums = podiumsByCar.has(c.car.toLowerCase()) ? podiumsByCar.get(c.car.toLowerCase()) : null;
+      const lastUsed = Math.max(Number(c.lastUsedAt) || 0, obs.lastUsedAt || 0);
+      return `<tr>
+        <td class="bv-stats-car">${esc(c.car)}</td>
+        <td>${c.races.toLocaleString()}</td>
+        <td>${c.wins.toLocaleString()}</td>
+        <td>${pct(c.wins, c.races)}</td>
+        <td>${podiums == null ? '—' : podiums.toLocaleString()}</td>
+        <td>${podiums == null ? '—' : pct(podiums, c.races)}</td>
+        <td>${esc(c.bestTime || '—')}</td>
+        <td>${obs.times.length ? fmtMs(avg(obs.times)) : '—'}</td>
+        <td>${obs.positions.length ? avg(obs.positions).toFixed(1) : '—'}</td>
+        <td>${obs.gaps.length ? `+${avg(obs.gaps).toFixed(2)}s` : '—'}</td>
+        <td>${totalWins > 0 ? `${((c.wins / totalWins) * 100).toFixed(1)}%` : '—'}</td>
+        <td>${fmtDate(lastUsed)}</td>
+      </tr>`;
+    }).join('');
+    return `<section class="bv-tab-section bv-stats-tab-wrap" aria-label="${esc(name)} Statistics">
+      <header class="bv-tab-hero-bar">
+        <div><span>WOTAN RACE // STATISTICS</span><h3>STATISTICS — ${esc(name)}</h3><p>${recordedRaces.toLocaleString()} recorded races · ${totalWins.toLocaleString()} wins${skulls ? ` · ${skulls.toLocaleString()} skulls` : ''} · ${observedAll.races.toLocaleString()} observed races in sample</p></div>
+      </header>
+      <div class="bv-stats-cards">${cards.map(([label, value]) => `<div class="bv-stats-card"><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`).join('')}</div>
+      <div class="bv-tab-subhead"><h4>BY CAR</h4><span>${breakdown.list.length} CARS · AVG COLUMNS FROM OBSERVED RACES ONLY</span></div>
+      ${rows ? `<div class="bv-stats-table-wrap"><table class="bv-stats-table">
+        <thead><tr><th>CAR</th><th>RACES</th><th>WINS</th><th>WIN %</th><th>PODIUMS</th><th>PODIUM %</th><th>BEST TIME</th><th>AVG TIME (OBS)</th><th>AVG POS (OBS)</th><th>AVG GAP (OBS)</th><th>% OF WINS</th><th>LAST USED</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table></div>` : '<div class="bv-ach-empty"><span>NO CAR STATISTICS RECORDED YET</span><small>Car statistics appear after races with a recorded car.</small></div>'}
     </section>`;
   }
   function loadPlayerCars(forceFresh) {
@@ -1901,7 +2069,7 @@
     };
     const rowsHtml = Array.from({length:10},(_,index)=>{
       const race=rows[index];
-      if(!race) return `<div class="bv-profile-race is-empty"><b>${index+1}</b><span>—</span><time>—</time><span class="bv-profile-race-car">—</span><span>—</span><strong>—</strong><i class="bv-profile-race-gap">—</i><i class="bv-profile-race-diff">—</i><em>—</em></div>`;
+      if(!race) return `<div class="bv-profile-race is-empty"><b>${index+1}</b><span>—</span><time>—</time><span class="bv-profile-race-car-name">—</span><span>—</span><strong>—</strong><i class="bv-profile-race-gap">—</i><i class="bv-profile-race-diff">—</i><em>—</em></div>`;
       const ms = resolveRaceMs(race);
       const rawTime = String(race.time || '').trim();
       const displayTime = (!rawTime || rawTime.startsWith('+')) && ms ? formatRaceMs(ms) : (rawTime || '—');
@@ -1912,9 +2080,7 @@
       const date = formatShortDate(race.finishedAt);
       const skull = (race.silverSkullEarned ? skullIcon('silver', 'Silver skull earned in this race') : '') + (race.goldSkullEarned ? skullIcon('gold', 'Gold skull earned in this race') : '');
       const raceCar = String(race.carSource || '').toLowerCase() === 'race' ? String(race.car || '').trim() : '';
-      const carCell = raceCar
-        ? `<button type="button" class="bv-profile-race-car is-set" data-profile-car-filter="${esc(raceCar)}" title="Filter profile stats by ${esc(raceCar)}">${esc(shortCarLabel(raceCar))}</button>`
-        : `<span class="bv-profile-race-car">—</span>`;
+      const carCell = `<span class="bv-profile-race-car-name">${esc(raceCar || '—')}</span>`;
       return `<div class="bv-profile-race"><b>${index+1}</b><span class="bv-profile-race-number">#${esc(race.number)}${skull}</span><time>${esc(date)}</time>${carCell}<span class="${race.winner?'is-win':'is-place'}">${race.winner?'WIN':`PLACE <b>${esc(race.pos||'—')}</b>`}</span><strong>${esc(displayTime)}</strong><i class="bv-profile-race-gap ${gapInfo.cls}">${esc(gapInfo.text)}</i><i class="bv-profile-race-diff ${diff<0?'is-faster':diff>0?'is-slower':''}">${esc(diffText)}</i><em>${esc(bestTime)}</em></div>`;
     }).join('');
     const resetCarBtn = selectedCarEntry ? `<button type="button" class="bv-profile-race-reset-car" data-profile-car-filter="">ALL CARS</button>` : '';
@@ -2323,7 +2489,7 @@
   }
   function profileSkeletonHtml(name) {
     const labels=['NATIONALITY','MAIN CAR','TOTAL WINS','AVG. RACE TIME / ACTIVE DAY','PERSONAL BEST'];
-    return `<div class="bv-profile-content-columns is-loading" aria-busy="true"><section class="bv-profile-left-column"><div class="bv-profile-identity"><i class="bv-profile-skel-flag"></i><div><h2>${esc(name)}</h2><p><span class="bv-profile-skel-inline"></span></p></div></div><div class="bv-profile-stats">${labels.map(label=>`<div><span>${label}</span><strong class="bv-profile-skel-value"></strong></div>`).join('')}</div><div class="bv-profile-cars">${Array.from({length:3},()=>'<div class="bv-profile-car-tile bv-profile-skel-tile"></div>').join('')}</div><div class="bv-profile-social-inline"><i class="bv-profile-skel-action"></i><i class="bv-profile-skel-action"></i></div></section><section class="bv-profile-right-column"><section class="bv-profile-race-frame"><div class="bv-profile-race-frame-head"><div><h3>LAST 10 RACES</h3><span>// NEWEST FIRST</span></div><i class="bv-profile-skel-toggle"></i></div><div class="bv-profile-race-column-head"><span>#</span><span>RACE</span><span>DATE</span><span>RESULT</span><span>BEST</span><span>DIFF</span><span>TIME/GAP</span></div><div class="bv-profile-skel-races">${Array.from({length:10},()=>'<i></i>').join('')}</div></section><section class="bv-profile-wall-preview"><div class="bv-profile-wall-heading"><h3>MURAL</h3><i class="bv-profile-skel-toggle"></i></div><div class="bv-profile-wall-empty bv-profile-skel-message"></div></section></section></div>`;
+    return `<div class="bv-profile-content-columns is-loading" aria-busy="true"><section class="bv-profile-left-column"><div class="bv-profile-identity"><i class="bv-profile-skel-flag"></i><div><h2>${esc(name)}</h2><p><span class="bv-profile-skel-inline"></span></p></div></div><div class="bv-profile-stats">${labels.map(label=>`<div><span>${label}</span><strong class="bv-profile-skel-value"></strong></div>`).join('')}</div><div class="bv-profile-cars">${Array.from({length:3},()=>'<div class="bv-profile-car-tile bv-profile-skel-tile"></div>').join('')}</div><div class="bv-profile-social-inline"><i class="bv-profile-skel-action"></i><i class="bv-profile-skel-action"></i></div></section><section class="bv-profile-right-column"><section class="bv-profile-race-frame"><div class="bv-profile-race-frame-head"><div><h3>LAST 10 RACES</h3><span>// NEWEST FIRST</span></div><i class="bv-profile-skel-toggle"></i></div><div class="bv-profile-race-column-head"><span>#</span><span>RACE</span><span>DATE</span><span>RESULT</span><span>BEST</span><span>DIFF</span><span>TIME/GAP</span></div><div class="bv-profile-skel-races">${Array.from({length:10},()=>'<i></i>').join('')}</div></section></section></div>`;
   }
   function invalidateSocial(name) {
     const k = String(name || currentName || '').trim().toLowerCase();
@@ -2365,6 +2531,8 @@
         profilePhotoKey: p.profilePhotoKey || '',
         avatarUrl: p.avatarUrl || '', nationality: p.nationality || '', countryCode: p.countryCode || '',
         reflection: p.reflection || '', spotifyUrl: p.spotifyUrl || '',
+        featuredAchievements: Array.isArray(p.featuredAchievements) ? p.featuredAchievements.slice(0,3) : [],
+        featuredCars: Array.isArray(p.featuredCars) ? p.featuredCars.slice(0,3) : [],
         isOwner: Boolean(p.isOwner), reportCount: Number(p.reportCount || 0)
       };
       socialCache.set(cacheKey, { at: Date.now(), data });
@@ -2402,8 +2570,9 @@
       achievements: '<svg class="bv-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 13v4M8 20h8"/></svg>',
       mural: '<svg class="bv-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 14a3 3 0 0 1-3 3H8l-5 4V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v8Z"/></svg>',
       garage: '<svg class="bv-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 14 7 8.5A2 2 0 0 1 8.9 7h6.2A2 2 0 0 1 17 8.5L19 14"/><rect x="3" y="13" width="18" height="5" rx="2"/><circle cx="7.5" cy="18" r="1.5"/><circle cx="16.5" cy="18" r="1.5"/></svg>',
+      statistics: '<svg class="bv-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
     };
-    modal.innerHTML = `<section class="bv-player-profile-dialog" role="dialog" aria-modal="true" aria-label="${esc(currentName)} profile"><header><div><span>WOTAN RACE // DRIVER PROFILE</span><a class="bv-profile-community-link" href="${esc((window.WotanApp && window.WotanApp.getRootPrefix && window.WotanApp.getRootPrefix()) || '../')}community/">COMMUNITY CHAT</a><button type="button" class="bv-profile-close" aria-label="Close profile">×</button></div><nav role="tablist"><button type="button" data-profile-tab="overview" class="active">${tabIcons.overview}<span>PROFILE</span></button><button type="button" data-profile-tab="doom" class="bv-profile-doom-tab">${tabIcons.doom}<span>DOOM</span></button><button type="button" data-profile-tab="infernal" class="bv-profile-infernal-tab">${tabIcons.infernal}<span>INFERNAL</span></button><button type="button" data-profile-tab="valhalla" class="bv-profile-valhalla-tab">${tabIcons.valhalla}<span>VALHALLA</span></button><button type="button" data-profile-tab="achievements">${tabIcons.achievements}<span>ACHIEVEMENTS</span></button><button type="button" data-profile-tab="mural">${tabIcons.mural}<span>MURAL</span></button><button type="button" data-profile-tab="garage">${tabIcons.garage}<span>GARAGE</span></button></nav></header><div id="bvProfilePanel" class="bv-player-profile-body">${profileSkeletonHtml(currentName)}</div><div id="bvProfileStatus" class="bv-profile-status" role="status" aria-live="polite"></div></section>`;
+    modal.innerHTML = `<section class="bv-player-profile-dialog" role="dialog" aria-modal="true" aria-label="${esc(currentName)} profile"><header><div><span>WOTAN RACE // DRIVER PROFILE</span><a class="bv-profile-community-link" href="${esc((window.WotanApp && window.WotanApp.getRootPrefix && window.WotanApp.getRootPrefix()) || '../')}community/">COMMUNITY CHAT</a><button type="button" class="bv-profile-close" aria-label="Close profile">×</button></div><nav role="tablist"><button type="button" data-profile-tab="overview" class="active">${tabIcons.overview}<span>PROFILE</span></button><button type="button" data-profile-tab="doom" class="bv-profile-doom-tab">${tabIcons.doom}<span>DOOM</span></button><button type="button" data-profile-tab="infernal" class="bv-profile-infernal-tab">${tabIcons.infernal}<span>INFERNAL</span></button><button type="button" data-profile-tab="valhalla" class="bv-profile-valhalla-tab">${tabIcons.valhalla}<span>VALHALLA</span></button><button type="button" data-profile-tab="achievements">${tabIcons.achievements}<span>ACHIEVEMENTS</span></button><button type="button" data-profile-tab="statistics">${tabIcons.statistics}<span>STATISTICS</span></button><button type="button" data-profile-tab="mural">${tabIcons.mural}<span>MURAL</span></button><button type="button" data-profile-tab="garage">${tabIcons.garage}<span>GARAGE</span></button></nav></header><div id="bvProfilePanel" class="bv-player-profile-body">${profileSkeletonHtml(currentName)}</div><div id="bvProfileStatus" class="bv-profile-status" role="status" aria-live="polite"></div></section>`;
     document.body.appendChild(modal);
     const panel = modal.querySelector('#bvProfilePanel');
     const status = modal.querySelector('#bvProfileStatus');
@@ -2431,6 +2600,7 @@
       const media = await mediaUrl(keys);
       if (!isAlive() || (activeTab !== 'overview' && activeTab !== 'garage')) return;
       panel.querySelectorAll('[data-profile-car-key]').forEach(img=>{ const u=media[img.dataset.profileCarKey]; if(u){ if(img.getAttribute('src')!==u) img.src=u; } else img.parentElement.innerHTML='<span>COMING<br>SOON</span>'; });
+      panel.querySelectorAll('[data-featured-car-key]').forEach(img=>{ const u=media[img.dataset.featuredCarKey]; if(u){ img.src=u; img.style.display=''; } else img.remove(); });
       panel.querySelectorAll('[data-profile-photo-key]').forEach(img=>{ const u=media[img.dataset.profilePhotoKey]; if(u){ if(img.getAttribute('src')!==u) img.src=u; } else img.remove(); });
     }
     async function hydrateOverviewMedia() {
@@ -2443,15 +2613,16 @@
       const tmp = document.createElement('div');
       tmp.innerHTML = profileHtml(currentName);
       const nextLeft = tmp.querySelector('.bv-profile-left-column');
-      const curFrame = left.querySelector('.bv-profile-spotify iframe');
-      const nextFrame = nextLeft && nextLeft.querySelector('.bv-profile-spotify iframe');
+      const curFrame = right.querySelector('.bv-profile-spotify iframe');
+      const nextRight = tmp.querySelector('.bv-profile-right-column');
+      const nextFrame = nextRight && nextRight.querySelector('.bv-profile-spotify iframe');
+      const curSpotify = right.querySelector('.bv-profile-spotify');
+      const nextSpotify = nextRight && nextRight.querySelector('.bv-profile-spotify');
+      if (curSpotify && nextSpotify) { if (curFrame && nextFrame && curFrame.getAttribute('src') === nextFrame.getAttribute('src')) nextFrame.replaceWith(curFrame); curSpotify.replaceWith(nextSpotify); }
       if (nextLeft) {
         if (curFrame && nextFrame && curFrame.getAttribute('src') === nextFrame.getAttribute('src')) nextFrame.replaceWith(curFrame);
         left.replaceChildren(...Array.from(nextLeft.childNodes));
       }
-      const curWall = right.querySelector('.bv-profile-wall-preview');
-      const nextWall = tmp.querySelector('.bv-profile-wall-preview');
-      if (curWall && nextWall) curWall.outerHTML = nextWall.outerHTML;
       syncDoomSkullCenter(panel);
       requestAnimationFrame(() => { if (isAlive()) syncDoomSkullCenter(panel); });
       return hydrateOverviewMedia();
@@ -2463,10 +2634,7 @@
       const tmp = document.createElement('div');
       tmp.innerHTML = profileHtml(currentName);
       const nextLeft = tmp.querySelector('.bv-profile-left-column');
-      const curFrame = left.querySelector('.bv-profile-spotify iframe');
-      const nextFrame = nextLeft && nextLeft.querySelector('.bv-profile-spotify iframe');
       if (nextLeft) {
-        if (curFrame && nextFrame && curFrame.getAttribute('src') === nextFrame.getAttribute('src')) nextFrame.replaceWith(curFrame);
         left.replaceChildren(...Array.from(nextLeft.childNodes));
       }
       const frame = right.querySelector('.bv-profile-race-frame');
@@ -2477,6 +2645,7 @@
       return hydrateOverviewMedia();
     }
     async function renderTab() {
+      renderTabRef = renderTab;
       if (!isAlive()) return;
       syncTabButtons();
       const dlg = modal.querySelector('.bv-player-profile-dialog');
@@ -2499,6 +2668,8 @@
       } else if (activeTab === 'achievements') {
         panel.innerHTML = renderAchievementsTabHtml(currentName);
         await hydrateAchievementMedia();
+      } else if (activeTab === 'statistics') {
+        panel.innerHTML = renderStatisticsTabHtml(currentName);
       } else if (activeTab === 'garage') {
         panel.innerHTML = renderGarageTabHtml(currentName);
         await hydrateCarAndPhotoMedia();
@@ -2550,12 +2721,18 @@
         hydrateCarAndPhotoMedia();
       }
     });
+    modal.addEventListener('keydown', event => {
+      const lic = event.target.closest && event.target.closest('[data-license-guide]');
+      if (lic && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); openLicenseGuide(lic.dataset.licenseGuide || ''); }
+    });
     modal.addEventListener('click', async event => {
       if (event.target === modal || event.target.closest('.bv-profile-close')) { modal.remove(); clearInterval(profileRefreshTimer); return; }
       const tab = event.target.closest('[data-profile-tab]');
       if (tab) { activeTab = tab.dataset.profileTab; renderTab(); return; }
+      if (event.target.closest('[data-featured-cars]')) { openFeaturedPicker('cars'); return; }
+      if (event.target.closest('[data-featured-achievements]')) { openFeaturedPicker('achievements'); return; }
       const licGuideBtn = event.target.closest('[data-license-guide]');
-      if (licGuideBtn) { openLicenseGuide(licGuideBtn.dataset.licenseGuide || ''); return; }
+      if (licGuideBtn && !event.target.closest('a')) { openLicenseGuide(licGuideBtn.dataset.licenseGuide || ''); return; }
       if (event.target.closest('[data-ach-guide]')) { openAchievementsGuide(currentName); return; }
       if (event.target.closest('[data-spotify-tutorial]')) { event.preventDefault(); openSpotifyTutorialModal(); return; }
       if (event.target.closest('[data-profile-race-toggle]')) { profileRaceMode = profileRaceMode === 'best' ? 'latest' : 'best'; await renderTab(); return; }
@@ -2713,7 +2890,7 @@
       if (!isAlive() || !records) return;
       profileRecords = records;
       if (activeTab === 'overview') patchOverviewRaces();
-      else if (activeTab === 'achievements') renderTab();
+      else if (activeTab === 'achievements' || activeTab === 'statistics') renderTab();
     }).catch(() => {});
     if (!socialLoaded) {
       getProfileSocial(false).then(() => {
