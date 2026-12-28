@@ -1369,11 +1369,11 @@
       { key: 'racer', cls: 'is-visa', tag: 'TIER 1', name: 'VISA', sample: 'RACER', code: 'WR-4076', desc: 'Discord verified with nationality + car synced. Official WR-XXXX ID.' },
       { key: 'diamond', cls: 'is-diamond', tag: 'TIER 2', name: 'DIAMOND', sample: 'CHAMP', code: 'WR-4544', desc: 'Discord verified + password reset & profile managed on WotanRace.org.' },
       { key: 'continental', cls: 'is-continental', tag: 'TIER 3', name: 'CONTINENTAL', sample: 'APEX', code: 'WR-4544', desc: 'Requires Diamond. Runs the telemetry extension (throttle, brake, nitrous & angles) for enhanced track heatmaps.' },
-      { key: 'twitch', cls: 'is-twitch', tag: 'TIER 4 // STREAM', name: 'TWITCH', sample: 'STREAMER', code: 'WR-4544', desc: 'Requires Continental. Twitch streamer license: live races broadcast with the Wotan overlay and telemetry on stream.' },
+      { key: 'twitch', cls: 'is-twitch', tag: 'TIER 4', name: 'TWITCH', sample: 'STREAMER', code: 'WR-4544', desc: 'Requires Continental. Twitch streamer license: live races broadcast with the Wotan overlay and telemetry on stream.' },
       { key: 'khan', cls: 'is-khan', tag: 'TIER 5', name: 'KHAN', sample: 'KHAN', code: 'WR-2027', desc: 'Requires Continental. Registered in Khandestine League 2027 with CSV telemetry submitted in all official league races.' },
-      { key: 'doom', cls: 'is-doom', tag: 'TIER 6 // CURSE', name: 'DOOM', sample: 'REAPER', code: '-7 / RACE', desc: 'The 777 Curse: first to 777 wins per 10k-race cycle. Collect 1 Top 100 soul (Infernals immune), -7 decay per race until sacrificed.' },
-      { key: 'infernal', cls: 'is-infernal', tag: 'TIER 7 // ETERNAL', name: 'INFERNAL', sample: 'LEGEND', code: 'IMMUNE', desc: 'Earned immediately after DOOM completes a Top 100 sacrifice: immortal immunity, never collectable, can still claim DOOM again at 777.' },
-      { key: 'valhalla', cls: 'is-valhalla', tag: 'TIER 8 // NORDIC', name: 'VALHALLA', sample: 'EINHERJAR', code: 'IMMORTAL', desc: 'Supreme Nordic Immortal Gold: requires INFERNAL + 3 distinct collected souls totaling at least 333 absorbed trophies.' },
+      { key: 'doom', cls: 'is-doom', tag: 'TIER 6', name: 'DOOM', sample: 'REAPER', code: '-7 / RACE', desc: 'The 777 Curse: first to 777 wins per 10k-race cycle. Collect 1 Top 100 soul (Infernals immune), -7 decay per race until sacrificed.' },
+      { key: 'infernal', cls: 'is-infernal', tag: 'TIER 7', name: 'INFERNAL', sample: 'LEGEND', code: 'IMMUNE', desc: 'Earned immediately after DOOM completes a Top 100 sacrifice: immortal immunity, never collectable, can still claim DOOM again at 777.' },
+      { key: 'valhalla', cls: 'is-valhalla', tag: 'TIER 8', name: 'VALHALLA', sample: 'EINHERJAR', code: 'IMMORTAL', desc: 'Supreme Nordic Immortal Gold: requires INFERNAL + 3 distinct collected souls totaling at least 333 absorbed trophies.' },
     ];
     const gridHtml = tiers.map(t => {
       const active = currentTier === t.key;
