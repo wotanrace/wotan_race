@@ -1823,6 +1823,156 @@
       </table></div>` : '<div class="bv-ach-empty"><span>NO CAR STATISTICS RECORDED YET</span><small>Car statistics appear after races with a recorded car.</small></div>'}
     </section>`;
   }
+  // DOOMBOT — forensic statistical analysis (read-only; never bans anyone).
+  let doombotDataPromise = null;
+  function loadDoombotData() {
+    if (doombotDataPromise) return doombotDataPromise;
+    const parseT = (s) => { const m = String(s || '').match(/^(\d+):(\d{2})\.(\d{2})$/); return m ? Number(m[1]) * 60 + Number(m[2]) + Number(m[3]) / 100 : null; };
+    doombotDataPromise = (async () => {
+      const [arch, cur] = await Promise.all([
+        fetch(TRACKER_RAW_BASE + '/archive.json').then(r => { if (!r.ok) throw new Error('archive'); return r.json(); }),
+        fetch(TRACKER_RAW_BASE + '/current.json').then(r => r.ok ? r.json() : { d: [], r: [] }).catch(() => ({ d: [], r: [] })),
+      ]);
+      const byId = new Map();
+      [arch, cur].forEach(src => {
+        const names = src.d || [];
+        (src.r || []).forEach(r => {
+          const players = (r[9] || []).map(p => ({ pos: p[0], name: names[p[1]] || '', time: parseT(p[2]), car: p.length > 7 ? String(p[7] || '') : '' }));
+          byId.set(r[1], { num: r[0], ts: r[2], winnerTime: parseT(r[4]), players });
+        });
+      });
+      const races = Array.from(byId.values()).sort((a, b) => a.ts - b.ts);
+      const eraWt = races.slice(-3000).map(r => r.winnerTime).filter(Boolean).sort((a, b) => a - b);
+      const median = (xs) => { if (!xs.length) return null; const s = [...xs].sort((a, b) => a - b); const i = Math.floor(s.length / 2); return s.length % 2 ? s[i] : (s[i - 1] + s[i]) / 2; };
+      const eraMedian = median(eraWt);
+      const eraMad = median(eraWt.map(x => Math.abs(x - eraMedian))) || 0.75;
+      const drivers = new Map(); const carBest = new Map(); const carBestDriver = new Map();
+      races.forEach(race => {
+        const fin = race.players.filter(p => p.time && Number.isInteger(p.pos)).sort((a, b) => a.pos - b.pos);
+        const second = fin.length > 1 ? fin[1].time : null;
+        fin.forEach(p => {
+          const key = p.name.toLowerCase();
+          let d = drivers.get(key);
+          if (!d) { d = { name: p.name, plays: 0, wins: 0, winTimes: [], gaps: [], best: null, sub110: 0, sub109: 0, sub108: 0, cars: new Map(), carTimes: new Map(), firstTs: race.ts, debut: null }; drivers.set(key, d); }
+          d.plays += 1;
+          if (p.time < 70) { d.sub110 += 1; if (!d.debut) d.debut = { race: d.plays, hours: (race.ts - d.firstTs) / 3600000, time: p.time }; }
+          if (p.time < 69) d.sub109 += 1;
+          if (p.time < 68) d.sub108 += 1;
+          if (d.best == null || p.time < d.best) d.best = p.time;
+          if (p.pos === 1) { d.wins += 1; d.winTimes.push(p.time); if (second) d.gaps.push(second - p.time); }
+          if (p.car) {
+            d.cars.set(p.car, (d.cars.get(p.car) || 0) + 1);
+            if (!d.carTimes.has(p.car)) d.carTimes.set(p.car, []);
+            d.carTimes.get(p.car).push(p.time);
+            if (!carBest.has(p.car) || p.time < carBest.get(p.car)) { carBest.set(p.car, p.time); carBestDriver.set(p.car, key); }
+          }
+        });
+      });
+      // Best time by OTHER drivers per car needs the runner-up when subject owns the record:
+      // recompute per subject on demand is expensive, so keep top-2 distinct drivers per car.
+      const carTop = new Map();
+      races.forEach(race => {
+        race.players.forEach(p => {
+          if (!p.time || !p.car || !Number.isInteger(p.pos)) return;
+          const key = p.name.toLowerCase();
+          let top = carTop.get(p.car);
+          if (!top) { top = []; carTop.set(p.car, top); }
+          const ex = top.find(t => t.key === key);
+          if (ex) { if (p.time < ex.time) ex.time = p.time; }
+          else top.push({ key, time: p.time });
+          top.sort((a, b) => a.time - b.time);
+          if (top.length > 2) top.length = 2;
+        });
+      });
+      return { races: races.length, eraMedian, eraMad, drivers, carTop, median };
+    })().catch(err => { doombotDataPromise = null; throw err; });
+    return doombotDataPromise;
+  }
+  function doombotScore(m) {
+    const clamp = (v) => Math.min(1, Math.max(0, v));
+    const parts = {
+      median: clamp((-m.z - 0.25) / 2),
+      car: m.carDelta == null ? 0 : clamp(m.carDelta / 2),
+      winrate: clamp((m.winrate - 0.50) / 0.30),
+      gap: m.gap == null ? 0 : clamp((m.gap - 1.5) / 2),
+      floor: clamp((m.floor / Math.max(m.wins, 1) - 0.03) / 0.10),
+      debut: m.debut ? clamp((80 - m.debut.race) / 75) : 0,
+      sub: clamp((m.sub109 / Math.max(m.plays, 1)) / 0.25),
+    };
+    const weights = { median: 0.25, car: 0.25, winrate: 0.18, gap: 0.10, floor: 0.07, debut: 0.08, sub: 0.07 };
+    const score = Math.round(100 * Object.keys(weights).reduce((s, k) => s + parts[k] * weights[k], 0));
+    return { score, parts, weights };
+  }
+  function renderDoombotTabHtml(name, data) {
+    const fmt = (t) => t == null ? '—' : `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
+    const warn = `<div class="bv-doombot-warn" role="note"><strong>⚠ ATTENTION — DOOMBOT DOES NOT BAN ANYONE.</strong><p>DOOMBOT is a forensic statistical analysis system created by Wotan. It was deliberately built to <b>never issue an excommunicado order</b>. Its job is to deliver clean, comparable data so it can be analyzed <b>together with the race replays</b> — replays are never discarded and are fundamental to every bounty hunt / excommunicado analysis. Statistics alone never ban a driver.</p></div>`;
+    const how = `<div class="bv-tab-subhead"><h4>HOW DOOMBOT COMPARES</h4><span>FORENSIC STATISTICAL ANALYSIS</span></div>
+      <div class="bv-doombot-how">
+        <p>DOOMBOT is a <b>Forensic Statistical Analysis</b> system based on scientific and mathematical models. Every driver is compared against three references at the same time: <b>(1) the field</b> — the median winner time of the last 3,000 registered races, using median and MAD (robust statistics that resist outliers); <b>(2) the same car</b> — the driver's median in their main car versus the best time any other driver ever set in that car; and <b>(3) the contemporary elite</b> — the most-winning established drivers of the era.</p>
+        <p>It also measures the median gap to 2nd place, how often the driver breaks 1:10 / 1:09 / 1:08, the <b>artificial floor</b> (wins repeated within 0.30s of the personal best — humans have an isolated best with a tail, a constant speed multiplier leaves a repeated floor), and the <b>debut curve</b> (how many registered races until the first elite-level time). The thermometer score is a transparent weighted sum of those signals: median deviation 25% · main-car record delta 25% · proportional winrate 18% · gap to 2nd 10% · debut curve 8% · artificial floor 7% · sub-1:09 rate 7%. Bands: under 15 AUTHENTIC · 15–29 WATCH · 30–59 SUSPECT · 60+ STRONGLY SUSPECT.</p>
+        <p>Only registered races from the official history are counted. Car data exists only for part of the history, so main-car metrics use races with a recorded car and say so. A high reading is a reason to open the replays — never a verdict by itself.</p>
+      </div>`;
+    const head = `<header class="bv-tab-hero-bar"><div><span>WOTAN RACE // DOOMBOT</span><h3>DOOMBOT — ${esc(name)}</h3><p>Forensic statistical analysis · registered races only</p></div></header>`;
+    if (!data) return `<section class="bv-tab-section bv-doombot-wrap" aria-label="${esc(name)} DOOMBOT">${head}<div class="bv-ach-empty"><span>DOOMBOT IS READING THE OFFICIAL HISTORY…</span><small>Loading every registered race to build the comparison. This can take a few seconds.</small></div>${warn}</section>`;
+    const d = data.drivers.get(String(name || '').trim().toLowerCase());
+    if (!d || d.plays < 30) {
+      return `<section class="bv-tab-section bv-doombot-wrap" aria-label="${esc(name)} DOOMBOT">${head}
+        <div class="bv-ach-empty"><span>INSUFFICIENT DATA</span><small>${d ? `${d.plays.toLocaleString()} registered finishes` : 'No registered finishes'} — DOOMBOT needs at least 30 registered plays before it will read a driver. No score is shown rather than a false one.</small></div>
+        ${warn}${how}</section>`;
+    }
+    const medWin = data.median(d.winTimes);
+    const z = medWin == null ? 0 : (medWin - data.eraMedian) / (1.4826 * data.eraMad);
+    const gap = data.median(d.gaps);
+    const floor = d.best == null ? 0 : d.winTimes.filter(t => t <= d.best + 0.3).length;
+    const mainCar = Array.from(d.cars.entries()).sort((a, b) => b[1] - a[1])[0] || null;
+    let carMed = null, otherBest = null, carDelta = null;
+    if (mainCar) {
+      carMed = data.median(d.carTimes.get(mainCar[0]) || []);
+      const top = (data.carTop.get(mainCar[0]) || []).find(t => t.key !== String(name).trim().toLowerCase());
+      otherBest = top ? top.time : null;
+      if (carMed != null && otherBest != null) carDelta = otherBest - carMed;
+    }
+    const m = { plays: d.plays, wins: d.wins, winrate: d.wins / d.plays, z, gap, floor, debut: d.debut, sub109: d.sub109, carDelta };
+    const { score } = doombotScore(m);
+    const band = score >= 60 ? ['STRONGLY SUSPECT', 'is-strong'] : score >= 30 ? ['SUSPECT', 'is-suspect'] : score >= 15 ? ['WATCH', 'is-watch'] : ['AUTHENTIC', 'is-authentic'];
+    const pulseDur = score < 15 ? '0s' : `${Math.max(0.45, 2.4 - score / 45).toFixed(2)}s`;
+    // Elite reference: 7 most-winning drivers with 300+ plays, excluding the subject.
+    const elite = Array.from(data.drivers.values()).filter(x => x.plays >= 300 && x.name.toLowerCase() !== String(name).trim().toLowerCase()).sort((a, b) => b.wins - a.wins).slice(0, 7);
+    const range = (vals, f) => { const v = vals.filter(x => x != null).sort((a, b) => a - b); const t = v.length >= 5 ? v.slice(1, -1) : v; return t.length ? `${f(Math.min(...t))}–${f(Math.max(...t))}` : '—'; };
+    const eliteMedWin = range(elite.map(x => data.median(x.winTimes)), fmt);
+    const eliteGap = range(elite.map(x => data.median(x.gaps)), v => `${v.toFixed(2)}s`);
+    const eliteWr = range(elite.map(x => x.wins / x.plays * 100), v => `${v.toFixed(1)}%`);
+    const eliteBest = range(elite.map(x => x.best), fmt);
+    const playWin = `${d.wins.toLocaleString()}W / ${d.plays.toLocaleString()} plays = ${(m.winrate * 100).toFixed(1)}%${d.wins ? ` · 1 win per ${(d.plays / d.wins).toFixed(1)} plays` : ''}`;
+    const perCar = Array.from(d.cars.entries()).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([car, plays]) => {
+      const times = d.carTimes.get(car) || [];
+      return `<div class="bv-playwin-car"><span>${esc(car)}</span><strong>${plays.toLocaleString()} plays · median ${fmt(data.median(times))} · best ${fmt(Math.min(...times))}</strong></div>`;
+    }).join('');
+    const rows = [
+      ['Plays / wins / proportional winrate', playWin, `elite winrate ${eliteWr}`],
+      ['Best time', fmt(d.best), `elite best ${eliteBest}`],
+      ['Median winning time', `${fmt(medWin)} (robust z ${z.toFixed(2)})`, `field median ${fmt(data.eraMedian)} · elite ${eliteMedWin}`],
+      ['Median gap to 2nd place', gap == null ? '—' : `${gap.toFixed(2)}s`, `elite ${eliteGap}`],
+      ['Sub-1:10 / sub-1:09 / sub-1:08', `${d.sub110} / ${d.sub109} / ${d.sub108}`, 'of registered finishes'],
+      ['Main car vs everyone else\u2019s record', mainCar ? `${esc(mainCar[0])}: median ${fmt(carMed)} vs best other ${fmt(otherBest)}${carDelta != null ? ` (${carDelta >= 0 ? '+' : ''}${carDelta.toFixed(2)}s)` : ''}` : 'no recorded car', mainCar ? `${mainCar[1].toLocaleString()} plays with recorded car` : '—'],
+      ['Debut → first elite time (sub-1:10)', d.debut ? `race #${d.debut.race} · ${d.debut.hours < 48 ? `${d.debut.hours.toFixed(1)}h` : `${(d.debut.hours / 24).toFixed(1)} days`} after debut · ${fmt(d.debut.time)}` : 'never recorded', 'humans usually need a learning curve'],
+      ['Artificial floor (wins ≤0.30s of best)', `${floor} of ${d.wins.toLocaleString()} wins`, 'elite: isolated best, median well above'],
+    ];
+    return `<section class="bv-tab-section bv-doombot-wrap" aria-label="${esc(name)} DOOMBOT">${head}
+      <div class="bv-doombot-thermo ${band[1]}" style="--doombot-score:${score};--doombot-pulse:${pulseDur}">
+        <div class="bv-doombot-thermo-head"><span>AUTHENTIC ↔ CHEATER THERMOMETER</span><strong>${band[0]} · ${score}/100</strong></div>
+        <div class="bv-doombot-bar" role="img" aria-label="DOOMBOT score ${score} of 100, ${band[0]}"><i class="bv-doombot-marker"></i></div>
+        <div class="bv-doombot-scale"><span>AUTHENTIC</span><span>WATCH</span><span>SUSPECT</span><span>STRONGLY SUSPECT</span></div>
+        <small>Composite of median deviation, main-car record delta, proportional winrate, gap to 2nd, debut curve, artificial floor and sub-1:09 rate — formula below. The higher the reading, the faster DOOMBOT pulses.</small>
+      </div>
+      <div class="bv-tab-subhead"><h4>FORENSIC STATISTICS</h4><span>DRIVER vs FIELD / ELITE · ${data.races.toLocaleString()} REGISTERED RACES</span></div>
+      <div class="bv-stats-table-wrap"><table class="bv-stats-table bv-doombot-table">
+        <thead><tr><th>METRIC</th><th>${esc(name)}</th><th>REFERENCE</th></tr></thead>
+        <tbody>${rows.map(r => `<tr><td class="bv-stats-car">${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody>
+      </table></div>
+      ${perCar ? `<div class="bv-tab-subhead"><h4>BY CAR (RECORDED CAR ONLY)</h4><span>PLAYS WITH A RECORDED CAR</span></div><div class="bv-playwin-cars">${perCar}</div>` : ''}
+      ${warn}${how}</section>`;
+  }
   function loadPlayerCars(forceFresh) {
     if (!forceFresh && playerCarsData && (Date.now() - Number(playerCarsData._loadedAt || 0)) < 60000) {
       return Promise.resolve(playerCarsData);
@@ -2600,9 +2750,10 @@
       achievements: '<svg class="bv-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v4a5 5 0 0 1-10 0V4Z"/><path d="M7 6H4v2a3 3 0 0 0 3 3M17 6h3v2a3 3 0 0 1-3 3M12 13v4M8 20h8"/></svg>',
       mural: '<svg class="bv-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 14a3 3 0 0 1-3 3H8l-5 4V6a3 3 0 0 1 3-3h12a3 3 0 0 1 3 3v8Z"/></svg>',
       garage: '<svg class="bv-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 14 7 8.5A2 2 0 0 1 8.9 7h6.2A2 2 0 0 1 17 8.5L19 14"/><rect x="3" y="13" width="18" height="5" rx="2"/><circle cx="7.5" cy="18" r="1.5"/><circle cx="16.5" cy="18" r="1.5"/></svg>',
+      doombot: '<svg class="bv-tab-ico is-doombot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="2"/><path d="M12 8V4M8 4h8"/><circle cx="9.5" cy="13" r=".6" fill="currentColor"/><circle cx="14.5" cy="13" r=".6" fill="currentColor"/><path d="M9 16.5h6"/></svg>',
       statistics: '<svg class="bv-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
     };
-    modal.innerHTML = `<section class="bv-player-profile-dialog" role="dialog" aria-modal="true" aria-label="${esc(currentName)} profile"><header><div><span>WOTAN RACE // DRIVER PROFILE</span><a class="bv-profile-community-link" href="${esc((window.WotanApp && window.WotanApp.getRootPrefix && window.WotanApp.getRootPrefix()) || '../')}community/">COMMUNITY CHAT</a><button type="button" class="bv-profile-close" aria-label="Close profile">×</button></div><nav role="tablist"><button type="button" data-profile-tab="overview" class="active">${tabIcons.overview}<span>PROFILE</span></button><button type="button" data-profile-tab="doom" class="bv-profile-doom-tab">${tabIcons.doom}<span>DOOM</span></button><button type="button" data-profile-tab="infernal" class="bv-profile-infernal-tab">${tabIcons.infernal}<span>INFERNAL</span></button><button type="button" data-profile-tab="valhalla" class="bv-profile-valhalla-tab">${tabIcons.valhalla}<span>VALHALLA</span></button><button type="button" data-profile-tab="achievements">${tabIcons.achievements}<span>ACHIEVEMENTS</span></button><button type="button" data-profile-tab="statistics">${tabIcons.statistics}<span>STATISTICS</span></button><button type="button" data-profile-tab="mural">${tabIcons.mural}<span>MURAL</span></button><button type="button" data-profile-tab="garage">${tabIcons.garage}<span>GARAGE</span></button></nav></header><div id="bvProfilePanel" class="bv-player-profile-body">${profileSkeletonHtml(currentName)}</div><div id="bvProfileStatus" class="bv-profile-status" role="status" aria-live="polite"></div></section>`;
+    modal.innerHTML = `<section class="bv-player-profile-dialog" role="dialog" aria-modal="true" aria-label="${esc(currentName)} profile"><header><div><span>WOTAN RACE // DRIVER PROFILE</span><a class="bv-profile-community-link" href="${esc((window.WotanApp && window.WotanApp.getRootPrefix && window.WotanApp.getRootPrefix()) || '../')}community/">COMMUNITY CHAT</a><button type="button" class="bv-profile-close" aria-label="Close profile">×</button></div><nav role="tablist"><button type="button" data-profile-tab="overview" class="active">${tabIcons.overview}<span>PROFILE</span></button><button type="button" data-profile-tab="doom" class="bv-profile-doom-tab">${tabIcons.doom}<span>DOOM</span></button><button type="button" data-profile-tab="infernal" class="bv-profile-infernal-tab">${tabIcons.infernal}<span>INFERNAL</span></button><button type="button" data-profile-tab="valhalla" class="bv-profile-valhalla-tab">${tabIcons.valhalla}<span>VALHALLA</span></button><button type="button" data-profile-tab="achievements">${tabIcons.achievements}<span>ACHIEVEMENTS</span></button><button type="button" data-profile-tab="statistics">${tabIcons.statistics}<span>STATISTICS</span></button><button type="button" data-profile-tab="doombot" class="bv-profile-doombot-tab">${tabIcons.doombot}<span>DOOMBOT</span></button><button type="button" data-profile-tab="mural">${tabIcons.mural}<span>MURAL</span></button><button type="button" data-profile-tab="garage">${tabIcons.garage}<span>GARAGE</span></button></nav></header><div id="bvProfilePanel" class="bv-player-profile-body">${profileSkeletonHtml(currentName)}</div><div id="bvProfileStatus" class="bv-profile-status" role="status" aria-live="polite"></div></section>`;
     document.body.appendChild(modal);
     const panel = modal.querySelector('#bvProfilePanel');
     const status = modal.querySelector('#bvProfileStatus');
@@ -2700,6 +2851,10 @@
         await hydrateAchievementMedia();
       } else if (activeTab === 'statistics') {
         panel.innerHTML = renderStatisticsTabHtml(currentName);
+      } else if (activeTab === 'doombot') {
+        panel.innerHTML = renderDoombotTabHtml(currentName, null);
+        loadDoombotData().then(data => { if (isAlive() && activeTab === 'doombot') panel.innerHTML = renderDoombotTabHtml(currentName, data); })
+          .catch(() => { if (isAlive() && activeTab === 'doombot') panel.innerHTML = renderDoombotTabHtml(currentName, { drivers: new Map(), races: 0, eraMedian: null, eraMad: 0.75, carTop: new Map(), median: () => null }); });
       } else if (activeTab === 'garage') {
         panel.innerHTML = renderGarageTabHtml(currentName);
         await hydrateCarAndPhotoMedia();
