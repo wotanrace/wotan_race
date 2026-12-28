@@ -2650,15 +2650,12 @@
                   <span class="bv-lw-name-stack">
                     <div id="bvLwWinnerName" class="bv-lw-name${(!isBannedDriverName(lastRace.winner) && lastRace.winner) ? ' bv-profile-clickable" data-player-profile="' + esc(lastRace.winner) + '" tabindex="0" role="button" aria-label="Open ' + esc(lastRace.winner) + ' profile' : ''}" title="${esc(isBannedDriverName(lastRace.winner) ? CENSORED_LABEL : (lastRace.winner || '--'))}"><span class="bv-lw-winner-name-text">${esc(isBannedDriverName(lastRace.winner) ? CENSORED_LABEL : (lastRace.winner || '--'))}</span>${isBannedDriverName(lastRace.winner) ? '' : verifiedSealHtml(prof)}</div>
                     ${winnerSubHtml}
+                    <span class="bv-lw-wintime-inline">Win Time <strong>${esc(lastRace.winnerTime || '--')}</strong></span>
                   </span>
                 </div>
                 ${claimStackHtml}
               </div>
               <div class="bv-lw-kpis">
-                <div class="bv-lw-kpi">
-                  <span class="bv-lw-kpi-label">Win Time</span>
-                  <span class="bv-lw-kpi-val">${esc(lastRace.winnerTime || '--')}</span>
-                </div>
                 <div class="bv-lw-kpi is-rank">
                   <span class="bv-lw-kpi-label">Ranking =</span>
                   <span class="bv-lw-kpi-val">${esc((lwRankingInfo(lastRace.winner) || {}).rank ? '#' + lwRankingInfo(lastRace.winner).rank : '--')}</span>

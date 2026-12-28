@@ -6292,3 +6292,28 @@ body {
   .bv-lw-runner-card { grid-template-columns: minmax(0, 1fr) auto; }
   .bv-lw-rankwins.is-runner { grid-column: 1 / -1; justify-self: start; }
 }
+
+/* ===== LAST WINNER big trophies (lwtr2): trophy spans card height,
+   WIN TIME leaves the KPI box (inline under the subtitle) ===== */
+.bv-lw-left-col { padding-left: 154px; min-height: 176px; }
+.bv-lw-rank1-trophy-wrap {
+  position: absolute; left: 10px; top: 8px; bottom: 6px;
+  display: flex; align-items: flex-end; z-index: 1;
+}
+.bv-lw-trophy-1 { height: 100%; max-height: 196px; width: auto; }
+.bv-lw-kpis { grid-template-columns: repeat(2, minmax(92px, 1fr)); }
+.bv-lw-wintime-inline {
+  font-family: var(--font-display); font-size: 0.62rem; font-weight: 800;
+  letter-spacing: 0.07em; text-transform: uppercase; color: #9aa3b2;
+  text-shadow: 0 1px 4px rgba(0,0,0,0.85); white-space: nowrap;
+}
+.bv-lw-wintime-inline strong { color: #fff; font-size: 0.82rem; letter-spacing: 0.04em; margin-left: 4px; }
+.bv-lw-runner-card { padding-top: 4px; padding-bottom: 4px; }
+.bv-lw-runner-top { align-items: center; }
+.bv-lw-trophy-2, .bv-lw-trophy-3 { height: 76px; }
+@media (max-width: 720px) {
+  .bv-lw-left-col { padding-left: 124px; min-height: 150px; }
+  .bv-lw-trophy-1 { max-height: 158px; }
+  .bv-lw-trophy-2, .bv-lw-trophy-3 { height: 60px; }
+  .bv-lw-kpis { grid-template-columns: repeat(2, minmax(74px, 1fr)); }
+}
