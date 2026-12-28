@@ -3023,7 +3023,7 @@
     }
 
     function renderDoomTableSparks(doomPct, ratio) {
-      const count = ratio <= 0 ? 0 : Math.min(14, Math.round(2 + Math.pow(ratio, 0.9) * 12));
+      const count = ratio <= 0 ? 0 : Math.min(7, Math.round(1 + Math.pow(ratio, 0.9) * 6));
       if (!count) return '';
       const tipX = Math.max(6, Math.min(98, doomPct));
       let html = '';
@@ -3231,7 +3231,7 @@ ${streaksMode
               const doomPct = Math.min(100, doomRatio * 100);
               const doomFillW = doomWins > 0 ? Math.max(5, doomPct) : 0;
               const doomTier = doomRatio >= 0.85 ? 5 : doomRatio >= 0.65 ? 4 : doomRatio >= 0.45 ? 3 : doomRatio >= 0.22 ? 2 : doomWins > 0 ? 1 : 0;
-              const doomSparksHtml = renderDoomTableSparks(doomFillW, doomRatio);
+              const doomSparksHtml = r <= 10 ? renderDoomTableSparks(doomFillW, doomRatio) : '';
               const showDoomSkull = top3DoomProbSet.has(String(p.winner || '').trim().toLowerCase());
               const sharePct = totalRacesCount > 0 ? ((Number(p.wins || 0) / totalRacesCount) * 100).toFixed(1) + '%' : '--';
               const skullCounts = getSkullCounts(p.winner);
@@ -4905,12 +4905,39 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
     }, true);
   }
 
+  // Ambient animations (287 running at once: DOOM sparks, flag waves,
+  // doomsday clock...) are the page's main CPU cost and make every click
+  // wait for a frame. Pause them while their block/row is offscreen;
+  // layout and look are unchanged, they resume when scrolled back.
+  function initAnimationVisibilityGate() {
+    if (!('IntersectionObserver' in window)) return;
+    const io = new IntersectionObserver(entries => {
+      entries.forEach(e => e.target.classList.toggle('bv-gated-off', !e.isIntersecting));
+    }, { rootMargin: '0px 0px' });
+    const bind = () => {
+      document.querySelectorAll('#bvDoomsdayClock, .bv-last-winner-hero, .hud-card, .bv-table tbody tr').forEach(el => {
+        if (!el.__bvGated) { el.__bvGated = true; io.observe(el); }
+      });
+    };
+    bind();
+    const app = document.getElementById('app');
+    if (app && 'MutationObserver' in window) {
+      let pending = false;
+      new MutationObserver(() => {
+        if (pending) return;
+        pending = true;
+        setTimeout(() => { pending = false; bind(); }, 400);
+      }).observe(app, { childList: true, subtree: true });
+    }
+  }
+
   if (document.body && (document.body.dataset.liveRoute === 'bayview-live' || document.body.dataset.page === 'bayview-live')) {
     if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', () => { enhancePortalPage(); initFloatingTableHeader(); });
+      document.addEventListener('DOMContentLoaded', () => { enhancePortalPage(); initFloatingTableHeader(); initAnimationVisibilityGate(); });
     } else {
       enhancePortalPage();
       initFloatingTableHeader();
+      initAnimationVisibilityGate();
     }
   }
 })();

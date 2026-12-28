@@ -7,7 +7,6 @@
 .bv-live-hero .hero-badge.bv-live-badge {
   background: rgba(10, 8, 12, 0.94);
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.88);
-  backdrop-filter: blur(6px);
 }
 
 .bv-goat-live-broadcast[hidden] { display: none !important; }
@@ -60,7 +59,6 @@
   background: rgba(8, 9, 14, 0.90);
   border: 1px solid rgba(255, 255, 255, 0.18);
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.86), 0 0 14px rgba(225, 6, 0, 0.18);
-  backdrop-filter: blur(8px);
   font-family: var(--font-display);
   max-width: 100%;
   white-space: nowrap;
@@ -2150,7 +2148,6 @@
   height: calc(2px + var(--doom-prox) * 2.2px);
   border-radius: 50%;
   background: radial-gradient(circle, #d6ffcf 0%, #39ff14 58%, rgba(22, 163, 74, 0) 100%);
-  box-shadow: 0 0 6px #39ff14;
   opacity: 0;
   animation: bvDoomCellSpark var(--cd) ease-in infinite;
   animation-delay: var(--cdl);
@@ -6139,6 +6136,7 @@ html[data-samsung-mobile="true"] .bv-claim-popover {
   z-index: -1;
   overflow: hidden;
   pointer-events: none;
+  contain: paint;
 }
 /* Ambient fill: the same flag, blurred and darkened, so the card
    glows in the flag's colors without cropping the real flag. */
@@ -6162,7 +6160,6 @@ html[data-samsung-mobile="true"] .bv-claim-popover {
   background-size: 100% 100%;
   background-position: center;
   background-repeat: no-repeat;
-  filter: saturate(1.15) contrast(1.05);
   -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,0.18) 0%, rgba(0,0,0,0.55) 34%, #000 68%, #000 100%);
   mask-image: linear-gradient(90deg, rgba(0,0,0,0.18) 0%, rgba(0,0,0,0.55) 34%, #000 68%, #000 100%);
   transform-origin: 50% 50%;
@@ -6182,7 +6179,6 @@ html[data-samsung-mobile="true"] .bv-claim-popover {
     linear-gradient(90deg, rgba(5,6,10,0.94) 0%, rgba(5,6,10,0.82) 38%, rgba(5,6,10,0.50) 72%, rgba(5,6,10,0.34) 100%),
     linear-gradient(180deg, rgba(5,6,10,0.35) 0%, rgba(5,6,10,0) 38%, rgba(5,6,10,0.55) 100%);
   background-size: 230% 100%, 100% 100%, 100% 100%;
-  animation: bvFlagFolds 5.5s ease-in-out infinite alternate;
 }
 @keyframes bvFlagFolds {
   from { background-position: 0% 0, 0 0, 0 0; }
@@ -6226,7 +6222,6 @@ html[data-samsung-mobile="true"] .bv-claim-popover {
 }
 .bv-lw-kpi {
   background: rgba(10,11,16,0.72);
-  backdrop-filter: blur(2px);
 }
 
 /* Verified seal next to nickname (site profile + Discord) */
@@ -6395,3 +6390,10 @@ body {
 .bv-driver-name-only.is-excommunicado { color: #ff5a5a; }
 .bv-rank-badge.is-excommunicado { color: #ff4040; border-color: rgba(255,64,64,.7); }
 .bv-doombot-excom-chip { display: inline-flex; align-items: center; margin-left: 9px; padding: 2px 7px; border: 1px solid rgba(255,64,64,.75); border-radius: 999px; background: rgba(255,32,32,.14); color: #ff4040; font: 800 0.58rem Orbitron, sans-serif; letter-spacing: .08em; white-space: nowrap; vertical-align: middle; text-shadow: 0 0 8px rgba(255,64,64,.55); }
+
+
+/* Perf (2026-12-28): offscreen ambient animations paused by
+   initAnimationVisibilityGate; containment keeps repaints local.
+   No layout change. */
+.bv-gated-off, .bv-gated-off * { animation-play-state: paused !important; }
+.hud-card, .bv-doom-cell { contain: layout style; }

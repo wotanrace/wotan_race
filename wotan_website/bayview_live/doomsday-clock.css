@@ -86,10 +86,10 @@
   max-width: none !important;
   object-fit: cover;
   opacity: 0.62;
-  filter: contrast(1.22) saturate(1.18) brightness(0.84);
   -webkit-mask-image: radial-gradient(circle, #000 18%, rgba(0, 0, 0, 0.72) 48%, transparent 72%);
   mask-image: radial-gradient(circle, #000 18%, rgba(0, 0, 0, 0.72) 48%, transparent 72%);
   animation: bv-dc-void-spin 42s linear infinite;
+  will-change: transform;
 }
 .bv-dc-void-portal.is-left {
   right: auto;
@@ -662,7 +662,6 @@
   background-size: 100% 100%;
   background-position: center;
   background-repeat: no-repeat;
-  filter: saturate(1.12) contrast(1.06) brightness(1.08);
   -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,0.30) 0%, rgba(0,0,0,0.72) 34%, #000 66%, #000 100%);
   mask-image: linear-gradient(90deg, rgba(0,0,0,0.30) 0%, rgba(0,0,0,0.72) 34%, #000 66%, #000 100%);
   transform-origin: 50% 50%;
@@ -683,8 +682,6 @@
     linear-gradient(90deg, rgba(2,10,4,0.92) 0%, rgba(3,18,7,0.70) 40%, rgba(4,28,11,0.34) 76%, rgba(6,36,14,0.20) 100%),
     linear-gradient(180deg, rgba(2,10,4,0.30) 0%, rgba(2,10,4,0) 45%, rgba(2,10,4,0.45) 100%);
   background-size: 230% 100%, 100% 100%, 100% 100%;
-  animation: bvDcFlagFolds 5.5s ease-in-out infinite alternate;
-  animation-delay: var(--dc-delay, 0s);
 }
 @keyframes bvDcFlagFolds {
   from { background-position: 0% 0, 0 0, 0 0; }
