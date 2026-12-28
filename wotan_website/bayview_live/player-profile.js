@@ -207,7 +207,7 @@
 
   function loadCountryCarRankings() {
     if (!countryCarRankingsPromise) {
-      const url = new URL('../data/country_car_rankings.json', window.location.href);
+      const url = new URL('/data/country_car_rankings.json', window.location.href);
       url.searchParams.set('_', String(Date.now()));
       countryCarRankingsPromise = fetch(url, { cache:'no-store' }).then(response => {
         if (!response.ok) throw new Error('Country and car rankings unavailable.');
@@ -487,7 +487,7 @@
     }
     if (achievementsPromise && !forceFresh) return achievementsPromise;
     const api = apiUrl();
-    const fallbackUrl = new URL('../data/achievements.json', window.location.href);
+    const fallbackUrl = new URL('/data/achievements.json', window.location.href);
     fallbackUrl.searchParams.set('_', String(Math.floor(Date.now() / 60000)));
     const fetchLive = api
       ? fetch(api + '?action=achievements' + (forceFresh ? '&_=' + Date.now() : ''), { cache: forceFresh ? 'no-store' : 'default' })
@@ -564,7 +564,7 @@
     { id: 'wins_999', minWins: 999, title: '999 WINS', subtitle: 'CRIMSON CARBON MAX // 999+ BAYVIEW WINS',badgeLabel: '999+ WINS', metricLabel: 'EVOLUTION', metricValue: 'MAX // VI',    footer: 'WOTAN RACE', order: 14, style: 'carbon-5', color: '#2b070c', accent: '#ff2b3d', frameColor: '#1b1f28', icon: 'crown',  enabled: true, logicNote: 'Final evolution at 999+ official Bayview Live wins.', players: {} }
   ];
   const BUILTIN_BOUNTY_ACHIEVEMENTS = [
-    { id: 'milionario', minWins: 500, title: 'MILLIONAIRE TAG', subtitle: '$1M BOUNTY // 500+ BAYVIEW WINS', badgeLabel: '$1,000,000', metricLabel: 'BOUNTY', metricValue: '$1,000,000', footer: 'WOTAN RACE', order: 8, style: 'money', color: '#0d3318', accent: '#39ff14', frameColor: '#d4af37', icon: 'crown', image: '../assets/achievements/milionario.png?v=20261227mil3', enabled: true, players: {} }
+    { id: 'milionario', minWins: 500, title: 'MILLIONAIRE TAG', subtitle: '$1M BOUNTY // 500+ BAYVIEW WINS', badgeLabel: '$1,000,000', metricLabel: 'BOUNTY', metricValue: '$1,000,000', footer: 'WOTAN RACE', order: 8, style: 'money', color: '#0d3318', accent: '#39ff14', frameColor: '#d4af37', icon: 'crown', image: '/assets/achievements/milionario.png?v=20261227mil3', enabled: true, players: {} }
   ];
   const WIN_MILESTONE_MAP = Object.fromEntries(BUILTIN_WIN_MILESTONES.map(m => [m.id, m.minWins]));
   const WIN_MILESTONE_STAGE_MAP = Object.fromEntries(BUILTIN_WIN_MILESTONES.map((m, idx) => [m.id, idx + 1]));
@@ -835,7 +835,7 @@
       return Promise.resolve(excommData);
     }
     if (excommPromise && !forceFresh) return excommPromise;
-    const url = new URL('../data/excommunicado.json', window.location.href);
+    const url = new URL('/data/excommunicado.json', window.location.href);
     url.searchParams.set('_', String(Math.floor(Date.now() / 60000)));
     const req = fetch(url, { cache: forceFresh ? 'no-store' : 'default' })
       .then(r => (r.ok ? r.json() : null))
@@ -859,7 +859,7 @@
   function loadDoombotExcom() {
     if (doombotExcomData) return Promise.resolve(doombotExcomData);
     if (doombotExcomPromise) return doombotExcomPromise;
-    const url = new URL('../data/doombot_excommunicado.json', window.location.href);
+    const url = new URL('/data/doombot_excommunicado.json', window.location.href);
     url.searchParams.set('v', '20261228doombot5');
     doombotExcomPromise = fetch(url, { cache: 'default' })
       .then(r => (r.ok ? r.json() : null))
@@ -1011,7 +1011,7 @@
       return Promise.resolve(continentalData);
     }
     if (continentalPromise && !forceFresh) return continentalPromise;
-    const url = new URL('../data/continental.json', window.location.href);
+    const url = new URL('/data/continental.json', window.location.href);
     url.searchParams.set('_', String(Math.floor(Date.now() / 60000)));
     const req = fetch(url, { cache: forceFresh ? 'no-store' : 'default' })
       .then(r => (r.ok ? r.json() : null))
@@ -1042,7 +1042,7 @@
       return Promise.resolve(khanData);
     }
     if (khanPromise && !forceFresh) return khanPromise;
-    const url = new URL('../data/khan.json', window.location.href);
+    const url = new URL('/data/khan.json', window.location.href);
     url.searchParams.set('_', String(Math.floor(Date.now() / 60000)));
     const req = fetch(url, { cache: forceFresh ? 'no-store' : 'default' })
       .then(r => (r.ok ? r.json() : null))
@@ -1073,7 +1073,7 @@
       return Promise.resolve(doomData);
     }
     if (doomPromise && !forceFresh) return doomPromise;
-    const url = new URL('../data/doom.json', window.location.href);
+    const url = new URL('/data/doom.json', window.location.href);
     url.searchParams.set('_', String(Math.floor(Date.now() / 60000)));
     const req = fetch(url, { cache: forceFresh ? 'no-store' : 'default' })
       .then(r => (r.ok ? r.json() : null))
@@ -1125,7 +1125,7 @@
   }
   function loadClaimedDrivers(forceFresh) {
     if (claimedPromise && !forceFresh) return claimedPromise;
-    const staticUrl = new URL('../data/claimed_drivers.json', window.location.href);
+    const staticUrl = new URL('/data/claimed_drivers.json', window.location.href);
     staticUrl.searchParams.set('_', String(Math.floor(Date.now() / 60000)));
     const api = apiUrl();
     const fastStatic = fetch(staticUrl, { cache: forceFresh ? 'no-store' : 'default' })
@@ -2629,7 +2629,7 @@
       ? `<div class="bv-doom-list">${arc.souls.map(s => `<article class="bv-doom-soul-card"><div class="bv-doom-soul-main"><div class="bv-doom-soul-top"><button type="button" class="bv-doom-soul-name" data-player-profile="${esc(s.target)}">${esc(s.target)}</button><span class="bv-doom-soul-tag">CYCLE #${esc(s.cycle)}</span></div><span class="bv-doom-soul-meta">${s.car ? `Seized car: ${esc(s.car)}` : 'Harvested onto Infernal Wall of DOOM'}${s.collectedAt ? ` · ${esc(s.collectedAt.slice(0, 10))}` : ''}</span></div><div class="bv-doom-soul-wins">${Number(s.winsFrozen || 0).toLocaleString()}<small>WINS ABSORBED</small></div></article>`).join('')}</div>`
       : `<div class="bv-doom-empty-crypt"><strong>INFERNAL WALL EMPTY</strong><small>No souls harvested by ${esc(name)} yet. Every soul claimed under the 777 DOOM curse is permanently etched onto the Infernal Wall.</small></div>`;
     const garageHtml = arc.relicCars.length
-      ? `<div class="bv-doom-list">${arc.relicCars.map(c => `<article class="bv-doom-relic-car"><div class="bv-doom-car-cage">${carIconSvg}<span class="bv-doom-car-frost" aria-hidden="true"></span></div><div class="bv-doom-relic-info"><strong>${esc(c.model)} · ${esc(c.fromNick)}</strong><span>${c.frozenAt ? `Collected ${esc(c.frozenAt)}` : `Cycle #${esc(c.cycle)}`}</span></div>${c.garageSlug ? `<a class="bv-tab-action-link" href="../garage/?car=${encodeURIComponent(c.garageSlug)}">3D →</a>` : '<span class="bv-doom-relic-badge">FROZEN RELIC</span>'}</article>`).join('')}</div>`
+      ? `<div class="bv-doom-list">${arc.relicCars.map(c => `<article class="bv-doom-relic-car"><div class="bv-doom-car-cage">${carIconSvg}<span class="bv-doom-car-frost" aria-hidden="true"></span></div><div class="bv-doom-relic-info"><strong>${esc(c.model)} · ${esc(c.fromNick)}</strong><span>${c.frozenAt ? `Collected ${esc(c.frozenAt)}` : `Cycle #${esc(c.cycle)}`}</span></div>${c.garageSlug ? `<a class="bv-tab-action-link" href="/garage/?car=${encodeURIComponent(c.garageSlug)}">3D →</a>` : '<span class="bv-doom-relic-badge">FROZEN RELIC</span>'}</article>`).join('')}</div>`
       : `<div class="bv-doom-empty-crypt"><strong>DEATH RELICS GARAGE SEALED</strong><small>No frozen cars possessed yet. When ${esc(name)} harvests a cursed soul, that victim's active car is frozen forever inside this vault.</small></div>`;
     const omenHtml = arc.capturedBy
       ? `<div class="bv-doom-victim-omen"><strong>CAPTURED SOUL OMEN:</strong> Harvested by <strong>${esc(arc.capturedBy.collectorDisplay || arc.capturedBy.collector || 'DOOM')}</strong> in Cycle #${esc(arc.capturedBy.cycle || 1)}${arc.capturedBy.car ? ` — active car <strong>${esc(arc.capturedBy.car)}</strong> frozen in Death Relics` : ''}.</div>`
