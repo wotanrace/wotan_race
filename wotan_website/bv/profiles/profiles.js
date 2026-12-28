@@ -1,11 +1,14 @@
 /* BAYVIEW PROFILES // bv/profiles
    Search every driver who ever raced on Bayview (including 0 wins) and open
    the SAME profile popup used by Bayview Live (player-profile.js).
-   Light by design: nothing is fetched on page open. The driver index
-   (nickname + slug only), the winners ranking and the claimed-profiles map
-   load once, lazily, on the first search; after that searching is local. */
+   Light by design (prof2): nothing is fetched on page open and the 13k
+   driver index NEVER downloads to the browser in the normal path — search
+   runs server-side in the wotan-profiles-search worker, which returns only
+   the matches (<=30, ~2 KB). The old full-index download remains ONLY as
+   an error fallback if the worker is unreachable. */
 (function () {
   'use strict';
+  var SEARCH_API = 'https://wotan-profiles-search.wotan-khan-live.workers.dev';
   var TRACKER_RAW_BASE = 'https://raw.githubusercontent.com/wotanrace/wotan_race/main/RACE_TRACKER';
   var POPUP_SRC = '/bayview_live/player-profile.js?v=20261228prof1';
   var MIN_CHARS = 2;
@@ -73,14 +76,17 @@
   var statusEl = document.getElementById('bvprofStatus');
   var resultsEl = document.getElementById('bvprofResults');
 
-  var drivers = null;          // [{nickname, slug}]
-  var rankingRows = [];        // overall.json ranking (winners only)
+  var drivers = null;          // fallback only: [{nickname, slug}]
+  var rankingRows = [];        // popup context: current driver ranking row
   var rankingByNick = new Map();
   var claimedByNick = new Map();
   var slugByNick = new Map();
+  var doomMeta = {};
+  var indexedCount = 0;
   var dataPromise = null;
   var popupPromise = null;
   var searchCache = new Map();
+  var driverCache = new Map();
   var debounceTimer = 0;
   var searchSeq = 0;
 
@@ -92,32 +98,80 @@
     return false;
   }
 
+  /* FALLBACK ONLY (worker unreachable): the prof1 full-index download.
+     Never runs in the normal path. No cache-buster: HTTP cache applies. */
   function ensureData() {
     if (dataPromise) return dataPromise;
-    var minute = Math.floor(Date.now() / 60000);
     dataPromise = Promise.all([
       fetch(TRACKER_RAW_BASE + '/drivers/index.json').then(function (r) {
         if (!r.ok) throw new Error('drivers index HTTP ' + r.status);
         return r.json();
       }),
       fetch(TRACKER_RAW_BASE + '/overall.json').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; }),
-      fetch('/data/driver_profiles.json?_=' + minute).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+      fetch('/data/driver_profiles.json').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
     ]).then(function (parts) {
       var idx = parts[0], overall = parts[1], claimed = parts[2];
       drivers = (idx && Array.isArray(idx.drivers) ? idx.drivers : [])
         .filter(function (d) { return d && d.nickname && !isBlocked(d.nickname); });
-      slugByNick = new Map(drivers.map(function (d) { return [norm(d.nickname), String(d.slug || '')]; }));
+      indexedCount = drivers.length;
+      drivers.forEach(function (d) { slugByNick.set(norm(d.nickname), String(d.slug || '')); });
       rankingRows = (overall && Array.isArray(overall.ranking) ? overall.ranking : [])
         .filter(function (row) { return row && row.winner && !isBlocked(row.winner); });
       rankingByNick = new Map(rankingRows.map(function (row) { return [norm(row.winner), row]; }));
       var profiles = claimed && claimed.profiles && typeof claimed.profiles === 'object' ? claimed.profiles : {};
-      claimedByNick = new Map(Object.keys(profiles).map(function (k) { return [norm(k), profiles[k]]; }));
+      Object.keys(profiles).forEach(function (k) { claimedByNick.set(norm(k), profiles[k]); });
+      if (overall) {
+        doomMeta = {
+          totalRaces: Number(overall.totalRaces || 0),
+          doomCycleSize: Number(overall.doomCycleSize || 10000),
+          doomTriggerWins: Number(overall.doomTriggerWins || 777),
+          doomCycleNumber: Number(overall.doomCycleNumber || 1),
+          doomCycleStartRace: Number(overall.doomCycleStartRace || 1),
+          doomCycleEndRace: Number(overall.doomCycleEndRace || 10000)
+        };
+      }
       return drivers;
     }).catch(function (err) {
       dataPromise = null;
       throw err;
     });
     return dataPromise;
+  }
+
+  function apiGet(path) {
+    return fetch(SEARCH_API + path).then(function (r) {
+      return r.json().catch(function () { return null; }).then(function (body) {
+        if (!r.ok && !(body && body.found === false)) throw new Error('search API HTTP ' + r.status);
+        return body;
+      });
+    });
+  }
+
+  /* Normal path: server-side search, only the matches come down. */
+  function searchRemote(term) {
+    var q = norm(term);
+    if (searchCache.has(q)) return Promise.resolve(searchCache.get(q));
+    return apiGet('/search?q=' + encodeURIComponent(term.trim())).then(function (body) {
+      if (!body || !body.ok || !Array.isArray(body.results)) throw new Error('search API bad response');
+      indexedCount = Number(body.indexed || indexedCount);
+      var out = {
+        total: Number(body.total || 0),
+        rows: body.results.filter(function (row) { return row && row.nickname && !isBlocked(row.nickname); })
+      };
+      out.rows.forEach(function (row) { if (row.slug) slugByNick.set(norm(row.nickname), String(row.slug)); });
+      searchCache.set(q, out);
+      return out;
+    });
+  }
+
+  function driverRemote(nick) {
+    var k = norm(nick);
+    if (driverCache.has(k)) return Promise.resolve(driverCache.get(k));
+    return apiGet('/driver?nick=' + encodeURIComponent(nick)).then(function (body) {
+      if (!body) throw new Error('search API bad response');
+      driverCache.set(k, body);
+      return body;
+    });
   }
 
   function ensurePopup() {
@@ -130,7 +184,9 @@
         if (!window.WotanBayviewProfilePopup) { reject(new Error('Profile popup failed to load.')); return; }
         window.WotanBayviewProfilePopup.configure({
           getProfile: function (name) { return claimedByNick.get(norm(name)) || null; },
-          getData: function () { return { ranking: rankingRows, races: [], recentRaces: [] }; },
+          getData: function () {
+            return Object.assign({ ranking: rankingRows, races: [], recentRaces: [] }, doomMeta);
+          },
           getArchive: function () { return []; },
           loadPlayerRecords: function (name) {
             var slug = slugByNick.get(norm(name));
@@ -149,7 +205,7 @@
     return popupPromise;
   }
 
-  function search(term) {
+  function searchLocal(term) {
     var q = norm(term);
     if (searchCache.has(q)) return searchCache.get(q);
     var matches = [];
@@ -207,19 +263,18 @@
     }
     var seq = ++searchSeq;
     setStatus('Searching drivers…');
-    Promise.all([ensureData(), ensurePopup().catch(function () { return null; })]).then(function () {
+    searchRemote(term).catch(function () {
+      /* Worker unreachable: error fallback only (full index, prof1 path). */
+      return ensureData().then(function () { return searchLocal(term); });
+    }).then(function (out) {
       if (seq !== searchSeq || norm(input.value) !== q) return;
-      /* Re-filter now that the popup ban rules are live. */
-      drivers = drivers.filter(function (d) { return !isBlocked(d.nickname); });
-      searchCache.clear();
-      var out = search(q);
       resultsEl.innerHTML = out.rows.map(cardHtml).join('');
       if (!out.total) {
         setStatus('No driver found for “' + term.trim() + '”. Check the spelling or try a shorter search.');
       } else if (out.total > out.rows.length) {
         setStatus(out.total.toLocaleString() + ' drivers match — showing the first ' + out.rows.length + '. Keep typing to narrow it down.');
       } else {
-        setStatus(out.total.toLocaleString() + (out.total === 1 ? ' driver' : ' drivers') + ' found · ' + drivers.length.toLocaleString() + ' drivers indexed, winners and winless alike.');
+        setStatus(out.total.toLocaleString() + (out.total === 1 ? ' driver' : ' drivers') + ' found · ' + indexedCount.toLocaleString() + ' drivers indexed, winners and winless alike.');
       }
     }).catch(function () {
       if (seq !== searchSeq) return;
@@ -235,18 +290,48 @@
       setStatus('That driver is banned / excommunicado and has no public profile.');
       return;
     }
-    Promise.all([ensureData(), ensurePopup()]).then(function (parts) {
-      if (isBlocked(nick)) {
+    /* Normal path: one small /driver lookup feeds the popup context
+       (slug, ranking row, claimed profile, doom meta). Fallback only on
+       worker error: full index (prof1 path). */
+    driverRemote(nick).then(function (body) {
+      if (body && body.banned) return 'banned';
+      if (!body || !body.found || !body.driver) return 'notfound';
+      var d = body.driver;
+      if (isBlocked(d.nickname)) return 'banned';
+      if (d.slug) slugByNick.set(norm(d.nickname), String(d.slug));
+      if (d.profile) claimedByNick.set(norm(d.nickname), d.profile);
+      rankingRows = d.ranking ? [d.ranking] : [];
+      if (body.meta) doomMeta = body.meta;
+      indexedCount = Number(body.indexed || indexedCount);
+      return d.nickname;
+    }).catch(function () {
+      return ensureData().then(function () {
+        if (!slugByNick.has(norm(nick))) return 'notfound';
+        if (rankingByNick.size) rankingRows = Array.from(rankingByNick.values());
+        return nick;
+      });
+    }).then(function (resolved) {
+      if (resolved === 'banned') {
         setStatus('That driver is banned / excommunicado and has no public profile.');
-        return;
+        return null;
       }
-      if (push) {
-        var url = new URL(window.location.href);
-        url.searchParams.set('nick', nick);
-        url.searchParams.delete('player');
-        window.history.pushState({ nick: nick }, '', url);
+      if (resolved === 'notfound') {
+        setStatus('No driver found for “' + nick + '”. Check the spelling or try a search.');
+        return null;
       }
-      parts[1].open(nick);
+      return ensurePopup().then(function (popup) {
+        if (isBlocked(resolved)) {
+          setStatus('That driver is banned / excommunicado and has no public profile.');
+          return;
+        }
+        if (push) {
+          var url = new URL(window.location.href);
+          url.searchParams.set('nick', resolved);
+          url.searchParams.delete('player');
+          window.history.pushState({ nick: resolved }, '', url);
+        }
+        popup.open(resolved);
+      });
     }).catch(function () {
       setStatus('Profile unavailable right now. Try again in a few seconds.');
     });
