@@ -1307,28 +1307,28 @@
       card = buildLicenseCardHtml('doom', {
         name: lic.name || name,
         code: lic.code || '-7 / RACE',
-        tooltip: (lic.valhalla ? 'VALHALLA + ACTIVE DOOM — Immortal Nordic God wielding 777 DOOM. ' : (lic.infernal ? 'DOOM (Active 777 Curse) + ETERNAL INFERNAL — Former season DOOM re-awakened at 777. ' : '')) + 'DOOM (Tier 5 — The 777 Curse) — First to 777 wins after a 10,000-race reset. 1 lethal harvest/cycle, -7 decay per race until claimed, perpetual rank immunity.',
+        tooltip: (lic.valhalla ? 'VALHALLA + ACTIVE DOOM — Immortal Nordic God wielding 777 DOOM. ' : (lic.infernal ? 'DOOM (Active 777 Curse) + ETERNAL INFERNAL — Former season DOOM re-awakened at 777. ' : '')) + 'DOOM (Tier 6 — The 777 Curse) — First to 777 wins after a 10,000-race reset. 1 lethal harvest/cycle, -7 decay per race until claimed, perpetual rank immunity.',
       });
     } else if (lic.tier === 'valhalla') {
       badgeCls = 'is-valhalla';
       card = buildLicenseCardHtml('valhalla', {
         name: lic.name || name,
         code: 'IMMORTAL',
-        tooltip: 'VALHALLA (Tier 7 — Nordic Immortal Gold) — Ascended from INFERNAL after collecting 3 distinct player souls totaling >= 333 absorbed trophies.',
+        tooltip: 'VALHALLA (Tier 8 — Nordic Immortal Gold) — Ascended from INFERNAL after collecting 3 distinct player souls totaling >= 333 absorbed trophies.',
       });
     } else if (lic.tier === 'infernal') {
       badgeCls = 'is-infernal';
       card = buildLicenseCardHtml('infernal', {
         name: lic.name || name,
         code: 'IMMUNE',
-        tooltip: 'INFERNAL (Tier 6 — Eternal Flame) — Past-cycle DOOM champion sealed forever. Never harvestable by any future DOOM, and eligible to hit 777 and awaken DOOM again in new cycles.',
+        tooltip: 'INFERNAL (Tier 7 — Eternal Flame) — Past-cycle DOOM champion sealed forever. Never harvestable by any future DOOM, and eligible to hit 777 and awaken DOOM again in new cycles.',
       });
     } else if (lic.tier === 'khan') {
       badgeCls = 'is-khan';
       card = buildLicenseCardHtml('khan', {
         name: lic.name || name,
         code: lic.code,
-        tooltip: `KHAN Sovereign License (Tier 4 MAX) — Registered in Khandestine League 2027 + CSV telemetry on all official league races${lic.discordHandle ? ' · @' + lic.discordHandle : ''} · ${lic.nationality} · ${lic.car} · ID ${lic.code}`,
+        tooltip: `KHAN Sovereign License (Tier 5 MAX) — Registered in Khandestine League 2027 + CSV telemetry on all official league races${lic.discordHandle ? ' · @' + lic.discordHandle : ''} · ${lic.nationality} · ${lic.car} · ID ${lic.code}`,
       });
     } else if (lic.tier === 'continental') {
       badgeCls = 'is-continental';
@@ -1369,11 +1369,11 @@
       { key: 'racer', cls: 'is-visa', tag: 'TIER 1', name: 'VISA', sample: 'RACER', code: 'WR-4076', desc: 'Discord verified with nationality + car synced. Official WR-XXXX ID.' },
       { key: 'diamond', cls: 'is-diamond', tag: 'TIER 2', name: 'DIAMOND', sample: 'CHAMP', code: 'WR-4544', desc: 'Discord verified + password reset & profile managed on WotanRace.org.' },
       { key: 'continental', cls: 'is-continental', tag: 'TIER 3', name: 'CONTINENTAL', sample: 'APEX', code: 'WR-4544', desc: 'Requires Diamond. Runs the telemetry extension (throttle, brake, nitrous & angles) for enhanced track heatmaps.' },
-      { key: 'twitch', cls: 'is-twitch', tag: 'TIER 3.5 // STREAM', name: 'TWITCH', sample: 'STREAMER', code: 'WR-4544', desc: 'Requires Continental. Twitch streamer license: live races broadcast with the Wotan overlay and telemetry on stream.' },
-      { key: 'khan', cls: 'is-khan', tag: 'TIER 4', name: 'KHAN', sample: 'KHAN', code: 'WR-2027', desc: 'Requires Continental. Registered in Khandestine League 2027 with CSV telemetry submitted in all official league races.' },
-      { key: 'doom', cls: 'is-doom', tag: 'TIER 5 // CURSE', name: 'DOOM', sample: 'REAPER', code: '-7 / RACE', desc: 'The 777 Curse: first to 777 wins per 10k-race cycle. Collect 1 Top 100 soul (Infernals immune), -7 decay per race until sacrificed.' },
-      { key: 'infernal', cls: 'is-infernal', tag: 'TIER 6 // ETERNAL', name: 'INFERNAL', sample: 'LEGEND', code: 'IMMUNE', desc: 'Earned immediately after DOOM completes a Top 100 sacrifice: immortal immunity, never collectable, can still claim DOOM again at 777.' },
-      { key: 'valhalla', cls: 'is-valhalla', tag: 'TIER 7 // NORDIC', name: 'VALHALLA', sample: 'EINHERJAR', code: 'IMMORTAL', desc: 'Supreme Nordic Immortal Gold: requires INFERNAL + 3 distinct collected souls totaling at least 333 absorbed trophies.' },
+      { key: 'twitch', cls: 'is-twitch', tag: 'TIER 4 // STREAM', name: 'TWITCH', sample: 'STREAMER', code: 'WR-4544', desc: 'Requires Continental. Twitch streamer license: live races broadcast with the Wotan overlay and telemetry on stream.' },
+      { key: 'khan', cls: 'is-khan', tag: 'TIER 5', name: 'KHAN', sample: 'KHAN', code: 'WR-2027', desc: 'Requires Continental. Registered in Khandestine League 2027 with CSV telemetry submitted in all official league races.' },
+      { key: 'doom', cls: 'is-doom', tag: 'TIER 6 // CURSE', name: 'DOOM', sample: 'REAPER', code: '-7 / RACE', desc: 'The 777 Curse: first to 777 wins per 10k-race cycle. Collect 1 Top 100 soul (Infernals immune), -7 decay per race until sacrificed.' },
+      { key: 'infernal', cls: 'is-infernal', tag: 'TIER 7 // ETERNAL', name: 'INFERNAL', sample: 'LEGEND', code: 'IMMUNE', desc: 'Earned immediately after DOOM completes a Top 100 sacrifice: immortal immunity, never collectable, can still claim DOOM again at 777.' },
+      { key: 'valhalla', cls: 'is-valhalla', tag: 'TIER 8 // NORDIC', name: 'VALHALLA', sample: 'EINHERJAR', code: 'IMMORTAL', desc: 'Supreme Nordic Immortal Gold: requires INFERNAL + 3 distinct collected souls totaling at least 333 absorbed trophies.' },
     ];
     const gridHtml = tiers.map(t => {
       const active = currentTier === t.key;
@@ -2322,11 +2322,11 @@
     const { totalAbsorbed, soulsHtml, garageHtml, omenHtml } = buildDoomArchivesHtml(name, arc);
     const root = (window.WotanApp && window.WotanApp.getRootPrefix && window.WotanApp.getRootPrefix()) || '../';
     const tierBadge = isVal
-      ? `<span class="bv-doom-tier-pill" style="border-color:#ffd700;background:rgba(46,32,4,.94);color:#fff0a8;">TIER 7 // VALHALLA IMMORTAL</span>`
+      ? `<span class="bv-doom-tier-pill" style="border-color:#ffd700;background:rgba(46,32,4,.94);color:#fff0a8;">TIER 8 // VALHALLA IMMORTAL</span>`
       : (isDoom && isInf
       ? `<span class="bv-doom-tier-pill">DOOM + ETERNAL INFERNAL</span>`
-      : (isDoom ? `<span class="bv-doom-tier-pill">TIER 5 // ACTIVE DOOM</span>`
-      : (isInf ? `<span class="bv-doom-tier-pill is-infernal-pill">TIER 6 // INFERNAL</span>`
+      : (isDoom ? `<span class="bv-doom-tier-pill">TIER 6 // ACTIVE DOOM</span>`
+      : (isInf ? `<span class="bv-doom-tier-pill is-infernal-pill">TIER 7 // INFERNAL</span>`
       : `<span class="bv-doom-tier-pill is-unclaimed">UNCURSED VESSEL</span>`)));
     const badgeCard = buildLicenseCardHtml('doom', { name: isDoom || isInf ? name : '777 CURSE', code: isDoom ? '-7 / RACE' : 'VAULT' });
 
@@ -2342,7 +2342,7 @@
       <div class="bv-doom-vault-hero has-skull-crest">
         <div class="bv-doom-vault-stage">${badgeCard}</div>
         <div class="bv-doom-vault-copy">
-          <div class="bv-doom-vault-kicker"><small>TIER 5 // DOOM CRYPT — ${esc(name)}</small>${tierBadge}</div>
+          <div class="bv-doom-vault-kicker"><small>TIER 6 // DOOM CRYPT — ${esc(name)}</small>${tierBadge}</div>
           <h3>THE 777 HARVEST VAULT</h3>
           <p>First to <strong>777 wins</strong> per 10k-race cycle awakens DOOM (-7 decay per unsacrificed race). Collect <strong>1 player in the Top 100 Wotan Rank</strong> (INFERNALS cannot be collected) to freeze their car &amp; immediately become an immortal <strong>INFERNAL</strong>.</p>
           <div class="bv-doom-vault-stats">
@@ -2351,7 +2351,7 @@
             <div class="bv-doom-stat-box"><span>ABSORBED TROPHIES</span><strong>${totalAbsorbed.toLocaleString()}</strong></div>
           </div>
           <div class="bv-vault-seq-actions">
-            <button type="button" class="bv-tab-action-link is-infernal-mini" data-profile-tab="infernal">NEXT // TIER 6 INFERNAL TAB →</button>
+            <button type="button" class="bv-tab-action-link is-infernal-mini" data-profile-tab="infernal">NEXT // TIER 7 INFERNAL TAB →</button>
             <a class="bv-tab-action-link is-doom-mini" href="${esc(root)}doom/">OPEN DOOM HUB ↗</a>
             <a class="bv-tab-action-link is-doom-mini" href="${esc(root)}cemetery/">CEMETERY 3D ↗</a>
           </div>
@@ -2387,7 +2387,7 @@
       : (arc.infInfo && arc.infInfo.firstCycle ? [arc.infInfo.firstCycle] : []);
     const cycleText = cyclesArr.length ? cyclesArr.map(c => '#' + c).join(', ') : (isDoom ? 'SACRIFICE PENDING' : 'LOCKED');
     const pill = isInf
-      ? `<span class="bv-doom-tier-pill is-infernal-pill">TIER 6 // ETERNAL INFERNAL</span>`
+      ? `<span class="bv-doom-tier-pill is-infernal-pill">TIER 7 // ETERNAL INFERNAL</span>`
       : (isDoom
         ? `<span class="bv-doom-tier-pill">DOOM — COMPLETE SACRIFICE TO ASCEND</span>`
         : `<span class="bv-doom-tier-pill is-unclaimed">NOT INFERNAL YET</span>`);
@@ -2399,7 +2399,7 @@
       <div class="bv-doom-vault-hero">
         <div class="bv-doom-vault-stage">${badgeCard}</div>
         <div class="bv-doom-vault-copy">
-          <div class="bv-doom-vault-kicker"><small>TIER 6 // ETERNAL FLAME — ${esc(name)}</small>${pill}</div>
+          <div class="bv-doom-vault-kicker"><small>TIER 7 // ETERNAL FLAME — ${esc(name)}</small>${pill}</div>
           <h3>INFERNAL SANCTUM</h3>
           <p>${isInf ? `<strong>${esc(name)}</strong> completed a Top 100 DOOM sacrifice and holds <strong>Eternal INFERNAL Immortality</strong> forever — never collectable, while still allowed to claim 777 DOOM again in any future cycle.` : `Awaken <strong>DOOM</strong> at 777 wins and complete your <strong>Top 100 soul sacrifice</strong> (INFERNALS cannot be collected) to immediately become an immortal <strong>INFERNAL</strong> forever, locking your Death Relics permanently.`}</p>
           <div class="bv-doom-vault-stats">
@@ -2408,8 +2408,8 @@
             <div class="bv-doom-stat-box"><span>ABSORBED TROPHIES</span><strong>${totalAbsorbed.toLocaleString()}</strong></div>
           </div>
           <div class="bv-vault-seq-actions">
-            <button type="button" class="bv-tab-action-link is-doom-mini" data-profile-tab="doom">← TIER 5 DOOM</button>
-            <button type="button" class="bv-tab-action-link is-valhalla-mini" data-profile-tab="valhalla">NEXT // TIER 7 VALHALLA →</button>
+            <button type="button" class="bv-tab-action-link is-doom-mini" data-profile-tab="doom">← TIER 6 DOOM</button>
+            <button type="button" class="bv-tab-action-link is-valhalla-mini" data-profile-tab="valhalla">NEXT // TIER 8 VALHALLA →</button>
             <a class="bv-tab-action-link is-infernal-mini" href="${esc(root)}infernal/">OPEN INFERNAL HUB ↗</a>
           </div>
           ${omenHtml}
@@ -2443,10 +2443,10 @@
     const pctSouls = Math.min(100, (arc.souls.length / 3) * 100);
     const pctTrophies = Math.min(100, (totalAbsorbed / 333) * 100);
     const pill = isVal
-      ? `<span class="bv-doom-tier-pill" style="border-color:#ffd700;background:rgba(46,32,4,.94);color:#fff0a8;">TIER 7 // VALHALLA IMMORTAL</span>`
+      ? `<span class="bv-doom-tier-pill" style="border-color:#ffd700;background:rgba(46,32,4,.94);color:#fff0a8;">TIER 8 // VALHALLA IMMORTAL</span>`
       : (isInf
         ? `<span class="bv-doom-tier-pill is-infernal-pill">EINHERJAR TRIAL ACTIVE</span>`
-        : `<span class="bv-doom-tier-pill is-unclaimed">REQUIRES TIER 6 INFERNAL</span>`);
+        : `<span class="bv-doom-tier-pill is-unclaimed">REQUIRES TIER 7 INFERNAL</span>`);
     const badgeCard = buildLicenseCardHtml('valhalla', {
       name: isVal ? name : 'EINHERJAR',
       code: `${arc.souls.length}/3 · ${totalAbsorbed}`,
@@ -2458,9 +2458,9 @@
       <div class="bv-doom-vault-hero">
         <div class="bv-doom-vault-stage">${badgeCard}</div>
         <div class="bv-doom-vault-copy">
-          <div class="bv-doom-vault-kicker"><small>TIER 7 // YGGDRASIL IMMORTAL — ${esc(name)}</small>${pill}</div>
+          <div class="bv-doom-vault-kicker"><small>TIER 8 // YGGDRASIL IMMORTAL — ${esc(name)}</small>${pill}</div>
           <h3>HALL OF VALHALLA</h3>
-          <p>${isVal ? `<strong>${esc(name)}</strong> ascended beneath the golden Yggdrasil — clearing Infernal, ${arc.souls.length} harvested drivers, and ${totalAbsorbed.toLocaleString()} absorbed trophies to claim Nordic Immortal Gold.` : `Supreme NFSU2 &amp; Norse rank: hold permanent <strong>Tier 6 INFERNAL</strong>, harvest <strong>≥ 3 distinct rivals</strong> (freezing their street rides), and absorb <strong>≥ 333 combined trophies</strong>.`}</p>
+          <p>${isVal ? `<strong>${esc(name)}</strong> ascended beneath the golden Yggdrasil — clearing Infernal, ${arc.souls.length} harvested drivers, and ${totalAbsorbed.toLocaleString()} absorbed trophies to claim Nordic Immortal Gold.` : `Supreme NFSU2 &amp; Norse rank: hold permanent <strong>Tier 7 INFERNAL</strong>, harvest <strong>≥ 3 distinct rivals</strong> (freezing their street rides), and absorb <strong>≥ 333 combined trophies</strong>.`}</p>
           <div class="bv-doom-vault-stats">
             <div class="bv-doom-stat-box"><span>INFERNAL PREREQ</span><strong>${isInf ? 'GRANTED' : 'LOCKED'}</strong></div>
             <div class="bv-doom-stat-box"><span>SOULS COLLECTED</span><strong>${arc.souls.length} / 3</strong></div>
@@ -2477,7 +2477,7 @@
             </div>
           </div>
           <div class="bv-vault-seq-actions">
-            <button type="button" class="bv-tab-action-link is-infernal-mini" data-profile-tab="infernal">← TIER 6 INFERNAL</button>
+            <button type="button" class="bv-tab-action-link is-infernal-mini" data-profile-tab="infernal">← TIER 7 INFERNAL</button>
             <a class="bv-tab-action-link is-valhalla-mini" href="${esc(root)}valhalla/">OPEN VALHALLA HALL ↗</a>
           </div>
         </div>
