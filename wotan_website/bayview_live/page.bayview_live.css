@@ -6379,3 +6379,12 @@ body {
 .bv-doombot-insufficient { color: #8a93a3; font: 800 0.62rem Orbitron, sans-serif; letter-spacing: .06em; }
 .bv-doombot-insufficient small { font-family: 'Exo 2', sans-serif; font-weight: 600; letter-spacing: 0; }
 @media (prefers-reduced-motion: reduce) { .bv-doombot-cheat-fill.is-pulse { animation: none; } }
+
+/* DOOMBOT as FILTER BY mode inside the ranking card */
+.bv-doombot-controls-row { padding: 4px 0 10px; }
+.bv-doombot-controls-row .bv-doombot-note { margin: 12px 14px 10px; }
+.bv-doombot-controls-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 0 14px; }
+.bv-ranking-body.is-doombot-mode .bv-mobile-cards { display: none !important; }
+@media (max-width: 720px) {
+  .bv-ranking-body.is-doombot-mode .bv-table-wrap { display: block !important; overflow-x: auto; }
+}
