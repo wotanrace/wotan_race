@@ -1,6 +1,10 @@
 {
   "version": 1,
-  "description": "Auto-loader manifest for base black .glb/.gltf car models and optional default vinyls/liveries. Key models by uppercase NFSU2 carModel.id (e.g. \"HUMMER\": \"HUMMER.glb\").",
-  "models": {},
+  "description": "DEFAULTS stock GLBs for models missing from the vault (S2000, Peugeot 106, Corsa), base64 text decoded by the garage loader.",
+  "models": {
+    "S2000": "S2000.glb.b64.txt",
+    "PEUGOT106": "PEUGOT106.glb.b64.txt",
+    "CORSA": "CORSA.glb.b64.txt"
+  },
   "vinyls": {}
 }
