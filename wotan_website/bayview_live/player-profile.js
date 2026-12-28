@@ -1816,6 +1816,8 @@
       </header>
       <div class="bv-stats-cards">${cards.map(([label, value]) => `<div class="bv-stats-card"><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`).join('')}</div>
       ${playWinHtml}
+      <div class="bv-tab-subhead"><h4>DOOMBOT — FORENSIC STATISTICAL ANALYSIS</h4><span>AUTHENTIC ↔ CHEATER</span></div>
+      <div class="bv-doombot-slot">${renderDoombotTabHtml(name, null)}</div>
       <div class="bv-tab-subhead"><h4>BY CAR</h4><span>${breakdown.list.length} CARS · AVG COLUMNS FROM OBSERVED RACES ONLY</span></div>
       ${rows ? `<div class="bv-stats-table-wrap"><table class="bv-stats-table">
         <thead><tr><th>CAR</th><th>RACES</th><th>WINS</th><th>WIN %</th><th>PODIUMS</th><th>PODIUM %</th><th>BEST TIME</th><th>AVG TIME (OBS)</th><th>AVG POS (OBS)</th><th>AVG GAP (OBS)</th><th>% OF WINS</th><th>LAST USED</th></tr></thead>
@@ -1912,7 +1914,7 @@
         <p>It also measures the median gap to 2nd place, how often the driver breaks 1:10 / 1:09 / 1:08, the <b>artificial floor</b> (wins repeated within 0.30s of the personal best — humans have an isolated best with a tail, a constant speed multiplier leaves a repeated floor), and the <b>debut curve</b> (how many registered races until the first elite-level time). The thermometer score is a transparent weighted sum of those signals: median deviation 25% · main-car record delta 25% · proportional winrate 18% · gap to 2nd 10% · debut curve 8% · artificial floor 7% · sub-1:09 rate 7%. Bands: under 15 AUTHENTIC · 15–29 WATCH · 30–59 SUSPECT · 60+ STRONGLY SUSPECT.</p>
         <p>Only registered races from the official history are counted. Car data exists only for part of the history, so main-car metrics use races with a recorded car and say so. A high reading is a reason to open the replays — never a verdict by itself.</p>
       </div>`;
-    const head = `<header class="bv-tab-hero-bar"><div><span>WOTAN RACE // DOOMBOT</span><h3>DOOMBOT — ${esc(name)}</h3><p>Forensic statistical analysis · registered races only</p></div></header>`;
+    const head = `<header class="bv-tab-hero-bar"><div><span>WOTAN RACE // STATISTICS // DOOMBOT</span><h3>DOOMBOT — ${esc(name)}</h3><p>Forensic statistical analysis · registered races only</p></div></header>`;
     if (!data) return `<section class="bv-tab-section bv-doombot-wrap" aria-label="${esc(name)} DOOMBOT">${head}<div class="bv-ach-empty"><span>DOOMBOT IS READING THE OFFICIAL HISTORY…</span><small>Loading every registered race to build the comparison. This can take a few seconds.</small></div>${warn}</section>`;
     const d = data.drivers.get(String(name || '').trim().toLowerCase());
     if (!d || d.plays < 30) {
@@ -2753,7 +2755,7 @@
       doombot: '<svg class="bv-tab-ico is-doombot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="2"/><path d="M12 8V4M8 4h8"/><circle cx="9.5" cy="13" r=".6" fill="currentColor"/><circle cx="14.5" cy="13" r=".6" fill="currentColor"/><path d="M9 16.5h6"/></svg>',
       statistics: '<svg class="bv-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
     };
-    modal.innerHTML = `<section class="bv-player-profile-dialog" role="dialog" aria-modal="true" aria-label="${esc(currentName)} profile"><header><div><span>WOTAN RACE // DRIVER PROFILE</span><a class="bv-profile-community-link" href="${esc((window.WotanApp && window.WotanApp.getRootPrefix && window.WotanApp.getRootPrefix()) || '../')}community/">COMMUNITY CHAT</a><button type="button" class="bv-profile-close" aria-label="Close profile">×</button></div><nav role="tablist"><button type="button" data-profile-tab="overview" class="active">${tabIcons.overview}<span>PROFILE</span></button><button type="button" data-profile-tab="doom" class="bv-profile-doom-tab">${tabIcons.doom}<span>DOOM</span></button><button type="button" data-profile-tab="infernal" class="bv-profile-infernal-tab">${tabIcons.infernal}<span>INFERNAL</span></button><button type="button" data-profile-tab="valhalla" class="bv-profile-valhalla-tab">${tabIcons.valhalla}<span>VALHALLA</span></button><button type="button" data-profile-tab="achievements">${tabIcons.achievements}<span>ACHIEVEMENTS</span></button><button type="button" data-profile-tab="statistics">${tabIcons.statistics}<span>STATISTICS</span></button><button type="button" data-profile-tab="doombot" class="bv-profile-doombot-tab">${tabIcons.doombot}<span>DOOMBOT</span></button><button type="button" data-profile-tab="mural">${tabIcons.mural}<span>MURAL</span></button><button type="button" data-profile-tab="garage">${tabIcons.garage}<span>GARAGE</span></button></nav></header><div id="bvProfilePanel" class="bv-player-profile-body">${profileSkeletonHtml(currentName)}</div><div id="bvProfileStatus" class="bv-profile-status" role="status" aria-live="polite"></div></section>`;
+    modal.innerHTML = `<section class="bv-player-profile-dialog" role="dialog" aria-modal="true" aria-label="${esc(currentName)} profile"><header><div><span>WOTAN RACE // DRIVER PROFILE</span><a class="bv-profile-community-link" href="${esc((window.WotanApp && window.WotanApp.getRootPrefix && window.WotanApp.getRootPrefix()) || '../')}community/">COMMUNITY CHAT</a><button type="button" class="bv-profile-close" aria-label="Close profile">×</button></div><nav role="tablist"><button type="button" data-profile-tab="overview" class="active">${tabIcons.overview}<span>PROFILE</span></button><button type="button" data-profile-tab="doom" class="bv-profile-doom-tab">${tabIcons.doom}<span>DOOM</span></button><button type="button" data-profile-tab="infernal" class="bv-profile-infernal-tab">${tabIcons.infernal}<span>INFERNAL</span></button><button type="button" data-profile-tab="valhalla" class="bv-profile-valhalla-tab">${tabIcons.valhalla}<span>VALHALLA</span></button><button type="button" data-profile-tab="achievements">${tabIcons.achievements}<span>ACHIEVEMENTS</span></button><button type="button" data-profile-tab="statistics">${tabIcons.statistics}<span>STATISTICS</span></button><button type="button" data-profile-tab="mural">${tabIcons.mural}<span>MURAL</span></button><button type="button" data-profile-tab="garage">${tabIcons.garage}<span>GARAGE</span></button></nav></header><div id="bvProfilePanel" class="bv-player-profile-body">${profileSkeletonHtml(currentName)}</div><div id="bvProfileStatus" class="bv-profile-status" role="status" aria-live="polite"></div></section>`;
     document.body.appendChild(modal);
     const panel = modal.querySelector('#bvProfilePanel');
     const status = modal.querySelector('#bvProfileStatus');
@@ -2851,10 +2853,16 @@
         await hydrateAchievementMedia();
       } else if (activeTab === 'statistics') {
         panel.innerHTML = renderStatisticsTabHtml(currentName);
-      } else if (activeTab === 'doombot') {
-        panel.innerHTML = renderDoombotTabHtml(currentName, null);
-        loadDoombotData().then(data => { if (isAlive() && activeTab === 'doombot') panel.innerHTML = renderDoombotTabHtml(currentName, data); })
-          .catch(() => { if (isAlive() && activeTab === 'doombot') panel.innerHTML = renderDoombotTabHtml(currentName, { drivers: new Map(), races: 0, eraMedian: null, eraMad: 0.75, carTop: new Map(), median: () => null }); });
+        const doombotName = currentName;
+        loadDoombotData().then(data => {
+          if (!isAlive() || activeTab !== 'statistics' || currentName !== doombotName) return;
+          const slot = panel.querySelector('.bv-doombot-slot');
+          if (slot) slot.innerHTML = renderDoombotTabHtml(doombotName, data);
+        }).catch(() => {
+          if (!isAlive() || activeTab !== 'statistics' || currentName !== doombotName) return;
+          const slot = panel.querySelector('.bv-doombot-slot');
+          if (slot) slot.innerHTML = renderDoombotTabHtml(doombotName, { drivers: new Map(), races: 0, eraMedian: null, eraMad: 0.75, carTop: new Map(), median: () => null });
+        });
       } else if (activeTab === 'garage') {
         panel.innerHTML = renderGarageTabHtml(currentName);
         await hydrateCarAndPhotoMedia();
