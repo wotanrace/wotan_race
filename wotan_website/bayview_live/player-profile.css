@@ -1321,3 +1321,13 @@ button.bv-featured-car-slot:hover .bv-featured-car-plus{color:#ff4b53}
 
 .bv-lic-guide-card-top{justify-content:center;text-align:center}
 .bv-lic-guide-card-top em{margin:0 auto;text-align:center}
+
+.bv-playwin-overall{display:flex;flex-direction:column;gap:5px;padding:13px 15px;border:1px solid #3d4658;border-radius:9px;background:linear-gradient(145deg,#191d29,#0f1117);margin-bottom:10px}
+.bv-playwin-overall span{color:#8a93a3;font:800 8.5px Orbitron,sans-serif;letter-spacing:.1em}
+.bv-playwin-overall strong{color:#fff;font:800 17px Orbitron,sans-serif;overflow-wrap:anywhere}
+.bv-playwin-overall small,.bv-playwin-note{color:#8a93a3;font:600 10.5px 'Exo 2',sans-serif}
+.bv-playwin-cars{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}
+.bv-playwin-car{display:flex;flex-direction:column;gap:5px;justify-content:center;min-height:58px;padding:11px 13px;border:1px solid #303441;border-radius:9px;background:linear-gradient(145deg,#161820,#0f1117)}
+.bv-playwin-car span{color:#8a93a3;font:800 8.5px Orbitron,sans-serif;letter-spacing:.1em;text-transform:uppercase}
+.bv-playwin-car strong{color:#fff;font:800 12.5px Orbitron,sans-serif;overflow-wrap:anywhere}
+.bv-playwin-note{margin:8px 2px 0}

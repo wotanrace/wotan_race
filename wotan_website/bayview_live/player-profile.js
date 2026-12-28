@@ -1741,8 +1741,9 @@
       const car = String(race.carSource || '').toLowerCase() === 'race' ? String(race.car || '').trim() : '';
       if (!car) return;
       const key = car.toLowerCase();
-      const entry = observedByCar.get(key) || { races: 0, times: [], positions: [], gaps: [], lastUsedAt: 0 };
+      const entry = observedByCar.get(key) || { car, races: 0, wins: 0, times: [], positions: [], gaps: [], lastUsedAt: 0 };
       entry.races += 1;
+      if (race.winner) entry.wins += 1;
       if (ms) entry.times.push(ms);
       if (Number.isFinite(pos) && pos > 0) entry.positions.push(pos);
       if (gap != null) entry.gaps.push(gap);
@@ -1798,11 +1799,23 @@
         <td>${fmtDate(lastUsed)}</td>
       </tr>`;
     }).join('');
+    const playWin = (wins, plays) => {
+      if (!(plays > 0) || wins > plays) return '—';
+      const ratio = wins > 0 ? ` · 1 win per ${(plays / wins).toFixed(1)} plays` : '';
+      return `${wins.toLocaleString()}W / ${plays.toLocaleString()} plays = ${((wins / plays) * 100).toFixed(1)}%${ratio}`;
+    };
+    const playWinCars = Array.from(observedByCar.values()).sort((a, b) => b.races - a.races || b.wins - a.wins);
+    const playWinCarPlays = playWinCars.reduce((sum, c) => sum + c.races, 0);
+    const playWinHtml = `<div class="bv-tab-subhead"><h4>PLAY / WIN RATIO</h4><span>REGISTERED RACES ONLY</span></div>
+      <div class="bv-playwin-overall"><span>OVERALL — WHOLE ACCOUNT</span><strong>${esc(playWin(totalWins, recordedRaces))}</strong><small>Registered plays = recorded races in the official history · registered wins = recorded victories.</small></div>
+      ${playWinCars.length ? `<div class="bv-playwin-cars">${playWinCars.map(c => `<div class="bv-playwin-car"><span>${esc(c.car)}</span><strong>${esc(playWin(c.wins, c.races))}</strong></div>`).join('')}</div>
+      <p class="bv-playwin-note">Per-car ratio counts only registered races with a recorded car (${playWinCarPlays.toLocaleString()} of ${recordedRaces.toLocaleString()} plays), so per-car plays may add up to less than the overall total.</p>` : '<p class="bv-playwin-note">No registered races with a recorded car yet, so there is no per-car ratio.</p>'}`;
     return `<section class="bv-tab-section bv-stats-tab-wrap" aria-label="${esc(name)} Statistics">
       <header class="bv-tab-hero-bar">
         <div><span>WOTAN RACE // STATISTICS</span><h3>STATISTICS — ${esc(name)}</h3><p>${recordedRaces.toLocaleString()} recorded races · ${totalWins.toLocaleString()} wins${skulls ? ` · ${skulls.toLocaleString()} skulls` : ''} · ${observedAll.races.toLocaleString()} observed races in sample</p></div>
       </header>
       <div class="bv-stats-cards">${cards.map(([label, value]) => `<div class="bv-stats-card"><span>${esc(label)}</span><strong>${esc(value)}</strong></div>`).join('')}</div>
+      ${playWinHtml}
       <div class="bv-tab-subhead"><h4>BY CAR</h4><span>${breakdown.list.length} CARS · AVG COLUMNS FROM OBSERVED RACES ONLY</span></div>
       ${rows ? `<div class="bv-stats-table-wrap"><table class="bv-stats-table">
         <thead><tr><th>CAR</th><th>RACES</th><th>WINS</th><th>WIN %</th><th>PODIUMS</th><th>PODIUM %</th><th>BEST TIME</th><th>AVG TIME (OBS)</th><th>AVG POS (OBS)</th><th>AVG GAP (OBS)</th><th>% OF WINS</th><th>LAST USED</th></tr></thead>
