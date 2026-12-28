@@ -6260,3 +6260,35 @@ body {
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
+
+/* ===== LAST WINNER trophy cards (lwtr1): PNG trophies, RANKING/WINS, neon gap ===== */
+.bv-lw-trophy { object-fit: contain; flex: 0 0 auto; user-select: none; pointer-events: none; }
+.bv-lw-trophy-1 { height: 68px; width: auto; filter: drop-shadow(0 4px 14px rgba(255,190,0,0.45)); }
+.bv-lw-trophy-2, .bv-lw-trophy-3 { height: 52px; width: auto; }
+.bv-lw-trophy-2 { filter: drop-shadow(0 3px 10px rgba(203,213,225,0.40)); }
+.bv-lw-trophy-3 { filter: drop-shadow(0 3px 10px rgba(205,127,50,0.45)); }
+.bv-lw-rank1-trophy-wrap { display: inline-flex; align-items: center; flex: 0 0 auto; }
+.bv-lw-name { display: flex; align-items: center; gap: 9px; }
+.bv-lw-winner-name-text { overflow: hidden; text-overflow: ellipsis; }
+.bv-lw-runner-name-row { display: inline-flex; align-items: center; gap: 9px; min-width: 0; }
+.bv-lw-kpis { grid-template-columns: repeat(3, minmax(92px, 1fr)); }
+.bv-lw-kpi.is-rank .bv-lw-kpi-val { color: #ffd700; text-shadow: 0 0 12px rgba(255,215,0,0.35); }
+.bv-lw-kpi.is-wins .bv-lw-kpi-val { color: #fff; }
+.bv-lw-bounty-small { text-align: right; font-family: var(--font-display); font-size: 0.62rem; font-weight: 700; letter-spacing: 0.06em; color: var(--muted); text-transform: uppercase; }
+.bv-lw-bounty-small strong { color: #4ade80; font-size: 0.72rem; }
+.bv-lw-rankwins { display: inline-flex; align-items: baseline; gap: 7px; font-family: var(--font-display); white-space: nowrap; text-shadow: 0 2px 8px rgba(0,0,0,0.85); }
+.bv-lw-rankwins .bv-lw-rw-lbl { font-size: 0.62rem; font-weight: 800; letter-spacing: 0.07em; color: #9aa3b2; }
+.bv-lw-rankwins strong { font-size: 0.95rem; font-weight: 900; color: #fff; letter-spacing: 0.03em; }
+.bv-lw-rankwins.is-winner { margin-top: 3px; }
+.bv-lw-rankwins.is-winner strong { color: #ffd700; font-size: 1.05rem; text-shadow: 0 0 12px rgba(255,215,0,0.35); }
+.bv-lw-rankwins.is-runner { justify-self: center; }
+.bv-lw-runner-card { grid-template-columns: minmax(0, 1.25fr) auto auto; }
+.bv-lw-runner-time-stack { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.bv-lw-gap { font-family: var(--font-display); font-size: 0.92rem; font-weight: 900; letter-spacing: 0.04em; color: #39ff6a; text-shadow: 0 0 10px rgba(57,255,106,0.85), 0 0 22px rgba(57,255,106,0.45); white-space: nowrap; }
+@media (max-width: 720px) {
+  .bv-lw-trophy-1 { height: 54px; }
+  .bv-lw-trophy-2, .bv-lw-trophy-3 { height: 42px; }
+  .bv-lw-kpis { grid-template-columns: repeat(3, minmax(74px, 1fr)); }
+  .bv-lw-runner-card { grid-template-columns: minmax(0, 1fr) auto; }
+  .bv-lw-rankwins.is-runner { grid-column: 1 / -1; justify-self: start; }
+}
