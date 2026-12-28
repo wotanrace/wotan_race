@@ -2241,6 +2241,8 @@
 
     function updateRaceTimers() {
       if (!nextRacePill || !nextRaceVal || !raceRunningPill || !raceRunningVal) return;
+      // Perf: hero timer only paints while the hero is on screen.
+      if (document.hidden || nextRacePill.closest('.bv-gated-off')) return;
       const nowMs = Date.now() + (state.serverClockOffsetMs || 0);
       const tm = state.timer;
       const d = state.data || {};
@@ -4907,26 +4909,42 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
 
   // Ambient animations (287 running at once: DOOM sparks, flag waves,
   // doomsday clock...) are the page's main CPU cost and make every click
-  // wait for a frame. Pause them while their block/row is offscreen;
-  // layout and look are unchanged, they resume when scrolled back.
+  // wait for a frame. Anything not on screen does not process: blocks
+  // and rows outside the viewport get
+  // .bv-gated-off, which pauses every CSS animation inside them, and
+  // visual timers check the same class / document.hidden before
+  // painting. Layout and look are unchanged; effects resume on return.
   function initAnimationVisibilityGate() {
+    const root = document.documentElement;
+    const syncHidden = () => root.classList.toggle('bv-page-hidden', document.hidden);
+    document.addEventListener('visibilitychange', syncHidden);
+    syncHidden();
+    // Shared check for visual timers in other bundles (doomsday clock).
+    window.__bvBlockAwake = el => !document.hidden && !(el && el.closest && el.closest('.bv-gated-off'));
     if (!('IntersectionObserver' in window)) return;
     const io = new IntersectionObserver(entries => {
-      entries.forEach(e => e.target.classList.toggle('bv-gated-off', !e.isIntersecting));
-    }, { rootMargin: '0px 0px' });
-    const bind = () => {
-      document.querySelectorAll('#bvDoomsdayClock, .bv-last-winner-hero, .hud-card, .bv-table tbody tr').forEach(el => {
+      entries.forEach(e => {
+        const off = !e.isIntersecting;
+        if (e.target.classList.contains('bv-gated-off') !== off) {
+          e.target.classList.toggle('bv-gated-off', off);
+          e.target.dispatchEvent(new CustomEvent(off ? 'bv:gate-off' : 'bv:gate-on'));
+        }
+      });
+    }, { rootMargin: '0px' });
+    const SELECTOR = 'header.hero-card, .racing-strip, #bvDoomsdayClock, .bv-last-winner-hero, .hud-card, .bv-table tbody tr, .bv-mobile-cards > *';
+    const bind = scope => {
+      (scope || document).querySelectorAll(SELECTOR).forEach(el => {
         if (!el.__bvGated) { el.__bvGated = true; io.observe(el); }
       });
     };
     bind();
     const app = document.getElementById('app');
     if (app && 'MutationObserver' in window) {
-      let pending = false;
+      let queued = false;
       new MutationObserver(() => {
-        if (pending) return;
-        pending = true;
-        setTimeout(() => { pending = false; bind(); }, 400);
+        if (queued) return;
+        queued = true;
+        requestAnimationFrame(() => { queued = false; bind(app); });
       }).observe(app, { childList: true, subtree: true });
     }
   }

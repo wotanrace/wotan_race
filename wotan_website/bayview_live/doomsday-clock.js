@@ -332,6 +332,18 @@
     }
   }
 
+  // Perf: clock does not process off screen. The 60s refresh is
+  // skipped while gated/hidden and runs immediately on return.
+  let refreshPending = false;
+  const clockAwake = () => typeof window.__bvBlockAwake !== 'function' || window.__bvBlockAwake(mountEl);
+  const gatedRefresh = () => { if (clockAwake()) refresh(); else refreshPending = true; };
+  document.addEventListener('bv:gate-on', e => {
+    if (e.target && e.target.id === 'bvDoomsdayClock' && refreshPending) { refreshPending = false; refresh(); }
+  }, true);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && refreshPending && clockAwake()) { refreshPending = false; refresh(); }
+  });
+
   const obs = new MutationObserver(() => {
     if (!mountEl || !mountEl.isConnected) {
       if (ensureMounted()) render();
@@ -345,5 +357,5 @@
     render();
     refresh();
   }
-  setInterval(refresh, REFRESH_MS);
+  setInterval(gatedRefresh, REFRESH_MS);
 })();

@@ -1999,6 +1999,10 @@
     let motionMode = 'mouse';
     const paint = () => {
       frameId = 0;
+      // Perf: parallax does not paint while the hero is off screen.
+      if (document.hidden) return;
+      const heroRect = hero.getBoundingClientRect();
+      if (heroRect.bottom < -150 || heroRect.top > window.innerHeight + 150) return;
       const settings = Object.assign({ mouseX:100, mouseY:100, gyroX:100, gyroY:100, scroll:100, smoothing:9, wallpaper:100, hummers:100, smoke:100, logo:100 }, window.WotanHomeHeroConfig && window.WotanHomeHeroConfig.parallax || {});
       const smoothing = Math.max(0.02, Math.min(0.3, (Number(settings.smoothing) || 9) / 100));
       const gainX = motionMode === 'gyro' ? (Number(settings.gyroX) || 0) / 100 : motionMode === 'scroll' ? 0 : (Number(settings.mouseX) || 0) / 100;
@@ -2851,6 +2855,20 @@ function renderMediaComingSoonPage(appEl, opts) {
       </div>`;
     }
 
+  // Perf: canvas loops sleep while off screen / tab hidden; the
+  // IntersectionObserver restarts the loop when the canvas returns.
+  function bvCanvasGate(canvas, draw) {
+    let awake = true;
+    const loop = now => { if (awake && !document.hidden) { draw(now); requestAnimationFrame(loop); } };
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(es => es.forEach(e => {
+        const was = awake; awake = e.isIntersecting;
+        if (awake && !was) requestAnimationFrame(loop);
+      }), { rootMargin: '150px 0px' }).observe(canvas);
+    }
+    document.addEventListener('visibilitychange', () => { if (!document.hidden && awake) requestAnimationFrame(loop); });
+    requestAnimationFrame(loop);
+  }
   function initBayviewMiniTrack(canvas) {
     if (!canvas || canvas.dataset.running === 'true') return;
     canvas.dataset.running = 'true';
@@ -2865,7 +2883,7 @@ function renderMediaComingSoonPage(appEl, opts) {
     const gridOffsets=[-.022,-.012,0,.028],laneOffsets=[-1.5,1.5,-1.5,1.5];
     let raceStartedAt=null;
     const drawTriangle=(x,y,angle,color)=>{ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.shadowColor=color;ctx.shadowBlur=9;ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(7,0);ctx.lineTo(-5,-4.5);ctx.lineTo(-5,4.5);ctx.closePath();ctx.fill();ctx.restore();};
-    const draw=now=>{const rect=canvas.getBoundingClientRect(),w=rect.width,h=rect.height;if(!w||!h){requestAnimationFrame(draw);return;}const dpr=Math.min(window.devicePixelRatio||1,2),cw=Math.round(w*dpr),ch=Math.round(h*dpr);if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);ctx.fillStyle='#09090d';ctx.fillRect(0,0,w,h);
+    const draw=now=>{const rect=canvas.getBoundingClientRect(),w=rect.width,h=rect.height;if(!w||!h)return;const dpr=Math.min(window.devicePixelRatio||1,2),cw=Math.round(w*dpr),ch=Math.round(h*dpr);if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;}ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);ctx.fillStyle='#09090d';ctx.fillRect(0,0,w,h);
       if(raceStartedAt===null)raceStartedAt=now;
       ctx.strokeStyle='rgba(150,155,175,.045)';ctx.lineWidth=1;for(let x=20;x<w;x+=40){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,h);ctx.stroke();}for(let y=20;y<h;y+=40){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(w,y);ctx.stroke();}
       ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='rgba(86,91,112,.23)';ctx.lineWidth=1.4;streets.forEach(s=>{trace(smooth(s,false,12),w,h,false);ctx.stroke();});
@@ -2875,7 +2893,7 @@ function renderMediaComingSoonPage(appEl, opts) {
       const [sx,sy]=project(anchors[0],w,h),cell=4,cols=8;for(let c=0;c<cols;c++)for(let r=0;r<2;r++){ctx.fillStyle=(c+r)%2?'#14141a':'#f3efe6';ctx.fillRect(sx-cols*cell/2+c*cell,sy-cell+r*cell,cell,cell);}
       const lapMs=30000,gridMs=2100,finishMs=4300,cycleMs=gridMs+lapMs+finishMs,cycleElapsed=(now-raceStartedAt)%cycleMs,launched=cycleElapsed>=gridMs,raceElapsed=Math.max(0,cycleElapsed-gridMs);
       for(let i=0;i<racers.length;i++){const duration=lapMs*(i===3?.98:1.01+i*.008);let progress;if(!launched)progress=gridOffsets[i];else progress=gridOffsets[i]+Math.min(1,raceElapsed/duration);progress=((progress%1)+1)%1;const p=progress*loop.length,idx=Math.floor(p)%loop.length,next=loop[(idx+1)%loop.length],[x,y]=project(loop[idx],w,h),[nx,ny]=project(next,w,h),angle=Math.atan2(ny-y,nx-x),lane=laneOffsets[i];drawTriangle(x+Math.sin(angle)*lane,y-Math.cos(angle)*lane,angle,racers[i]);}
-      requestAnimationFrame(draw);};requestAnimationFrame(draw);
+      };bvCanvasGate(canvas, draw);
   }
   function initRockportMiniTrack(canvas) {
     if (!canvas || canvas.dataset.running === 'true') return;
@@ -2912,7 +2930,7 @@ function renderMediaComingSoonPage(appEl, opts) {
     let startedAt = null;
     const draw = now => {
       const rect=canvas.getBoundingClientRect(),w=rect.width,h=rect.height;
-      if(!w||!h){requestAnimationFrame(draw);return;}
+      if(!w||!h)return;
       const dpr=Math.min(window.devicePixelRatio||1,2),cw=Math.round(w*dpr),ch=Math.round(h*dpr);
       if(canvas.width!==cw||canvas.height!==ch){canvas.width=cw;canvas.height=ch;}
       ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);ctx.fillStyle='#09090d';ctx.fillRect(0,0,w,h);
@@ -2927,9 +2945,8 @@ function renderMediaComingSoonPage(appEl, opts) {
       ctx.save();ctx.translate(sx,sy);ctx.rotate(heading+Math.PI/2);for(let c=0;c<cols;c++)for(let r=0;r<2;r++){ctx.fillStyle=(c+r)%2?'#14141a':'#f3efe6';ctx.fillRect(-cols*cell/2+c*cell,-cell+r*cell,cell,cell);}ctx.restore();
       const launch=2100,lapMs=30000,cycle=launch+lapMs+4200,elapsed=(now-startedAt)%cycle,launched=elapsed>=launch,raceElapsed=Math.max(0,elapsed-launch);
       for(let i=0;i<racers.length;i++){const duration=lapMs*(i===3?.98:1.01+i*.008);let progress=gridOffsets[i]+(launched?raceElapsed/duration:0);progress=((progress%1)+1)%1;const pos=progress*main.length,index=Math.floor(pos)%main.length,next=main[(index+1)%main.length],[x,y]=project(main[index]),[nx,ny]=project(next);drawTriangle(x,y,Math.atan2(ny-y,nx-x),racers[i]);}
-      requestAnimationFrame(draw);
     };
-    requestAnimationFrame(draw);
+    bvCanvasGate(canvas, draw);
   }
 
   function renderEventPage(appEl, eventKey) {

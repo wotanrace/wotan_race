@@ -6394,6 +6394,7 @@ body {
 
 /* Perf (2026-12-28): offscreen ambient animations paused by
    initAnimationVisibilityGate; containment keeps repaints local.
-   No layout change. */
-.bv-gated-off, .bv-gated-off * { animation-play-state: paused !important; }
+   Hidden tab sleeps everything. No layout change. */
+.bv-gated-off, .bv-gated-off *, .bv-gated-off *::before, .bv-gated-off *::after,
+html.bv-page-hidden *, html.bv-page-hidden *::before, html.bv-page-hidden *::after { animation-play-state: paused !important; }
 .hud-card, .bv-doom-cell { contain: layout style; }
