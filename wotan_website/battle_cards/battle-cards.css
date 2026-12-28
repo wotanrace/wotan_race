@@ -560,3 +560,9 @@
 .bc-hero-mount .home-hero-hummer-right {
   transform: translate3d(calc(var(--home-hummer-right-x,0px) + var(--parallax-x,0px)),calc(-50% + var(--home-hummer-right-y,0px) + var(--parallax-y,0px)),var(--home-hummer-right-z,0px)) scale(var(--home-hummer-right-scale,1)) !important;
 }
+
+/* Real-engine notice (owner-approved text, 2026-12-27) */
+.bc-engine-notice{width:min(1180px,94vw);margin:18px auto;padding:20px 24px;border:1px solid rgba(57,255,20,.45);border-radius:14px;background:linear-gradient(135deg,rgba(8,18,10,.94),rgba(6,9,13,.96));box-shadow:0 14px 36px rgba(0,0,0,.5)}
+.bc-engine-notice h2{margin:0 0 10px;font:900 24px Orbitron,sans-serif;letter-spacing:.06em;color:#bbf7d0}
+.bc-engine-notice p{margin:0 0 10px;color:#e2e8f0;font-size:15px;line-height:1.65;max-width:980px}
+.bc-engine-notice-pt{color:#94a3b8!important;font-size:13px!important}

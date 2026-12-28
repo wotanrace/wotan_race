@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CAR EDITOR // Wotan Race</title>
+  <meta name="theme-color" content="#39ff14">
+  <meta property="og:title" content="CAR EDITOR // Wotan Race">
+  <meta property="og:description" content="Upload your NFSU2 blueprint, edit vinyl layers like in the game, export and mint your Battle CAR'd.">
+  <meta property="og:url" content="https://www.wotanrace.org/editor/">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&family=Orbitron:wght@700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../bayview_live/page.style.v20261209textconfig1.css?v=20261222codeauth3">
+  <link rel="stylesheet" href="../bayview_live/page.auth_reg_complete.css?v=20261217pages1">
+  <link rel="stylesheet" href="editor.min.css?v=20261227ed1">
+  <script type="importmap">
+  { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+  } }
+  </script>
+</head>
+<body class="editor-page" data-page="editor" data-depth="1">
+  <div id="editorNavMount"></div>
+  <main class="ed-shell">
+    <header class="ed-topbar">
+      <div>
+        <h1>CAR EDITOR</h1>
+        <small id="edSubtitle">UPLOAD YOUR .NFSBUILD.JSON · EDIT VINYLS LIKE IN THE GAME · MINT YOUR CAR'd</small>
+      </div>
+      <div class="ed-actions">
+        <label class="ed-btn is-primary">UPLOAD CAR (.JSON)<input type="file" id="edFile" accept=".json,.nfsbuild" hidden></label>
+        <button type="button" class="ed-btn" id="edDemoBtn">DEMO SKYLINE</button>
+        <a class="ed-btn" href="../garage/">GARAGE</a>
+        <a class="ed-btn" href="../battle_cards/">BATTLE CAR'ds</a>
+      </div>
+    </header>
+    <div id="edStatus" class="ed-status" role="status">Loading engine…</div>
+    <div class="ed-grid">
+      <section class="ed-stage">
+        <div id="edViewport" class="ed-viewport"></div>
+        <div class="ed-camrow">
+          <button type="button" data-cam="hero">3/4</button>
+          <button type="button" data-cam="front">FRONT</button>
+          <button type="button" data-cam="side">SIDE</button>
+          <button type="button" data-cam="rear">REAR</button>
+          <button type="button" data-cam="top">TOP</button>
+          <span id="edAudit" class="ed-audit"></span>
+        </div>
+        <p class="ed-note">NOT AI. REAL ENGINE. Your car is imported for real — original Underground 2 geometry, textures, paints and vinyls (GEOMETRY.BIN / TEXTURES.BIN / GLOBALB, the EAGL 2 system) — and rebuilt live in our cloud showroom engine. Glass and lamps never receive the vinyl skin.</p>
+      </section>
+      <aside class="ed-panel">
+        <h2>PAINT</h2>
+        <div class="ed-row"><label>Base paint</label><input type="color" id="edPaint" value="#11151d">
+          <select id="edFinish"><option>metallic</option><option>gloss</option><option>pearl</option><option>matte</option></select></div>
+        <h2>VINYL LAYERS <span id="edLayerCount"></span></h2>
+        <div id="edWarn" class="ed-warn" hidden></div>
+        <div id="edLayers"></div>
+        <h2>VINYL CATALOG <span id="edCatalogCount"></span></h2>
+        <input type="search" id="edSearch" placeholder="Search design (FLAME, TEAR, BODY, WILD…)">
+        <div id="edCatalog" class="ed-catalog"></div>
+        <p class="ed-note" id="edCatalogNote">Catalog = GLOBALB vinyl designs whose texture exists in this car's VINYLS.BIN. Unique vinyls not in GLOBALB can be kept/removed/recolored, not re-added.</p>
+        <h2>EXPORT / MINT</h2>
+        <div class="ed-actions">
+          <button type="button" class="ed-btn is-primary" id="edExportBtn">EXPORT .NFSBUILD.JSON</button>
+          <button type="button" class="ed-btn" id="edSnapshotBtn">SNAPSHOT PNG</button>
+          <button type="button" class="ed-btn is-gold" id="edMintBtn">MINT MY CAR'd →</button>
+        </div>
+        <p class="ed-note">Mint = edited blueprint + snapshot saved here, then forge in your Pilot Profile (Battle CAR'ds tab, verified pilots: Discord + site account). The forge step is login-gated by design.</p>
+      </aside>
+    </div>
+  </main>
+  <script src="../widgets/site-nav.js?v=20261226nav4"></script>
+  <script type="module" src="core.min.js?v=20261227ed1"></script>
+</body>
+</html>
