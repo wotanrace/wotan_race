@@ -1,10 +1,13 @@
 {
   "version": 1,
-  "description": "DEFAULTS stock GLBs for models missing from the vault (S2000, Peugeot 106, Corsa), base64 text decoded by the garage loader.",
+  "description": "DEFAULTS stock + TUNED (max body kit) GLBs for models missing from the vault (S2000, Peugeot 106, Corsa), base64 text decoded by the garage loader.",
   "models": {
     "S2000": "S2000.glb.b64.txt",
     "PEUGOT106": "PEUGOT106.glb.b64.txt",
-    "CORSA": "CORSA.glb.b64.txt"
+    "CORSA": "CORSA.glb.b64.txt",
+    "S2000_TUNED": "S2000_TUNED.glb.b64.txt",
+    "PEUGOT106_TUNED": "PEUGOT106_TUNED.glb.b64.txt",
+    "CORSA_TUNED": "CORSA_TUNED.glb.b64.txt"
   },
   "vinyls": {}
 }
