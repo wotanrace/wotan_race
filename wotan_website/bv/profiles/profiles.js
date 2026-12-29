@@ -1,7 +1,7 @@
 /* BAYVIEW PROFILES // bv/profiles
    Search every driver who ever raced on Bayview (including 0 wins) and open
    the SAME profile popup used by Bayview Live (player-profile.js).
-   Light by design (prof2): nothing is fetched on page open and the 13k
+   Light by design (prof3): nothing is fetched on page open and the 13k
    driver index NEVER downloads to the browser in the normal path — search
    runs server-side in the wotan-profiles-search worker, which returns only
    the matches (<=30, ~2 KB). The old full-index download remains ONLY as
@@ -138,9 +138,23 @@
     return dataPromise;
   }
 
+  function rateLimitMessage(err) {
+    var sec = Number(err && err.retryAfterSec || 0);
+    if (sec >= 120) return 'Too many searches right now. Please wait about ' + Math.ceil(sec / 60) + ' minutes and try again.';
+    if (sec > 0) return 'Too many searches right now. Please wait about ' + sec + ' seconds and try again.';
+    return 'Too many searches right now. Please wait a bit and try again.';
+  }
+
   function apiGet(path) {
     return fetch(SEARCH_API + path).then(function (r) {
       return r.json().catch(function () { return null; }).then(function (body) {
+        if (r.status === 429) {
+          /* Rate limited: friendly message, NEVER the heavy fallback. */
+          var err = new Error('rate_limited');
+          err.rateLimited = true;
+          err.retryAfterSec = Number((body && body.retryAfterSec) || r.headers.get('retry-after') || 0);
+          throw err;
+        }
         if (!r.ok && !(body && body.found === false)) throw new Error('search API HTTP ' + r.status);
         return body;
       });
@@ -263,7 +277,8 @@
     }
     var seq = ++searchSeq;
     setStatus('Searching drivers…');
-    searchRemote(term).catch(function () {
+    searchRemote(term).catch(function (err) {
+      if (err && err.rateLimited) throw err; // 429: no heavy fallback
       /* Worker unreachable: error fallback only (full index, prof1 path). */
       return ensureData().then(function () { return searchLocal(term); });
     }).then(function (out) {
@@ -276,10 +291,12 @@
       } else {
         setStatus(out.total.toLocaleString() + (out.total === 1 ? ' driver' : ' drivers') + ' found · ' + indexedCount.toLocaleString() + ' drivers indexed, winners and winless alike.');
       }
-    }).catch(function () {
+    }).catch(function (err) {
       if (seq !== searchSeq) return;
       resultsEl.innerHTML = '';
-      setStatus('Driver index unavailable right now. Try again in a few seconds.');
+      setStatus(err && err.rateLimited
+        ? rateLimitMessage(err)
+        : 'Driver index unavailable right now. Try again in a few seconds.');
     });
   }
 
@@ -304,7 +321,8 @@
       if (body.meta) doomMeta = body.meta;
       indexedCount = Number(body.indexed || indexedCount);
       return d.nickname;
-    }).catch(function () {
+    }).catch(function (err) {
+      if (err && err.rateLimited) throw err; // 429: no heavy fallback
       return ensureData().then(function () {
         if (!slugByNick.has(norm(nick))) return 'notfound';
         if (rankingByNick.size) rankingRows = Array.from(rankingByNick.values());
@@ -332,8 +350,10 @@
         }
         popup.open(resolved);
       });
-    }).catch(function () {
-      setStatus('Profile unavailable right now. Try again in a few seconds.');
+    }).catch(function (err) {
+      setStatus(err && err.rateLimited
+        ? rateLimitMessage(err)
+        : 'Profile unavailable right now. Try again in a few seconds.');
     });
   }
 

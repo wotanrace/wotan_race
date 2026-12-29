@@ -5,7 +5,14 @@
    Index refresh is append-style: kept in isolate memory for 5 min, then
    revalidated by ETag (304 = zero body download); the full body is fetched
    only when a source actually changed, once per period/colo, never per
-   visitor or per search. Zero KV/DO/D1 writes, zero database scans. */
+   visitor or per search. Zero KV/DO/D1 writes, zero database scans.
+   Anti-abuse (prof3, approved 2026-12-28): per IP, per isolate (soft
+   limit, not a global wall) — /search 30/min + 240/hour, /driver
+   60/hour; exceeding starts a 15 min cooldown, a repeat offence
+   within 24h extends it to 1h. Every valid request counts, including
+   edge-cache hits, because the goal is slowing scraping and protecting
+   the worker quota, not secrecy. Normal typing (5-15 searches/min,
+   300ms debounce, client-side result cache) stays well under it. */
 'use strict';
 
 const INDEX_URL = 'https://raw.githubusercontent.com/wotanrace/wotan_race/main/RACE_TRACKER/drivers/index.json';
@@ -17,7 +24,13 @@ const MIN_CHARS = 2;
 const MAX_RESULTS = 30;
 const STATE_TTL_MS = 5 * 60 * 1000;
 const SEARCH_CACHE_TTL_S = 120;
-const RATE_LIMIT_PER_MIN = 120; // soft, per IP, per isolate
+const SEARCH_PER_MIN = 30;
+const SEARCH_PER_HOUR = 240;
+const DRIVER_PER_HOUR = 60;
+const COOLDOWN_FIRST_MS = 15 * 60 * 1000;
+const COOLDOWN_REPEAT_MS = 60 * 60 * 1000;
+const STRIKE_MEMORY_MS = 24 * 60 * 60 * 1000;
+const MAX_RATE_ENTRIES = 10000;
 
 /* Same second lock as bv/profiles (prof1): banned/excommunicado drivers
    never appear here; the 3 DOOMBOT-table drivers stay exclusive to it. */
@@ -31,7 +44,7 @@ const norm = v => String(v || '').trim().toLowerCase();
 
 let state = null;      // merged, compact, in-memory
 let statePromise = null;
-const rateBuckets = new Map();
+const rateEntries = new Map(); // ip -> {search:[ts], driver:[ts], strikes, lastStrikeAt, cooldownUntil, lastSeen}
 
 function isBlocked(name, excomm) {
   const raw = String(name || '').trim();
@@ -219,16 +232,61 @@ function jsonResponse(body, status, origin, extra) {
   });
 }
 
-function rateLimited(request) {
-  const ip = request.headers.get('cf-connecting-ip') || 'unknown';
-  const minute = Math.floor(Date.now() / 60000);
-  const key = ip + ':' + minute;
-  const n = (rateBuckets.get(key) || 0) + 1;
-  rateBuckets.set(key, n);
-  if (rateBuckets.size > 5000) { // opportunistic cleanup, no timers/loops
-    for (const k of rateBuckets.keys()) if (!k.endsWith(':' + minute)) rateBuckets.delete(k);
+function pruneWindow(list, now, spanMs) {
+  let i = 0;
+  while (i < list.length && now - list[i] >= spanMs) i++;
+  if (i) list.splice(0, i);
+}
+
+function sweepRateEntries(now) {
+  for (const [ip, e] of rateEntries) {
+    if (e.cooldownUntil <= now && now - e.lastSeen >= 60 * 60 * 1000) rateEntries.delete(ip);
   }
-  return n > RATE_LIMIT_PER_MIN;
+  // Hard cap so a flood of distinct IPs cannot grow isolate memory
+  // without bound: evict least-recently-seen entries (Map order).
+  while (rateEntries.size >= MAX_RATE_ENTRIES) {
+    const oldest = rateEntries.keys().next().value;
+    if (oldest === undefined) break;
+    rateEntries.delete(oldest);
+  }
+}
+
+/* Returns null when the request may proceed, or {retryAfterSec} when it
+   must be answered 429. Requests during cooldown neither count nor
+   extend it, and do not add a new strike. */
+function checkRateLimit(request, isSearch, now) {
+  const ip = request.headers.get('cf-connecting-ip') || 'unknown';
+  let e = rateEntries.get(ip);
+  if (!e) {
+    if (rateEntries.size >= MAX_RATE_ENTRIES) sweepRateEntries(now);
+    e = { search: [], driver: [], strikes: 0, lastStrikeAt: 0, cooldownUntil: 0, lastSeen: now };
+    rateEntries.set(ip, e);
+  } else {
+    rateEntries.delete(ip); // refresh LRU position
+    rateEntries.set(ip, e);
+  }
+  e.lastSeen = now;
+  if (e.cooldownUntil > now) {
+    return { retryAfterSec: Math.max(1, Math.ceil((e.cooldownUntil - now) / 1000)) };
+  }
+  pruneWindow(e.search, now, 60 * 60 * 1000);
+  pruneWindow(e.driver, now, 60 * 60 * 1000);
+  let over = false;
+  if (isSearch) {
+    const lastMinute = e.search.filter(ts => now - ts < 60 * 1000).length;
+    over = lastMinute >= SEARCH_PER_MIN || e.search.length >= SEARCH_PER_HOUR;
+    if (!over) e.search.push(now);
+  } else {
+    over = e.driver.length >= DRIVER_PER_HOUR;
+    if (!over) e.driver.push(now);
+  }
+  if (!over) return null;
+  if (now - e.lastStrikeAt >= STRIKE_MEMORY_MS) e.strikes = 0;
+  e.strikes += 1;
+  e.lastStrikeAt = now;
+  const cooldownMs = e.strikes >= 2 ? COOLDOWN_REPEAT_MS : COOLDOWN_FIRST_MS;
+  e.cooldownUntil = now + cooldownMs;
+  return { retryAfterSec: Math.ceil(cooldownMs / 1000) };
 }
 
 export default {
@@ -251,14 +309,21 @@ export default {
     if (url.pathname !== '/search' && url.pathname !== '/driver') {
       return jsonResponse({ ok: false, error: 'not found' }, 404, origin);
     }
-    if (rateLimited(request)) return jsonResponse({ ok: false, error: 'rate limited' }, 429, origin, { 'retry-after': '60' });
-
     const isSearch = url.pathname === '/search';
     const term = String(url.searchParams.get(isSearch ? 'q' : 'nick') || '').trim();
     if (isSearch && term.length < MIN_CHARS) {
       return jsonResponse({ ok: false, error: 'q must have at least ' + MIN_CHARS + ' characters' }, 400, origin);
     }
     if (!term || term.length > 64) return jsonResponse({ ok: false, error: 'invalid term' }, 400, origin);
+
+    const limited = checkRateLimit(request, isSearch, Date.now());
+    if (limited) {
+      return jsonResponse(
+        { ok: false, error: 'rate_limited', retryAfterSec: limited.retryAfterSec },
+        429, origin,
+        { 'retry-after': String(limited.retryAfterSec), 'cache-control': 'no-store' }
+      );
+    }
 
     // Edge cache per normalized term (+origin, since CORS headers vary).
     const cache = caches.default;
