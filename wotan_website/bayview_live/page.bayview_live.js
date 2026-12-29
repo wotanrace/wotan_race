@@ -1,5 +1,8 @@
 (function () {
   const TRACKER_RAW_BASE = 'https://raw.githubusercontent.com/wotanrace/wotan_race/main/RACE_TRACKER';
+  // Dedicated live-quick worker (own Cloudflare account): race values only.
+  // Empty string disables the channel and returns 100% to the GitHub path.
+  const LIVE_QUICK_BASE = 'https://wotan-live-quick.cavalariakadosh.workers.dev';
   const DISCORD_REPORT_URL = 'https://discord.com/channels/1568238397317718148/1582110813949264043';
   const PAGE_SIZE = 50;
   const SNAPSHOT_CACHE_KEY = 'bayview-live-last-good-snapshot-v3';
@@ -57,6 +60,62 @@
     }
     return false;
   }
+
+  // [live-quick-pure:start]
+  // Pure helpers for the wotan-live-quick worker state (no DOM, unit-tested
+  // by extracting this block in node). Contract: {type:"state", seq,
+  // receivedAt, status:"standby"|"running", startedAt, endsAt, winner,
+  // startsAt, finishEndsAt, raceId, raceNumber, active, near, text, ...}.
+  // startsAt = future start (countdown), startedAt = start already passed,
+  // winner = last known winner (may belong to the previous race).
+  function mapLiveQuickState(s, nowMs) {
+    if (!s || typeof s !== 'object') return null;
+    if (s.status !== 'standby' && s.status !== 'running') return null;
+    const num = v => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : null);
+    const startsAt = num(s.startsAt);
+    const startedAt = num(s.startedAt);
+    const winner = (typeof s.winner === 'string' && s.winner.trim()) ? s.winner.trim() : null;
+    return {
+      // timer.json semantics the hero already consumes: endsAt = start instant.
+      active: s.status === 'running' || (startsAt !== null && startsAt > nowMs),
+      endsAt: startsAt || startedAt || null,
+      finishEndsAt: num(s.finishEndsAt),
+      source: 'live-quick',
+      updatedAt: num(s.receivedAt) || nowMs,
+      status: s.status,
+      startsAt: startsAt,
+      startedAt: startedAt,
+      raceEndsAt: num(s.endsAt),
+      winner: winner,
+      raceId: (typeof s.raceId === 'string' && s.raceId) ? s.raceId : null,
+      raceNumber: Number(s.raceNumber) > 0 ? Math.floor(Number(s.raceNumber)) : 0,
+      near: Boolean(s.near),
+      text: typeof s.text === 'string' ? s.text : '',
+      seq: Number.isFinite(Number(s.seq)) ? Number(s.seq) : null,
+      heartbeat: Boolean(s.heartbeat),
+    };
+  }
+
+  // Winner is only NEW when the board has not counted that race yet
+  // (raceNumber > board totalRaces) or, without a usable raceNumber/board,
+  // when raceId changed since page load. A race the board already counted
+  // is never new, even if raceId changed after load.
+  function isLiveQuickWinnerNew(mapped, boardTotalRaces, raceIdChanged) {
+    if (!mapped || !mapped.winner) return false;
+    const raceNum = Number(mapped.raceNumber || 0);
+    const board = Number(boardTotalRaces || 0);
+    if (raceNum > 0 && board > 0) return raceNum > board;
+    return Boolean(raceIdChanged);
+  }
+
+  // Seq guard: accept newer seq; accept lower seq only with a newer
+  // receivedAt (worker redeploy resets seq).
+  function acceptLiveQuickSeq(s, lastSeq, lastReceivedAt) {
+    if (!s || !Number.isFinite(Number(s.seq)) || !Number.isFinite(Number(s.receivedAt))) return false;
+    if (Number(s.seq) > Number(lastSeq)) return true;
+    return Number(s.receivedAt) > Number(lastReceivedAt);
+  }
+  // [live-quick-pure:end]
 
   function getDiscordServerUrl() {
     const cfg = window.WOTAN_CONFIG || {};
@@ -884,23 +943,166 @@
       copies.sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0));
       return copies[0];
     };
+    // ---- live-quick channel (wotan-live-quick worker) ----
+    // Race values (standby/running/countdown/winner) arrive by WebSocket
+    // straight from the PC detector, out of the GitHub commit/cache path.
+    // GitHub polling stays for the scoreboard and as full fallback.
+    let lqWs = null;
+    let lqWsOpen = false;
+    let lqLastSeq = -1;
+    let lqLastReceivedAt = 0;
+    let lqLastMsgLocalAt = 0;
+    let lqAttempt = 0;
+    let lqPingTimer = null;
+    let lqWatchdogTimer = null;
+    let lqReconnectTimer = null;
+    let lqStatePollTimer = null;
+    let lqWinnerTimer = null;
+    let lqBaselineRaceId = null;
+    let lqBoardTotalRaces = 0;
+    let lqLastWinnerEventKey = '';
+    const LQ_BACKOFF_MS = [1000, 2000, 4000, 8000, 15000, 30000];
+    const lqBackoffDelay = () => {
+      const base = LQ_BACKOFF_MS[Math.min(lqAttempt, LQ_BACKOFF_MS.length - 1)];
+      return base + Math.floor(Math.random() * base * 0.25);
+    };
+    const lqFresh = () => Boolean(LIVE_QUICK_BASE) && lqWsOpen && lqLastMsgLocalAt > 0 &&
+      (Date.now() - lqLastMsgLocalAt) < 20000;
+    // Pill: LIVE while the WS channel is fresh, even if GitHub revisions
+    // have not matched yet (that mismatch was the visible UPDATE - SYNC lag).
+    const reportStatus = (kind, msg) => {
+      if (lqFresh()) onStatus('live', 'LIVE');
+      else onStatus(kind, msg);
+    };
+
+    function handleLiveQuickState(s) {
+      if (destroyed || !s || s.type !== 'state') return;
+      if (!acceptLiveQuickSeq(s, lqLastSeq, lqLastReceivedAt)) return;
+      const mapped = mapLiveQuickState(s, Date.now());
+      if (!mapped) return;
+      lqLastSeq = Number(s.seq);
+      lqLastReceivedAt = Number(s.receivedAt);
+      lqLastMsgLocalAt = Date.now();
+      if (mapped.raceId && lqBaselineRaceId === null) lqBaselineRaceId = mapped.raceId;
+      const raceIdChanged = Boolean(mapped.raceId && lqBaselineRaceId && mapped.raceId !== lqBaselineRaceId);
+      mapped.winnerRaceIdChanged = raceIdChanged;
+      mapped.winnerIsNew = isLiveQuickWinnerNew(mapped, lqBoardTotalRaces, raceIdChanged);
+      onData(null, 'timer', mapped, Number(s.receivedAt));
+      if (lqFresh()) onStatus('live', 'LIVE');
+      if (mapped.winnerIsNew) {
+        const key = `${mapped.raceId || ''}|${mapped.raceNumber}|${mapped.winner}`;
+        if (key !== lqLastWinnerEventKey) {
+          lqLastWinnerEventKey = key;
+          // Scoreboard/doomsday reconcile now instead of on the 6s/60s poll.
+          if (lqWinnerTimer) clearTimeout(lqWinnerTimer);
+          let retries = 0;
+          const fireSnapshot = () => {
+            if (destroyed) return;
+            if (inFlight && retries < 4) { retries += 1; lqWinnerTimer = setTimeout(fireSnapshot, 1500); return; }
+            fetchSnapshot();
+          };
+          lqWinnerTimer = setTimeout(fireSnapshot, 1500);
+          try {
+            window.dispatchEvent(new CustomEvent('wotan:live-quick-state', {
+              detail: Object.assign({}, s, { winnerIsNew: true }),
+            }));
+          } catch (_) {}
+        }
+      }
+    }
+
+    function lqArmWatchdog() {
+      if (lqWatchdogTimer) clearTimeout(lqWatchdogTimer);
+      lqWatchdogTimer = setTimeout(() => {
+        if (lqWs) { try { lqWs.close(); } catch (_) {} }
+      }, 45000);
+    }
+
+    async function lqFetchStateFallback() {
+      if (destroyed || !LIVE_QUICK_BASE || lqWsOpen) return;
+      try {
+        const response = await fetch(`${LIVE_QUICK_BASE}/state`, { cache: 'no-store' });
+        if (response.ok) handleLiveQuickState(await response.json());
+      } catch (_) {}
+      if (!destroyed && !lqWsOpen) {
+        if (lqStatePollTimer) clearTimeout(lqStatePollTimer);
+        lqStatePollTimer = setTimeout(lqFetchStateFallback, lqBackoffDelay());
+      }
+    }
+
+    function startLiveQuick() {
+      if (!LIVE_QUICK_BASE || destroyed || typeof WebSocket === 'undefined') return;
+      let ws;
+      try {
+        ws = new WebSocket(LIVE_QUICK_BASE.replace(/^http/, 'ws') + '/ws');
+      } catch (_) {
+        lqScheduleReconnect();
+        return;
+      }
+      lqWs = ws;
+      ws.onopen = () => {
+        if (destroyed) { try { ws.close(); } catch (_) {} return; }
+        lqWsOpen = true;
+        lqAttempt = 0;
+        if (lqStatePollTimer) { clearTimeout(lqStatePollTimer); lqStatePollTimer = null; }
+        lqArmWatchdog();
+        if (lqPingTimer) clearInterval(lqPingTimer);
+        // Auto-response ping/pong on the worker: does not wake the DO.
+        lqPingTimer = setInterval(() => {
+          if (lqWsOpen) { try { ws.send('ping'); } catch (_) {} }
+        }, 25000);
+      };
+      ws.onmessage = ev => {
+        lqArmWatchdog();
+        if (ev.data === 'pong') return;
+        let parsed = null;
+        try { parsed = JSON.parse(ev.data); } catch (_) { return; }
+        handleLiveQuickState(parsed);
+      };
+      ws.onclose = () => {
+        if (lqWs === ws) lqWs = null;
+        const wasOpen = lqWsOpen;
+        lqWsOpen = false;
+        if (lqPingTimer) { clearInterval(lqPingTimer); lqPingTimer = null; }
+        if (lqWatchdogTimer) { clearTimeout(lqWatchdogTimer); lqWatchdogTimer = null; }
+        if (destroyed) return;
+        if (!wasOpen) lqAttempt += 1;
+        lqFetchStateFallback();
+        lqScheduleReconnect();
+      };
+      ws.onerror = () => { try { ws.close(); } catch (_) {} };
+    }
+
+    function lqScheduleReconnect() {
+      if (destroyed || !LIVE_QUICK_BASE) return;
+      if (lqReconnectTimer) clearTimeout(lqReconnectTimer);
+      lqReconnectTimer = setTimeout(startLiveQuick, lqBackoffDelay());
+      if (lqAttempt < LQ_BACKOFF_MS.length - 1) lqAttempt += 1;
+    }
+
     async function fetchSnapshot() {
       if (destroyed || inFlight) return;
       inFlight = true;
-      if (!lastRevision && !lastValidLastRace) onStatus('updating', 'UPDATING');
+      if (!lastRevision && !lastValidLastRace) reportStatus('updating', 'UPDATING');
       try {
         const [curRes, ovRes, lwRes, tmRes] = await Promise.allSettled([
           fetchTracker('current.json'),
           fetchTracker('overall.json'),
           fetchTracker('last-winner.json'),
-          fetchTracker('timer.json'),
+          // WS fresh: race values come from the worker, timer.json is skipped.
+          lqFresh() ? Promise.resolve(null) : fetchTracker('timer.json'),
         ]);
         const current = curRes.status === 'fulfilled' ? curRes.value : null;
         const overall = ovRes.status === 'fulfilled' ? ovRes.value : null;
         const last = lwRes.status === 'fulfilled' ? lwRes.value : null;
         const timer = tmRes.status === 'fulfilled' ? tmRes.value : null;
 
-        if (timer && typeof timer === 'object') onData(null, 'timer', timer, Date.now());
+        // GitHub timer is the final fallback: never overwrite a fresh
+        // live-quick state (WS or /state fallback) with it.
+        if (timer && typeof timer === 'object' &&
+            (!lqLastMsgLocalAt || (Date.now() - lqLastMsgLocalAt) >= 20000)) {
+          onData(null, 'timer', timer, Date.now());
+        }
 
         const curRev = (current && current.v === 2) ? Number(current.revision || current.u || 0) : 0;
         const ovRev = (overall && Array.isArray(overall.ranking)) ? Number(overall.updatedAt || 0) : 0;
@@ -951,6 +1153,7 @@
         payload.doomCycleStartRace = Number(lastValidOverall.doomCycleStartRace) || payload.doomCycleStartRace || ((payload.doomCycleNumber - 1) * payload.doomCycleSize + 1);
         payload.doomCycleEndRace = Number(lastValidOverall.doomCycleEndRace) || payload.doomCycleEndRace || (payload.doomCycleNumber * payload.doomCycleSize);
         payload.lastRace = newestFinal;
+        if (payload.totalRaces > lqBoardTotalRaces) lqBoardTotalRaces = payload.totalRaces;
         payload.revision = Math.max(lastCurrentRev, lastOverallRev, lastWinnerRev);
 
         const displayedKey = `${raceIdentityKey(newestFinal)}|${Number(newestFinal && (newestFinal.updatedAt || newestFinal.finishedAt) || 0)}|${payload.totalRaces}`;
@@ -962,16 +1165,16 @@
         }
         if (synced) {
           try { localStorage.setItem(SNAPSHOT_CACHE_KEY, JSON.stringify(payload)); } catch (_) {}
-          onStatus('live', 'LIVE');
+          reportStatus('live', 'LIVE');
         } else {
-          onStatus('updating', 'UPDATE - SYNC');
+          reportStatus('updating', 'UPDATE - SYNC');
           if (!destroyed) {
             if (retryTimer) clearTimeout(retryTimer);
             retryTimer = setTimeout(fetchSnapshot, 1500);
           }
         }
       } catch (err) {
-        onStatus('error', 'Sync error: ' + (err && err.message ? err.message : 'failed'));
+        reportStatus('error', 'Sync error: ' + (err && err.message ? err.message : 'failed'));
         if (!destroyed) {
           if (retryTimer) clearTimeout(retryTimer);
           retryTimer = setTimeout(fetchSnapshot, 1500);
@@ -1002,12 +1205,14 @@
             doomCycleEndRace: cached.doomCycleEndRace,
           };
         }
+        if (Number(cached.totalRaces) > lqBoardTotalRaces) lqBoardTotalRaces = Number(cached.totalRaces);
         onData(cached, 'cache', null, Date.now());
         onStatus('updating', 'UPDATING · SHOWING SAVED SCOREBOARD');
       }
     } catch (_) {}
     fetchSnapshot();
     pollTimer = setInterval(fetchSnapshot, 6000);
+    startLiveQuick();
 
     return {
       refresh: fetchSnapshot,
@@ -1015,6 +1220,13 @@
         destroyed = true;
         if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
         if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
+        if (lqPingTimer) { clearInterval(lqPingTimer); lqPingTimer = null; }
+        if (lqWatchdogTimer) { clearTimeout(lqWatchdogTimer); lqWatchdogTimer = null; }
+        if (lqReconnectTimer) { clearTimeout(lqReconnectTimer); lqReconnectTimer = null; }
+        if (lqStatePollTimer) { clearTimeout(lqStatePollTimer); lqStatePollTimer = null; }
+        if (lqWinnerTimer) { clearTimeout(lqWinnerTimer); lqWinnerTimer = null; }
+        lqWsOpen = false;
+        if (lqWs) { try { lqWs.close(); } catch (_) {} lqWs = null; }
       }
     };
   }
@@ -2653,7 +2865,16 @@
 
       const hasStartEnds = Boolean(tm && tm.active && Number.isFinite(Number(tm.endsAt)) && Number(tm.endsAt) > 0);
       const startEndsAt = hasStartEnds ? Number(tm.endsAt) : 0;
-      const raceSettledAfterStart = startEndsAt > 0 && lastRace && lastRace.final !== false && lastFinMs >= (startEndsAt - 2000);
+      const startedAtMs = tm && Number.isFinite(Number(tm.startedAt)) && Number(tm.startedAt) > 0 ? Number(tm.startedAt) : 0;
+      const lqStatus = tm && tm.source === 'live-quick' ? tm.status : null;
+      // Winner from the worker is the last known one: only a NEW winner
+      // (race not counted by the board yet) is shown in the hero, and never
+      // a banned/excommunicado name.
+      const winnerIsNew = Boolean(tm && tm.source === 'live-quick' &&
+        isLiveQuickWinnerNew(tm, Number(d.totalRaces || 0), tm.winnerRaceIdChanged));
+      const winnerName = winnerIsNew && !isBannedDriverName(tm.winner) ? String(tm.winner).trim() : '';
+      const raceSettledAfterStart = winnerIsNew ||
+        (startEndsAt > 0 && lastRace && lastRace.final !== false && lastFinMs >= (startEndsAt - 2000));
       const tmFinishAt = tm && Number.isFinite(Number(tm.finishEndsAt)) && Number(tm.finishEndsAt) > 0 ? Number(tm.finishEndsAt) : 0;
       const partialFinAt = (lastRace && lastRace.final === false && Number(lastRace.stillRacing || 0) > 0 && lastFinMs > 0 && (!hasStartEnds || lastFinMs >= (startEndsAt - 3000)))
         ? (lastFinMs + 60000)
@@ -2663,7 +2884,7 @@
       if (hasStartEnds && startEndsAt > nowMs) {
         nextRacePill.className = 'bv-hero-timer-slot is-countdown';
         nextRaceVal.textContent = formatTimerMmSs(startEndsAt - nowMs);
-      } else if (hasStartEnds && !raceSettledAfterStart && (nowMs - startEndsAt) < 180000) {
+      } else if (hasStartEnds && lqStatus !== 'standby' && !raceSettledAfterStart && (nowMs - startEndsAt) < 180000) {
         nextRacePill.className = 'bv-hero-timer-slot is-racing';
         nextRaceVal.textContent = 'RACING';
       } else {
@@ -2675,10 +2896,14 @@
         raceRunningPill.className = 'bv-hero-timer-slot is-finishing';
         if (raceRunningLabel) raceRunningLabel.textContent = 'THE RACE HAS A WINNER';
         raceRunningVal.textContent = 'CONFIRMING IN ' + formatTimerMmSs(finTarget - nowMs);
-      } else if (hasStartEnds && nowMs >= startEndsAt && !raceSettledAfterStart && (nowMs - startEndsAt) < 180000) {
+      } else if (winnerName && lqStatus !== 'running') {
+        raceRunningPill.className = 'bv-hero-timer-slot is-finishing';
+        if (raceRunningLabel) raceRunningLabel.textContent = 'THE RACE HAS A WINNER';
+        raceRunningVal.textContent = winnerName;
+      } else if (hasStartEnds && lqStatus !== 'standby' && nowMs >= startEndsAt && !raceSettledAfterStart && (nowMs - startEndsAt) < 180000) {
         raceRunningPill.className = 'bv-hero-timer-slot is-running';
         if (raceRunningLabel) raceRunningLabel.textContent = 'RACE RUNNING';
-        raceRunningVal.textContent = '+' + formatTimerMmSsFloor(nowMs - startEndsAt);
+        raceRunningVal.textContent = '+' + formatTimerMmSsFloor(nowMs - (startedAtMs || startEndsAt));
       } else if (lastFinMs > 0 && (nowMs - lastFinMs) < 35000) {
         raceRunningPill.className = 'bv-hero-timer-slot is-done';
         if (raceRunningLabel) raceRunningLabel.textContent = 'RACE RUNNING';
@@ -4339,8 +4564,13 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
       window.setInterval(refreshCarRanking, 30 * 1000);
       createLiveFeedClient(
         (rawPayload, source, timerPayload, serverNowMs) => {
-          if (Number.isFinite(Number(serverNowMs)) && Number(serverNowMs) > 0) {
-            state.serverClockOffsetMs = Number(serverNowMs) - Date.now();
+          if (timerPayload && timerPayload.source === 'live-quick' &&
+              Number.isFinite(Number(serverNowMs)) && Number(serverNowMs) > 0) {
+            // Worker receivedAt calibrates the hero clock (visitor clock may
+            // be wrong); clamp to +/-10 min. GitHub/cache passes local time
+            // and must not wipe the calibration.
+            const offset = Number(serverNowMs) - Date.now();
+            state.serverClockOffsetMs = Math.max(-600000, Math.min(600000, offset));
           }
           if (timerPayload && typeof timerPayload === 'object') {
             state.timer = timerPayload;

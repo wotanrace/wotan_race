@@ -18,9 +18,52 @@
   let latestProfiles = null;
   let lastArchiveTotal = -1;
   let mountEl = null;
+  // Live-quick optimistic overlay: +1 win shown before overall.json
+  // catches up; cleared by render() once totalRaces reaches the race.
+  let lqOptimistic = null;
+  let lqOptimisticRaceNumber = 0;
+  let lqLastRefreshAt = 0;
+
+  // [live-quick-pure:start]
+  // Guard for the optimistic +1 win from a live-quick winner event. Pure
+  // (no DOM) so it can be unit-tested by extracting this block in node.
+  // Rules: overall loaded, raceNumber beyond the board total, winner in the
+  // current top 5 by season wins, never banned, once per raceNumber.
+  function canApplyLiveQuickOptimistic(detail, data, appliedRaceNumber, isBannedFn) {
+    if (!detail || !data || !Array.isArray(data.ranking)) return { ok: false, reason: 'no-data' };
+    const winner = typeof detail.winner === 'string' ? detail.winner.trim() : '';
+    const raceNumber = Number(detail.raceNumber || 0);
+    const totalRaces = Number(data.totalRaces || 0);
+    if (!winner) return { ok: false, reason: 'no-winner' };
+    if (!(raceNumber > 0) || !(totalRaces > 0) || raceNumber <= totalRaces) return { ok: false, reason: 'not-new' };
+    if (raceNumber === Number(appliedRaceNumber || 0)) return { ok: false, reason: 'already-applied' };
+    if (typeof isBannedFn === 'function' && isBannedFn(winner)) return { ok: false, reason: 'banned' };
+    const cycNum = Math.max(1, Number(data.doomCycleNumber || (totalRaces > 0 ? Math.floor((totalRaces - 1) / 10000) + 1 : 1)));
+    const seasonWinsOf = row => {
+      if (!row) return 0;
+      if (row.doomSeasonWins != null && Number.isFinite(Number(row.doomSeasonWins))) return Math.max(0, Number(row.doomSeasonWins));
+      return cycNum === 1 ? Math.max(0, Number(row.wins || 0)) : 0;
+    };
+    const top5 = data.ranking.slice()
+      .sort((a, b) => seasonWinsOf(b) - seasonWinsOf(a) || Number(b.wins || 0) - Number(a.wins || 0))
+      .slice(0, 5);
+    const winnerLower = winner.toLowerCase();
+    const inTop5 = top5.some(r => String((r && (r.winner || r.nickname)) || '').trim().toLowerCase() === winnerLower);
+    if (!inTop5) return { ok: false, reason: 'not-top5' };
+    return { ok: true, reason: 'ok', raceNumber: raceNumber, winnerLower: winnerLower };
+  }
+  // [live-quick-pure:end]
 
   function esc(s) {
     return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  }
+
+  function isBannedName(name) {
+    const raw = String(name || '').trim();
+    if (!raw) return false;
+    if (raw.toLowerCase() === 'censored' || /\[banned\]/i.test(raw) || raw.includes('\u2588\u2588\u2588\u2588')) return true;
+    const popup = window.WotanBayviewProfilePopup;
+    return Boolean(popup && typeof popup.isBanned === 'function' && popup.isBanned(raw));
   }
 
   function flagCodeFor(nick) {
@@ -132,8 +175,13 @@
       if (row.doomSeasonWins != null && Number.isFinite(Number(row.doomSeasonWins))) return Math.max(0, Number(row.doomSeasonWins));
       return cycNum === 1 ? Math.max(0, Number(row.wins || 0)) : 0;
     };
+    if (lqOptimistic && totalRaces >= lqOptimistic.raceNumber) lqOptimistic = null;
     const ranking = (latestData && Array.isArray(latestData.ranking))
-      ? latestData.ranking.slice().sort((a, b) => seasonWinsOf(b) - seasonWinsOf(a) || Number(b.wins || 0) - Number(a.wins || 0))
+      ? latestData.ranking
+          .map(r => (lqOptimistic && String((r && (r.winner || r.nickname)) || '').trim().toLowerCase() === lqOptimistic.winnerLower)
+            ? Object.assign({}, r, { doomSeasonWins: seasonWinsOf(r) + 1, wins: Number(r.wins || 0) + 1 })
+            : r)
+          .sort((a, b) => seasonWinsOf(b) - seasonWinsOf(a) || Number(b.wins || 0) - Number(a.wins || 0))
       : [];
     const top5 = ranking.slice(0, 5);
     const leader = top5[0] || null;
@@ -282,8 +330,8 @@
     });
   }
 
-  async function refresh() {
-    const ts = Math.floor(Date.now() / 30000);
+  async function refresh(forceFresh) {
+    const ts = forceFresh ? Date.now() : Math.floor(Date.now() / 30000);
     const needArchiveNow = !latestArchive || (latestData && Math.abs(Number(latestData.totalRaces || 0) - lastArchiveTotal) >= 25);
     const arFetch = needArchiveNow
       ? fetch(`${ARCHIVE_URL}?_=${Math.floor(Date.now() / 120000)}`, { cache: 'default' })
@@ -342,6 +390,25 @@
   }, true);
   document.addEventListener('visibilitychange', () => {
     if (!document.hidden && refreshPending && clockAwake()) { refreshPending = false; refresh(); }
+  });
+
+  // Live-quick winner: optimistic +1 (guarded) and immediate refresh
+  // (throttled to 2s) instead of waiting for the 60s cycle. The next
+  // overall.json reconciles by replacing latestData whole.
+  window.addEventListener('wotan:live-quick-state', e => {
+    const detail = e && e.detail;
+    const verdict = canApplyLiveQuickOptimistic(detail, latestData, lqOptimisticRaceNumber, isBannedName);
+    if (verdict.ok) {
+      lqOptimistic = { raceNumber: verdict.raceNumber, winnerLower: verdict.winnerLower };
+      lqOptimisticRaceNumber = verdict.raceNumber;
+      render();
+    }
+    const now = Date.now();
+    if (now - lqLastRefreshAt >= 2000) {
+      lqLastRefreshAt = now;
+      if (clockAwake()) refresh(true);
+      else refreshPending = true;
+    }
   });
 
   const obs = new MutationObserver(() => {
