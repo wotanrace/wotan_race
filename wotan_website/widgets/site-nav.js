@@ -169,7 +169,7 @@
   }
 
   function getHomeHref(root) {
-    return window.location.protocol.startsWith('http') ? '/bayview_live/' : (root + 'bayview_live/index.html');
+    return window.location.protocol.startsWith('http') ? '/' : (root + 'index.html');
   }
 
   function readSession() {
@@ -232,8 +232,7 @@
     const showKhanAdmin = Boolean(session && session.user && session.user.isAdmin);
 
     const itemsAfterPortal = [
-      { key: 'bayview-live', navKey: 'bayview-live', label: 'HOME', href: linkBase + 'bayview_live/' },
-      { key: 'events', label: 'EVENTS', href: linkBase + 'events/' },
+      { key: 'bayview-live', navKey: 'bayview-live', label: 'BAYVIEW', href: linkBase + 'bayview_live/' },
       { key: 'bv-profiles', label: 'PROFILES', href: linkBase + 'bv/profiles/' },
       { key: 'battle_cards', label: "CAR'ds", href: linkBase + 'battle_cards/' },
       { key: 'dead_invite', label: 'DEAD INVITE', href: linkBase + 'dead_invite/' },
@@ -258,6 +257,7 @@
         <button type="button" id="navMobileToggle" class="nav-mobile-toggle" aria-label="Open menu" aria-expanded="false"><span class="nav-menu-icon" aria-hidden="true"><span></span><span></span><span></span></span></button>
         <div class="nav-links" id="navMobileMenu">
           <button type="button" id="navMobileClose" class="nav-mobile-close" aria-label="Close menu"><span class="nav-close-icon" aria-hidden="true">×</span></button>
+          ${renderItemHtml({ key: 'home', label: 'PORTAL', href: homeHref, cls: 'nav-pill-portal' })}
           ${itemsAfterPortal.map(renderItemHtml).join('')}
         </div>
         <div id="navAuthSlot" class="nav-auth-slot"></div>
