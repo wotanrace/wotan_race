@@ -1544,7 +1544,7 @@
               ${rows.map((r, idx) => `
               <div class="bv-country-time-row">
                 <span class="bv-rank-badge ${rankClass(idx + 1)}">#${idx + 1}</span>
-                <span class="bv-country-player-name"><button type="button" class="bv-driver-name-only" data-player-profile="${esc(r.name)}" title="Open ${esc(r.name)} profile">${esc(r.name)}</button>${r.excommunicadoReset ? ' <span class="bv-excom-race-tag">EXCOMMUNICADO</span>' : ''}${r.raceNumber ? `<small>RACE #${esc(r.raceNumber)}</small>` : ''}</span>
+                <span class="bv-country-player-name"><button type="button" class="bv-driver-name-only" data-player-profile="${esc(r.name)}" title="Open ${esc(r.name)} profile">${esc(r.name)}</button>${r.excommunicadoReset ? ' <span class="bv-excom-race-tag">BANNED · ANNULLED</span>' : ''}${r.raceNumber ? `<small>RACE #${esc(r.raceNumber)}</small>` : ''}</span>
                 <span class="bv-mono bv-country-time-val">${esc(r.time)}</span>
                 <span class="bv-country-time-car" title="${esc(r.car)}">${esc(minifyCarName(r.car) || r.car || '—')}</span>
                 <span class="bv-mono">${esc(r.wins.toLocaleString('en-US'))}</span>
