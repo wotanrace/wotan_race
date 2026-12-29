@@ -1064,7 +1064,7 @@
           </div>
           <div id="bvRankingBody" class="bv-ranking-body">
             <div id="bvDoombotControls" class="bv-doombot-controls-row" hidden>
-              <p class="bv-doombot-note" role="note"><strong>⚠ DOOMBOT DOES NOT BAN ANYONE.</strong> Forensic statistical analysis by Wotan — it never issues an excommunicado order; it delivers clean data to be analyzed together with the race replays, which are fundamental to every bounty hunt / excommunicado analysis. The % column is the 0–100 index expressed as a percentage (estimated probability by the index, not a literal statistical probability). Same score as the DOOMBOT section inside each driver's profile STATISTICS. Top 100 by wins + 3 excommunicado drivers shown only in this forensic table — they stay banned and absent from every ranking.</p>
+              <p class="bv-doombot-note" role="note"><strong>⚠ DOOMBOT DOES NOT BAN ANYONE.</strong> Forensic statistical analysis by Wotan — it never issues an excommunicado order; it delivers clean data to be analyzed together with the race replays, which are fundamental to every bounty hunt / excommunicado analysis. The % column is the 0–100 index expressed as a percentage (estimated probability by the index, not a literal statistical probability). Same score as the DOOMBOT section inside each driver's profile STATISTICS. Top 100 by wins + 3 excommunicado drivers — named in red here and in the TOTAL RANKING as EXCOMMUNICADO records (no competitive position, no last wins, no times); they stay banned, their wins stay redistributed and they never displace a legitimate driver.</p>
               <div class="bv-doombot-controls-bar">
                 <label class="bv-doombot-band-wrap"><span class="bv-filter-prefix"><span class="bv-filter-slash">//</span> BAND</span>
                   <select id="bvDoombotBand" class="bv-doombot-band-select" aria-label="Filter DOOMBOT table by band">
@@ -1322,7 +1322,49 @@
     let doombotActivated = false;
     let doombotLoadStarted = false;
     let doombotData = null;
-    let doombotExcomRows = null; // 3 excommunicado drivers, DOOMBOT table only
+    let doombotExcomRows = null; // 3 excommunicado drivers (DOOMBOT table + red named rows in TOTAL RANKING)
+    let excommNamedRows = null; // same dataset, for TOTAL RANKING red rows
+    let excommNamedLoadStarted = false;
+    function loadExcommNamedRows() {
+      if (excommNamedLoadStarted) return;
+      excommNamedLoadStarted = true;
+      const api = window.WotanDoombot;
+      const done = (rows) => { excommNamedRows = rows; renderRankingViews(); };
+      if (api && typeof api.loadExcom === 'function') {
+        api.loadExcom().then(map => done(Array.from(map.values()))).catch(() => done([]));
+      } else {
+        fetch('/data/doombot_excommunicado.json?v=20261228excomm2').then(r => r.ok ? r.json() : null)
+          .then(d => done((d && Array.isArray(d.drivers)) ? d.drivers : [])).catch(() => done([]));
+      }
+    }
+    function excommNamedRowHtml(drv) {
+      const st = drv.stats || {};
+      const lastTs = Number(st.last || 0);
+      const lastTxt = lastTs ? new Date(lastTs).toLocaleDateString('en-GB') + ' ' + new Date(lastTs).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '—';
+      const flagBadge = (drv.nationality || drv.countryCode) ? renderFlagBadgeHtml(drv.nationality, drv.countryCode) : '';
+      const car = drv.mainCar || drv.car || '';
+      return `<tr class="bv-excomm-named-row" title="EXCOMMUNICADO — historical record only. Wins stay redistributed; no competitive position, no last wins, no times.">
+        <td class="bv-td-pos"><span class="bv-rank-badge is-excommunicado">EXCOMM</span></td>
+        <td class="bv-td-flag">${flagBadge ? `<span class="bv-flag-sq" title="${esc(drv.nationality || '')}">${flagBadge}</span>` : ''}</td>
+        <td class="bv-driver-cell"><div class="bv-driver-stack"><span class="bv-driver-name-row"><button type="button" class="bv-driver-name-only is-excommunicado" data-player-profile="${esc(drv.name)}" title="Open ${esc(drv.name)} profile">${esc(drv.name)}</button><span class="bv-doombot-excom-chip">EXCOMMUNICADO</span></span><span class="bv-driver-nat-sub is-excommunicado">${esc(drv.nationality || 'Unknown')} · LAST PLAYED ${esc(lastTxt)}</span></div></td>
+        <td class="bv-table-prof-td bv-td-car"><span class="bv-table-car-val is-excommunicado" title="${esc(car)}">${esc(minifyCarName(car) || car || '—')}</span></td>
+        <td class="bv-td-wins"><span class="bv-mono is-excommunicado" title="Historical wins before the ban — redistributed to legitimate drivers, not competitive">${esc(Number(st.wins || 0))}<small class="bv-excomm-hist"> HIST.</small></span></td>
+        <td class="bv-td-doom"><span class="bv-mono is-excommunicado">—</span></td>
+        <td class="bv-mono bv-td-winpct is-excommunicado">—</td>
+        <td class="bv-mono bv-time-cell bv-td-besttime is-excommunicado">EXCOMMUNICADO</td>
+        <td class="bv-mono bv-td-lastwin is-excommunicado" title="Last time this driver played (no last wins or times are shown)">${esc(lastTxt)}</td>
+        <td class="bv-prize is-excommunicado">—</td>
+        <td class="bv-report-td"><span class="bv-excomm-skull" aria-hidden="true">💀</span></td>
+      </tr>`;
+    }
+    function excommNamedRowsHtml() {
+      if (!excommNamedRows || !excommNamedRows.length) return '';
+      const needle = String(state.filter || '').trim().toLowerCase();
+      const rows = excommNamedRows.filter(drv => !needle || String(drv.name || '').toLowerCase().includes(needle));
+      if (!rows.length) return '';
+      if (!needle && state.page > 1) return '';
+      return rows.slice().sort((a, b) => Number(b.stats && b.stats.wins || 0) - Number(a.stats && a.stats.wins || 0)).map(excommNamedRowHtml).join('');
+    }
     let doombotLoadError = false;
     let doombotSortMode = 'suspect';
     let doombotBandFilter = '';
@@ -3131,8 +3173,10 @@ ${streaksMode
       const maxCarWins = carsMode ? Math.max(1, ...rows.map(c => Number(c.wins || 0))) : 1;
       const maxBountyValue = Math.max(1, ...rows.map(p => bountyValueOf(p)));
       const top3DoomProbSet = (!skullsMode && !streaksMode && !carsMode && !recentMode) ? getTop3DoomProbSet(d) : new Set();
+      const excommNamedMode = !carsMode && !recentMode && !streaksMode && !skullsMode;
+      if (excommNamedMode) loadExcommNamedRows();
       if (rankingTbody) {
-        rankingTbody.innerHTML = pageRows.length
+        rankingTbody.innerHTML = (pageRows.length
           ? pageRows.map(p => {
               if (carsMode) {
                 const c = p;
@@ -3289,7 +3333,7 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
                 </tr>
               `;
             }).join('')
-          : `<tr><td colspan="${carsMode ? 8 : 11}" class="bv-empty">${carsMode ? 'No cars match this filter.' : 'No drivers match this filter.'}</td></tr>`;
+          : `<tr><td colspan="${carsMode ? 8 : 11}" class="bv-empty">${carsMode ? 'No cars match this filter.' : 'No drivers match this filter.'}</td></tr>`) + (excommNamedMode ? excommNamedRowsHtml() : '');
         if (typeof window.__bvSyncFloatingThead === 'function') {
           requestAnimationFrame(window.__bvSyncFloatingThead);
         }
@@ -3398,7 +3442,7 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
                     <span class="bv-mob-rep"><button type="button" class="bv-report-btn is-mini" data-report-driver="${esc(p.winner)}" data-report-race-id="${esc(rIdStr)}" data-report-race-num="${esc(rNum)}" aria-label="Report ${esc(p.winner)}">${reportIconSvg}</button></span>
                   </div>
                 `;
-              }).join('')}
+              }).join('')}${excommNamedMode && excommNamedRows ? excommNamedRows.filter(drv => { const n = String(state.filter || '').trim().toLowerCase(); return (!n && state.page === 1) || (n && String(drv.name || '').toLowerCase().includes(n)); }).map(drv => `<div class="bv-mob-rank-row bv-excomm-named-row"><span class="bv-mob-pos"><span class="bv-rank-badge is-excommunicado">EXCOMM</span></span><span class="bv-mob-nat">${(drv.nationality || drv.countryCode) ? renderFlagBadgeHtml(drv.nationality, drv.countryCode) : ''}</span><button type="button" class="bv-mob-driver bv-player-profile-trigger is-excommunicado" data-player-profile="${esc(drv.name)}">${esc(drv.name)} · EXCOMMUNICADO</button><span class="bv-mob-car-col"><span class="bv-mob-car is-excommunicado">${esc(minifyCarName(drv.mainCar || drv.car || '') || '—')}</span></span><span class="bv-mob-wins bv-mono is-excommunicado">${esc(Number(drv.stats && drv.stats.wins || 0))} HIST.</span><span class="bv-mob-doom bv-mono is-excommunicado">—</span><span class="bv-mob-time bv-mono is-excommunicado">EXCOMMUNICADO</span><span class="bv-mob-prize is-excommunicado">—</span><span class="bv-mob-rep">💀</span></div>`).join('') : ''}
             </div>`
           : '<div class="bv-empty">No drivers match this filter.</div>';
       }
@@ -3727,7 +3771,7 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
           ? `<span class="bv-doombot-nat">${flagBadge ? `<span class="bv-flag-sq" title="${esc(r.nationality)}">${flagBadge}</span>` : ''}<span title="${esc(r.nationality)}">${esc(minifyCountryName(r.nationality, r.countryCode))}</span></span>`
           : '—';
         const carHtml = r.car ? `<span class="bv-table-car-val" title="${esc(r.car)}">${esc(minifyCarName(r.car) || r.car)}</span>` : '—';
-        const nameHtml = `<button type="button" class="bv-driver-name-only${r.excommunicado ? ' is-excommunicado' : ''}" data-player-profile="${esc(r.name)}" title="Open ${esc(r.name)} profile">${esc(r.name)}</button>${r.excommunicado ? `<span class="bv-doombot-excom-chip" title="Excommunicado — shown only in the DOOMBOT forensic table${r.coverage ? ' · ' + esc(r.coverage) : ''}">EXCOMMUNICADO</span>` : ''}`;
+        const nameHtml = `<button type="button" class="bv-driver-name-only${r.excommunicado ? ' is-excommunicado' : ''}" data-player-profile="${esc(r.name)}" title="Open ${esc(r.name)} profile">${esc(r.name)}</button>${r.excommunicado ? `<span class="bv-doombot-excom-chip" title="Excommunicado — named in red, no competitive position, no last wins or times shown${r.coverage ? ' · ' + esc(r.coverage) : ''}">EXCOMMUNICADO</span>` : ''}`;
         if (r.reading.insufficient) {
           return `<tr class="bv-doombot-row is-insufficient">
             <td class="bv-td-pos"><span class="bv-rank-badge">${idx + 1}</span></td>

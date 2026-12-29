@@ -6398,3 +6398,12 @@ body {
 .bv-gated-off, .bv-gated-off *, .bv-gated-off *::before, .bv-gated-off *::after,
 html.bv-page-hidden *, html.bv-page-hidden *::before, html.bv-page-hidden *::after { animation-play-state: paused !important; }
 .hud-card, .bv-doom-cell { contain: layout style; }
+
+/* EXCOMMUNICADO named red rows in TOTAL RANKING (no position, no last wins/times) */
+.bv-excomm-named-row{background:linear-gradient(90deg,rgba(255,32,32,.16),rgba(255,32,32,.04) 55%,transparent);box-shadow:inset 3px 0 0 #ff2020}
+.bv-excomm-named-row td{color:#ff8a8a}
+.bv-excomm-named-row .is-excommunicado{color:#ff5a5a}
+.bv-driver-nat-sub.is-excommunicado{color:#ff7a7a}
+.bv-excomm-hist{color:#ff4040;font-size:.62em;letter-spacing:.06em}
+.bv-excomm-skull{filter:drop-shadow(0 0 6px rgba(255,32,32,.8))}
+.bv-mob-driver.is-excommunicado,.bv-mob-car.is-excommunicado{color:#ff5a5a}

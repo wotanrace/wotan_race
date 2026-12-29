@@ -1371,3 +1371,12 @@ button.bv-featured-car-slot:hover .bv-featured-car-plus{color:#ff4b53}
 .bv-profile-race>span.bv-excom-race-tag{justify-self:end;padding:3px 6px;border:1px solid rgba(255,64,64,.75);border-radius:999px;background:rgba(255,32,32,.15);color:#ff4040;font:800 8.5px Orbitron,sans-serif;letter-spacing:.07em;white-space:nowrap;text-shadow:0 0 8px rgba(255,64,64,.55)}
 .bv-excom-race-note{margin:10px 2px 0;color:#ff8a8a;font:600 10.5px 'Exo 2',sans-serif;letter-spacing:.03em}
 @media(max-width:900px){.bv-profile-race-frame.is-excommunicado .bv-profile-race-column-head,.bv-profile-race-frame.is-excommunicado .bv-profile-race{grid-template-columns:18px 52px 70px minmax(46px,1fr) 62px 52px 44px 44px 48px 104px;gap:4px}.bv-profile-race>span.bv-excom-race-tag{font-size:7.5px;padding:2px 5px}}
+
+/* EXCOMMUNICADO profile: red name, no last wins/times */
+.bv-excom-name{color:#ff4040!important;text-shadow:0 0 14px rgba(255,32,32,.55)}
+.bv-excom-chip-inline{display:inline-flex;vertical-align:middle;margin-left:8px;padding:2px 8px;border:1px solid rgba(255,64,64,.8);border-radius:999px;background:rgba(255,32,32,.16);color:#ff4040;font:800 9px Orbitron,sans-serif;letter-spacing:.08em}
+.bv-profile-top-wins.is-excommunicado,.bv-profile-rank.is-excommunicado,.bv-profile-best.is-excommunicado{color:#ff5a5a!important;border-color:rgba(255,64,64,.6)!important}
+.bv-excom-banner{display:flex;gap:10px;align-items:center;margin:10px 0;padding:10px 12px;border:1px solid rgba(255,64,64,.65);border-radius:10px;background:linear-gradient(90deg,rgba(255,32,32,.18),rgba(255,32,32,.05));color:#ffb3b3;font:600 11px 'Exo 2',sans-serif}
+.bv-excom-banner strong{color:#ff4040;font-family:Orbitron,sans-serif;letter-spacing:.06em;white-space:nowrap}
+.bv-profile-race-frame.is-excommunicado .bv-excom-simple-head,.bv-profile-race-frame.is-excommunicado .bv-excom-race-simple{grid-template-columns:20px 52px 118px minmax(44px,1fr) 62px 118px;gap:5px}
+.bv-playwin-car.is-excommunicado strong{color:#ff5a5a}

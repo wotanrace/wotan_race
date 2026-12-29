@@ -898,12 +898,12 @@
       finishedAt: r.ts,
       pos: String(r.pos),
       position: String(r.pos),
-      time: excomFmtTime(r.time),
-      gap: r.gap != null ? `+${Number(r.gap).toFixed(2)}` : '',
+      time: '', /* excommunicado: no times shown */
+      gap: '',
       car: r.car || '',
       carSource: r.car ? 'race' : '',
       winner: r.pos === 1,
-      winnerTime: excomFmtTime(r.winnerTime),
+      winnerTime: '',
       silverSkullEarned: false,
       goldSkullEarned: false,
       goldSkullCount: 1,
@@ -927,11 +927,11 @@
       totalRaces: Number(drv.recordedRaces || races.length),
       wins: Number(drv.stats && drv.stats.wins || 0),
       podiums: Number(drv.podiums || 0),
-      bestTime: excomFmtTime(drv.stats && drv.stats.best),
+      bestTime: '', lastPlayedAt: Number(drv.stats && drv.stats.last || 0),
       goldSkulls: Number(drv.goldSkulls || 0), silverSkulls: Number(drv.silverSkulls || 0), bronzeSkulls: Number(drv.bronzeSkulls || 0),
-      totalBountyValue: Number(drv.totalBountyValue || 0), totalPrize: drv.totalPrize || '$0',
+      totalBountyValue: 0, totalPrize: '$0', /* bounty is not collectable / not shown */
       recentRaces, latest: recentRaces.slice(0, 10),
-      carStats: Array.from(carMap.values()).map(({ bestSec, ...rest }) => rest),
+      carStats: Array.from(carMap.values()).map(({ bestSec, ...rest }) => Object.assign({}, rest, { bestTime: '' })),
       updatedAt: Number(drv.stats && drv.stats.last || 0),
       excommunicado: true, banned: true, goldMultiplier: Number(drv.goldMultiplier || 1),
       doombotExcom: true, coverage: drv.coverage || '', coverageNote: drv.note || '',
@@ -1809,8 +1809,8 @@
     const activeHeaderCar = carSummary.latestRaceCar || (profileRecords && profileRecords.lastObservedCar) || profile.car || (profileRecords && profileRecords.car) || '';
     const carLabel = activeHeaderCar || 'Car not set';
     const rankBadgeText = exDrv ? 'EXCOMMUNICADO' : (rank ? '#' + rank : 'UNRANKED');
-    return `<div class="bv-profile-content-columns"><section class="bv-profile-left-column"><div class="bv-profile-identity${flagCode ? ' has-flag-bg' : ''}">${flagBg}${profilePhoto}<div class="bv-profile-identity-main"><div class="bv-profile-title-line"><h2>${esc(name)}</h2>${window.WotanBadges ? window.WotanBadges.htmlFor(name, { verified: (window.WotanExcommGuard && window.WotanExcommGuard.isExcommunicado(name)) ? false : (liveVerifiedSet ? liveVerifiedSet.has(String(name).trim().toLowerCase()) : undefined) }) : ''}<i class="bv-profile-status-dot" aria-hidden="true"></i>${(()=>{const _lic=getDriverLicense(name,profile);const _imm=Boolean(_lic.valhalla||_lic.infernal);return `<span class="bv-mortal-chip ${_imm?'is-immortal':'is-mortal'}">${_imm?'IMMORTAL':'MORTAL'}</span>`;})()}<strong class="bv-profile-top-wins">${shownWins.toLocaleString()} WINS</strong><strong class="bv-profile-rank">${esc(rankBadgeText)}</strong><strong class="bv-profile-best" title="Personal Best">BEST ${esc(bestTime)}</strong><strong class="bv-profile-avg" title="Avg. Race Time / Active Day">AVG ${esc(avgDay)}</strong></div><div class="bv-profile-car-line"><p><button type="button" class="bv-profile-car-link bv-profile-identity-country" data-profile-country="${esc(profile.nationality || social && social.nationality || '')}" ${profile.nationality || social && social.nationality ? '' : 'disabled'}>${esc(profile.nationality || social && social.nationality || 'Nationality not set')}</button><span>//</span> <button type="button" class="bv-profile-car-link" data-profile-car="${esc(activeHeaderCar)}" ${activeHeaderCar ? '' : 'disabled'}>${esc(carLabel)}</button></p>${reportControl}</div></div>${renderReactionInline(name)}</div>
-      ${renderDoomSeasonSliderFrame(name, profile, ranking, totalWins)}
+    return `<div class="bv-profile-content-columns"><section class="bv-profile-left-column"><div class="bv-profile-identity${flagCode ? ' has-flag-bg' : ''}">${flagBg}${profilePhoto}<div class="bv-profile-identity-main"><div class="bv-profile-title-line"><h2${exDrv ? ' class="bv-excom-name"' : ''}>${esc(name)}${exDrv ? ' <span class="bv-excom-chip-inline">EXCOMMUNICADO</span>' : ''}</h2>${window.WotanBadges ? window.WotanBadges.htmlFor(name, { verified: (window.WotanExcommGuard && window.WotanExcommGuard.isExcommunicado(name)) ? false : (liveVerifiedSet ? liveVerifiedSet.has(String(name).trim().toLowerCase()) : undefined) }) : ''}<i class="bv-profile-status-dot" aria-hidden="true"></i>${(()=>{const _lic=getDriverLicense(name,profile);const _imm=Boolean(_lic.valhalla||_lic.infernal);return `<span class="bv-mortal-chip ${_imm?'is-immortal':'is-mortal'}">${_imm?'IMMORTAL':'MORTAL'}</span>`;})()}<strong class="bv-profile-top-wins${exDrv ? ' is-excommunicado' : ''}">${shownWins.toLocaleString()} ${exDrv ? 'HISTORICAL WINS' : 'WINS'}</strong><strong class="bv-profile-rank${exDrv ? ' is-excommunicado' : ''}">${esc(rankBadgeText)}</strong>${exDrv ? `<strong class="bv-profile-best is-excommunicado" title="Last time this driver played — no last wins or times are shown">LAST PLAYED ${esc(exDrv.stats && exDrv.stats.last ? new Date(Number(exDrv.stats.last)).toLocaleDateString('en-GB') + ' ' + new Date(Number(exDrv.stats.last)).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '—')}</strong>` : `<strong class="bv-profile-best" title="Personal Best">BEST ${esc(bestTime)}</strong><strong class="bv-profile-avg" title="Avg. Race Time / Active Day">AVG ${esc(avgDay)}</strong>`}</div><div class="bv-profile-car-line"><p><button type="button" class="bv-profile-car-link bv-profile-identity-country" data-profile-country="${esc(profile.nationality || social && social.nationality || '')}" ${profile.nationality || social && social.nationality ? '' : 'disabled'}>${esc(profile.nationality || social && social.nationality || 'Nationality not set')}</button><span>//</span> <button type="button" class="bv-profile-car-link" data-profile-car="${esc(activeHeaderCar)}" ${activeHeaderCar ? '' : 'disabled'}>${esc(carLabel)}</button></p>${reportControl}</div></div>${renderReactionInline(name)}</div>
+      ${exDrv ? `<section class="bv-excom-banner" role="note"><strong>💀 EXCOMMUNICADO</strong><span>Banned under Continental Rules. Wins stay redistributed to legitimate drivers — no competitive position, no last wins and no times are shown for this driver.</span></section>` : renderDoomSeasonSliderFrame(name, profile, ranking, totalWins)}
       <div class="bv-profile-credentials-row">${renderStatusLicenseCard(name, profile)}${renderAchievementsSection(name, totalWins)}</div>
       ${social && social.reflection ? `<section class="bv-profile-reflection"><span>PERSONAL REFLECTION</span><p>${esc(social.reflection)}</p></section>` : ''}
       ${renderFeaturedCars(name, profile, carSummary)}
@@ -1898,18 +1898,19 @@
     const fastestCar = breakdown.list.filter(c => c.bestMs > 0).sort((a, b) => a.bestMs - b.bestMs)[0] || null;
     const currentCar = breakdown.latestRaceCar || (profileRecords && profileRecords.lastObservedCar) || profile.car || (profileRecords && profileRecords.car) || '';
     const skulls = profileRecords ? (Number(profileRecords.goldSkulls || 0) + Number(profileRecords.silverSkulls || 0) + Number(profileRecords.bronzeSkulls || 0)) : 0;
+    const isExcomStats = Boolean(profileRecords && profileRecords.doombotExcom);
     const cards = [
       ['RECORDED RACES', recordedRaces.toLocaleString()],
-      ['WINS', totalWins.toLocaleString()],
+      [isExcomStats ? 'HISTORICAL WINS' : 'WINS', totalWins.toLocaleString()],
       ['WIN %', pct(totalWins, recordedRaces)],
       ['PODIUMS', totalPodiums ? totalPodiums.toLocaleString() : '—'],
       ['PODIUM %', totalPodiums ? pct(totalPodiums, recordedRaces) : '—'],
-      ['BEST TIME', overallBestTime],
-      ['AVG TIME (OBSERVED)', observedAll.times.length ? fmtMs(avg(observedAll.times)) : '—'],
+      ['BEST TIME', isExcomStats ? 'EXCOMMUNICADO' : overallBestTime],
+      ['AVG TIME (OBSERVED)', isExcomStats ? 'EXCOMMUNICADO' : (observedAll.times.length ? fmtMs(avg(observedAll.times)) : '—')],
       ['AVG POSITION (OBSERVED)', observedAll.positions.length ? avg(observedAll.positions).toFixed(1) : '—'],
-      ['AVG GAP TO WINNER (OBSERVED)', observedAll.gaps.length ? `+${avg(observedAll.gaps).toFixed(2)}s` : '—'],
+      ['AVG GAP TO WINNER (OBSERVED)', isExcomStats ? 'EXCOMMUNICADO' : (observedAll.gaps.length ? `+${avg(observedAll.gaps).toFixed(2)}s` : '—')],
       ['MOST WINS CAR', mostWinsCar ? `${mostWinsCar.car} · ${mostWinsCar.wins.toLocaleString()}W` : '—'],
-      ['FASTEST CAR', fastestCar ? `${fastestCar.car} · ${fastestCar.bestTime}` : '—'],
+      ['FASTEST CAR', isExcomStats ? 'EXCOMMUNICADO' : (fastestCar ? `${fastestCar.car} · ${fastestCar.bestTime}` : '—')],
       ['CURRENT / LAST OBSERVED CAR', currentCar || '—'],
     ];
     const rows = breakdown.list.map(c => {
@@ -1923,10 +1924,10 @@
         <td>${pct(c.wins, c.races)}</td>
         <td>${podiums == null ? '—' : podiums.toLocaleString()}</td>
         <td>${podiums == null ? '—' : pct(podiums, c.races)}</td>
-        <td>${esc(c.bestTime || '—')}</td>
-        <td>${obs.times.length ? fmtMs(avg(obs.times)) : '—'}</td>
+        <td>${isExcomStats ? 'EXCOMMUNICADO' : esc(c.bestTime || '—')}</td>
+        <td>${isExcomStats ? '—' : (obs.times.length ? fmtMs(avg(obs.times)) : '—')}</td>
         <td>${obs.positions.length ? avg(obs.positions).toFixed(1) : '—'}</td>
-        <td>${obs.gaps.length ? `+${avg(obs.gaps).toFixed(2)}s` : '—'}</td>
+        <td>${isExcomStats ? '—' : (obs.gaps.length ? `+${avg(obs.gaps).toFixed(2)}s` : '—')}</td>
         <td>${totalWins > 0 ? `${((c.wins / totalWins) * 100).toFixed(1)}%` : '—'}</td>
         <td>${fmtDate(lastUsed)}</td>
       </tr>`;
@@ -2106,9 +2107,19 @@
     const playWin = `${d.wins.toLocaleString()}W / ${d.plays.toLocaleString()} plays = ${(m.winrate * 100).toFixed(1)}%${d.wins ? ` · 1 win per ${(d.plays / d.wins).toFixed(1)} plays` : ''}`;
     const perCar = Array.from(d.cars.entries()).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([car, plays]) => {
       const times = d.carTimes.get(car) || [];
-      return `<div class="bv-playwin-car"><span>${esc(car)}</span><strong>${plays.toLocaleString()} plays · median ${fmt(data.median(times))} · best ${fmt(Math.min(...times))}</strong></div>`;
+      return exDrv
+        ? `<div class="bv-playwin-car is-excommunicado"><span>${esc(car)}</span><strong>${plays.toLocaleString()} plays · EXCOMMUNICADO</strong></div>`
+        : `<div class="bv-playwin-car"><span>${esc(car)}</span><strong>${plays.toLocaleString()} plays · median ${fmt(data.median(times))} · best ${fmt(Math.min(...times))}</strong></div>`;
     }).join('');
-    const rows = [
+    const exLastTxt = exDrv && exDrv.stats && exDrv.stats.last ? new Date(Number(exDrv.stats.last)).toLocaleDateString('en-GB') + ' ' + new Date(Number(exDrv.stats.last)).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '—';
+    const rows = exDrv ? [
+      ['Status', '<strong class="bv-excom-inline">EXCOMMUNICADO</strong>', 'banned under Continental Rules'],
+      ['Plays / historical wins / proportional winrate', playWin, `elite winrate ${eliteWr}`],
+      ['Last played', exLastTxt, 'activity only — no last wins or times are shown'],
+      ['Best / median / gap / sub-1:10 counts', 'EXCOMMUNICADO', 'times are not displayed for excommunicado drivers'],
+      ['Main car', mainCar ? `${esc(mainCar[0])} · ${mainCar[1].toLocaleString()} plays with recorded car` : 'no recorded car', 'EXCOMMUNICADO'],
+      ['DOOMBOT score', `${score}/100 · ${band[0]}`, 'forensic index — replays decide, statistics alone never ban'],
+    ] : [
       ['Plays / wins / proportional winrate', playWin, `elite winrate ${eliteWr}`],
       ['Best time', fmt(d.best), `elite best ${eliteBest}`],
       ['Median winning time', `${fmt(medWin)} (robust z ${z.toFixed(2)})`, `field median ${fmt(data.eraMedian)} · elite ${eliteMedWin}`],
@@ -2385,8 +2396,17 @@
       ? profileRecords.best
       : races.filter(r => r.winner && resolveRaceMs(r)).sort((a, b) => resolveRaceMs(a) - resolveRaceMs(b)).slice(0, 10);
     const exDrv = doombotExcomDriver(name);
-    const rows = profileRaceMode === 'best' ? bestRaces : (exDrv ? races : races.slice(0,10));
-    const title = profileRaceMode === 'best' ? '10 BEST WINS' : (exDrv ? 'ALL RECOVERED RACES' : 'LAST 10 RACES');
+    if (exDrv) {
+      const fmtD = (value) => { const ts = epoch(value); if (!ts) return '—'; const dd = new Date(ts); return `${String(dd.getDate()).padStart(2,'0')}/${String(dd.getMonth()+1).padStart(2,'0')}/${dd.getFullYear()}, ${String(dd.getHours()).padStart(2,'0')}:${String(dd.getMinutes()).padStart(2,'0')}`; };
+      const lastPlayed = races.length ? fmtD(races[0].finishedAt) : '—';
+      const exRows = races.map((race, index) => {
+        const raceCar = String(race.carSource || '').toLowerCase() === 'race' ? String(race.car || '').trim() : '';
+        return `<div class="bv-profile-race is-excommunicado bv-excom-race-simple"><b>${index+1}</b><span class="bv-profile-race-number">#${esc(race.number)}</span><time>${esc(fmtD(race.finishedAt))}</time><span class="bv-profile-race-car-name">${esc(raceCar || '—')}</span><span class="${race.winner?'is-win':'is-place'}">${race.winner?'WIN':`PLACE <b>${esc(race.pos||'—')}</b>`}</span><span class="bv-excom-race-tag">EXCOMMUNICADO</span></div>`;
+      }).join('');
+      return `<section class="bv-profile-race-frame is-excommunicado"><div class="bv-profile-race-frame-head"><div><h3>EXCOMMUNICADO</h3><span>// LAST PLAYED ${esc(lastPlayed)} · NO LAST WINS OR TIMES SHOWN</span></div></div><div class="bv-profile-race-column-head bv-excom-simple-head"><span>#</span><span>RACE</span><span>DATE</span><span>CAR</span><span>RESULT</span><span class="bv-excom-col-head">STATUS</span></div><div class="bv-profile-race-list">${exRows}</div>${exDrv.note ? `<p class="bv-excom-race-note">${esc(exDrv.note)}</p>` : ''}</section>`;
+    }
+    const rows = profileRaceMode === 'best' ? bestRaces : races.slice(0,10);
+    const title = profileRaceMode === 'best' ? '10 BEST WINS' : 'LAST 10 RACES';
     const detail = selectedCarEntry
       ? `${selectedCarEntry.shortCar.toUpperCase()} ONLY`
       : (profileRaceMode === 'best' ? 'LOWEST WIN TIME' : (exDrv ? `${races.length.toLocaleString()} RECOVERED · EXCOMMUNICADO` : 'NEWEST FIRST'));
