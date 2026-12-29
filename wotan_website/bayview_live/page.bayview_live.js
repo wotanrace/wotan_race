@@ -13,6 +13,27 @@
   let __bvExcomRules = [];
   let __bvExcomNames = [];
 
+  // RESET AFTER EXCOMMUNICADO (Wotan order, 2026-12-29): Antao returns
+  // with 0 wins; his pre-reset best time stays in the country BEST TIMES,
+  // marked EXCOMMUNICADO, until new times replace it. Seed mirrors
+  // `resets` in /data/excommunicado.json.
+  let __bvExcomResets = [];
+  const RESET_DRIVERS_SEED = [{
+    label: 'Antao', exact: ['Antao', 'antao'], resetAtMs: 1798535982000,
+    nationality: 'Ukraine', countryCode: 'ua',
+    countryBestTime: { time: '1:07.70', car: 'Toyota Corolla AE86' },
+  }];
+  function resetDriverForPage(name) {
+    const lower = String(name || '').trim().toLowerCase();
+    if (!lower) return null;
+    for (const r of __bvExcomResets.concat(RESET_DRIVERS_SEED)) {
+      if (!r) continue;
+      const names = [r.label].concat(Array.isArray(r.exact) ? r.exact : []);
+      if (names.some(n => String(n || '').trim().toLowerCase() === lower)) return r;
+    }
+    return null;
+  }
+
   function isBannedDriverName(name) {
     const raw = String(name || '').trim();
     if (!raw) return false;
@@ -1066,7 +1087,7 @@
           </div>
           <div id="bvRankingBody" class="bv-ranking-body">
             <div id="bvDoombotControls" class="bv-doombot-controls-row" hidden>
-              <p class="bv-doombot-note" role="note"><strong>⚠ DOOMBOT DOES NOT BAN ANYONE.</strong> Forensic statistical analysis by Wotan — it never issues an excommunicado order; it delivers clean data to be analyzed together with the race replays, which are fundamental to every bounty hunt / excommunicado analysis. The % column is the 0–100 index expressed as a percentage (estimated probability by the index, not a literal statistical probability). Same score as the DOOMBOT section inside each driver's profile STATISTICS. Top 100 by wins + 4 excommunicado drivers — named in red here and in the TOTAL RANKING as EXCOMMUNICADO records (no competitive position, no last wins, no times); they stay banned, their wins stay redistributed and they never displace a legitimate driver.</p>
+              <p class="bv-doombot-note" role="note"><strong>⚠ DOOMBOT DOES NOT BAN ANYONE.</strong> Forensic statistical analysis by Wotan — it never issues an excommunicado order; it delivers clean data to be analyzed together with the race replays, which are fundamental to every bounty hunt / excommunicado analysis. The % column is the 0–100 index expressed as a percentage (estimated probability by the index, not a literal statistical probability). Same score as the DOOMBOT section inside each driver's profile STATISTICS. Top 100 by wins + 3 excommunicado drivers — named in red here only, as EXCOMMUNICADO records (no competitive position, no last wins, no times); they stay banned, their wins stay redistributed and they never displace a legitimate driver.</p>
               <div class="bv-doombot-controls-bar">
                 <label class="bv-doombot-band-wrap"><span class="bv-filter-prefix"><span class="bv-filter-slash">//</span> BAND</span>
                   <select id="bvDoombotBand" class="bv-doombot-band-select" aria-label="Filter DOOMBOT table by band">
@@ -1325,7 +1346,7 @@
     let doombotActivated = false;
     let doombotLoadStarted = false;
     let doombotData = null;
-    let doombotExcomRows = null; // 4 excommunicado drivers — DOOMBOT table ONLY, never in the winners/TOTAL RANKING table
+    let doombotExcomRows = null; // 3 excommunicado drivers — DOOMBOT table ONLY, never in the winners/TOTAL RANKING table
     let doombotLoadError = false;
     let doombotSortMode = 'suspect';
     let doombotBandFilter = '';
@@ -1408,7 +1429,32 @@
         });
       });
       agg.players.forEach(p => consider(p.name, p.bestTime, p.car, 0));
-      const rows = Array.from(best.values()).sort((a, b) => a.ms - b.ms).slice(0, 10);
+      let rows = Array.from(best.values()).sort((a, b) => a.ms - b.ms);
+      // Marked pre-reset best time (EXCOMMUNICADO) stays listed until a
+      // faster new time replaces it or pushes it out of the top 10.
+      const seenReset = new Set();
+      __bvExcomResets.concat(RESET_DRIVERS_SEED).forEach(r => {
+        if (!r || !r.countryBestTime) return;
+        const key = String(r.label || '').trim().toLowerCase();
+        if (!key || seenReset.has(key)) return;
+        seenReset.add(key);
+        const sameCountry = String(r.countryCode || '').toLowerCase() === String(agg.code || '').toLowerCase()
+          || String(r.nationality || '').trim().toLowerCase() === String(agg.name || '').trim().toLowerCase();
+        if (!sameCountry) return;
+        const markedMs = parseRaceMs(r.countryBestTime.time);
+        if (!Number.isFinite(markedMs) || markedMs <= 0) return;
+        const existing = rows.find(row => row.name.toLowerCase() === key);
+        if (existing && existing.ms <= markedMs) return;
+        const player = agg.players.find(p => p.name.toLowerCase() === key);
+        rows = rows.filter(row => row.name.toLowerCase() !== key);
+        rows.push({
+          name: r.label, wins: player ? player.wins : 0, ms: markedMs,
+          time: formatRaceTime(r.countryBestTime.time), car: r.countryBestTime.car || '',
+          raceNumber: 0, excommunicadoReset: true,
+        });
+        rows.sort((a, b) => a.ms - b.ms);
+      });
+      rows = rows.slice(0, 10);
       if (countryBestTimesCache.sig !== sig) countryBestTimesCache = { sig, byKey: new Map() };
       countryBestTimesCache.byKey.set(agg.key, rows);
       return rows;
@@ -1480,7 +1526,7 @@
               ${rows.map((r, idx) => `
               <div class="bv-country-time-row">
                 <span class="bv-rank-badge ${rankClass(idx + 1)}">#${idx + 1}</span>
-                <span class="bv-country-player-name"><button type="button" class="bv-driver-name-only" data-player-profile="${esc(r.name)}" title="Open ${esc(r.name)} profile">${esc(r.name)}</button>${r.raceNumber ? `<small>RACE #${esc(r.raceNumber)}</small>` : ''}</span>
+                <span class="bv-country-player-name"><button type="button" class="bv-driver-name-only" data-player-profile="${esc(r.name)}" title="Open ${esc(r.name)} profile">${esc(r.name)}</button>${r.excommunicadoReset ? ' <span class="bv-excom-race-tag">EXCOMMUNICADO</span>' : ''}${r.raceNumber ? `<small>RACE #${esc(r.raceNumber)}</small>` : ''}</span>
                 <span class="bv-mono bv-country-time-val">${esc(r.time)}</span>
                 <span class="bv-country-time-car" title="${esc(r.car)}">${esc(minifyCarName(r.car) || r.car || '—')}</span>
                 <span class="bv-mono">${esc(r.wins.toLocaleString('en-US'))}</span>
@@ -3394,7 +3440,7 @@
       if (rankingTableEl) rankingTableEl.classList.toggle('bv-doombot-rank-table', doombotMode);
       if (doombotMode) {
         if (searchInput) searchInput.placeholder = 'Search driver...';
-        if (rankingTitleEl) rankingTitleEl.innerHTML = 'DOOMBOT <span class="hud-header-accent">//</span> FORENSIC TABLE · TOP 100 + 4 EXCOMMUNICADO';
+        if (rankingTitleEl) rankingTitleEl.innerHTML = 'DOOMBOT <span class="hud-header-accent">//</span> FORENSIC TABLE · TOP 100 + 3 EXCOMMUNICADO';
         if (rankingHeadRow) {
           rankingHeadRow.innerHTML = `
             <th class="bv-th-pos">#</th><th class="bv-th-driver">NICKNAME</th>
@@ -4007,11 +4053,11 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
       const doombotTbody = rankingTbody;
       if (doombotLoadError) {
         doombotTbody.innerHTML = '<tr><td colspan="8" class="bv-empty">DOOMBOT could not read the official history right now. Reload the page to try again.</td></tr>';
-        if (doombotCountEl) doombotCountEl.textContent = '— / 104';
+        if (doombotCountEl) doombotCountEl.textContent = '— / 103';
         return;
       }
       if (!doombotData || doombotExcomRows === null || !window.WotanDoombot) {
-        doombotTbody.innerHTML = '<tr><td colspan="8" class="bv-empty">DOOMBOT IS READING THE OFFICIAL HISTORY… loading every registered race to score the top 100 + 4 excommunicado. This can take a few seconds.</td></tr>';
+        doombotTbody.innerHTML = '<tr><td colspan="8" class="bv-empty">DOOMBOT IS READING THE OFFICIAL HISTORY… loading every registered race to score the top 100 + 3 excommunicado. This can take a few seconds.</td></tr>';
         return;
       }
       const top = doombotTop100();
@@ -4239,6 +4285,8 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
         if (d && typeof d === 'object') {
           __bvExcomRules = Array.isArray(d.rules) ? d.rules : [];
           __bvExcomNames = Array.isArray(d.nicknames) ? d.nicknames : [];
+          __bvExcomResets = Array.isArray(d.resets) ? d.resets : [];
+          countryBestTimesCache = { sig: '', byKey: new Map() };
           rerenderProfileViews();
         }
       } catch (_) {}

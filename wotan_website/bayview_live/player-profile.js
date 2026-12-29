@@ -15,10 +15,130 @@
   let achievementsPromise = null;
   let excommData = null;
   let excommPromise = null;
-  // DOOMBOT excommunicado showcase: exactly these 4 banned drivers are shown
+  // DOOMBOT excommunicado showcase: exactly these 3 banned drivers are shown
   // ONLY in the DOOMBOT table and in the profile opened from it. They stay
   // banned/censored in the scoreboard filter and absent from every ranking.
-  const DOOMBOT_EXCOM_NAMES = new Set(['krawella', 'mista__nugz', 'dom_tore', 'antao']);
+  const DOOMBOT_EXCOM_NAMES = new Set(['krawella', 'mista__nugz', 'dom_tore']);
+  // RESET AFTER EXCOMMUNICADO (Wotan order, 2026-12-29): Antao's ban was
+  // lifted after reanalysis, but as a grave punishment he returns with
+  // literally 0 wins. Everything he raced before resetAtMs is wiped from
+  // his own profile (wins, times, history, skulls, DOOM season). Every
+  // other driver's listings stay exactly as published, with the wins
+  // redistributed from him staying redistributed. The only pre-reset
+  // records kept are his 10 best win times: listed in the profile BEST 10
+  // and in the car/country 10 BEST TIMES, each marked EXCOMMUNICADO,
+  // until new wins/times replace them. Seed mirrors `resets` in
+  // /data/excommunicado.json so first paint is already correct.
+  const RESET_DRIVERS_SEED = [{
+    label: 'Antao', exact: ['Antao', 'antao'], resetAtMs: 1798535982000,
+    nationality: 'Ukraine', countryCode: 'ua',
+    bestTimes: [
+      {"id": "race-1798524740197-1k1cw", "number": 7305, "finishedAt": 1798524740197, "time": "1:09.68", "car": "Nissan 240SX"},
+      {"id": "race-1798524043215-2hl1c", "number": 7301, "finishedAt": 1798524043215, "time": "1:09.85", "car": "Nissan 240SX"},
+      {"id": "race-1798525424402-rfgj7", "number": 7309, "finishedAt": 1798525424402, "time": "1:09.87", "car": "Nissan 240SX"},
+      {"id": "race-1798526107495-gjv2i", "number": 7311, "finishedAt": 1798526107495, "time": "1:09.95", "car": "Nissan 240SX"},
+      {"id": "race-1798525585374-ogtpz", "number": 7310, "finishedAt": 1798525585374, "time": "1:09.98", "car": "Nissan 240SX"},
+      {"id": "race-1798524217712-66v37", "number": 7302, "finishedAt": 1798524217712, "time": "1:10.11", "car": "Nissan 240SX"},
+      {"id": "race-1798523361446-z2rn4", "number": 7300, "finishedAt": 1798523361446, "time": "1:10.12", "car": "Nissan 240SX"},
+      {"id": "race-1798524916268-92xv4", "number": 7306, "finishedAt": 1798524916268, "time": "1:10.30", "car": "Nissan 240SX"},
+      {"id": "race-1797759434800-hobxp", "number": 2936, "finishedAt": 1797759434800, "time": "1:10.32", "car": ""},
+      {"id": "race-1798522840971-213eg", "number": 7298, "finishedAt": 1798522840971, "time": "1:10.34", "car": "Nissan 240SX"}
+    ],
+    carBestTimes: [
+      { car: 'Nissan 240SX', time: '1:09.68' },
+      { car: 'Toyota Corolla AE86', time: '1:07.70' },
+    ],
+    countryBestTime: { time: '1:07.70', car: 'Toyota Corolla AE86' },
+  }];
+  function resetDriverFor(name) {
+    const lower = String(name || '').trim().toLowerCase();
+    if (!lower) return null;
+    const fetched = (excommData && Array.isArray(excommData.resets)) ? excommData.resets : [];
+    for (const r of fetched.concat(RESET_DRIVERS_SEED)) {
+      if (!r) continue;
+      const names = [r.label].concat(Array.isArray(r.exact) ? r.exact : []);
+      if (names.some(n => String(n || '').trim().toLowerCase() === lower)) return r;
+    }
+    return null;
+  }
+  function wipeResetProfileRecords(name, data) {
+    const reset = resetDriverFor(name);
+    if (!reset || !data || typeof data !== 'object') return data;
+    const resetAt = Number(reset.resetAtMs || 0);
+    // A profile regenerated after the reset only contains post-reset races
+    // (the archive stays censored for the pre-reset era), so trust it.
+    if (resetAt > 0 && Number(data.updatedAt || 0) >= resetAt) return data;
+    return {
+      ...data,
+      recordedRaces: 0, totalRaces: 0, wins: 0, doomSeasonWins: 0,
+      podiums: 0, bestTime: '', goldSkulls: 0, silverSkulls: 0, bronzeSkulls: 0,
+      totalBountyValue: 0, totalPrize: '$0', lastRaceNumber: 0, lastRaceId: '',
+      lastPlayedAt: 0, lastObservedCar: '', cars: [], recentRaces: [], latest: [],
+      best: [], carStats: [], resetAtMs: resetAt,
+    };
+  }
+  // Merge marked pre-reset best-time rows into a 10 BEST TIMES list. A real
+  // post-reset row for the same driver replaces the marked one once it is
+  // at least as fast; faster new times from anyone push the marked row
+  // down and eventually out of the top 10.
+  function mergeResetTimeRows(rows, markedRows) {
+    let out = (Array.isArray(rows) ? rows : []).slice();
+    (markedRows || []).forEach(marked => {
+      const key = String(marked.nickname || '').trim().toLowerCase();
+      const existing = out.find(r => String(r.nickname || r.winner || '').trim().toLowerCase() === key);
+      if (existing && timeMs(existing.time) && timeMs(existing.time) <= timeMs(marked.time)) return;
+      out = out.filter(r => String(r.nickname || r.winner || '').trim().toLowerCase() !== key);
+      out.push(marked);
+    });
+    return out.sort((a, b) => (timeMs(a.time) || 1e12) - (timeMs(b.time) || 1e12)).slice(0, 10);
+  }
+  function resetCarMarkedRows(model) {
+    const marked = [];
+    const fetched = (excommData && Array.isArray(excommData.resets)) ? excommData.resets : [];
+    const seen = new Set();
+    fetched.concat(RESET_DRIVERS_SEED).forEach(r => {
+      if (!r || seen.has(String(r.label || '').toLowerCase())) return;
+      seen.add(String(r.label || '').toLowerCase());
+      (Array.isArray(r.carBestTimes) ? r.carBestTimes : []).forEach(entry => {
+        if (entry && String(entry.car || '').trim().toLowerCase() === String(model || '').trim().toLowerCase()) {
+          marked.push({
+            nickname: r.label, time: entry.time, wins: 0,
+            country: r.nationality || '', countryCode: r.countryCode || '',
+            excommunicadoReset: true,
+          });
+        }
+      });
+    });
+    return marked;
+  }
+  function resetCountryMarkedRows(country) {
+    const marked = [];
+    const fetched = (excommData && Array.isArray(excommData.resets)) ? excommData.resets : [];
+    const seen = new Set();
+    fetched.concat(RESET_DRIVERS_SEED).forEach(r => {
+      if (!r || seen.has(String(r.label || '').toLowerCase())) return;
+      seen.add(String(r.label || '').toLowerCase());
+      if (r.countryBestTime && String(r.nationality || '').trim().toLowerCase() === String(country || '').trim().toLowerCase()) {
+        marked.push({
+          nickname: r.label, time: r.countryBestTime.time, car: r.countryBestTime.car || '',
+          wins: 0, excommunicadoReset: true,
+        });
+      }
+    });
+    return marked;
+  }
+  // Drop stale pre-reset rows from MOST WINS lists: a reset driver's wins
+  // there can never exceed his current (post-reset) overall wins.
+  function filterResetWinsRows(rows) {
+    const ranking = (provider && provider.getData && provider.getData().ranking) || [];
+    return (Array.isArray(rows) ? rows : []).filter(row => {
+      const reset = resetDriverFor(row && (row.nickname || row.winner));
+      if (!reset) return true;
+      const current = ranking.find(r => String(r.winner || '').trim().toLowerCase() === String(reset.label || '').trim().toLowerCase());
+      return Number(row.wins || 0) <= Number(current && current.wins || 0);
+    });
+  }
+
   let doombotExcomData = null;
   let doombotExcomPromise = null;
   let continentalData = null;
@@ -63,7 +183,7 @@
     }
     const ex = readJsonCache(EXCOMM_CACHE_KEY);
     if (ex && Array.isArray(ex.rules)) {
-      excommData = { rules: ex.rules, nicknames: Array.isArray(ex.nicknames) ? ex.nicknames : [], _loadedAt: Number(ex.at || 0) };
+      excommData = { rules: ex.rules, nicknames: Array.isArray(ex.nicknames) ? ex.nicknames : [], resets: Array.isArray(ex.resets) ? ex.resets : [], _loadedAt: Number(ex.at || 0) };
     }
     const co = readJsonCache(CONT_CACHE_KEY);
     if (co && co.players && typeof co.players === 'object') {
@@ -94,8 +214,8 @@
     const claimed = new Set(cl.claimed.map(x => String(x || '').trim().toLowerCase()));
     liveVerifiedSet = new Set((ver.nicknames || []).map(x => String(x || '').trim().toLowerCase()).filter(k => claimed.has(k) && !(window.WotanExcommGuard && window.WotanExcommGuard.isExcommunicado(k)))); /* EXCOMMUNICADO sobrepoe Diamond */
   }).catch(() => {});
-  const COLD_SEED = {"excomm":{"rules":[{"id":"madkilla","label":"mad_killa","exact":["madkilla","mad_killa","madkilla_yt","killa_mad","mad_123_kill"],"required_groups":[["\\bmad(?:d)?\\b","^mad","mad$"],["\\bkill(?:a|ah|er|z|s)?\\b","(?<!s)killa?(?:er|z|s)?"]],"compound_pairs":[["mad","kill"]],"goldMultiplier":1},{"id":"tulipsniper","label":"TulipSniper","exact":["tulipsniper","tulipsn1per","tulip_sniper","tulip_sn1per","tulip sniper","tulip sn1per","snipertulip","sn1pertulip","tulipsniper_yt","tulip_sniper_br","tulip1sniper"],"required_groups":[["\\btul[i1l]p(?:s|z)?\\b","tul[i1l]p"],["\\bsn[i1l]p(?:er|3r|ah|a|z|s)?\\b","sn[i1l]p(?:er|3r|a|z|s)?"]],"compound_pairs":[["tulip","snip"],["snip","tulip"]],"goldMultiplier":1},{"id":"ezragebait","label":"ezragebait","exact":["ezragebait","ez_ragebait","ezrage_bait","ez_rage_bait","ezrageba1t","ezrageb8","ragebait","rage_bait","rageba1t","rageb8","ragebait_ez","ezragebait_yt","ezragebait_br","ez_rage","ezrage"],"required_groups":[["\\brage\\b","r[a4@]g[e3]"],["\\bb[a4@][i1l]t\\b","b[a4@][i1l]t","b8"]],"compound_pairs":[["rage","bait"],["bait","rage"],["ez","rage"]],"goldMultiplier":1},{"id":"auto_domtore","label":"DOM_TORE","exact":["DOM_TORE","domtore"],"required_groups":[],"compound_pairs":[],"goldMultiplier":2},{"id":"auto_domt0re","label":"DOM_T0RE","exact":["DOM_T0RE","domt0re"],"required_groups":[],"compound_pairs":[],"goldMultiplier":2},{"id":"auto_yourdoomt0re","label":"Your_DOOM_T0RE","exact":["Your_DOOM_T0RE","yourdoomt0re"],"required_groups":[],"compound_pairs":[],"goldMultiplier":2},{"id":"auto_zorayz","label":"Zorayz","exact":["Zorayz","zorayz"],"required_groups":[],"compound_pairs":[],"goldMultiplier":1},{"id":"auto_mistanugz","label":"Mista__Nugz","exact":["Mista__Nugz","mistanugz"],"required_groups":[],"compound_pairs":[],"goldMultiplier":3},{"id":"auto_drakkarus","label":"Drakkarus","exact":["Drakkarus","drakkarus"],"required_groups":[],"compound_pairs":[],"goldMultiplier":2},{"id":"auto_krawella","label":"krawella","exact":["krawella"],"required_groups":[],"compound_pairs":[],"goldMultiplier":1,"effectiveFromMs":1798476650349},{"id":"auto_sonofagun","label":"Sonofagun","exact":["Sonofagun","sonofagun"],"required_groups":[],"compound_pairs":[],"goldMultiplier":1,"effectiveFromMs":1798492687790},{"id":"auto_antao","label":"Antao","exact":["Antao","antao"],"required_groups":[],"compound_pairs":[],"goldMultiplier":3,"effectiveFromMs":1798526709000},{"id":"auto_treav0r8507","label":"treav0r8507","exact":["treav0r8507"],"required_groups":[],"compound_pairs":[],"goldMultiplier":3,"effectiveFromMs":1798527559000}],"nicknames":[]},"claimed":["1312k","1deyan2deisyan","1nfernal","2226","4ndre","_mono","_toxicsmoke_","_toxicvenom_","aasdadsd","ali_reigns","amroo_9","animosity-","antao","anxietyandyou","billy510","blooddamon","btwsm","checkpilot4989","cupsey","don_glug_glug","driffer","el_yahir","f2q2","firebitek","flyzzz","fozer","fsavage972","ghostweed","gimjeongeun","grifon","gt0","hayoss","heenoi","hisokarb","hitman366","hitoribocchi","itzlordbull","j0gr","jasmine_j2k","jayctrs","jeff091506","jon4h","jonta12","jontaa","jose006","k1r","kailee","kaishir0u","kh0nshu","kicr3b0s","kire","kix_34","metelow","mrrebel","nastyanismo","naxitoelbroko","negggyyy","nixyjuppie","nmos","nocci_magadavo","noi","nyvi","perigonw","prabro","r34ct","rickandm0rty","roadrunnermf","rokta","rycooper","sadf","santana","satuu","scandalouz","scharnhorst","sealicuh","senpairakku","shakespear","shirakamifubuki","silverwolf999","skadi","smokeracer3601","smokev2","st0ney","strycandrew","stuart_little","suzuna tsuzuri","tenssi","tequilafestival","test","test4","tiohsonic","toninot","tr herosper","u2br-jackson","v0id","v0id_","venon_systempro","viltrumite","vorcaro","vullnerali","vulnerali","wangan_emperor","wotan__race","wotan_race","xakatonix711","xarelltoo","xthegrezzo","yuurei","zero","zev3","zinci"]};
-  if (!excommData) excommData = { rules: COLD_SEED.excomm.rules, nicknames: COLD_SEED.excomm.nicknames, _loadedAt: 0 };
+  const COLD_SEED = {"excomm":{"rules":[{"id":"madkilla","label":"mad_killa","exact":["madkilla","mad_killa","madkilla_yt","killa_mad","mad_123_kill"],"required_groups":[["\\bmad(?:d)?\\b","^mad","mad$"],["\\bkill(?:a|ah|er|z|s)?\\b","(?<!s)killa?(?:er|z|s)?"]],"compound_pairs":[["mad","kill"]],"goldMultiplier":1},{"id":"tulipsniper","label":"TulipSniper","exact":["tulipsniper","tulipsn1per","tulip_sniper","tulip_sn1per","tulip sniper","tulip sn1per","snipertulip","sn1pertulip","tulipsniper_yt","tulip_sniper_br","tulip1sniper"],"required_groups":[["\\btul[i1l]p(?:s|z)?\\b","tul[i1l]p"],["\\bsn[i1l]p(?:er|3r|ah|a|z|s)?\\b","sn[i1l]p(?:er|3r|a|z|s)?"]],"compound_pairs":[["tulip","snip"],["snip","tulip"]],"goldMultiplier":1},{"id":"ezragebait","label":"ezragebait","exact":["ezragebait","ez_ragebait","ezrage_bait","ez_rage_bait","ezrageba1t","ezrageb8","ragebait","rage_bait","rageba1t","rageb8","ragebait_ez","ezragebait_yt","ezragebait_br","ez_rage","ezrage"],"required_groups":[["\\brage\\b","r[a4@]g[e3]"],["\\bb[a4@][i1l]t\\b","b[a4@][i1l]t","b8"]],"compound_pairs":[["rage","bait"],["bait","rage"],["ez","rage"]],"goldMultiplier":1},{"id":"auto_domtore","label":"DOM_TORE","exact":["DOM_TORE","domtore"],"required_groups":[],"compound_pairs":[],"goldMultiplier":2},{"id":"auto_domt0re","label":"DOM_T0RE","exact":["DOM_T0RE","domt0re"],"required_groups":[],"compound_pairs":[],"goldMultiplier":2},{"id":"auto_yourdoomt0re","label":"Your_DOOM_T0RE","exact":["Your_DOOM_T0RE","yourdoomt0re"],"required_groups":[],"compound_pairs":[],"goldMultiplier":2},{"id":"auto_zorayz","label":"Zorayz","exact":["Zorayz","zorayz"],"required_groups":[],"compound_pairs":[],"goldMultiplier":1},{"id":"auto_mistanugz","label":"Mista__Nugz","exact":["Mista__Nugz","mistanugz"],"required_groups":[],"compound_pairs":[],"goldMultiplier":3},{"id":"auto_drakkarus","label":"Drakkarus","exact":["Drakkarus","drakkarus"],"required_groups":[],"compound_pairs":[],"goldMultiplier":2},{"id":"auto_krawella","label":"krawella","exact":["krawella"],"required_groups":[],"compound_pairs":[],"goldMultiplier":1,"effectiveFromMs":1798476650349},{"id":"auto_sonofagun","label":"Sonofagun","exact":["Sonofagun","sonofagun"],"required_groups":[],"compound_pairs":[],"goldMultiplier":1,"effectiveFromMs":1798492687790},{"id":"auto_treav0r8507","label":"treav0r8507","exact":["treav0r8507"],"required_groups":[],"compound_pairs":[],"goldMultiplier":3,"effectiveFromMs":1798527559000}],"nicknames":[]},"claimed":["1312k","1deyan2deisyan","1nfernal","2226","4ndre","_mono","_toxicsmoke_","_toxicvenom_","aasdadsd","ali_reigns","amroo_9","animosity-","antao","anxietyandyou","billy510","blooddamon","btwsm","checkpilot4989","cupsey","don_glug_glug","driffer","el_yahir","f2q2","firebitek","flyzzz","fozer","fsavage972","ghostweed","gimjeongeun","grifon","gt0","hayoss","heenoi","hisokarb","hitman366","hitoribocchi","itzlordbull","j0gr","jasmine_j2k","jayctrs","jeff091506","jon4h","jonta12","jontaa","jose006","k1r","kailee","kaishir0u","kh0nshu","kicr3b0s","kire","kix_34","metelow","mrrebel","nastyanismo","naxitoelbroko","negggyyy","nixyjuppie","nmos","nocci_magadavo","noi","nyvi","perigonw","prabro","r34ct","rickandm0rty","roadrunnermf","rokta","rycooper","sadf","santana","satuu","scandalouz","scharnhorst","sealicuh","senpairakku","shakespear","shirakamifubuki","silverwolf999","skadi","smokeracer3601","smokev2","st0ney","strycandrew","stuart_little","suzuna tsuzuri","tenssi","tequilafestival","test","test4","tiohsonic","toninot","tr herosper","u2br-jackson","v0id","v0id_","venon_systempro","viltrumite","vorcaro","vullnerali","vulnerali","wangan_emperor","wotan__race","wotan_race","xakatonix711","xarelltoo","xthegrezzo","yuurei","zero","zev3","zinci"]};
+  if (!excommData) excommData = { rules: COLD_SEED.excomm.rules, nicknames: COLD_SEED.excomm.nicknames, resets: [], _loadedAt: 0 };
   if (!claimedSet) claimedSet = new Set(COLD_SEED.claimed);
   if (!continentalData) continentalData = { players: {}, _loadedAt: 0 };
   if (!khanData) khanData = { players: {}, _loadedAt: 0 };
@@ -171,6 +291,7 @@
     if (!forceFresh && recordsInFlight.has(key)) return recordsInFlight.get(key);
     const task = (async () => {
       try {
+        await loadExcommunicado(false).catch(() => null);
         if (isDoombotExcomName(clean)) {
           const drv = await loadDoombotExcomDriver(clean).catch(() => null);
           if (drv) {
@@ -187,12 +308,13 @@
           data = await provider.loadPlayerRecords(clean);
           if (data && data.slug) slugFallbackCache.set(key, String(data.slug));
         }
+        data = wipeResetProfileRecords(clean, data);
         if (data) recordsCache.set(key, { at: Date.now(), data });
-        return data || (cached ? cached.data : null);
+        return data || (cached ? wipeResetProfileRecords(clean, cached.data) : null);
       } catch (_) {
         if (provider && provider.loadPlayerRecords) {
           try {
-            const fb = await provider.loadPlayerRecords(clean);
+            const fb = wipeResetProfileRecords(clean, await provider.loadPlayerRecords(clean));
             if (fb) { recordsCache.set(key, { at: Date.now(), data: fb }); return fb; }
           } catch (__) {}
         }
@@ -321,7 +443,12 @@
         goldSkullCount: Math.max(1, Number(player && player.goldSkullCount) || 1),
       });
     });
-    return Array.from(unique.values()).sort((a,b) => epoch(b.finishedAt)-epoch(a.finishedAt) || Number(b.number || 0)-Number(a.number || 0));
+    const resetDrv = resetDriverFor(name);
+    const allRaces = Array.from(unique.values());
+    const visibleRaces = resetDrv
+      ? allRaces.filter(r => epoch(r.finishedAt) >= Number(resetDrv.resetAtMs || 0))
+      : allRaces;
+    return visibleRaces.sort((a,b) => epoch(b.finishedAt)-epoch(a.finishedAt) || Number(b.number || 0)-Number(a.number || 0));
   }
   function shortCarLabel(car) {
     const raw = String(car || '').trim();
@@ -842,13 +969,13 @@
       .then(d => {
         if (d && Array.isArray(d.rules)) {
           const now = Date.now();
-          excommData = { rules: d.rules, nicknames: Array.isArray(d.nicknames) ? d.nicknames : [], _loadedAt: now };
-          writeJsonCache(EXCOMM_CACHE_KEY, { at: now, rules: excommData.rules, nicknames: excommData.nicknames });
+          excommData = { rules: d.rules, nicknames: Array.isArray(d.nicknames) ? d.nicknames : [], resets: Array.isArray(d.resets) ? d.resets : [], _loadedAt: now };
+          writeJsonCache(EXCOMM_CACHE_KEY, { at: now, rules: excommData.rules, nicknames: excommData.nicknames, resets: excommData.resets });
           return excommData;
         }
-        return excommData || { rules: [], nicknames: [], _loadedAt: Date.now() };
+        return excommData || { rules: [], nicknames: [], resets: [], _loadedAt: Date.now() };
       })
-      .catch(() => excommData || { rules: [], nicknames: [], _loadedAt: Date.now() })
+      .catch(() => excommData || { rules: [], nicknames: [], resets: [], _loadedAt: Date.now() })
       .finally(() => { if (excommPromise === req) excommPromise = null; });
     excommPromise = req;
     return req;
@@ -860,7 +987,7 @@
     if (doombotExcomData) return Promise.resolve(doombotExcomData);
     if (doombotExcomPromise) return doombotExcomPromise;
     const url = new URL('/data/doombot_excommunicado.json', window.location.href);
-    url.searchParams.set('v', '20261229doombot6');
+    url.searchParams.set('v', '20261229antaoreset1');
     doombotExcomPromise = fetch(url, { cache: 'default' })
       .then(r => (r.ok ? r.json() : null))
       .then(d => {
@@ -1784,6 +1911,7 @@
   function profileHtml(name) {
     selectedProfileCar = '';
     const exDrv = doombotExcomDriver(name);
+    const resetDrv = resetDriverFor(name);
     const profile = Object.assign({}, provider && provider.getProfile(name) || {},
       exDrv ? { nickname: exDrv.name, nationality: exDrv.nationality, countryCode: exDrv.countryCode, car: exDrv.car, excommunicado: true, banned: true, goldMultiplier: exDrv.goldMultiplier } : {});
     const rankingList = provider && provider.getData().ranking || [];
@@ -1810,7 +1938,7 @@
     const carLabel = activeHeaderCar || 'Car not set';
     const rankBadgeText = exDrv ? 'EXCOMMUNICADO' : (rank ? '#' + rank : 'UNRANKED');
     return `<div class="bv-profile-content-columns"><section class="bv-profile-left-column"><div class="bv-profile-identity${flagCode ? ' has-flag-bg' : ''}">${flagBg}${profilePhoto}<div class="bv-profile-identity-main"><div class="bv-profile-title-line"><h2${exDrv ? ' class="bv-excom-name"' : ''}>${esc(name)}${exDrv ? ' <span class="bv-excom-chip-inline">EXCOMMUNICADO</span>' : ''}</h2>${window.WotanBadges ? window.WotanBadges.htmlFor(name, { verified: (window.WotanExcommGuard && window.WotanExcommGuard.isExcommunicado(name)) ? false : (liveVerifiedSet ? liveVerifiedSet.has(String(name).trim().toLowerCase()) : undefined) }) : ''}<i class="bv-profile-status-dot" aria-hidden="true"></i>${(()=>{const _lic=getDriverLicense(name,profile);const _imm=Boolean(_lic.valhalla||_lic.infernal);return `<span class="bv-mortal-chip ${_imm?'is-immortal':'is-mortal'}">${_imm?'IMMORTAL':'MORTAL'}</span>`;})()}<strong class="bv-profile-top-wins${exDrv ? ' is-excommunicado' : ''}">${shownWins.toLocaleString()} ${exDrv ? 'HISTORICAL WINS' : 'WINS'}</strong><strong class="bv-profile-rank${exDrv ? ' is-excommunicado' : ''}">${esc(rankBadgeText)}</strong>${exDrv ? `<strong class="bv-profile-best is-excommunicado" title="Last time this driver played — no last wins or times are shown">LAST PLAYED ${esc(exDrv.stats && exDrv.stats.last ? new Date(Number(exDrv.stats.last)).toLocaleDateString('en-GB') + ' ' + new Date(Number(exDrv.stats.last)).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '—')}</strong>` : `<strong class="bv-profile-best" title="Personal Best">BEST ${esc(bestTime)}</strong><strong class="bv-profile-avg" title="Avg. Race Time / Active Day">AVG ${esc(avgDay)}</strong>`}</div><div class="bv-profile-car-line"><p><button type="button" class="bv-profile-car-link bv-profile-identity-country" data-profile-country="${esc(profile.nationality || social && social.nationality || '')}" ${profile.nationality || social && social.nationality ? '' : 'disabled'}>${esc(profile.nationality || social && social.nationality || 'Nationality not set')}</button><span>//</span> <button type="button" class="bv-profile-car-link" data-profile-car="${esc(activeHeaderCar)}" ${activeHeaderCar ? '' : 'disabled'}>${esc(carLabel)}</button></p>${reportControl}</div></div>${renderReactionInline(name)}</div>
-      ${exDrv ? `<section class="bv-excom-banner" role="note"><strong>💀 EXCOMMUNICADO</strong><span>Banned under Continental Rules. Wins stay redistributed to legitimate drivers — no competitive position, no last wins and no times are shown for this driver.</span></section>` : renderDoomSeasonSliderFrame(name, profile, ranking, totalWins)}
+      ${exDrv ? `<section class="bv-excom-banner" role="note"><strong>💀 EXCOMMUNICADO</strong><span>Banned under Continental Rules. Wins stay redistributed to legitimate drivers — no competitive position, no last wins and no times are shown for this driver.</span></section>` : (resetDrv ? `<section class="bv-excom-banner" role="note"><strong>💀 RESET AFTER EXCOMMUNICADO</strong><span>Ban lifted by Wotan after reanalysis, but the punishment stands: this driver returns with 0 wins. Everything raced before the reset was wiped from this profile. Only the 10 best pre-reset win times stay listed, marked EXCOMMUNICADO, until new wins replace them.</span></section>${renderDoomSeasonSliderFrame(name, profile, ranking, totalWins)}` : renderDoomSeasonSliderFrame(name, profile, ranking, totalWins))}
       <div class="bv-profile-credentials-row">${renderStatusLicenseCard(name, profile)}${renderAchievementsSection(name, totalWins)}</div>
       ${social && social.reflection ? `<section class="bv-profile-reflection"><span>PERSONAL REFLECTION</span><p>${esc(social.reflection)}</p></section>` : ''}
       ${renderFeaturedCars(name, profile, carSummary)}
@@ -2395,6 +2523,17 @@
     const bestRaces = (!selectedCarEntry && profileRecords && Array.isArray(profileRecords.best) && profileRecords.best.length >= 10)
       ? profileRecords.best
       : races.filter(r => r.winner && resolveRaceMs(r)).sort((a, b) => resolveRaceMs(a) - resolveRaceMs(b)).slice(0, 10);
+    const resetDrv = resetDriverFor(name);
+    const markedBestRaces = (resetDrv && !selectedCarEntry && Array.isArray(resetDrv.bestTimes))
+      ? resetDrv.bestTimes.map(r => ({
+          id: r.id, number: r.number, finishedAt: r.finishedAt, pos: '1', winner: true,
+          time: r.time, winnerTime: r.time, gap: '', car: r.car || '',
+          carSource: r.car ? 'race' : '', excommunicadoReset: true,
+        }))
+      : [];
+    const mergedBestRaces = markedBestRaces.length
+      ? bestRaces.concat(markedBestRaces).sort((a, b) => resolveRaceMs(a) - resolveRaceMs(b)).slice(0, 10)
+      : bestRaces;
     const exDrv = doombotExcomDriver(name);
     if (exDrv) {
       const fmtD = (value) => { const ts = epoch(value); if (!ts) return '—'; const dd = new Date(ts); return `${String(dd.getDate()).padStart(2,'0')}/${String(dd.getMonth()+1).padStart(2,'0')}/${dd.getFullYear()}, ${String(dd.getHours()).padStart(2,'0')}:${String(dd.getMinutes()).padStart(2,'0')}`; };
@@ -2405,11 +2544,11 @@
       }).join('');
       return `<section class="bv-profile-race-frame is-excommunicado"><div class="bv-profile-race-frame-head"><div><h3>EXCOMMUNICADO</h3><span>// LAST PLAYED ${esc(lastPlayed)} · NO LAST WINS OR TIMES SHOWN</span></div></div><div class="bv-profile-race-column-head bv-excom-simple-head"><span>#</span><span>RACE</span><span>DATE</span><span>CAR</span><span>RESULT</span><span class="bv-excom-col-head">STATUS</span></div><div class="bv-profile-race-list">${exRows}</div>${exDrv.note ? `<p class="bv-excom-race-note">${esc(exDrv.note)}</p>` : ''}</section>`;
     }
-    const rows = profileRaceMode === 'best' ? bestRaces : races.slice(0,10);
+    const rows = profileRaceMode === 'best' ? mergedBestRaces : races.slice(0,10);
     const title = profileRaceMode === 'best' ? '10 BEST WINS' : 'LAST 10 RACES';
     const detail = selectedCarEntry
       ? `${selectedCarEntry.shortCar.toUpperCase()} ONLY`
-      : (profileRaceMode === 'best' ? 'LOWEST WIN TIME' : (exDrv ? `${races.length.toLocaleString()} RECOVERED · EXCOMMUNICADO` : 'NEWEST FIRST'));
+      : (profileRaceMode === 'best' ? (resetDrv ? 'LOWEST WIN TIME · PRE-RESET MARKED EXCOMMUNICADO' : 'LOWEST WIN TIME') : (exDrv ? `${races.length.toLocaleString()} RECOVERED · EXCOMMUNICADO` : 'NEWEST FIRST'));
     const formatRaceMs = (ms) => {
       const totalCs = Math.max(0, Math.round(ms / 10));
       const mins = Math.floor(totalCs / 6000);
@@ -2434,7 +2573,7 @@
       const ms = resolveRaceMs(race);
       const rawTime = String(race.time || '').trim();
       const displayTime = (!rawTime || rawTime.startsWith('+')) && ms ? formatRaceMs(ms) : (rawTime || '—');
-      const gapInfo = resolveRaceGap(race, ms, rawTime);
+      const gapInfo = race.excommunicadoReset ? { text: '—', cls: '' } : resolveRaceGap(race, ms, rawTime);
       const hasDiff = Boolean(ms && bestMs);
       const diff = hasDiff ? ms - bestMs : 0;
       const diffText = hasDiff ? `${diff < 0 ? '−' : '+'}${(Math.abs(diff) / 1000).toFixed(2)}s` : '—';
@@ -2442,10 +2581,10 @@
       const skull = (race.silverSkullEarned ? skullIcon('silver', 'Silver skull earned in this race') : '') + (race.goldSkullEarned ? skullIcon('gold', 'Gold skull earned in this race') : '');
       const raceCar = String(race.carSource || '').toLowerCase() === 'race' ? String(race.car || '').trim() : '';
       const carCell = `<span class="bv-profile-race-car-name">${esc(raceCar || '—')}</span>`;
-      return `<div class="bv-profile-race${exDrv ? ' is-excommunicado' : ''}"><b>${index+1}</b><span class="bv-profile-race-number">#${esc(race.number)}${skull}</span><time>${esc(date)}</time>${carCell}<span class="${race.winner?'is-win':'is-place'}">${race.winner?'WIN':`PLACE <b>${esc(race.pos||'—')}</b>`}</span><strong>${esc(displayTime)}</strong><i class="bv-profile-race-gap ${gapInfo.cls}">${esc(gapInfo.text)}</i><i class="bv-profile-race-diff ${diff<0?'is-faster':diff>0?'is-slower':''}">${esc(diffText)}</i><em>${esc(bestTime)}</em>${exDrv ? '<span class="bv-excom-race-tag">EXCOMMUNICADO</span>' : ''}</div>`;
+      return `<div class="bv-profile-race${exDrv || race.excommunicadoReset ? ' is-excommunicado' : ''}"><b>${index+1}</b><span class="bv-profile-race-number">#${esc(race.number)}${skull}</span><time>${esc(date)}</time>${carCell}<span class="${race.winner?'is-win':'is-place'}">${race.winner?'WIN':`PLACE <b>${esc(race.pos||'—')}</b>`}</span><strong>${esc(displayTime)}</strong><i class="bv-profile-race-gap ${gapInfo.cls}">${esc(gapInfo.text)}</i><i class="bv-profile-race-diff ${diff<0?'is-faster':diff>0?'is-slower':''}">${esc(diffText)}</i><em>${esc(bestTime)}</em>${exDrv || race.excommunicadoReset ? '<span class="bv-excom-race-tag">EXCOMMUNICADO</span>' : ''}</div>`;
     }).join('');
     const resetCarBtn = selectedCarEntry ? `<button type="button" class="bv-profile-race-reset-car" data-profile-car-filter="">ALL CARS</button>` : '';
-    return `<section class="bv-profile-race-frame${exDrv ? ' is-excommunicado' : ''}"><div class="bv-profile-race-frame-head"><div><h3>${title}</h3><span>// ${detail}</span></div><div class="bv-profile-race-head-actions">${resetCarBtn}<button type="button" data-profile-race-toggle>${profileRaceMode==='best'?(exDrv?'SHOW ALL RECOVERED':'SHOW LAST 10'):'SHOW BEST 10'}</button></div></div><div class="bv-profile-race-column-head"><span>#</span><span>RACE</span><span>DATE</span><span>CAR</span><span>RESULT</span><span>${profileRaceMode==='best'?'WIN TIME':'TIME'}</span><span>GAP</span><span>DIFF</span><span>BEST</span>${exDrv ? '<span class="bv-excom-col-head">STATUS</span>' : ''}</div><div class="bv-profile-race-list">${rowsHtml}</div>${exDrv && exDrv.note ? `<p class="bv-excom-race-note">${esc(exDrv.note)}</p>` : ''}</section>`;
+    return `<section class="bv-profile-race-frame${exDrv ? ' is-excommunicado' : ''}"><div class="bv-profile-race-frame-head"><div><h3>${title}</h3><span>// ${detail}</span></div><div class="bv-profile-race-head-actions">${resetCarBtn}<button type="button" data-profile-race-toggle>${profileRaceMode==='best'?(exDrv?'SHOW ALL RECOVERED':'SHOW LAST 10'):'SHOW BEST 10'}</button></div></div><div class="bv-profile-race-column-head"><span>#</span><span>RACE</span><span>DATE</span><span>CAR</span><span>RESULT</span><span>${profileRaceMode==='best'?'WIN TIME':'TIME'}</span><span>GAP</span><span>DIFF</span><span>BEST</span>${exDrv || (resetDrv && profileRaceMode === 'best') ? '<span class="bv-excom-col-head">STATUS</span>' : ''}</div><div class="bv-profile-race-list">${rowsHtml}</div>${exDrv && exDrv.note ? `<p class="bv-excom-race-note">${esc(exDrv.note)}</p>` : ''}</section>`;
   }
   function openCarRanking(car) {
     const model = String(car || '').trim();
@@ -2467,15 +2606,17 @@
       carPromise.then(car => {
         if (!document.body.contains(modal)) return;
         const isNotBannedRow = row => row && !matchExcommunicado(row.nickname || row.winner || '');
-        const timeRows = (car && Array.isArray(car.topTimes) ? car.topTimes : []).filter(isNotBannedRow);
-        const winsRows = (car && Array.isArray(car.topWins) ? car.topWins : []).filter(isNotBannedRow);
+        const timeRows = mergeResetTimeRows(
+          (car && Array.isArray(car.topTimes) ? car.topTimes : []).filter(isNotBannedRow),
+          resetCarMarkedRows(model));
+        const winsRows = filterResetWinsRows(
+          (car && Array.isArray(car.topWins) ? car.topWins : []).filter(isNotBannedRow));
         const body = modal.querySelector('.bv-profile-data-body');
-        const noteBest = (car && car.bestTime && !matchExcommunicado(car.bestDriver || car.recordHolder || ''))
-          ? car.bestTime
-          : ((timeRows[0] && timeRows[0].time) || '—');
+        const noteBest = (timeRows[0] && timeRows[0].time)
+          || ((car && car.bestTime && !matchExcommunicado(car.bestDriver || car.recordHolder || '')) ? car.bestTime : '—');
         const renderCarRows = mode => {
           const rows = mode === 'wins' ? winsRows : timeRows;
-          body.innerHTML = rows.length ? `<div class="bv-profile-data-table-wrap"><table><thead><tr><th>#</th><th>DRIVER</th><th>${mode === 'wins' ? 'WINS' : 'BEST TIME'}</th><th>${mode === 'wins' ? 'BEST TIME' : 'COUNTRY'}</th></tr></thead><tbody>${rows.map((row,index)=>`<tr><td>${index+1}</td><td><button type="button" class="bv-profile-ranking-player" data-player-profile="${esc(row.nickname || row.winner || '')}">${esc(row.nickname || row.winner || '')}</button></td><td>${mode === 'wins' ? Number(row.wins || 0).toLocaleString() : esc(row.time)}</td><td>${mode === 'wins' ? esc(row.bestTime || row.time || '—') : esc(row.country || '—')}</td></tr>`).join('')}</tbody></table></div><p class="bv-profile-data-note">Car rank #${car.rank || '—'} · ${Number(car.totalWins || 0).toLocaleString()} wins · overall best ${esc(noteBest)}.</p>` : `<p class="bv-profile-data-empty">No ${mode === 'wins' ? 'wins' : 'recorded times'} for this car yet.</p>`;
+          body.innerHTML = rows.length ? `<div class="bv-profile-data-table-wrap"><table><thead><tr><th>#</th><th>DRIVER</th><th>${mode === 'wins' ? 'WINS' : 'BEST TIME'}</th><th>${mode === 'wins' ? 'BEST TIME' : 'COUNTRY'}</th></tr></thead><tbody>${rows.map((row,index)=>`<tr><td>${index+1}</td><td><button type="button" class="bv-profile-ranking-player" data-player-profile="${esc(row.nickname || row.winner || '')}">${esc(row.nickname || row.winner || '')}</button>${row.excommunicadoReset ? ' <span class="bv-excom-race-tag">EXCOMMUNICADO</span>' : ''}</td><td>${mode === 'wins' ? Number(row.wins || 0).toLocaleString() : esc(row.time)}</td><td>${mode === 'wins' ? esc(row.bestTime || row.time || '—') : esc(row.country || '—')}</td></tr>`).join('')}</tbody></table></div><p class="bv-profile-data-note">Car rank #${car.rank || '—'} · ${Number(car.totalWins || 0).toLocaleString()} wins · overall best ${esc(noteBest)}.</p>` : `<p class="bv-profile-data-empty">No ${mode === 'wins' ? 'wins' : 'recorded times'} for this car yet.</p>`;
         };
         renderCarRows('wins');
         modal.querySelectorAll('[data-car-ranking]').forEach(button => button.addEventListener('click', () => { modal.querySelectorAll('[data-car-ranking]').forEach(tab => tab.classList.toggle('active', tab === button)); renderCarRows(button.dataset.carRanking); }));
@@ -2495,20 +2636,27 @@
       if (!document.body.contains(modal)) return;
       const summary = (data.countries || []).find(item => String(item.country || '').trim().toLocaleLowerCase() === wanted);
       const isNotBannedRow = row => row && !matchExcommunicado(row.nickname || '');
-      const winners = (summary && Array.isArray(summary.topWins) ? summary.topWins : []).filter(isNotBannedRow);
-      const times = (summary && Array.isArray(summary.topTimes) ? summary.topTimes : []).filter(isNotBannedRow);
-      const fastestCar = (summary && !matchExcommunicado(summary.bestDriver || ''))
-        ? (summary.fastestCar || summary.bestCar || '—')
-        : ((times[0] && times[0].car) || (summary && summary.bestCar) || '—');
-      const bestCountryTime = (summary && !matchExcommunicado(summary.bestDriver || ''))
-        ? (summary.bestTime || '—')
-        : ((times[0] && times[0].time) || '—');
+      const winners = filterResetWinsRows(
+        (summary && Array.isArray(summary.topWins) ? summary.topWins : []).filter(isNotBannedRow));
+      const times = mergeResetTimeRows(
+        (summary && Array.isArray(summary.topTimes) ? summary.topTimes : []).filter(isNotBannedRow),
+        resetCountryMarkedRows(country));
+      const fastestCar = (times[0] && times[0].excommunicadoReset)
+        ? (times[0].car || '—')
+        : ((summary && !matchExcommunicado(summary.bestDriver || ''))
+          ? (summary.fastestCar || summary.bestCar || '—')
+          : ((times[0] && times[0].car) || (summary && summary.bestCar) || '—'));
+      const bestCountryTime = (times[0] && times[0].excommunicadoReset)
+        ? (times[0].time || '—')
+        : ((summary && !matchExcommunicado(summary.bestDriver || ''))
+          ? (summary.bestTime || '—')
+          : ((times[0] && times[0].time) || '—'));
       const render = mode => {
         const rows = mode === 'wins' ? winners : times;
         const header = mode === 'wins' ? 'WINS' : 'BEST TIME';
         const secondary = mode === 'wins' ? 'BEST TIME' : 'BEST CAR';
         const body = modal.querySelector('.bv-profile-data-body');
-        body.innerHTML = rows.length ? `<div class="bv-profile-data-table-wrap"><table><thead><tr><th>#</th><th>DRIVER</th><th>${header}</th><th>${secondary}</th></tr></thead><tbody>${rows.map((row,index)=>`<tr><td>${index+1}</td><td><button type="button" class="bv-profile-ranking-player" data-player-profile="${esc(row.nickname || '')}">${esc(row.nickname || '')}</button></td><td>${mode === 'wins' ? Number(row.wins||0).toLocaleString() : esc(row.time || '—')}</td><td>${mode === 'wins' ? esc(row.bestTime || '—') : esc(row.car || '—')}</td></tr>`).join('')}</tbody></table></div><p class="bv-profile-data-note">Country rank #${summary.rank || '—'} · ${Number(summary.totalWins || 0).toLocaleString()} wins · fastest car ${esc(fastestCar)} (${esc(bestCountryTime)}).</p>` : '<p class="bv-profile-data-empty">No ranked drivers found for this nationality.</p>';
+        body.innerHTML = rows.length ? `<div class="bv-profile-data-table-wrap"><table><thead><tr><th>#</th><th>DRIVER</th><th>${header}</th><th>${secondary}</th></tr></thead><tbody>${rows.map((row,index)=>`<tr><td>${index+1}</td><td><button type="button" class="bv-profile-ranking-player" data-player-profile="${esc(row.nickname || '')}">${esc(row.nickname || '')}</button>${row.excommunicadoReset ? ' <span class="bv-excom-race-tag">EXCOMMUNICADO</span>' : ''}</td><td>${mode === 'wins' ? Number(row.wins||0).toLocaleString() : esc(row.time || '—')}</td><td>${mode === 'wins' ? esc(row.bestTime || '—') : esc(row.car || '—')}</td></tr>`).join('')}</tbody></table></div><p class="bv-profile-data-note">Country rank #${summary.rank || '—'} · ${Number(summary.totalWins || 0).toLocaleString()} wins · fastest car ${esc(fastestCar)} (${esc(bestCountryTime)}).</p>` : '<p class="bv-profile-data-empty">No ranked drivers found for this nationality.</p>';
       };
       render('wins');
       modal.querySelectorAll('[data-country-sort]').forEach(button => button.addEventListener('click', () => { modal.querySelectorAll('[data-country-sort]').forEach(tab => tab.classList.toggle('active', tab === button)); render(button.dataset.countrySort); }));
