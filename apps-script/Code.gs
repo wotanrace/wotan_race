@@ -2435,6 +2435,58 @@ function revokeUserSessions_(vault, email) {
   for (var i = 0; i < rows.length; i++) if (String(rows[i][0] || '').trim().toLowerCase() === target) sh.getRange(i + 2, 4).setValue(String(Date.now() - 1));
 }
 
+/* BUGFIX 2026-12-29 (Kire/Kireee): identity is the in-game nickname from the
+   Discord GameTag role, NEVER the Discord username. Discord only proves
+   possession (the signed token issuer). If the player already has a site
+   account under another nickname linked to that same Discord account in
+   DriverProfiles, redeeming a GameTag token must recover THAT account and
+   rename it to the GameTag nickname -- it must not silently create a new
+   synthetic account. A synthetic duplicate created by the old bug is removed
+   only when the real account is found this way. */
+function claimAccountForGameTag_(vault, nickname, issuer) {
+  var found = findUserByNicknameForClaim_(vault, nickname);
+  if (found.conflict) return found;
+  var user = found.user;
+  var isSynthetic = Boolean(user && String(user.provider || '') === 'player_claim' &&
+    /@player\.wotanrace\.org$/.test(String(user.email || '').toLowerCase()));
+  if (user && !isSynthetic) return { user: user, conflict: false };
+  var discordId = String(issuer || '').replace(/^DiscordSelf:/, '').replace(/^Discord:/, '').trim();
+  if (!/^\d{17,20}$/.test(discordId)) return { user: user, conflict: false };
+  var dp = vault.getSheetByName('DriverProfiles');
+  if (!dp || dp.getLastRow() < 2) return { user: user, conflict: false };
+  var profiles = dp.getRange(2, 1, dp.getLastRow() - 1, 12).getDisplayValues();
+  var aliasNicknames = [];
+  for (var i = 0; i < profiles.length; i++) {
+    if (String(profiles[i][8] || '').trim() !== discordId) continue;
+    var alias = String(profiles[i][1] || '').trim();
+    if (alias && alias.toLowerCase() !== nickname.toLowerCase()) aliasNicknames.push(alias);
+  }
+  var realAccounts = [];
+  for (var a = 0; a < aliasNicknames.length; a++) {
+    var aliasFound = findUserByNicknameForClaim_(vault, aliasNicknames[a]);
+    if (aliasFound.conflict) return { user: null, conflict: true };
+    if (aliasFound.user && !/@player\.wotanrace\.org$/.test(String(aliasFound.user.email || '').toLowerCase())) {
+      var seen = false;
+      for (var r = 0; r < realAccounts.length; r++) if (realAccounts[r].email === aliasFound.user.email) seen = true;
+      if (!seen) realAccounts.push(aliasFound.user);
+    }
+  }
+  if (realAccounts.length > 1) return { user: null, conflict: true };
+  if (realAccounts.length === 1) {
+    var users = vault.getSheetByName('Users');
+    var real = realAccounts[0];
+    if (user && isSynthetic) {
+      revokeUserSessions_(vault, user.email);
+      users.deleteRow(user.rowNum);
+      if (real.rowNum > user.rowNum) real.rowNum -= 1;
+    }
+    users.getRange(real.rowNum, 4).setValue(nickname);
+    real.nickname = nickname;
+    return { user: real, conflict: false, recoveredAlias: true };
+  }
+  return { user: user, conflict: false };
+}
+
 function handleRedeemPlayerClaimCode_(data) {
   var nickname = String(data.nickname || '').trim().slice(0, 60);
   var code = String(data.code || '').replace(/\s+/g, '').toUpperCase().slice(0, 80);
@@ -2458,7 +2510,7 @@ function handleRedeemPlayerClaimCode_(data) {
   if (matchedRow < 0) return jsonResponse({ ok: false, error: 'Invalid or expired claim code.' });
   var users = vault.getSheetByName('Users');
   var passwordColumn = ensureUserPasswordHashColumn_(users);
-  var found = findUserByNicknameForClaim_(vault, nickname);
+  var found = claimAccountForGameTag_(vault, nickname, rows[matchedRow - 2][2]);
   if (found.conflict) return jsonResponse({ ok: false, error: 'This nickname is linked to multiple accounts. Contact the site admin.' });
   var user = found.user;
   var ts = nowIso();
@@ -2537,7 +2589,7 @@ function handleSetPlayerClaimPasswordForLogin_(data) {
   var nickname = String(claim.nickname || '').trim().slice(0, 60);
   var excommSetPassBlock = excommBlockForNickname_(nickname);
   if (excommSetPassBlock) return excommSetPassBlock;
-  var found = findUserByNicknameForClaim_(vault, nickname);
+  var found = claimAccountForGameTag_(vault, nickname, codes.getRange(codeRow, 3).getDisplayValue());
   if (found.conflict) return jsonResponse({ ok: false, error: 'This nickname is linked to multiple accounts. Contact the site admin.' });
   var users = vault.getSheetByName('Users');
   var passwordColumn = ensureUserPasswordHashColumn_(users);
