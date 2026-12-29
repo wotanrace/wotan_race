@@ -8,7 +8,7 @@
 .bv-profile-community-link{margin-left:auto;margin-right:12px;color:#f1bd47;font:700 9px Orbitron,sans-serif;letter-spacing:.07em;text-decoration:none;white-space:nowrap}.bv-profile-community-link:hover{color:#fff;text-decoration:underline}
 .bv-profile-close{width:34px;height:34px;border:1px solid #434752;border-radius:50%;background:#202127;color:#fff;font-size:23px;cursor:pointer}
 .bv-player-profile-dialog nav{display:flex;gap:7px;overflow:auto;margin-top:14px}
-.bv-player-profile-dialog nav button{flex:none;padding:10px 12px;border:0;border-bottom:2px solid transparent;background:transparent;color:#aeb4bf;font:700 10px Orbitron,sans-serif;cursor:pointer}
+.bv-player-profile-dialog nav button{flex:none;padding:10px 12px;border:0;border-bottom:2px solid transparent;background:transparent;color:#aeb4bf;font:700 14px Orbitron,sans-serif;cursor:pointer}
 .bv-player-profile-dialog nav button.active{border-bottom-color:#e10600;color:#fff}
 .bv-player-profile-body{min-height:200px;overflow:auto;padding:18px 20px}
 .bv-profile-content-columns{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;min-height:0}
@@ -39,7 +39,7 @@
 .bv-profile-status{min-height:0;padding:0 20px;color:#f2c34b;font-size:12px}.bv-profile-status:not(:empty){padding-bottom:12px}
 .bv-profile-skel-identity,.bv-profile-skel-stats,.bv-profile-skel-cars,.bv-profile-skel-social,.bv-profile-skel-wall,.bv-profile-skel-races{display:grid;gap:9px}.bv-profile-skel-identity{grid-template-columns:42px 1fr;align-items:center;min-height:66px;padding-bottom:14px;border-bottom:1px solid #2c2e37}.bv-profile-skel-stats{grid-template-columns:repeat(2,minmax(0,1fr));margin:14px 0}.bv-profile-skel-cars{grid-template-columns:repeat(3,minmax(0,1fr));margin:13px 0 18px}.bv-profile-skel-social{grid-template-columns:repeat(2,minmax(0,105px));margin-bottom:14px}.bv-profile-skel-wall{grid-template-columns:1fr;min-height:88px;margin-bottom:12px}.bv-profile-skel-title{height:14px;width:55%;margin:1px 0 9px;border-radius:4px}.bv-profile-skel-races{grid-template-columns:1fr;margin-bottom:16px}.bv-profile-skel-races i{height:38px;border-radius:6px}.bv-profile-skel-identity i,.bv-profile-skel-identity span,.bv-profile-skel-stats i,.bv-profile-skel-cars i,.bv-profile-skel-social i,.bv-profile-skel-wall i,.bv-profile-skel-title,.bv-profile-skel-races i{display:block;background:linear-gradient(100deg,#1a1c23 25%,#292d38 42%,#1a1c23 62%);background-size:300% 100%;animation:bv-profile-shimmer 1.25s ease-in-out infinite;border:1px solid #30333d}.bv-profile-skel-identity i{width:42px;height:30px;border-radius:4px}.bv-profile-skel-identity span{width:68%;height:38px;border:0;background-color:transparent}.bv-profile-skel-stats i{height:64px;border-radius:7px}.bv-profile-skel-cars i{aspect-ratio:1;border-radius:8px}.bv-profile-skel-social i{height:38px;border-radius:7px}.bv-profile-skel-wall i{height:32px;border-radius:6px}.bv-profile-skel-title{width:48%;height:14px;margin:0 0 9px}.bv-profile-skel-races i{height:39px}@keyframes bv-profile-shimmer{to{background-position:-150% 0}}
 @media(max-width:900px){.bv-profile-content-columns{grid-template-columns:1fr}.bv-profile-races h3{margin-top:12px}.bv-profile-race-list{max-height:42vh;overflow:auto}}
-@media(max-width:640px){.bv-player-profile-modal{padding:7px}.bv-player-profile-dialog{width:100%;max-height:95vh}.bv-player-profile-dialog>header{padding:12px 12px 0}.bv-player-profile-body{padding:13px}.bv-profile-race-head,.bv-profile-race{grid-template-columns:38px minmax(78px,1.4fr) 48px 47px 43px 48px;gap:3px;padding:8px 5px;font-size:9px}.bv-profile-race-head{font-size:7px}.bv-profile-race time{font-size:8px}.bv-profile-race em,.bv-profile-race strong{font-size:8px}.bv-profile-race i{font-size:8px}.bv-profile-stats strong{font-size:12px}.bv-player-profile-dialog nav{gap:0}.bv-player-profile-dialog nav button{padding:9px 8px;font-size:8px}.bv-profile-comment-form,.bv-profile-chat-form{flex-direction:column}.bv-profile-comment-form button,.bv-profile-chat-form button{min-height:38px}}
+@media(max-width:640px){.bv-player-profile-modal{padding:7px}.bv-player-profile-dialog{width:100%;max-height:95vh}.bv-player-profile-dialog>header{padding:12px 12px 0}.bv-player-profile-body{padding:13px}.bv-profile-race-head,.bv-profile-race{grid-template-columns:38px minmax(78px,1.4fr) 48px 47px 43px 48px;gap:3px;padding:8px 5px;font-size:9px}.bv-profile-race-head{font-size:7px}.bv-profile-race time{font-size:8px}.bv-profile-race em,.bv-profile-race strong{font-size:8px}.bv-profile-race i{font-size:8px}.bv-profile-stats strong{font-size:12px}.bv-player-profile-dialog nav{gap:0}.bv-player-profile-dialog nav button{padding:9px 7px;font-size:11px}.bv-profile-comment-form,.bv-profile-chat-form{flex-direction:column}.bv-profile-comment-form button,.bv-profile-chat-form button{min-height:38px}}
 
 /* Profile race switcher, single 10-row panel, and mural below it. */
 .bv-profile-right-column{display:flex;min-width:0;flex-direction:column;gap:14px}
@@ -180,7 +180,7 @@
 
 /* Profile Header Tab Icons & DOOM / INFERNAL / VALHALLA Tab Pills */
 .bv-player-profile-dialog nav button{display:inline-flex;align-items:center;gap:6px}
-.bv-player-profile-dialog nav button .bv-tab-ico{width:13px;height:13px;flex:0 0 13px;display:block}
+.bv-player-profile-dialog nav button .bv-tab-ico{width:16px;height:16px;flex:0 0 16px;display:block}
 .bv-player-profile-dialog nav button .bv-tab-ico.is-flame{color:#ff6a24;filter:drop-shadow(0 0 5px rgba(255,90,31,.7))}
 .bv-player-profile-dialog nav button .bv-tab-ico.is-bolt{color:#ffd700;filter:drop-shadow(0 0 5px rgba(255,215,0,.7))}
 .bv-player-profile-dialog nav button .bv-tab-dot.is-doom{display:inline-block;width:9px;height:9px;border-radius:50%;background:#39ff14;border:1.5px solid #9dff8c;box-shadow:0 0 8px #39ff14;flex:0 0 9px}
@@ -909,7 +909,7 @@
 
 /* Profile Header Tab Icons & DOOM / INFERNAL / VALHALLA Tab Pills */
 .bv-player-profile-dialog nav button{display:inline-flex;align-items:center;gap:6px}
-.bv-player-profile-dialog nav button .bv-tab-ico{width:13px;height:13px;flex:0 0 13px;display:block}
+.bv-player-profile-dialog nav button .bv-tab-ico{width:16px;height:16px;flex:0 0 16px;display:block}
 .bv-player-profile-dialog nav button .bv-tab-ico.is-flame{color:#ff6a24;filter:drop-shadow(0 0 5px rgba(255,90,31,.7))}
 .bv-player-profile-dialog nav button .bv-tab-ico.is-bolt{color:#ffd700;filter:drop-shadow(0 0 5px rgba(255,215,0,.7))}
 .bv-player-profile-dialog nav button .bv-tab-dot.is-doom{display:inline-block;width:9px;height:9px;border-radius:50%;background:#39ff14;border:1.5px solid #9dff8c;box-shadow:0 0 8px #39ff14;flex:0 0 9px}
