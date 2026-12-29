@@ -862,9 +862,27 @@
 
     const fetchTracker = async (path) => {
       const bust = `${Date.now()}-${++fetchSeq}`;
-      const response = await fetch(`${TRACKER_RAW_BASE}/${path}?_=${bust}`, { cache: 'no-store' });
-      if (!response.ok) throw new Error(`${path} HTTP ${response.status}`);
-      return response.json();
+      const fetchOne = async (base) => {
+        const response = await fetch(`${base}/${path}?_=${bust}`, { cache: 'no-store' });
+        if (!response.ok) throw new Error(`${path} HTTP ${response.status}`);
+        return response.json();
+      };
+      if (path !== 'overall.json') return fetchOne(TRACKER_RAW_BASE);
+      // Cache flush: raw.githubusercontent edges can serve a stale overall.json
+      // for minutes after a publish (max-age=300, query bust ignored by some
+      // edges). Fetch the same file through the refs/heads/main path in
+      // parallel and keep whichever copy has the newest updatedAt, so a stale
+      // edge can never resurrect old WINS/DOOM numbers on a fresh page load.
+      const settled = await Promise.allSettled([
+        fetchOne(TRACKER_RAW_BASE),
+        fetchOne('https://raw.githubusercontent.com/wotanrace/wotan_race/refs/heads/main/RACE_TRACKER'),
+      ]);
+      const copies = settled
+        .filter(s => s.status === 'fulfilled' && s.value && Array.isArray(s.value.ranking))
+        .map(s => s.value);
+      if (!copies.length) throw new Error(`${path} HTTP unavailable`);
+      copies.sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0));
+      return copies[0];
     };
     async function fetchSnapshot() {
       if (destroyed || inFlight) return;
