@@ -6,6 +6,51 @@
     window.WotanSiteNav.mount('diNavMount', 'dead_invite', '../');
   }
 
+  // Standard Wotan Race hero banner: the same parallax Hummer header used on
+  // Bayview Live, rendered by the shared home-hero engine from the app bundle.
+  // The Dead Invite banner art/copy lives below it in .di-hero (index.html).
+  function mountHero() {
+    const mount = document.getElementById('diHeroMount');
+    if (!mount || typeof window.WotanRenderHomeHeroFrame !== 'function') return;
+    mount.innerHTML = window.WotanRenderHomeHeroFrame('../');
+    const hero = mount.querySelector('.home-hero-card');
+    if (!hero) return;
+    if (typeof window.WotanApplyHomeHeroEffects === 'function') {
+      window.WotanApplyHomeHeroEffects(hero, window.WotanHomeHeroConfig);
+    }
+    if (typeof window.WotanInitHomeHeroParallax === 'function') {
+      window.WotanInitHomeHeroParallax(hero);
+    }
+    // Pick up the saved parallax rig (same config Bayview Live uses), so admin
+    // hero tweaks apply here too instead of freezing the defaults.
+    const url = String((window.WOTAN_CONFIG || {}).APPS_SCRIPT_URL || '').trim();
+    if (!url) return;
+    fetch(`${url}?action=parallaxRig&_=${Date.now()}`, { cache: 'no-store' })
+      .then(res => res.json())
+      .then(data => {
+        const rig = data && data.ok && data.parallaxRig;
+        if (!rig) return;
+        if (typeof window.WotanCacheParallaxRigConfig === 'function') {
+          window.WotanCacheParallaxRigConfig(rig);
+        }
+        if (rig.homepageHero) {
+          window.WotanHomeHeroConfig = rig.homepageHero;
+          if (typeof window.WotanCacheHomeHeroConfig === 'function') {
+            window.WotanCacheHomeHeroConfig(rig.homepageHero);
+          }
+          if (typeof window.WotanApplyHomeHeroEffects === 'function') {
+            window.WotanApplyHomeHeroEffects(hero, rig.homepageHero);
+          }
+        }
+        const pageCopy = rig.pageHeaders && rig.pageHeaders.dead_invite;
+        if (pageCopy && typeof window.WotanApplyPageHeaderCopy === 'function') {
+          window.WotanApplyPageHeaderCopy(hero, pageCopy);
+        }
+      })
+      .catch(() => {});
+  }
+  mountHero();
+
   const OVERALL_URL = 'https://raw.githubusercontent.com/wotanrace/wotan_race/main/RACE_TRACKER/overall.json';
   const apiUrl = () => String((window.WOTAN_CONFIG || {}).APPS_SCRIPT_URL || '').trim();
   const esc = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
