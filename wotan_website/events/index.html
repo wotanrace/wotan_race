@@ -3,129 +3,44 @@
 <head>
   <script src="/widgets/excomm-guard.js?v=20261228excomm2"></script>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-  <meta http-equiv="Pragma" content="no-cache">
-  <meta http-equiv="Expires" content="0">
-  <title>EVENTS // Wotan Race</title>
-  <meta name="theme-color" content="#E10600">
-  <meta property="og:title" content="EVENTS // Wotan Race">
-  <meta property="og:description" content="Every official Wotan Race event: Bayview Live cycle, GOAT CUP Bayview and Rockport, KHANDESTINE League, Dead Invite and DOOM // The 777 Curse.">
-  <meta property="og:url" content="https://www.wotanrace.org/events/">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&family=Orbitron:wght@700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="/bayview_live/page.style.v20261209textconfig1.css?v=20261222codeauth3">
-  <link rel="stylesheet" href="/bayview_live/page.parallax_studio.css?v=20261217pages1">
-  <style>
-    *{box-sizing:border-box}
-    body{margin:0;background:#07080c;color:#e8eaf0;font-family:"Exo 2",Arial,sans-serif}
-    .ev-shell{max-width:1180px;margin:0 auto;padding:0 14px 64px}
-    .ev-main{max-width:1060px;margin:0 auto;padding:34px 6px 0;text-align:center}
-    .ev-kicker{margin:0 0 10px;font-size:11px;letter-spacing:.34em;color:#9aa3b2}
-    .ev-title{margin:0 0 12px;font-family:Orbitron,"Exo 2",sans-serif;font-size:clamp(30px,5vw,50px);letter-spacing:.06em}
-    .ev-title .accent{color:#e10600}
-    .ev-sub{margin:0 auto 34px;max-width:680px;color:#c9cedb;line-height:1.65;font-size:15px}
-    .ev-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:18px;text-align:left}
-    .ev-card{position:relative;display:flex;flex-direction:column;padding:24px 22px 22px;border:1px solid rgba(255,255,255,.1);border-top:3px solid var(--acc);border-radius:14px;background:linear-gradient(160deg,#14161d,#0a0b10);box-shadow:0 18px 44px rgba(0,0,0,.5)}
-    .ev-status{margin:0 0 12px;font-size:10px;font-weight:800;letter-spacing:.3em;color:var(--acc)}
-    .ev-card h2{margin:0 0 6px;font-family:Orbitron,"Exo 2",sans-serif;font-size:21px;letter-spacing:.04em;line-height:1.25}
-    .ev-tag{margin:0 0 14px;font-size:11px;letter-spacing:.22em;color:#9aa3b2}
-    .ev-desc{margin:0 0 22px;color:#c9cedb;line-height:1.65;font-size:14px;flex:1}
-    .ev-cta{align-self:flex-start;padding:10px 16px;border:1px solid var(--acc);border-radius:999px;color:#fff;text-decoration:none;font-size:12px;font-weight:800;letter-spacing:.18em;transition:background .15s,color .15s}
-    .ev-cta:hover{background:var(--acc);color:#07080c}
-    .ev-footer{margin:44px 0 0;font-size:11px;letter-spacing:.34em;color:#5b6272}
-  </style>
-</head>
-<body data-page="events" data-depth="1">
-  <div id="app"></div>
-  <div class="page-shell ev-shell">
-    <header class="hero-card home-hero-card">
-      <div class="hero-bg-art home-hero-wallpaper" style="background-image:url('/assets/background_homepage_wotan_race.v20261209sharedhero.png')"></div>
-      <div class="hero-inner">
-        <div class="home-hero-wheel-neon home-hero-wheel-neon-left" aria-hidden="true"></div>
-        <div class="home-hero-wheel-neon home-hero-wheel-neon-right" aria-hidden="true"></div>
-        <div class="home-hero-hummers" aria-hidden="true">
-          <img class="home-hero-hummer home-hero-hummer-left" src="/assets/wotan_hummer.png" alt="">
-          <img class="home-hero-hummer home-hero-hummer-right" src="/assets/wotan_hummer.png" alt="">
-        </div>
-        <div class="home-hero-smoke" aria-hidden="true">
-          <img class="home-smoke-emitter home-smoke-emitter-left" src="/assets/smoke_wotan_race.v20261209sharedhero.png" fetchpriority="high" decoding="async" alt="">
-          <img class="home-smoke-emitter home-smoke-emitter-right" src="/assets/smoke_wotan_race.v20261209sharedhero.png" fetchpriority="high" decoding="async" alt="">
-        </div>
-        <div class="home-hero-flags" aria-hidden="true">
-          <img class="home-hero-flag home-hero-flag-left" src="/assets/wotan_race_flag.png?v=20261208heroadminxyz3" alt="">
-          <img class="home-hero-flag home-hero-flag-right" src="/assets/wotan_race_flag.png?v=20261208heroadminxyz3" alt="">
-        </div>
-        <div class="hero-logo-wrap">
-          <div class="home-hero-logo-stack" role="img" aria-label="Wotan Race logo">
-            <img class="home-hero-logo-layer home-hero-logo-serpent" data-logo-part="serpent" src="/assets/serpent_wotan_race.v20261209cachefix.webp" fetchpriority="high" decoding="async" alt="">
-            <div class="home-hero-logo-layer home-hero-logo-cards" data-logo-part="cards"><img class="home-hero-logo-cards-image" src="/assets/wotan_race_cards.webp?v=20261209layeredlogo2" alt=""></div>
-            <img class="home-hero-logo-layer home-hero-logo-skull" data-logo-part="skull" src="/assets/skull_wotan_race.webp?v=20261209layeredlogo2" alt="">
-            <img class="home-hero-logo-layer home-hero-logo-wordmark" data-logo-part="wordmark" src="/assets/logo_wotan_png.webp?v=20261209layeredlogo2" alt="">
-          </div>
-        </div>
-        <div class="hero-copy">
-          <p class="hero-sub home-hero-sub-justified">Racing hearts. Roaring engines.</p>
-        </div>
-      </div>
-    </header>
-    <div class="checkered-strip" aria-hidden="true"></div>
-    <main class="ev-main">
-      <p class="ev-kicker">WOTAN RACE // OFFICIAL CALENDAR</p>
-      <h1 class="ev-title">EVENTS <span class="accent">//</span> WOTAN RACE</h1>
-      <p class="ev-sub">Every official event of the project in one place — the live Bayview cycle, the monthly GOAT CUPs, the annual KHANDESTINE League, the Dead Invite duel and the DOOM curse.</p>
-      <div class="ev-grid">
-        <article class="ev-card" style="--acc:#e10600">
-          <p class="ev-status">LIVE NOW</p>
-          <h2>BAYVIEW LIVE CYCLE</h2>
-          <p class="ev-tag">HOME // DOOMSDAY CLOCK</p>
-          <p class="ev-desc">The always-on Bayview Highway cycle: realtime scoreboard, Last Winner, Top 3 podium and the Doomsday Clock counting wins to DOOM.</p>
-          <a class="ev-cta" href="/bayview_live/">OPEN HOME >>></a>
-        </article>
-        <article class="ev-card" style="--acc:#facc15">
-          <p class="ev-status">MONTHLY</p>
-          <h2>GOAT CUP — BAYVIEW</h2>
-          <p class="ev-tag">ELIMINATION // OUTER RING</p>
-          <p class="ev-desc">Monthly elimination on Bayview's Outer Ring. Winner takes 1,000,000 coins, the GOAT crew tag, 1 DVD and 1 magazine edition.</p>
-          <a class="ev-cta" href="/goat_cup/">ENTER GOAT CUP >>></a>
-        </article>
-        <article class="ev-card" style="--acc:#facc15">
-          <p class="ev-status">MONTHLY</p>
-          <h2>GOAT CUP — ROCKPORT</h2>
-          <p class="ev-tag">ELIMINATION // ROCKPORT</p>
-          <p class="ev-desc">The Rockport edition of the monthly GOAT CUP. Same crown, different city: 1,000,000 coins, GOAT tag, DVD and magazine.</p>
-          <a class="ev-cta" href="/goat_cup/">ENTER GOAT CUP >>></a>
-        </article>
-        <article class="ev-card" style="--acc:#d4af37">
-          <p class="ev-status">ANNUAL // 2027</p>
-          <h2>KHANDESTINE LEAGUE</h2>
-          <p class="ev-tag">POINTS // FULL SEASON</p>
-          <p class="ev-desc">The annual championship. Cumulative points across the 2027 season decide the KHAN: $50 USD cash, 10,000,000 coins, DVD, magazine and the KHAN crew tag.</p>
-          <a class="ev-cta" href="/league/">ENTER THE LEAGUE >>></a>
-        </article>
-        <article class="ev-card" style="--acc:#ef4444">
-          <p class="ev-status">ENDGAME DUEL</p>
-          <h2>DEAD INVITE</h2>
-          <p class="ev-tag">250+ WINS // DEAD CANYONS</p>
-          <p class="ev-desc">Mortal 9-race duel for 250+ win veterans only. Both drivers wager 250 trophies. Survive to evolve SURVIVOR 1x up to the 9x Golden Crown.</p>
-          <a class="ev-cta" href="/dead_invite/">FACE THE INVITE >>></a>
-        </article>
-        <article class="ev-card" style="--acc:#39ff14">
-          <p class="ev-status">CYCLE EVENT</p>
-          <h2>DOOM // THE 777 CURSE</h2>
-          <p class="ev-tag">10,000 RACES // FIRST TO 777</p>
-          <p class="ev-desc">Every 10,000 races the cycle resets. The first player to hit 777 wins awakens DOOM — lethal harvest, -7 decay per race, perpetual immunity.</p>
-          <a class="ev-cta" href="/doom/">READ THE CURSE >>></a>
-        </article>
-      </div>
-      <p class="ev-footer">WOTAN RACE // EVENTS</p>
-    </main>
-  </div>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover">
   <script src="/widgets/site-nav.js?v=20261229nodope1"></script>
   <script>
     (function () {
-      if (window.WotanSiteNav) window.WotanSiteNav.mount('app', 'events', '../');
+      var ua = navigator.userAgent || '';
+      var touch = (navigator.maxTouchPoints || 0) > 0 || 'ontouchstart' in window;
+      var sw = (window.screen && window.screen.width) || window.innerWidth || 390;
+      var sh = (window.screen && window.screen.height) || window.innerHeight || 800;
+      var ss = Math.min(sw, sh);
+      if (/SamsungBrowser/i.test(ua) && !/SmartTV|Tizen/i.test(ua) && ((touch && (ss <= 900 || (window.devicePixelRatio || 1) >= 2)) || /Android|Mobile/i.test(ua))) {
+        document.documentElement.dataset.samsungMobile = 'true';
+        document.documentElement.classList.add('samsung-mobile-force');
+      }
+    })();
+  </script>
+  <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+  <title>EVENTS // Wotan Race</title>
+  <meta name="theme-color" content="#E10600">
+  <meta property="og:title" content="EVENTS // Wotan Race">
+  <meta property="og:description" content="Official underground street-racing tournaments, live BVTV stream, DVD &amp; Magazine Hall of Fame, and @wotan_race channels.">
+  <meta property="og:url" content="https://www.wotanrace.org/events/">
+  <meta property="og:image" content="https://www.wotanrace.org/assets/og_league2027.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&family=Orbitron:wght@700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/page.style.v20261209textconfig1.css?v=20261229eventsoldhome1">
+  <link rel="stylesheet" href="/page.auth_reg_complete.css?v=20261217pages1">
+</head>
+<body data-page="home" data-depth="1">
+  <div id="app"></div>
+  <script src="/page.events.v20261209rules1.js?v=20261217pages1"></script>
+  <script src="/page.app.v20261213rewardroute.js?v=20261229eventsoldhome1"></script>
+  <script src="/page.auth_reg_complete.js?v=20261226nav2"></script>
+  <script>
+    (function () {
+      document.querySelectorAll('.top-nav .nav-pill').forEach(function (pill) {
+        pill.classList.toggle('active', pill.getAttribute('href') === '/events/');
+      });
     })();
   </script>
 </body>
