@@ -25,7 +25,7 @@
     const hero = mount.querySelector('.home-hero-card');
     if (!hero) return;
     // Owner tagline for this page only (2026-12-29): replaces the shared
-    // hero default "Racing hearts. Roaring engines." — CAR highlighted.
+    // hero default tagline — CAR highlighted.
     // Re-applied if the async page-header copy config overwrites it.
     const applyBattleTagline = () => {
       const tagline = hero.querySelector('.hero-sub');
