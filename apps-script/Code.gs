@@ -1798,6 +1798,7 @@ function doGet(e) {
     var action = String(params.action || '').trim();
     var excommGetBlock = excommGuardGet_(params);
     if (excommGetBlock) return excommGetBlock;
+    if (action === 'getSoulCollectorState') return handleGetSoulCollectorState_({});
 
 
     if (action === 'communityStats') {
@@ -2433,6 +2434,79 @@ function revokeUserSessions_(vault, email) {
   if (!target || last < 2) return;
   var rows = sh.getRange(2, 2, last - 1, 1).getDisplayValues();
   for (var i = 0; i < rows.length; i++) if (String(rows[i][0] || '').trim().toLowerCase() === target) sh.getRange(i + 2, 4).setValue(String(Date.now() - 1));
+}
+
+/* MIGRATION 2026-12-29 (Kireee): move the password hash the player already
+   set on the synthetic bug-duplicate account onto the real account, rename
+   the real account to the GameTag nickname, delete the duplicate, and
+   REBIND the duplicate account's active sessions to the real account email.
+   The sessionToken already cached in the player's browser stays valid and
+   now resolves to the correct account: no re-login needed. Old sessions of
+   the real account are revoked first so only the rebound ones survive.
+   Admin-only, exact bug state only, conflict aborts untouched. */
+function rebindUserSessions_(vault, fromEmail, toEmail) {
+  var sh = vault.getSheetByName('Sessions');
+  var last = sh.getLastRow();
+  var from = String(fromEmail || '').trim().toLowerCase();
+  var to = String(toEmail || '').trim().toLowerCase();
+  if (!from || !to || last < 2) return 0;
+  var rows = sh.getRange(2, 1, last - 1, 4).getDisplayValues();
+  var rebound = 0;
+  for (var i = 0; i < rows.length; i++) {
+    if (String(rows[i][1] || '').trim().toLowerCase() !== from) continue;
+    var exp = Number(rows[i][3] || '0');
+    if (exp && Date.now() > exp) continue;
+    sh.getRange(i + 2, 2).setValue(to);
+    rebound++;
+  }
+  return rebound;
+}
+
+function handleAdminMigrateBugDuplicatePassword_(data) {
+  var vault = getVaultSpreadsheet();
+  var guard = requireAdminUser(vault, data.sessionToken || '');
+  if (!guard.ok) return guard.response;
+  var nickname = String(data.nickname || '').trim().slice(0, 60);
+  var discordId = String(data.discordId || '').trim();
+  if (!nickname || !/^\d{17,20}$/.test(discordId)) return jsonResponse({ ok: false, error: 'nickname and discordId required.' });
+  var dupFound = findUserByNicknameForClaim_(vault, nickname);
+  if (dupFound.conflict || !dupFound.user) return jsonResponse({ ok: false, error: 'GameTag account not found or conflict.' });
+  var dup = dupFound.user;
+  var isSynthetic = String(dup.provider || '') === 'player_claim' &&
+    /@player\.wotanrace\.org$/.test(String(dup.email || '').toLowerCase());
+  if (!isSynthetic || !dup.passwordHash) return jsonResponse({ ok: false, error: 'Not the bug duplicate state. Nothing changed.' });
+  var dp = vault.getSheetByName('DriverProfiles');
+  var profiles = dp.getRange(2, 1, dp.getLastRow() - 1, 12).getDisplayValues();
+  var aliasNicknames = [], aliasProfileRows = [];
+  for (var i = 0; i < profiles.length; i++) {
+    if (String(profiles[i][8] || '').trim() !== discordId) continue;
+    var alias = String(profiles[i][1] || '').trim();
+    if (alias && alias.toLowerCase() !== nickname.toLowerCase()) { aliasNicknames.push(alias); aliasProfileRows.push(i + 2); }
+  }
+  var realAccounts = [];
+  for (var a = 0; a < aliasNicknames.length; a++) {
+    var f = findUserByNicknameForClaim_(vault, aliasNicknames[a]);
+    if (f.conflict) return jsonResponse({ ok: false, error: 'Alias conflict. Nothing changed.' });
+    if (f.user && !/@player\.wotanrace\.org$/.test(String(f.user.email || '').toLowerCase())) {
+      var seen = false;
+      for (var r = 0; r < realAccounts.length; r++) if (realAccounts[r].email === f.user.email) seen = true;
+      if (!seen) realAccounts.push(f.user);
+    }
+  }
+  if (realAccounts.length !== 1) return jsonResponse({ ok: false, error: 'Expected exactly 1 real alias account. Nothing changed.' });
+  var users = vault.getSheetByName('Users');
+  var passwordColumn = ensureUserPasswordHashColumn_(users);
+  var real = realAccounts[0];
+  var ts = nowIso();
+  revokeUserSessions_(vault, real.email);
+  var rebound = rebindUserSessions_(vault, dup.email, real.email);
+  users.getRange(real.rowNum, passwordColumn).setValue(dup.passwordHash);
+  users.getRange(real.rowNum, 4).setValue(nickname);
+  users.getRange(real.rowNum, 7).setValue(ts);
+  users.deleteRow(dup.rowNum);
+  aliasProfileRows.sort(function (x, y) { return y - x; });
+  for (var p = 0; p < aliasProfileRows.length; p++) dp.deleteRow(aliasProfileRows[p]);
+  return jsonResponse({ ok: true, migrated: true, nickname: nickname, aliasRemoved: aliasNicknames, sessionsRebound: rebound });
 }
 
 /* BUGFIX 2026-12-29 (Kire/Kireee): identity is the in-game nickname from the
@@ -5276,7 +5350,7 @@ function doPost(e) {
     var raw = (e && e.postData && e.postData.contents) ? e.postData.contents : '{}';
     var data = JSON.parse(raw);
     var action = String(data.action || 'registerRace').trim();
-    var isReadOnlyPost = (action === 'getPageAnalytics' || action === 'listSuggestions' || action === 'listSaveRewardCodes' || action === 'liveApiStatus' || action === 'adminListLiveApiKeys');
+    var isReadOnlyPost = (action === 'getPageAnalytics' || action === 'listSuggestions' || action === 'listSaveRewardCodes' || action === 'liveApiStatus' || action === 'adminListLiveApiKeys' || action === 'getSoulCollectorState');
     if (!isReadOnlyPost) {
       lock.waitLock(12000);
       lockAcquired = true;
@@ -5356,12 +5430,15 @@ function doPost(e) {
     if (action === 'forgeBattleCard') return jsonResponse(handleForgeBattleCardPost_(data));
     if (action === 'getNotifications') return jsonResponse(handleGetNotificationsPost_(data));
     if (action === 'markNotificationsRead') return jsonResponse(handleMarkNotificationsReadPost_(data));
+    if (action === 'adminMigrateBugDuplicatePassword') return handleAdminMigrateBugDuplicatePassword_(data);
     if (action === 'adminSendNotification') return jsonResponse(handleAdminSendNotificationPost_(data));
     if (action === 'adminListNotifications') return jsonResponse(handleAdminListNotificationsPost_(data));
     if (action === 'recordBattleCardMatch') return jsonResponse(handleRecordBattleCardMatchPost_(data));
     if (action === 'createDeadInvite') return jsonResponse(handleCreateDeadInvitePost_(data));
     if (action === 'respondDeadInvite') return jsonResponse(handleRespondDeadInvitePost_(data));
     if (action === 'recordDeadInviteRace') return jsonResponse(handleRecordDeadInviteRacePost_(data));
+    if (action === 'getSoulCollectorState') return handleGetSoulCollectorState_(data);
+    if (action === 'collectSoul') return handleCollectSoul_(data);
 
     var eventKey = String(data.event || '').trim();
     var cfg = SHEETS_CONFIG[eventKey];
@@ -7809,4 +7886,688 @@ function handleAdminListNotificationsPost_(data) {
     }
   }
   return { ok: true, notifications: out };
+}
+
+/* ================= SOUL COLLECTOR (2026-12-29) ================= */
+/* =====================================================================
+   SOUL COLLECTOR — backend (Wotan Race)
+   Owner rule (2026-12-29): tab inside every logged-in player's profile.
+   Everyone logged in can VIEW; only a player who reached 777 DOOM wins
+   (doomSeasonWins >= 777) inside the current 10,000-race cycle can USE
+   it. Exactly 1 soul per cycle, victim from the Top 100. INFERNAL and
+   VALHALLA players may be listed but are IMMORTAL — CANNOT BE COLLECTED.
+   If 2+ players reach 777 almost together, all are temporary DOOM, but
+   the first one to collect ascends to INFERNAL and the late one loses.
+   The event then stays closed until the cycle resets at 10,000 races.
+
+   Deployment shape: this file is meant to live next to Code.gs in the
+   same Apps Script project (clasp pushes every .gs file), or be appended
+   verbatim to the end of Code.gs. It reuses existing Code.gs helpers:
+   jsonResponse, nowIso, resolveSession, getVaultSpreadsheet,
+   getAllDriverProfilesPayload, matchExcommunicado_, checkRateLimit_.
+   Routing lines live in routing.patch.txt. collectSoul MUST stay a
+   non-read-only doPost action so it runs under the global script lock —
+   that lock is what makes "first collector wins" atomic.
+
+   All user-facing strings are English (site rule).
+   ===================================================================== */
+
+var SOUL_STATE_PROP_KEY_ = 'SOUL_COLLECTOR_STATE_V1';
+var SOUL_OVERALL_URL_ = 'https://raw.githubusercontent.com/wotanrace/wotan_race/main/RACE_TRACKER/overall.json';
+var SOUL_DOOM_URL_ = 'https://raw.githubusercontent.com/wotanrace/wotan_race/main/wotan_website/data/doom.json';
+var SOUL_DEFAULT_TRIGGER_WINS_ = 777;
+var SOUL_DEFAULT_CYCLE_RACES_ = 10000;
+var SOUL_TOP_LIMIT_ = 100;
+
+/* ---------------------------------------------------------------------
+   PURE CORE — no Apps Script globals below this line until the wrapper
+   section. The Node test (test-soul-collector.js) loads this exact file
+   and exercises these functions, so what is tested is what ships.
+   --------------------------------------------------------------------- */
+
+function soulKey_(name) {
+  return String(name || '').trim().toLowerCase();
+}
+
+function soulNum_(v, fallback) {
+  var n = Number(v);
+  return isFinite(n) ? n : (fallback || 0);
+}
+
+/* Cycle meta from overall.json, with the owner's constants as fallback.
+   Prefers the tracker's own doomCycle* fields; derives them from
+   totalRaces only when the tracker does not provide them. */
+function soulCycleMeta_(overall, doom) {
+  overall = overall || {};
+  doom = doom || {};
+  var triggerWins = Math.max(1, Math.floor(soulNum_(
+    overall.doomTriggerWins != null ? overall.doomTriggerWins : doom.triggerWins,
+    SOUL_DEFAULT_TRIGGER_WINS_)));
+  var cycleSize = Math.max(100, Math.floor(soulNum_(
+    overall.doomCycleSize != null ? overall.doomCycleSize : doom.cycleSizeRaces,
+    SOUL_DEFAULT_CYCLE_RACES_)));
+  var totalRaces = Math.max(0, Math.floor(soulNum_(overall.totalRaces, 0)));
+  var derivedCycle = totalRaces > 0 ? Math.floor((totalRaces - 1) / cycleSize) + 1 : 1;
+  var cycleNumber = Math.max(1, Math.floor(soulNum_(overall.doomCycleNumber, derivedCycle)));
+  var cycleStartRace = Math.max(1, Math.floor(soulNum_(
+    overall.doomCycleStartRace, (cycleNumber - 1) * cycleSize + 1)));
+  var cycleEndRace = Math.max(cycleStartRace, Math.floor(soulNum_(
+    overall.doomCycleEndRace, cycleNumber * cycleSize)));
+  return {
+    cycleNumber: cycleNumber,
+    totalRaces: totalRaces,
+    cycleSizeRaces: cycleSize,
+    cycleStartRace: cycleStartRace,
+    cycleEndRace: cycleEndRace,
+    racesToReset: Math.max(0, cycleEndRace - totalRaces),
+    triggerWins: triggerWins
+  };
+}
+
+function soulSeasonWins_(row, cycleNumber) {
+  if (!row) return 0;
+  if (row.doomSeasonWins != null && isFinite(Number(row.doomSeasonWins))) {
+    return Math.max(0, Number(row.doomSeasonWins));
+  }
+  /* Same fallback the DOOM page uses: cycle 1 season wins == total wins. */
+  return cycleNumber === 1 ? Math.max(0, soulNum_(row.wins, 0)) : 0;
+}
+
+/* Alias index from getAllDriverProfilesPayload(vault).profiles:
+   { nickKey: { nickname, discordId, discordHandle, ... } }.
+   Two nicknames sharing a Discord ID are the same human (Kire/Kireee).
+   A profile whose discordHandle equals the account nickname also links
+   that profile key in (account "Kire" -> profile "kireee", handle "Kire"). */
+function soulAliasIndex_(profiles) {
+  profiles = (profiles && typeof profiles === 'object') ? profiles : {};
+  var discordIdByKey = {};
+  var keysByDiscordId = {};
+  var keysByHandle = {};
+  Object.keys(profiles).forEach(function (rawKey) {
+    var p = profiles[rawKey] || {};
+    var key = soulKey_(p.nickname || rawKey);
+    if (!key) return;
+    var discordId = String(p.discordId || '').trim();
+    if (discordId) {
+      discordIdByKey[key] = discordId;
+      if (!keysByDiscordId[discordId]) keysByDiscordId[discordId] = [];
+      if (keysByDiscordId[discordId].indexOf(key) === -1) keysByDiscordId[discordId].push(key);
+    }
+    var handleKey = soulKey_(p.discordHandle);
+    if (handleKey) {
+      if (!keysByHandle[handleKey]) keysByHandle[handleKey] = [];
+      if (keysByHandle[handleKey].indexOf(key) === -1) keysByHandle[handleKey].push(key);
+    }
+  });
+  return {
+    discordIdByKey: discordIdByKey,
+    keysByDiscordId: keysByDiscordId,
+    keysByHandle: keysByHandle
+  };
+}
+
+/* Every nickname key that is the same human as `name`. Always includes
+   the name itself, so exact-nickname matching works with no profiles. */
+function soulIdentityKeys_(name, aliasIndex) {
+  var start = soulKey_(name);
+  var out = {};
+  if (!start) return out;
+  out[start] = true;
+  if (!aliasIndex) return out;
+  var queue = [start];
+  var handleHits = aliasIndex.keysByHandle[start] || [];
+  handleHits.forEach(function (k) { queue.push(k); });
+  while (queue.length) {
+    var key = queue.shift();
+    if (out[key] && key !== start) continue;
+    out[key] = true;
+    var discordId = aliasIndex.discordIdByKey[key];
+    if (discordId) {
+      (aliasIndex.keysByDiscordId[discordId] || []).forEach(function (k) {
+        if (!out[k]) queue.push(k);
+      });
+    }
+  }
+  return out;
+}
+
+function soulKeysOverlap_(a, b) {
+  for (var k in a) if (Object.prototype.hasOwnProperty.call(a, k) && b[k]) return true;
+  return false;
+}
+
+/* Immortal registry: doom.json infernals/valhallas + infernals persisted
+   by past harvests, expanded across aliases so an ascended Kireee also
+   protects the Kire alias. Returns { key: 'INFERNAL'|'VALHALLA' } plus
+   display names. VALHALLA wins over INFERNAL for the label. */
+function soulImmortals_(doom, persisted, aliasIndex) {
+  doom = doom || {};
+  persisted = persisted || {};
+  var kindByKey = {};
+  var displayByKey = {};
+  function add(map, kind) {
+    if (!map || typeof map !== 'object') return;
+    Object.keys(map).forEach(function (rawKey) {
+      var entry = map[rawKey] || {};
+      var display = String(entry.display || entry.nickname || rawKey || '').trim();
+      var keys = soulIdentityKeys_(display || rawKey, aliasIndex);
+      keys[soulKey_(rawKey)] = true;
+      Object.keys(keys).forEach(function (k) {
+        if (!k) return;
+        if (kind === 'VALHALLA' || !kindByKey[k]) kindByKey[k] = kind;
+        if (display && !displayByKey[k]) displayByKey[k] = display;
+      });
+    });
+  }
+  add(persisted.infernals, 'INFERNAL');
+  add(doom.infernals, 'INFERNAL');
+  add(doom.valhallas, 'VALHALLA');
+  return { kindByKey: kindByKey, displayByKey: displayByKey };
+}
+
+/* Clean ranking: excommunicated rows removed (they never appear in
+   winner tables and can never be collected), alias duplicates merged
+   keeping the strongest row, sorted like the DOOM page
+   (doomSeasonWins desc, then total wins desc). Rank = position here. */
+function soulRanking_(overall, cycleNumber, aliasIndex, isExcommunicated) {
+  var rows = (overall && Array.isArray(overall.ranking)) ? overall.ranking : [];
+  var bestByGroup = {};
+  rows.forEach(function (r) {
+    if (!r) return;
+    var nickname = String(r.winner || r.nickname || '').trim();
+    if (!nickname) return;
+    if (isExcommunicated && isExcommunicated(nickname)) return;
+    var key = soulKey_(nickname);
+    var discordId = aliasIndex ? aliasIndex.discordIdByKey[key] : '';
+    var group = discordId ? ('discord:' + discordId) : ('nick:' + key);
+    var row = {
+      nickname: nickname,
+      key: key,
+      wins: Math.max(0, soulNum_(r.wins, 0)),
+      doomSeasonWins: soulSeasonWins_(r, cycleNumber),
+      trophies: Math.max(0, soulNum_(r.trophies, 0))
+    };
+    var prev = bestByGroup[group];
+    if (!prev ||
+        row.doomSeasonWins > prev.doomSeasonWins ||
+        (row.doomSeasonWins === prev.doomSeasonWins && row.wins > prev.wins)) {
+      bestByGroup[group] = row;
+    }
+  });
+  var list = Object.keys(bestByGroup).map(function (g) { return bestByGroup[g]; });
+  list.sort(function (a, b) {
+    return (b.doomSeasonWins - a.doomSeasonWins) ||
+           (b.wins - a.wins) ||
+           (a.nickname < b.nickname ? -1 : (a.nickname > b.nickname ? 1 : 0));
+  });
+  list.forEach(function (row, i) { row.rank = i + 1; });
+  return list;
+}
+
+function soulHarvestForCycle_(persisted, cycleNumber) {
+  var harvests = (persisted && Array.isArray(persisted.harvests)) ? persisted.harvests : [];
+  for (var i = 0; i < harvests.length; i++) {
+    if (Number(harvests[i] && harvests[i].cycle) === Number(cycleNumber)) return harvests[i];
+  }
+  return null;
+}
+
+/* Shared context builder for both actions. `input`:
+   { overall, doom, persisted, profiles, accountNickname|null,
+     isExcommunicated: fn(name)->bool }
+   Everything the decision and the state payload need, computed once. */
+function soulContext_(input) {
+  input = input || {};
+  var meta = soulCycleMeta_(input.overall, input.doom);
+  var aliasIndex = soulAliasIndex_(input.profiles);
+  var immortals = soulImmortals_(input.doom, input.persisted, aliasIndex);
+  var ranking = soulRanking_(input.overall, meta.cycleNumber, aliasIndex, input.isExcommunicated);
+  var harvestThisCycle = soulHarvestForCycle_(input.persisted, meta.cycleNumber);
+
+  var me = null;
+  if (input.accountNickname) {
+    var myKeys = soulIdentityKeys_(input.accountNickname, aliasIndex);
+    var myRow = null;
+    ranking.forEach(function (row) {
+      if (myKeys[row.key] && (!myRow || row.doomSeasonWins > myRow.doomSeasonWins)) myRow = row;
+    });
+    var myKind = null;
+    Object.keys(myKeys).forEach(function (k) {
+      if (immortals.kindByKey[k] === 'VALHALLA') myKind = 'VALHALLA';
+      else if (immortals.kindByKey[k] && !myKind) myKind = immortals.kindByKey[k];
+    });
+    var mySeasonWins = myRow ? myRow.doomSeasonWins : 0;
+    var eligible = mySeasonWins >= meta.triggerWins;
+    me = {
+      nickname: String(input.accountNickname),
+      keys: myKeys,
+      row: myRow,
+      rankingNickname: myRow ? myRow.nickname : null,
+      rank: myRow ? myRow.rank : null,
+      doomSeasonWins: mySeasonWins,
+      wins: myRow ? myRow.wins : 0,
+      winsToTrigger: Math.max(0, meta.triggerWins - mySeasonWins),
+      eligible: eligible,
+      isInfernal: myKind === 'INFERNAL',
+      isValhalla: myKind === 'VALHALLA',
+      canCollect: eligible && !harvestThisCycle
+    };
+  }
+
+  return {
+    meta: meta,
+    aliasIndex: aliasIndex,
+    immortals: immortals,
+    ranking: ranking,
+    harvestThisCycle: harvestThisCycle,
+    eventOpen: !harvestThisCycle,
+    me: me,
+    isExcommunicated: input.isExcommunicated || null
+  };
+}
+
+function soulRowStatus_(ctx, row) {
+  var kind = ctx.immortals.kindByKey[row.key];
+  if (kind) return { status: 'IMMORTAL', immortalKind: kind, immortal: true };
+  if (row.doomSeasonWins >= ctx.meta.triggerWins) {
+    return { status: 'DOOM', immortalKind: null, immortal: false };
+  }
+  return { status: 'MORTAL', immortalKind: null, immortal: false };
+}
+
+function soulPublicRow_(ctx, row) {
+  var st = soulRowStatus_(ctx, row);
+  var isSelf = Boolean(ctx.me && ctx.me.keys[row.key]);
+  var collectable = Boolean(
+    ctx.me && ctx.me.canCollect && !isSelf && st.status === 'MORTAL' &&
+    row.rank <= SOUL_TOP_LIMIT_);
+  var reason = null;
+  if (st.immortal) reason = 'IMMORTAL — CANNOT BE COLLECTED';
+  else if (st.status === 'DOOM') reason = 'DOOM — CANNOT BE COLLECTED';
+  else if (isSelf) reason = 'YOU CANNOT COLLECT YOUR OWN SOUL';
+  else if (!ctx.eventOpen) reason = 'SOUL ALREADY COLLECTED THIS CYCLE';
+  else if (!ctx.me) reason = 'SIGN IN TO USE THE SOUL COLLECTOR';
+  else if (!ctx.me.eligible) reason = 'LOCKED — REACH ' + ctx.meta.triggerWins + ' DOOM WINS';
+  return {
+    rank: row.rank,
+    nickname: row.nickname,
+    wins: row.wins,
+    doomSeasonWins: row.doomSeasonWins,
+    trophies: row.trophies,
+    status: st.status,
+    immortalKind: st.immortalKind,
+    immortal: st.immortal,
+    isSelf: isSelf,
+    collectable: collectable,
+    reason: reason
+  };
+}
+
+/* Public state payload for the profile tab. Never includes emails,
+   session data or Discord IDs. */
+function soulBuildState_(ctx, persisted) {
+  var top100 = ctx.ranking.slice(0, SOUL_TOP_LIMIT_).map(function (row) {
+    return soulPublicRow_(ctx, row);
+  });
+  var inTop = {};
+  top100.forEach(function (r) { inTop[soulKey_(r.nickname)] = true; });
+
+  /* INFERNAL/VALHALLA outside the Top 100 are still listed (owner rule:
+     they may be listed, marked immortal). One entry per human. */
+  var rankByKey = {};
+  ctx.ranking.forEach(function (row) { rankByKey[row.key] = row; });
+  var seenImmortal = {};
+  var immortalsOutsideTop100 = [];
+  Object.keys(ctx.immortals.kindByKey).sort().forEach(function (key) {
+    if (inTop[key] || seenImmortal[key]) return;
+    var keys = soulIdentityKeys_(key, ctx.aliasIndex);
+    Object.keys(keys).forEach(function (k) { seenImmortal[k] = true; });
+    var row = rankByKey[key] || null;
+    immortalsOutsideTop100.push({
+      rank: row ? row.rank : null,
+      nickname: ctx.immortals.displayByKey[key] || (row ? row.nickname : key),
+      wins: row ? row.wins : 0,
+      doomSeasonWins: row ? row.doomSeasonWins : 0,
+      trophies: row ? row.trophies : 0,
+      status: 'IMMORTAL',
+      immortalKind: ctx.immortals.kindByKey[key],
+      immortal: true,
+      isSelf: Boolean(ctx.me && ctx.me.keys[key]),
+      collectable: false,
+      reason: 'IMMORTAL — CANNOT BE COLLECTED'
+    });
+  });
+
+  var eligible = ctx.ranking
+    .filter(function (row) { return row.doomSeasonWins >= ctx.meta.triggerWins; })
+    .map(function (row) {
+      return { nickname: row.nickname, rank: row.rank, doomSeasonWins: row.doomSeasonWins };
+    });
+
+  var me = null;
+  if (ctx.me) {
+    var reasonCode = null;
+    var reason = null;
+    if (!ctx.eventOpen) {
+      reasonCode = 'ALREADY_COLLECTED_THIS_CYCLE';
+      reason = 'SOUL ALREADY COLLECTED THIS CYCLE — NEXT EVENT AT RACE ' +
+        (ctx.meta.cycleEndRace + 1).toLocaleString('en-US');
+    } else if (!ctx.me.eligible) {
+      reasonCode = 'NOT_ELIGIBLE';
+      reason = 'LOCKED — REACH ' + ctx.meta.triggerWins + ' DOOM WINS (' +
+        ctx.me.doomSeasonWins + '/' + ctx.meta.triggerWins + ')';
+    }
+    me = {
+      loggedIn: true,
+      nickname: ctx.me.nickname,
+      rankingNickname: ctx.me.rankingNickname,
+      rank: ctx.me.rank,
+      doomSeasonWins: ctx.me.doomSeasonWins,
+      wins: ctx.me.wins,
+      winsToTrigger: ctx.me.winsToTrigger,
+      eligible: ctx.me.eligible,
+      canCollect: ctx.me.canCollect,
+      isInfernal: ctx.me.isInfernal,
+      isValhalla: ctx.me.isValhalla,
+      reasonCode: reasonCode,
+      reason: reason
+    };
+  }
+
+  return {
+    ok: true,
+    cycle: {
+      number: ctx.meta.cycleNumber,
+      totalRaces: ctx.meta.totalRaces,
+      cycleSizeRaces: ctx.meta.cycleSizeRaces,
+      cycleStartRace: ctx.meta.cycleStartRace,
+      cycleEndRace: ctx.meta.cycleEndRace,
+      racesToReset: ctx.meta.racesToReset,
+      triggerWins: ctx.meta.triggerWins,
+      topLimit: SOUL_TOP_LIMIT_
+    },
+    eventOpen: ctx.eventOpen,
+    harvestThisCycle: ctx.harvestThisCycle,
+    harvests: (persisted && Array.isArray(persisted.harvests)) ? persisted.harvests : [],
+    eligible: eligible,
+    me: me,
+    top100: top100,
+    immortalsOutsideTop100: immortalsOutsideTop100
+  };
+}
+
+/* THE decision. Pure: same input -> same verdict, no writes.
+   Returns { ok:true, harvest } or { ok:false, code, error }.
+   Check order matters for the race: an already-recorded harvest for
+   this cycle beats eligibility, so the late DOOM is told the soul is
+   gone (they lose), not that they were never eligible. */
+function soulDecideCollect_(ctx, targetName, collectedAtIso) {
+  var target = String(targetName || '').trim().slice(0, 60);
+  if (!ctx.me) {
+    return { ok: false, code: 'AUTH_REQUIRED', error: 'Sign in required to use the SOUL COLLECTOR.' };
+  }
+  if (!target) {
+    return { ok: false, code: 'TARGET_REQUIRED', error: 'Choose a soul from the Top 100.' };
+  }
+  if (ctx.isExcommunicated && ctx.isExcommunicated(target)) {
+    return { ok: false, code: 'TARGET_EXCOMMUNICATED', error: 'EXCOMMUNICADO souls cannot be collected.' };
+  }
+  if (ctx.harvestThisCycle) {
+    return {
+      ok: false,
+      code: 'ALREADY_COLLECTED_THIS_CYCLE',
+      error: 'The soul of this cycle was already collected by ' +
+        String(ctx.harvestThisCycle.collector || 'another DOOM') +
+        '. The event reopens when the cycle resets at race ' +
+        (ctx.meta.cycleEndRace + 1).toLocaleString('en-US') + '.'
+    };
+  }
+  if (!ctx.me.eligible) {
+    return {
+      ok: false,
+      code: 'NOT_ELIGIBLE',
+      error: 'LOCKED — only a DOOM with ' + ctx.meta.triggerWins +
+        ' DOOM wins in this cycle can collect a soul. You have ' +
+        ctx.me.doomSeasonWins + '/' + ctx.meta.triggerWins + '.'
+    };
+  }
+  var targetKeys = soulIdentityKeys_(target, ctx.aliasIndex);
+  if (soulKeysOverlap_(ctx.me.keys, targetKeys)) {
+    return { ok: false, code: 'TARGET_SELF', error: 'You cannot collect your own soul.' };
+  }
+  var targetRow = null;
+  ctx.ranking.forEach(function (row) {
+    if (targetKeys[row.key] && (!targetRow || row.doomSeasonWins > targetRow.doomSeasonWins)) {
+      targetRow = row;
+    }
+  });
+  if (targetRow && ctx.isExcommunicated && ctx.isExcommunicated(targetRow.nickname)) {
+    return { ok: false, code: 'TARGET_EXCOMMUNICATED', error: 'EXCOMMUNICADO souls cannot be collected.' };
+  }
+  /* Immortal/DOOM protection is checked before the Top 100 cut, so an
+     immortal ranked below 100 (or unranked) is still answered with the
+     mandatory IMMORTAL label, never a plain "not Top 100". */
+  var immortalKind = null;
+  Object.keys(targetKeys).forEach(function (k) {
+    if (ctx.immortals.kindByKey[k] === 'VALHALLA') immortalKind = 'VALHALLA';
+    else if (ctx.immortals.kindByKey[k] && !immortalKind) immortalKind = ctx.immortals.kindByKey[k];
+  });
+  if (immortalKind) {
+    return {
+      ok: false,
+      code: immortalKind === 'VALHALLA' ? 'TARGET_IMMORTAL_VALHALLA' : 'TARGET_IMMORTAL_INFERNAL',
+      error: (targetRow ? targetRow.nickname : target) + ' is ' + immortalKind +
+        ' — IMMORTAL, CANNOT BE COLLECTED.'
+    };
+  }
+  if (targetRow && targetRow.doomSeasonWins >= ctx.meta.triggerWins) {
+    return {
+      ok: false,
+      code: 'TARGET_DOOM_ACTIVE',
+      error: targetRow.nickname + ' is an active DOOM — DOOM souls cannot be collected.'
+    };
+  }
+  if (!targetRow || targetRow.rank > SOUL_TOP_LIMIT_) {
+    return {
+      ok: false,
+      code: 'TARGET_NOT_TOP100',
+      error: target + ' is not in the Top 100. Only a Top 100 soul can be collected.'
+    };
+  }
+  return {
+    ok: true,
+    harvest: {
+      cycle: ctx.meta.cycleNumber,
+      collector: ctx.me.rankingNickname || ctx.me.nickname,
+      collectorKey: soulKey_(ctx.me.rankingNickname || ctx.me.nickname),
+      collectorAccountNickname: ctx.me.nickname,
+      collectorDoomSeasonWins: ctx.me.doomSeasonWins,
+      target: targetRow.nickname,
+      targetKey: targetRow.key,
+      targetRank: targetRow.rank,
+      targetWins: targetRow.wins,
+      targetDoomSeasonWins: targetRow.doomSeasonWins,
+      targetTrophies: targetRow.trophies,
+      totalRacesAtCollect: ctx.meta.totalRaces,
+      collectedAt: collectedAtIso || null
+    }
+  };
+}
+
+/* Apply a harvest to persisted state: record it and ascend the
+   collector to INFERNAL immediately. Pure (returns a new object). */
+function soulApplyHarvest_(persisted, harvest) {
+  var next = {
+    version: 1,
+    harvests: (persisted && Array.isArray(persisted.harvests)) ? persisted.harvests.slice() : [],
+    infernals: {}
+  };
+  var prevInfernals = (persisted && persisted.infernals) || {};
+  Object.keys(prevInfernals).forEach(function (k) { next.infernals[k] = prevInfernals[k]; });
+  next.harvests.push(harvest);
+  var prev = next.infernals[harvest.collectorKey] || {};
+  next.infernals[harvest.collectorKey] = {
+    display: harvest.collector,
+    sinceCycle: prev.sinceCycle || harvest.cycle,
+    collectedAt: harvest.collectedAt,
+    souls: (Number(prev.souls) || 0) + 1,
+    lastTarget: harvest.target,
+    lastTargetRank: harvest.targetRank
+  };
+  return next;
+}
+
+/* ---------------------------------------------------------------------
+   APPS SCRIPT WRAPPERS — I/O only. Decision logic stays in the pure
+   core above. Fail-closed everywhere: if overall.json, doom.json, the
+   identity registry or the persisted state cannot be read, collecting
+   is refused rather than guessed.
+   --------------------------------------------------------------------- */
+
+function soulFetchJson_(url, fresh) {
+  var bust = fresh ? Date.now() : Math.floor(Date.now() / 60000);
+  var res = UrlFetchApp.fetch(url + '?t=' + bust, { muteHttpExceptions: true });
+  if (res.getResponseCode() !== 200) return null;
+  try {
+    return JSON.parse(res.getContentText() || 'null');
+  } catch (e) {
+    return null;
+  }
+}
+
+/* Returns { state, corrupt }. A corrupt property must never be silently
+   reset: that would reopen a cycle whose soul was already collected. */
+function soulLoadPersisted_() {
+  var raw = PropertiesService.getScriptProperties().getProperty(SOUL_STATE_PROP_KEY_);
+  if (!raw) return { state: { version: 1, harvests: [], infernals: {} }, corrupt: false };
+  try {
+    var parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return { state: null, corrupt: true };
+    if (!Array.isArray(parsed.harvests)) parsed.harvests = [];
+    if (!parsed.infernals || typeof parsed.infernals !== 'object') parsed.infernals = {};
+    return { state: parsed, corrupt: false };
+  } catch (e) {
+    return { state: null, corrupt: true };
+  }
+}
+
+function soulSavePersisted_(state) {
+  PropertiesService.getScriptProperties()
+    .setProperty(SOUL_STATE_PROP_KEY_, JSON.stringify(state));
+}
+
+function soulIsExcommunicated_(name) {
+  try {
+    return Boolean(matchExcommunicado_(name));
+  } catch (e) {
+    return false;
+  }
+}
+
+/* Build the context from live sources. `fresh` forces cache-busting
+   fetches (collect path); state reads may use the minute bucket.
+   Returns { ctx, persisted } or { errorResponse } (plain object). */
+function soulLiveContext_(vault, accountNickname, fresh) {
+  var overall = soulFetchJson_(SOUL_OVERALL_URL_, fresh);
+  if (!overall || !Array.isArray(overall.ranking)) {
+    return { errorResponse: { ok: false, code: 'OVERALL_UNAVAILABLE', error: 'Scoreboard unavailable. Try again in a moment.' } };
+  }
+  var doom = soulFetchJson_(SOUL_DOOM_URL_, fresh);
+  if (!doom || typeof doom !== 'object') {
+    return { errorResponse: { ok: false, code: 'DOOM_DATA_UNAVAILABLE', error: 'DOOM registry unavailable. Try again in a moment.' } };
+  }
+  var loaded = soulLoadPersisted_();
+  if (loaded.corrupt) {
+    return { errorResponse: { ok: false, code: 'STATE_CORRUPT', error: 'SOUL COLLECTOR state is unreadable. Collection is locked until the owner fixes it.' } };
+  }
+  var profiles = null;
+  try {
+    var payload = getAllDriverProfilesPayload(vault);
+    profiles = (payload && payload.profiles) || null;
+  } catch (eProfiles) {
+    profiles = null;
+  }
+  var ctx = soulContext_({
+    overall: overall,
+    doom: doom,
+    persisted: loaded.state,
+    profiles: profiles || {},
+    accountNickname: accountNickname,
+    isExcommunicated: soulIsExcommunicated_
+  });
+  ctx.identityRegistryOk = Boolean(profiles);
+  return { ctx: ctx, persisted: loaded.state };
+}
+
+function soulAccountNickname_(user) {
+  if (!user) return null;
+  var nick = String(user.nickname || '').trim();
+  if (!nick || nick.indexOf('@') !== -1) return null;
+  return nick;
+}
+
+/* POST action=getSoulCollectorState, sessionToken optional.
+   Read-only: routed without the script lock (see routing.patch.txt). */
+function handleGetSoulCollectorState_(data) {
+  data = data || {};
+  var vault = getVaultSpreadsheet();
+  var user = data.sessionToken ? resolveSession(vault, data.sessionToken) : null;
+  var live = soulLiveContext_(vault, soulAccountNickname_(user), false);
+  if (live.errorResponse) return jsonResponse(live.errorResponse);
+  var state = soulBuildState_(live.ctx, live.persisted);
+  state.identityRegistryOk = live.ctx.identityRegistryOk;
+  state.updatedAt = nowIso();
+  return jsonResponse(state);
+}
+
+/* POST action=collectSoul, sessionToken + target required.
+   MUST run under the doPost global lock (it is not in isReadOnlyPost):
+   the lock serializes competing DOOMs, the persisted harvest check
+   inside the lock makes the first collector win and the late one lose. */
+function handleCollectSoul_(data) {
+  data = data || {};
+  var vault = getVaultSpreadsheet();
+  var user = resolveSession(vault, data.sessionToken || '');
+  if (!user) {
+    return jsonResponse({ ok: false, authRequired: true, code: 'AUTH_REQUIRED', error: 'Sign in required to use the SOUL COLLECTOR.' });
+  }
+  var accountNickname = soulAccountNickname_(user);
+  if (!accountNickname) {
+    return jsonResponse({ ok: false, code: 'NICKNAME_REQUIRED', error: 'Set your in-game nickname before using the SOUL COLLECTOR.' });
+  }
+  if (!checkRateLimit_('soul_collect_' + String(user.email || '').toLowerCase(), 10, 60)) {
+    return jsonResponse({ ok: false, code: 'RATE_LIMITED', error: 'Too many collection attempts. Wait a moment and try again.' });
+  }
+  var live = soulLiveContext_(vault, accountNickname, true);
+  if (live.errorResponse) return jsonResponse(live.errorResponse);
+  if (!live.ctx.identityRegistryOk) {
+    /* Without the alias registry we cannot prove collector != target
+       across aliases (Kire vs Kireee). Fail closed. */
+    return jsonResponse({ ok: false, code: 'IDENTITY_UNAVAILABLE', error: 'Identity registry unavailable. Collection is locked until it recovers.' });
+  }
+  var verdict = soulDecideCollect_(live.ctx, data.target, nowIso());
+  if (!verdict.ok) {
+    var refused = { ok: false, code: verdict.code, error: verdict.error };
+    refused.state = soulBuildState_(live.ctx, live.persisted);
+    return jsonResponse(refused);
+  }
+  var nextPersisted = soulApplyHarvest_(live.persisted, verdict.harvest);
+  soulSavePersisted_(nextPersisted);
+  /* Rebuild the returned state from the pre-collect context plus the new
+     harvest, without refetching: same ranking, event now closed. */
+  live.ctx.harvestThisCycle = verdict.harvest;
+  live.ctx.eventOpen = false;
+  if (live.ctx.me) {
+    live.ctx.me.canCollect = false;
+    live.ctx.me.isInfernal = true;
+  }
+  live.ctx.immortals.kindByKey[verdict.harvest.collectorKey] = 'INFERNAL';
+  live.ctx.immortals.displayByKey[verdict.harvest.collectorKey] = verdict.harvest.collector;
+  return jsonResponse({
+    ok: true,
+    collected: true,
+    ascendedToInfernal: true,
+    harvest: verdict.harvest,
+    state: soulBuildState_(live.ctx, nextPersisted)
+  });
 }
