@@ -1,0 +1,1 @@
+{"baseReward":10000,"drainRadiusM":16,"drainSeconds":8,"name":"DOPE — Assalto ao Caminhão de Gasolina","player":{"lane":-4.5,"startSpeedKmh":100,"theta":0.0},"timeLimitSec":180,"track":{"a":270,"b":155,"roadWidth":24},"truck":{"cruiseSpeedKmh":82,"fleeSpeedKmh":118,"lane":3.5,"theta":0.135}}

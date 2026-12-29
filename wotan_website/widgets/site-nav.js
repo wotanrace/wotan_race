@@ -238,6 +238,7 @@
       { key: 'goat-cup', label: 'GOAT', href: linkBase + 'goat_cup/' },
       { key: 'league2027', label: 'KHAN', href: linkBase + 'league/' },
       { key: 'doom', label: 'DOOM', href: linkBase + 'doom/', doom: true },
+      { key: 'dope', label: 'DOPE', href: linkBase + 'dope/', doom: true },
       ...(showKhanAdmin ? [{ key: 'khan', label: 'KHAN', href: linkBase + 'khan/' }] : []),
       { key: 'dvds', label: 'DVD', href: linkBase + 'dvds/' },
       { key: 'magazines', label: 'MAG', href: linkBase + 'magazines/' },

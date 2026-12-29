@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<script src="/widgets/excomm-guard.js?v=20261228excomm2"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>DOPE — Assalto ao Caminhão de Gasolina | Wotan Race</title>
+<meta name="description" content="Minigame DOPE do Wotan Race: intercepte, desabilite e drene o caminhão-tanque no Outer Ring de Bayview.">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 fill=%22%23000%22/><text x=%2250%22 y=%2268%22 font-size=%2260%22 text-anchor=%22middle%22 fill=%22%2339ff6a%22 font-family=%22Arial Black%22>D</text></svg>">
+<link rel="stylesheet" href="style.css?v=20261228dope1">
+<script src="/widgets/site-nav.js?v=20261228dope1"></script>
+<script type="importmap">
+{ "imports": {
+  "three": "./js/three.module.min.js",
+  "three/addons/": "./js/addons/"
+} }
+</script>
+</head>
+<body data-page="dope">
+<canvas id="game"></canvas>
+
+<div id="hud" class="hidden">
+  <div id="topbar">
+    <div id="objective"><span id="obj-tag">DOPE // OBJETIVO</span><span id="obj-text">INTERCEPTAR O CAMINHÃO</span></div>
+    <div id="timer-wrap"><div id="timer">3:00</div><div id="score">0 PTS</div></div>
+  </div>
+
+  <div id="crosshair"><span class="ch-dot"></span></div>
+  <div id="hitmarker"></div>
+  <div id="banner" class="hidden">ASSALTO!</div>
+  <div id="toast" class="hidden"></div>
+
+  <div id="truck-panel">
+    <div class="tp-title">CAMINHÃO-TANQUE</div>
+    <div class="bar-row"><span>PNEUS</span><div class="bar"><i id="bar-tires"></i></div></div>
+    <div class="bar-row"><span>MOTOR</span><div class="bar"><i id="bar-engine"></i></div></div>
+    <div class="bar-row"><span>TANQUE / LOOT</span><div class="bar loot"><i id="bar-tank"></i></div><b id="loot-pct">100%</b></div>
+    <div class="bar-row"><span>CIVIC</span><div class="bar civic"><i id="bar-civic"></i></div></div>
+  </div>
+
+  <div id="drain-wrap" class="hidden">
+    <div id="drain-label">DRENANDO GASOLINA…</div>
+    <div class="bar big"><i id="bar-drain"></i></div>
+  </div>
+
+  <canvas id="minimap" width="170" height="118"></canvas>
+
+  <div id="speedo">
+    <div id="speed">100</div>
+    <div id="speed-unit">KM/H</div>
+    <div id="nitro-wrap"><span>NITRO</span><div class="bar nitro"><i id="bar-nitro"></i></div></div>
+    <div id="ammo">12 / ∞</div>
+  </div>
+
+  <div id="controls-hint">WASD dirigir · ESPAÇO drift · SHIFT nitro · CLIQUE/F atirar · R recarregar</div>
+</div>
+
+<div id="loading">
+  <div class="load-logo">DOPE</div>
+  <div class="load-sub">ASSALTO AO CAMINHÃO DE GASOLINA</div>
+  <div id="load-msg">ligando o Civic…</div>
+</div>
+
+<div id="result" class="hidden">
+  <div id="result-card">
+    <div id="result-title">VITÓRIA</div>
+    <div id="result-sub">Tanque drenado. Bayview nem viu.</div>
+    <div id="result-stats"></div>
+    <div id="result-board"></div>
+    <button id="restart-btn">JOGAR DE NOVO (ENTER)</button>
+  </div>
+</div>
+
+<div id="touch">
+  <div class="touch-left">
+    <button data-k="left">◀</button><button data-k="right">▶</button>
+  </div>
+  <div class="touch-right">
+    <button data-k="fire" class="t-fire">TIRO</button>
+    <button data-k="brake">FREIO</button>
+    <button data-k="gas" class="t-gas">GÁS</button>
+  </div>
+</div>
+
+<script type="module" src="game.js?v=20261228dope1"></script>
+</body>
+</html>
