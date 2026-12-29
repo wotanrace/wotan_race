@@ -1470,9 +1470,11 @@
       const modal = document.createElement('div');
       modal.id = 'bvCountryModal';
       modal.className = 'bv-country-modal';
-      const flagBig = agg.code
-        ? `<span class="bv-country-flag-wrap"><img class="bv-country-flag-big" src="https://flagcdn.com/w320/${esc(agg.code)}.png" alt="${esc(agg.name)} flag" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><span class="bv-country-flag-big is-fallback" style="display:none">${esc(agg.code.toUpperCase())}</span></span>`
-        : `<span class="bv-country-flag-big is-fallback">${esc((agg.code || agg.name.slice(0, 2)).toUpperCase())}</span>`;
+      // Flag hero fills the whole left column; the country code sits BEHIND
+      // the image as an always-visible fallback, so the panel is never bare
+      // while the flag loads or if it fails (country1 bug: lone <img> with
+      // fallback only on error = empty panel until load/error).
+      const flagHero = `<div class="bv-country-flag-hero" aria-hidden="true"><span class="bv-country-flag-fallback">${esc((agg.code || agg.name.slice(0, 2)).toUpperCase())}</span>${agg.code ? `<img class="bv-country-flag-hero-img" src="https://flagcdn.com/w640/${esc(agg.code)}.png" alt="" onerror="this.remove()">` : ''}</div>`;
       const topRows = agg.players.length ? agg.players.map((p, idx) => `
         <div class="bv-country-player-row">
           <span class="bv-rank-badge ${rankClass(idx + 1)}">#${idx + 1}</span>
@@ -1484,11 +1486,15 @@
         <section class="bv-country-dialog" role="dialog" aria-modal="true" aria-label="${esc(agg.name)} country ranking">
           <button type="button" class="bv-country-close" data-country-close aria-label="Close">×</button>
           <div class="bv-country-left">
-            ${flagBig}
-            <h3 class="bv-country-name">${esc(agg.name)}</h3>
-            <div class="bv-country-total-label">TOTAL TROPHIES</div>
-            <div class="bv-country-total">🏆 ${esc(agg.total.toLocaleString('en-US'))}</div>
-            <div class="bv-country-meta">${agg.rank ? `COUNTRY RANK <strong>#${agg.rank}</strong> OF ${aggs.length} · ` : ''}${agg.players.length} ${agg.players.length === 1 ? 'PLAYER' : 'PLAYERS'}</div>
+            ${flagHero}
+            <div class="bv-country-left-shade" aria-hidden="true"></div>
+            <div class="bv-country-left-content">
+              <div class="bv-country-eyebrow">COUNTRY${agg.code ? ' // ' + esc(agg.code.toUpperCase()) : ''}</div>
+              <h3 class="bv-country-name">${esc(agg.name)}</h3>
+              <div class="bv-country-total-label">TOTAL TROPHIES</div>
+              <div class="bv-country-total"><span class="bv-country-total-ico">🏆</span>${esc(agg.total.toLocaleString('en-US'))}</div>
+              <div class="bv-country-meta">${agg.rank ? `<span class="bv-country-chip">COUNTRY RANK <strong>#${agg.rank}</strong> OF ${aggs.length}</span>` : ''}<span class="bv-country-chip"><strong>${agg.players.length}</strong> ${agg.players.length === 1 ? 'PLAYER' : 'PLAYERS'}</span></div>
+            </div>
           </div>
           <div class="bv-country-right">
             <nav class="bv-country-tabs" role="tablist">
