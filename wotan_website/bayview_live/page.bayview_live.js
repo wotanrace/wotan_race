@@ -4673,7 +4673,7 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
       if (badgeEl) {
         badgeEl.classList.add('bv-live-badge');
         badgeEl.removeAttribute('hidden');
-        badgeEl.innerHTML = '<span class="dot"></span><span>BAYVIEW // LIVE SCOREBOARD</span>';
+        badgeEl.innerHTML = '<span class="dot"></span><span>BAYVIEW // LIVE</span>';
       }
       const subEl = hero.querySelector('.hero-sub');
       if (subEl) {
@@ -4722,7 +4722,7 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
           <div class="hero-inner">
             <div class="hero-logo-wrap"><img src="${esc(root)}assets/logo_bayview.jpg" alt="Bayview Live"></div>
             <div class="hero-copy">
-              <div class="hero-badge bv-live-badge"><span class="dot"></span><span>BAYVIEW // LIVE SCOREBOARD</span></div>
+              <div class="hero-badge bv-live-badge"><span class="dot"></span><span>BAYVIEW // LIVE</span></div>
               <div class="hero-sub portal-page-tagline bv-hero-timer-sub">
                 <div id="bvHeroTimerFrame" class="bv-hero-timer-frame" aria-live="polite">
                   <span id="bvNextRacePill" class="bv-hero-timer-slot is-idle">

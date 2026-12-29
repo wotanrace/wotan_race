@@ -4,9 +4,19 @@
    parallax hero, Last Winner spotlight, Top 3 gradients, gray grid lines
    ========================================================================= */
 
+.bv-live-hero .hero-copy {
+  align-items: center;
+}
+
 .bv-live-hero .hero-badge.bv-live-badge {
   background: rgba(10, 8, 12, 0.94);
   box-shadow: 0 4px 18px rgba(0, 0, 0, 0.88);
+  align-self: center;
+  margin: -6px auto 0;
+  position: relative;
+  z-index: 9;
+  white-space: nowrap;
+  max-width: calc(100vw - 24px);
 }
 
 .bv-goat-live-broadcast[hidden] { display: none !important; }
