@@ -13,7 +13,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&family=Orbitron:wght@700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../bayview_live/page.style.v20261209textconfig1.css?v=20261222codeauth3">
   <link rel="stylesheet" href="../bayview_live/page.auth_reg_complete.css?v=20261217pages1">
-  <link rel="stylesheet" href="dead-invite.css?v=20261229dihero1">
+  <link rel="stylesheet" href="dead-invite.css?v=20261229dihero2">
 </head>
 <body class="di-page" data-page="dead_invite" data-depth="1">
   <div id="diNavMount"></div>
@@ -102,6 +102,51 @@
   <script src="../bayview_live/page.events.v20261209rules1.js?v=20261217pages1"></script>
   <script src="../widgets/site-nav.js?v=20261226nav4"></script>
   <script src="../bayview_live/page.app.v20261213rewardroute.js?v=20261222codeauth3"></script>
-  <script src="dead-invite.js?v=20261229dihero1"></script>
+  <script>
+    // Mount the standard hero inline (same code as dead-invite.js) so the
+    // Hummers/logo/smoke render even if a CDN edge serves a stale
+    // dead-invite.js. The flag stops dead-invite.js mounting it twice.
+    (function () {
+      if (window.__diHeroMounted) return;
+      var mount = document.getElementById('diHeroMount');
+      if (!mount || typeof window.WotanRenderHomeHeroFrame !== 'function') return;
+      mount.innerHTML = window.WotanRenderHomeHeroFrame('../');
+      window.__diHeroMounted = true;
+      var hero = mount.querySelector('.home-hero-card');
+      if (!hero) return;
+      if (typeof window.WotanApplyHomeHeroEffects === 'function') {
+        window.WotanApplyHomeHeroEffects(hero, window.WotanHomeHeroConfig);
+      }
+      if (typeof window.WotanInitHomeHeroParallax === 'function') {
+        window.WotanInitHomeHeroParallax(hero);
+      }
+      var url = String((window.WOTAN_CONFIG || {}).APPS_SCRIPT_URL || '').trim();
+      if (!url) return;
+      fetch(url + '?action=parallaxRig&_=' + Date.now(), { cache: 'no-store' })
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+          var rig = data && data.ok && data.parallaxRig;
+          if (!rig) return;
+          if (typeof window.WotanCacheParallaxRigConfig === 'function') {
+            window.WotanCacheParallaxRigConfig(rig);
+          }
+          if (rig.homepageHero) {
+            window.WotanHomeHeroConfig = rig.homepageHero;
+            if (typeof window.WotanCacheHomeHeroConfig === 'function') {
+              window.WotanCacheHomeHeroConfig(rig.homepageHero);
+            }
+            if (typeof window.WotanApplyHomeHeroEffects === 'function') {
+              window.WotanApplyHomeHeroEffects(hero, rig.homepageHero);
+            }
+          }
+          var pageCopy = rig.pageHeaders && rig.pageHeaders.dead_invite;
+          if (pageCopy && typeof window.WotanApplyPageHeaderCopy === 'function') {
+            window.WotanApplyPageHeaderCopy(hero, pageCopy);
+          }
+        })
+        .catch(function () {});
+    })();
+  </script>
+  <script src="dead-invite.js?v=20261229dihero2"></script>
 </body>
 </html>
