@@ -24,6 +24,20 @@
     if (logoCards) logoCards.src = '../assets/battle_cards/cards_logo.webp?v=20261227bcart3';
     const hero = mount.querySelector('.home-hero-card');
     if (!hero) return;
+    // Owner tagline for this page only (2026-12-29): replaces the shared
+    // hero default "Racing hearts. Roaring engines." — CAR highlighted.
+    // Re-applied if the async page-header copy config overwrites it.
+    const applyBattleTagline = () => {
+      const tagline = hero.querySelector('.hero-sub');
+      if (!tagline) return;
+      if (tagline.querySelector('.bc-hero-car')) { tagline.hidden = false; return; }
+      tagline.innerHTML = 'Multiversal NFSU2 Battle <span class="bc-hero-car">CAR</span>\'ds game';
+      tagline.hidden = false;
+    };
+    applyBattleTagline();
+    if (typeof MutationObserver === 'function') {
+      new MutationObserver(applyBattleTagline).observe(hero, { childList: true, subtree: true, characterData: true });
+    }
     if (typeof window.WotanApplyHomeHeroEffects === 'function') {
       window.WotanApplyHomeHeroEffects(hero, window.WotanHomeHeroConfig);
     }

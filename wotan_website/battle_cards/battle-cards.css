@@ -566,3 +566,6 @@
 .bc-engine-notice h2{margin:0 0 10px;font:900 24px Orbitron,sans-serif;letter-spacing:.06em;color:#bbf7d0}
 .bc-engine-notice p{margin:0 0 10px;color:#e2e8f0;font-size:15px;line-height:1.65;max-width:980px}
 .bc-engine-notice-pt{color:#94a3b8!important;font-size:13px!important}
+
+/* Hero tagline: CAR highlighted in theme gold (owner call, 2026-12-29) */
+.bc-hero-car{color:#facc15;font-weight:900;text-shadow:0 0 12px rgba(250,204,21,.55),0 2px 8px rgba(0,0,0,.9)}
