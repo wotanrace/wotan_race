@@ -1474,7 +1474,7 @@
       // the image as an always-visible fallback, so the panel is never bare
       // while the flag loads or if it fails (country1 bug: lone <img> with
       // fallback only on error = empty panel until load/error).
-      const flagHero = `<div class="bv-country-flag-hero" aria-hidden="true"><span class="bv-country-flag-fallback">${esc((agg.code || agg.name.slice(0, 2)).toUpperCase())}</span>${agg.code ? `<img class="bv-country-flag-hero-img" src="https://flagcdn.com/w640/${esc(agg.code)}.png" alt="" onerror="this.remove()">` : ''}</div>`;
+      const flagHero = `<div class="bv-country-flag-hero" aria-hidden="true"><span class="bv-country-flag-fallback">${esc((agg.code || agg.name.slice(0, 2)).toUpperCase())}</span>${agg.code ? `<img class="bv-country-flag-hero-img" src="https://flagcdn.com/w1280/${esc(agg.code)}.png" alt="" onerror="this.remove()">` : ''}</div>`;
       const topRows = agg.players.length ? agg.players.map((p, idx) => `
         <div class="bv-country-player-row">
           <span class="bv-rank-badge ${rankClass(idx + 1)}">#${idx + 1}</span>
