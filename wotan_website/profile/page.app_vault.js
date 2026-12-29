@@ -2645,7 +2645,8 @@
               const vr = await fetch('https://quiet-credit-fb04.wotanrace.workers.dev/verified-drivers', { cache: 'no-store' });
               const vj = vr.ok ? await vr.json() : null;
               cardsVerified = Boolean(vj && Array.isArray(vj.nicknames)
-                && vj.nicknames.some(n => String(n).trim().toLowerCase() === nickKey));
+                && vj.nicknames.some(n => String(n).trim().toLowerCase() === nickKey))
+                && !(window.WotanExcommGuard && window.WotanExcommGuard.isExcommunicado(nick)); /* EXCOMMUNICADO sobrepoe verified-only */
             } catch (_) { cardsVerified = false; }
           }
           if (loggedIn && !cardsVerified) {

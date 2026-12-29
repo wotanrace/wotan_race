@@ -75,6 +75,8 @@
   /* opts: { verified: bool } — verified computed by the caller (Discord + real site account rule). */
   function htmlFor(nick, opts) {
     opts = opts || {};
+    /* EXCOMMUNICADO sobrepoe tudo: nenhum selo (verificado/Diamond/grupo). */
+    if (window.WotanExcommGuard && window.WotanExcommGuard.isExcommunicado(nick)) return '';
     var out = '';
     if (opts.verified) out += badgeButton('verified', nick);
     else if (opts.verified === false && internalMode()) out += badgeButton('unverified', nick);
@@ -83,7 +85,10 @@
     return out ? '<span class="wr-badges">' + out + '</span>' : '';
   }
 
-  function has(badgeKey, nick) { return lists[badgeKey] ? lists[badgeKey].has(key(nick)) : false; }
+  function has(badgeKey, nick) {
+    if (window.WotanExcommGuard && window.WotanExcommGuard.isExcommunicado(nick)) return false;
+    return lists[badgeKey] ? lists[badgeKey].has(key(nick)) : false;
+  }
 
   function load() {
     var urls = ['/data/badges.json?v=20261227bdg1', '../data/badges.json?v=20261227bdg1', 'data/badges.json?v=20261227bdg1'];

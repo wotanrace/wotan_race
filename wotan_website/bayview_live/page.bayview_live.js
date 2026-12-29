@@ -93,11 +93,12 @@
     VERIFIED_DRIVERS.clear();
     (ver.nicknames || []).forEach((n) => {
       const k = String(n).trim().toLowerCase();
-      if (claimed.has(k)) VERIFIED_DRIVERS.add(k);
+      if (claimed.has(k) && !(window.WotanExcommGuard && window.WotanExcommGuard.isExcommunicado(k))) VERIFIED_DRIVERS.add(k); /* EXCOMMUNICADO sobrepoe Diamond */
     });
   }).catch(() => {});
   function isVerifiedDriver(prof) {
     if (!prof) return false;
+    if (window.WotanExcommGuard && window.WotanExcommGuard.isExcommunicado(prof.nickname)) return false;
     return VERIFIED_DRIVERS.has(String(prof.nickname || '').trim().toLowerCase());
   }
   function verifiedSealHtml(prof) {

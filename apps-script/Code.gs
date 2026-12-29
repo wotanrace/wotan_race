@@ -513,6 +513,208 @@ function resolveSession(ss, token) {
   return null;
 }
 
+
+/* ===== EXCOMMUNICADO GUARD (regra fundamental, 2026-12-28) =====
+   Excommunicado sobrepoe TUDO: verificado/Diamond, license tier, selos,
+   acesso verified-only, mural, editar perfil, notificacoes e login.
+   Checado PRIMEIRO, antes de qualquer concessao. Fonte da verdade:
+   https://www.wotanrace.org/data/excommunicado.json (CacheService 5 min);
+   se o fetch falhar, fallback embutido completo (fail-closed, nunca
+   fail-open). Matcher identico ao do site (player-profile.js).
+   Wotan_Race / dono nunca bloqueia. */
+var EXCOMM_FALLBACK_RULES_ = [{"id":"madkilla","label":"mad_killa","exact":["madkilla","mad_killa","madkilla_yt","killa_mad","mad_123_kill"],"required_groups":[["\\bmad(?:d)?\\b","^mad","mad$"],["\\bkill(?:a|ah|er|z|s)?\\b","(?<!s)killa?(?:er|z|s)?"]],"compound_pairs":[["mad","kill"]],"goldMultiplier":1},{"id":"tulipsniper","label":"TulipSniper","exact":["tulipsniper","tulipsn1per","tulip_sniper","tulip_sn1per","tulip sniper","tulip sn1per","snipertulip","sn1pertulip","tulipsniper_yt","tulip_sniper_br","tulip1sniper"],"required_groups":[["\\btul[i1l]p(?:s|z)?\\b","tul[i1l]p"],["\\bsn[i1l]p(?:er|3r|ah|a|z|s)?\\b","sn[i1l]p(?:er|3r|a|z|s)?"]],"compound_pairs":[["tulip","snip"],["snip","tulip"]],"goldMultiplier":1},{"id":"ezragebait","label":"ezragebait","exact":["ezragebait","ez_ragebait","ezrage_bait","ez_rage_bait","ezrageba1t","ezrageb8","ragebait","rage_bait","rageba1t","rageb8","ragebait_ez","ezragebait_yt","ezragebait_br","ez_rage","ezrage"],"required_groups":[["\\brage\\b","r[a4@]g[e3]"],["\\bb[a4@][i1l]t\\b","b[a4@][i1l]t","b8"]],"compound_pairs":[["rage","bait"],["bait","rage"],["ez","rage"]],"goldMultiplier":1},{"id":"auto_domtore","label":"DOM_TORE","exact":["DOM_TORE","domtore"],"required_groups":[],"compound_pairs":[],"goldMultiplier":2},{"id":"auto_domt0re","label":"DOM_T0RE","exact":["DOM_T0RE","domt0re"],"required_groups":[],"compound_pairs":[],"goldMultiplier":2},{"id":"auto_yourdoomt0re","label":"Your_DOOM_T0RE","exact":["Your_DOOM_T0RE","yourdoomt0re"],"required_groups":[],"compound_pairs":[],"goldMultiplier":2},{"id":"auto_zorayz","label":"Zorayz","exact":["Zorayz","zorayz"],"required_groups":[],"compound_pairs":[],"goldMultiplier":1},{"id":"auto_mistanugz","label":"Mista__Nugz","exact":["Mista__Nugz","mistanugz"],"required_groups":[],"compound_pairs":[],"goldMultiplier":3},{"id":"auto_drakkarus","label":"Drakkarus","exact":["Drakkarus","drakkarus"],"required_groups":[],"compound_pairs":[],"goldMultiplier":2},{"id":"auto_krawella","label":"krawella","exact":["krawella"],"required_groups":[],"compound_pairs":[],"goldMultiplier":1,"effectiveFromMs":1798476650349},{"id":"auto_sonofagun","label":"Sonofagun","exact":["Sonofagun","sonofagun"],"required_groups":[],"compound_pairs":[],"goldMultiplier":1,"effectiveFromMs":1798492687790}];
+var EXCOMM_RULES_URL_ = 'https://www.wotanrace.org/data/excommunicado.json';
+
+function excommRules_() {
+  try {
+    var cache = CacheService.getScriptCache();
+    var raw = cache.get('WOTAN_EXCOMM_RULES_V1');
+    if (raw) {
+      var parsed = JSON.parse(raw);
+      if (parsed && Array.isArray(parsed.rules) && parsed.rules.length) return parsed.rules;
+    }
+    var res = UrlFetchApp.fetch(EXCOMM_RULES_URL_ + '?_=' + Math.floor(Date.now() / 60000), { muteHttpExceptions: true });
+    if (res.getResponseCode() === 200) {
+      var data = JSON.parse(res.getContentText() || '{}');
+      if (data && Array.isArray(data.rules) && data.rules.length) {
+        cache.put('WOTAN_EXCOMM_RULES_V1', JSON.stringify({ rules: data.rules }), 300);
+        return data.rules;
+      }
+    }
+  } catch (eExcommRules) {}
+  return EXCOMM_FALLBACK_RULES_;
+}
+
+function matchExcommunicado_(name) {
+  var raw = String(name || '').trim();
+  if (!raw) return null;
+  var lower = raw.toLowerCase();
+  var flat = lower.replace(/[^a-z0-9]+/g, '');
+  if (flat === 'wotanrace') return null;
+  if (/\[BANNED\]/i.test(raw) || raw.indexOf('████') !== -1) {
+    return { matched: true, label: raw, nickname: raw };
+  }
+  var rules = excommRules_();
+  for (var i = 0; i < rules.length; i++) {
+    var rule = rules[i];
+    if (!rule || typeof rule !== 'object') continue;
+    var exact = Array.isArray(rule.exact) ? rule.exact : [];
+    for (var e = 0; e < exact.length; e++) {
+      if (String(exact[e] || '').trim().toLowerCase() === lower) {
+        return { matched: true, label: String(rule.label || raw), nickname: raw };
+      }
+    }
+    var groups = Array.isArray(rule.required_groups) ? rule.required_groups : [];
+    if (groups.length) {
+      var allOk = groups.every(function (grp) {
+        return Array.isArray(grp) && grp.some(function (tok) {
+          var t = String(tok || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+          return t && flat.indexOf(t) !== -1;
+        });
+      });
+      if (allOk) return { matched: true, label: String(rule.label || raw), nickname: raw };
+    }
+    var pairs = Array.isArray(rule.compound_pairs) ? rule.compound_pairs : [];
+    var pairHit = pairs.some(function (pair) {
+      return Array.isArray(pair) && pair.length >= 2 && pair.every(function (tok) {
+        var t = String(tok || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
+        return t && flat.indexOf(t) !== -1;
+      });
+    });
+    if (pairHit) return { matched: true, label: String(rule.label || raw), nickname: raw };
+  }
+  return null;
+}
+
+function excommIsOwnerUser_(user) {
+  if (!user) return false;
+  var em = String(user.email || '').trim().toLowerCase();
+  if (em === 'wotanrace@gmail.com') return true;
+  try { return isAdminUser(user); } catch (eOwner) { return false; }
+}
+
+function excommBlockResponse_(nick, label) {
+  return jsonResponse({
+    ok: false,
+    excommunicated: true,
+    nickname: String(nick || ''),
+    label: String(label || nick || ''),
+    error: 'EXCOMMUNICADO: ha uma ordem de recompensa ativa sobre voce. Nao ha nenhuma seguranca oferecida pelos hoteis e as regras do Continental estao ativas. Corra.'
+  });
+}
+
+function excommBlockForNickname_(nick) {
+  var hit = matchExcommunicado_(nick);
+  return hit ? excommBlockResponse_(String(nick || '').trim(), hit.label) : null;
+}
+
+function excommBlockForUser_(user) {
+  if (!user || excommIsOwnerUser_(user)) return null;
+  var nick = String(user.nickname || '').trim();
+  if (!nick || nick.indexOf('@') !== -1) return null;
+  return excommBlockForNickname_(nick);
+}
+
+/* Resolve sessao com cache curto (token -> nick/email) pra guarda central
+   nao reler a planilha Sessions em toda chamada autenticada. */
+function excommSessionUser_(token) {
+  var clean = String(token || '').trim();
+  if (!clean) return null;
+  try {
+    var cache = CacheService.getScriptCache();
+    var key = 'WOTAN_EXCOMM_SESS_' + computeSha256Hex(clean).slice(0, 40);
+    var raw = cache.get(key);
+    if (raw) {
+      var parsed = JSON.parse(raw);
+      return parsed && parsed.email ? parsed : null;
+    }
+    var vault = (typeof getVaultSpreadsheetFast_ === 'function')
+      ? getVaultSpreadsheetFast_() : getVaultSpreadsheet();
+    var user = resolveSession(vault, clean);
+    var slim = user ? { email: String(user.email || ''), nickname: String(user.nickname || ''), provider: String(user.provider || '') } : null;
+    cache.put(key, JSON.stringify(slim || { email: '' }), 60);
+    return slim;
+  } catch (eExcommSess) {
+    return null;
+  }
+}
+
+/* Acoes server-to-server (chatbot/Discord/worker) com autenticacao propria:
+   sincronizam dados DE excommunicados legitimamente; o bloqueio e da
+   identidade logada no site, nao do sync. Reset/claim sao barrados dentro
+   de issuePlayerClaimCode_ / handlers de redeem. */
+var EXCOMM_EXEMPT_ACTIONS_ = {
+  syncDiscordRegistration: 1, syncDiscordRosterBatch: 1,
+  discordGeneratePlayerClaimCode: 1, manualGeneratePlayerClaimCode: 1,
+  syncDriverProfile: 1, syncChatDriverProfile: 1,
+  syncIngameTournamentRegistration: 1, changeDriverCar: 1,
+  discordSavePlayerCarBlueprint: 1, verifyLiveApiKey: 1, liveApiStatus: 1
+};
+var EXCOMM_AUTH_NICK_ACTIONS_ = {
+  emailLogin: 1, emailRegister: 1, setNickname: 1, claimDriverProfile: 1,
+  redeemPlayerClaimCode: 1, verifyPlayerClaimCode: 1,
+  setPlayerClaimPassword: 1, generatePlayerClaimCode: 1, registerRace: 1
+};
+
+function excommGuardPost_(data, action) {
+  try {
+    if (!data || EXCOMM_EXEMPT_ACTIONS_[action]) return null;
+    if (EXCOMM_AUTH_NICK_ACTIONS_[action]) {
+      var candidates = [data.nickname, data.identifier, data.nick];
+      for (var i = 0; i < candidates.length; i++) {
+        var v = String(candidates[i] || '').trim();
+        if (!v || v.indexOf('@') !== -1) continue;
+        var block = excommBlockForNickname_(v);
+        if (block) return block;
+      }
+      /* login por email de conta excommunicada: resolve o nick da conta */
+      if (action === 'emailLogin') {
+        var identifier = String(data.identifier || data.email || '').trim().toLowerCase();
+        if (identifier && identifier.indexOf('@') !== -1) {
+          var vault = getVaultSpreadsheet();
+          var user = findUserRowByLogin(vault, identifier);
+          var userBlock = excommBlockForUser_(user);
+          if (userBlock) return userBlock;
+        }
+      }
+    }
+    if (data.sessionToken) {
+      var sessionUser = excommSessionUser_(data.sessionToken);
+      var sessionBlock = excommBlockForUser_(sessionUser);
+      if (sessionBlock) return sessionBlock;
+    }
+    return null;
+  } catch (eExcommGuard) {
+    /* fail-closed pros exatos conhecidos mesmo se algo quebrar aqui */
+    try {
+      var nick = String((data && (data.nickname || data.identifier)) || '').trim();
+      if (nick && nick.indexOf('@') === -1) {
+        var lower = nick.toLowerCase();
+        for (var r = 0; r < EXCOMM_FALLBACK_RULES_.length; r++) {
+          var exact = EXCOMM_FALLBACK_RULES_[r].exact || [];
+          for (var e = 0; e < exact.length; e++) {
+            if (String(exact[e] || '').trim().toLowerCase() === lower) {
+              return excommBlockResponse_(nick, EXCOMM_FALLBACK_RULES_[r].label);
+            }
+          }
+        }
+      }
+    } catch (eExcommFallback) {}
+    return null;
+  }
+}
+
+function excommGuardGet_(params) {
+  try {
+    if (!params || !params.session) return null;
+    var sessionUser = excommSessionUser_(params.session);
+    return excommBlockForUser_(sessionUser);
+  } catch (eExcommGet) {
+    return null;
+  }
+}
+/* ===== fim EXCOMMUNICADO GUARD ===== */
+
 function getUserInventory(ss, email) {
   var target = String(email || '').trim().toLowerCase();
   if (!target) return [];
@@ -1154,6 +1356,12 @@ function issueOAuthSessionPayload(email, provider, externalId, avatarUrl, pollId
   try {
     var vault = getVaultSpreadsheet();
     var user = upsertOAuthUser(vault, email, provider, externalId, avatarUrl);
+    var excommOAuthBlock = excommBlockForUser_(user);
+    if (excommOAuthBlock) {
+      payload = { ok: false, excommunicated: true, nickname: String(user.nickname || ''), error: 'EXCOMMUNICADO' };
+      cacheOAuthPollResult(pollId, payload);
+      return payload;
+    }
     var sessionToken = createSessionToken(vault, user.email, provider);
     payload = {
       ok: true,
@@ -1588,6 +1796,8 @@ function doGet(e) {
     }
 
     var action = String(params.action || '').trim();
+    var excommGetBlock = excommGuardGet_(params);
+    if (excommGetBlock) return excommGetBlock;
 
 
     if (action === 'communityStats') {
@@ -1612,7 +1822,7 @@ function doGet(e) {
         for (var ui = 0; ui < userRows.length; ui++) {
           var uEmail = String(userRows[ui][0] || '').trim().toLowerCase();
           var uNick = String(userRows[ui][3] || '').trim();
-          if (uNick && uNick.toLowerCase() !== uEmail) claimedList.push(uNick);
+          if (uNick && uNick.toLowerCase() !== uEmail && !matchExcommunicado_(uNick)) claimedList.push(uNick); /* EXCOMMUNICADO fora da intersecao Diamond */
         }
       }
       return jsonResponse({ ok: true, claimed: claimedList });
@@ -1928,6 +2138,8 @@ function handleGoogleLoginPost(data) {
 
   var vault = getVaultSpreadsheet();
   var user = upsertOAuthUser(vault, info.email, 'google', info.sub || '', info.picture || '');
+  var excommGoogleBlock = excommBlockForUser_(user);
+  if (excommGoogleBlock) return excommGoogleBlock;
   var sessionToken = createSessionToken(vault, user.email, 'google');
   return jsonResponse({
     ok: true,
@@ -2102,6 +2314,8 @@ function handleGeneratePlayerClaimCode_(data) {
 }
 
 function issuePlayerClaimCode_(vault, nickname, issuer, options) {
+  var excommClaimBlock = excommBlockForNickname_(nickname);
+  if (excommClaimBlock) return excommClaimBlock;
   var opts = options && typeof options === 'object' ? options : {};
   var isSelfService = opts.selfService === true;
   if (nickname.length < 2) return jsonResponse({ ok: false, error: 'Enter a valid player nickname.' });
@@ -2321,6 +2535,8 @@ function handleSetPlayerClaimPasswordForLogin_(data) {
     return jsonResponse({ ok: false, error: 'This code expired. Request a new code.' });
   }
   var nickname = String(claim.nickname || '').trim().slice(0, 60);
+  var excommSetPassBlock = excommBlockForNickname_(nickname);
+  if (excommSetPassBlock) return excommSetPassBlock;
   var found = findUserByNicknameForClaim_(vault, nickname);
   if (found.conflict) return jsonResponse({ ok: false, error: 'This nickname is linked to multiple accounts. Contact the site admin.' });
   var users = vault.getSheetByName('Users');
@@ -2346,6 +2562,9 @@ function handleSetPlayerClaimPasswordForLogin_(data) {
 
 function validateAndCheckNickname(vault, rawNick, ownerEmail) {
   var nick = String(rawNick || '').trim().slice(0, 30);
+  if (matchExcommunicado_(nick)) {
+    return { ok: false, excommunicated: true, error: 'EXCOMMUNICADO' };
+  }
   if (nick.length < 2) {
     return { ok: false, error: 'Nickname must have at least 2 characters.' };
   }
@@ -2383,6 +2602,8 @@ function handleEmailRegisterPost(data) {
   if (nickname.length < 2 || nickname.indexOf('@') !== -1) {
     return jsonResponse({ ok: false, error: 'Enter your valid in-game nickname (at least 2 chars, no @).' });
   }
+  var excommRegBlock = excommBlockForNickname_(nickname);
+  if (excommRegBlock) return excommRegBlock;
   var email = rawEmail;
   if (regType === 'nickname') {
     var nickSlug = nickname.toLowerCase().replace(/[^a-z0-9._-]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 42) || 'driver';
@@ -2491,6 +2712,8 @@ function handleEmailLoginPost(data) {
 
   var vault = getVaultSpreadsheet();
   var user = findUserRowByLogin(vault, identifier);
+  var excommLoginBlock = excommBlockForUser_(user);
+  if (excommLoginBlock) return excommLoginBlock;
   if (!user) {
     return jsonResponse({ ok: false, error: 'Account not found. Switch to REGISTER ACCOUNT to create one.' });
   }
@@ -4987,6 +5210,8 @@ function doPost(e) {
     }
 
 
+    var excommPostBlock = excommGuardPost_(data, action);
+    if (excommPostBlock) return excommPostBlock;
     if (action === 'syncDiscordRegistration' || action === 'syncDiscordRosterBatch') return handleDiscordRosterSyncPost_(data);
     if (action === 'discordGeneratePlayerClaimCode') return handleDiscordGeneratePlayerClaimCode_(data);
     if (action === 'manualGeneratePlayerClaimCode') return handleManualGeneratePlayerClaimCode_(data);
@@ -7407,6 +7632,7 @@ var NOTIFICATION_HEADERS_ = ['id', 'target', 'title', 'body', 'link', 'createdAt
 var VERIFIED_DRIVERS_URL_ = 'https://quiet-credit-fb04.wotanrace.workers.dev/verified-drivers';
 
 function isVerifiedDriverNick_(nick) {
+  if (matchExcommunicado_(nick)) return false; /* EXCOMMUNICADO sobrepoe verified-only */
   try {
     var cache = CacheService.getScriptCache();
     var raw = cache.get('WOTAN_VERIFIED_DRIVERS_V1');
