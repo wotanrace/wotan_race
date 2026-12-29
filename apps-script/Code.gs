@@ -2338,7 +2338,7 @@ function issuePlayerClaimCode_(vault, nickname, issuer, options) {
       if (isFinite(createdMs) && createdMs > latestSelfMs) latestSelfMs = createdMs;
     }
     var nowMs = Date.now();
-    if (latestSelfMs > 0 && (nowMs - latestSelfMs) < weekMs) {
+    if (latestSelfMs > 0 && (nowMs - latestSelfMs) < weekMs && !gameTagBugState_(vault, nickname, opts.discordUserId)) {
       var nextMs = latestSelfMs + weekMs;
       var nextIso = new Date(nextMs).toISOString();
       var remainingMs = nextMs - nowMs;
@@ -2485,6 +2485,27 @@ function claimAccountForGameTag_(vault, nickname, issuer) {
     return { user: real, conflict: false, recoveredAlias: true };
   }
   return { user: user, conflict: false };
+}
+
+/* True only in the exact bug state above (synthetic GameTag duplicate plus a
+   real alias account for the same Discord possession proof). Used to let the
+   affected player generate the replacement token without weakening the
+   general 1-per-week self-service limit. Read-only. */
+function gameTagBugState_(vault, nickname, discordId) {
+  var found = findUserByNicknameForClaim_(vault, nickname);
+  if (!found.user || String(found.user.provider || '') !== 'player_claim' ||
+      !/@player\.wotanrace\.org$/.test(String(found.user.email || '').toLowerCase())) return false;
+  var dp = vault.getSheetByName('DriverProfiles');
+  if (!dp || dp.getLastRow() < 2) return false;
+  var profiles = dp.getRange(2, 1, dp.getLastRow() - 1, 12).getDisplayValues();
+  for (var i = 0; i < profiles.length; i++) {
+    if (String(profiles[i][8] || '').trim() !== String(discordId || '').trim()) continue;
+    var alias = String(profiles[i][1] || '').trim();
+    if (!alias || alias.toLowerCase() === nickname.toLowerCase()) continue;
+    var aliasFound = findUserByNicknameForClaim_(vault, alias);
+    if (aliasFound.user && !/@player\.wotanrace\.org$/.test(String(aliasFound.user.email || '').toLowerCase())) return true;
+  }
+  return false;
 }
 
 function handleRedeemPlayerClaimCode_(data) {
