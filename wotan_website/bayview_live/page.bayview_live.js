@@ -1066,7 +1066,7 @@
           </div>
           <div id="bvRankingBody" class="bv-ranking-body">
             <div id="bvDoombotControls" class="bv-doombot-controls-row" hidden>
-              <p class="bv-doombot-note" role="note"><strong>⚠ DOOMBOT DOES NOT BAN ANYONE.</strong> Forensic statistical analysis by Wotan — it never issues an excommunicado order; it delivers clean data to be analyzed together with the race replays, which are fundamental to every bounty hunt / excommunicado analysis. The % column is the 0–100 index expressed as a percentage (estimated probability by the index, not a literal statistical probability). Same score as the DOOMBOT section inside each driver's profile STATISTICS. Top 100 by wins + 3 excommunicado drivers — named in red here and in the TOTAL RANKING as EXCOMMUNICADO records (no competitive position, no last wins, no times); they stay banned, their wins stay redistributed and they never displace a legitimate driver.</p>
+              <p class="bv-doombot-note" role="note"><strong>⚠ DOOMBOT DOES NOT BAN ANYONE.</strong> Forensic statistical analysis by Wotan — it never issues an excommunicado order; it delivers clean data to be analyzed together with the race replays, which are fundamental to every bounty hunt / excommunicado analysis. The % column is the 0–100 index expressed as a percentage (estimated probability by the index, not a literal statistical probability). Same score as the DOOMBOT section inside each driver's profile STATISTICS. Top 100 by wins + 4 excommunicado drivers — named in red here and in the TOTAL RANKING as EXCOMMUNICADO records (no competitive position, no last wins, no times); they stay banned, their wins stay redistributed and they never displace a legitimate driver.</p>
               <div class="bv-doombot-controls-bar">
                 <label class="bv-doombot-band-wrap"><span class="bv-filter-prefix"><span class="bv-filter-slash">//</span> BAND</span>
                   <select id="bvDoombotBand" class="bv-doombot-band-select" aria-label="Filter DOOMBOT table by band">
@@ -1082,7 +1082,7 @@
                   <button type="button" class="bv-doombot-sort-btn is-active" data-doombot-sort="suspect" aria-pressed="true">MOST SUSPECT FIRST</button>
                   <button type="button" class="bv-doombot-sort-btn" data-doombot-sort="clean" aria-pressed="false">CLEANEST FIRST</button>
                 </div>
-                <span id="bvDoombotCount" class="bv-doombot-count" aria-live="polite">— / 103</span>
+                <span id="bvDoombotCount" class="bv-doombot-count" aria-live="polite">— / 104</span>
               </div>
             </div>
             <div class="bv-table-wrap">
@@ -1325,7 +1325,7 @@
     let doombotActivated = false;
     let doombotLoadStarted = false;
     let doombotData = null;
-    let doombotExcomRows = null; // 3 excommunicado drivers (DOOMBOT table + red named rows in TOTAL RANKING)
+    let doombotExcomRows = null; // 4 excommunicado drivers (DOOMBOT table + red named rows in TOTAL RANKING)
     let excommNamedRows = null; // same dataset, for TOTAL RANKING red rows
     let excommNamedLoadStarted = false;
     function loadExcommNamedRows() {
@@ -1336,7 +1336,7 @@
       if (api && typeof api.loadExcom === 'function') {
         api.loadExcom().then(map => done(Array.from(map.values()))).catch(() => done([]));
       } else {
-        fetch('/data/doombot_excommunicado.json?v=20261228excomm2').then(r => r.ok ? r.json() : null)
+        fetch('/data/doombot_excommunicado.json?v=20261229doombot6').then(r => r.ok ? r.json() : null)
           .then(d => done((d && Array.isArray(d.drivers)) ? d.drivers : [])).catch(() => done([]));
       }
     }
@@ -3436,7 +3436,7 @@
       if (rankingTableEl) rankingTableEl.classList.toggle('bv-doombot-rank-table', doombotMode);
       if (doombotMode) {
         if (searchInput) searchInput.placeholder = 'Search driver...';
-        if (rankingTitleEl) rankingTitleEl.innerHTML = 'DOOMBOT <span class="hud-header-accent">//</span> FORENSIC TABLE · TOP 100 + 3 EXCOMMUNICADO';
+        if (rankingTitleEl) rankingTitleEl.innerHTML = 'DOOMBOT <span class="hud-header-accent">//</span> FORENSIC TABLE · TOP 100 + 4 EXCOMMUNICADO';
         if (rankingHeadRow) {
           rankingHeadRow.innerHTML = `
             <th class="bv-th-pos">#</th><th class="bv-th-driver">NICKNAME</th>
@@ -4051,11 +4051,11 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
       const doombotTbody = rankingTbody;
       if (doombotLoadError) {
         doombotTbody.innerHTML = '<tr><td colspan="8" class="bv-empty">DOOMBOT could not read the official history right now. Reload the page to try again.</td></tr>';
-        if (doombotCountEl) doombotCountEl.textContent = '— / 103';
+        if (doombotCountEl) doombotCountEl.textContent = '— / 104';
         return;
       }
       if (!doombotData || doombotExcomRows === null || !window.WotanDoombot) {
-        doombotTbody.innerHTML = '<tr><td colspan="8" class="bv-empty">DOOMBOT IS READING THE OFFICIAL HISTORY… loading every registered race to score the top 100 + 3 excommunicado. This can take a few seconds.</td></tr>';
+        doombotTbody.innerHTML = '<tr><td colspan="8" class="bv-empty">DOOMBOT IS READING THE OFFICIAL HISTORY… loading every registered race to score the top 100 + 4 excommunicado. This can take a few seconds.</td></tr>';
         return;
       }
       const top = doombotTop100();
