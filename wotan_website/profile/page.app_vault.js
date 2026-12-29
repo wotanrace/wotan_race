@@ -2393,11 +2393,48 @@
         </div>
       `;
 
+
+      // "Almost verified" notification (2026-12-28): shown ONLY to a signed-in
+      // site account that is NOT yet VERIFIED - RACER (Discord + site account)
+      // and never to an excommunicado. It is computed live, so it can never
+      // duplicate: one card while eligible, gone the moment DOOMBOT verifies
+      // the driver. Read state is per-nickname in localStorage.
+      const almostVerifiedState = async (nick) => {
+        const nickKey = String(nick || '').trim().toLowerCase();
+        if (!nickKey) return null;
+        if (window.WotanExcommGuard && window.WotanExcommGuard.isExcommunicado(nick)) return null;
+        try {
+          const vr = await fetch('https://quiet-credit-fb04.wotanrace.workers.dev/verified-drivers', { cache: 'no-store' });
+          const vj = vr.ok ? await vr.json() : null;
+          if (!vj || !Array.isArray(vj.nicknames)) return null; // fail closed
+          if (vj.nicknames.some(n => String(n).trim().toLowerCase() === nickKey)) return null;
+        } catch (_) { return null; }
+        let read = false;
+        try { read = localStorage.getItem('wotan_almost_verified_read_' + nickKey) === '1'; } catch (_) {}
+        return { read };
+      };
+      const almostVerifiedCardHtml = (read) => `
+              <article id="almostVerifiedNotif" style="border:1px solid ${read ? 'rgba(255,255,255,.12)' : 'rgba(47,128,255,.65)'};border-radius:10px;padding:12px 14px;margin-bottom:10px;background:${read ? 'rgba(255,255,255,.02)' : 'rgba(47,128,255,.08)'};">
+                <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;align-items:center;">
+                  <strong>${read ? '' : '🔔 '}YOUR VERIFIED TAG IS ALMOST YOURS</strong>
+                  <span style="display:inline-flex;align-items:center;gap:6px;border:1px solid rgba(47,128,255,.7);border-radius:999px;padding:3px 10px 3px 5px;background:rgba(47,128,255,.14);font-size:11px;font-weight:900;letter-spacing:.06em;color:#9ec5ff;">
+                    <svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#2f80ff" d="M12 1.8l2.5 2 3.1-.4 1 3 3 1-.4 3.1 2 2.5-2 2.5.4 3.1-3 1-1 3-3.1-.4-2.5 2-2.5-2-3.1.4-1-3-3-1 .4-3.1-2-2.5 2-2.5-.4-3.1 3-1 1-3 3.1.4z"/><path fill="#fff" d="M10.6 15.6l-3-3 1.4-1.4 1.6 1.6 4.4-4.4 1.4 1.4z"/></svg>
+                    VERIFIED — RACER
+                  </span>
+                </div>
+                <p style="margin:8px 0 0;">Your profile is about to earn the <strong>VERIFIED — RACER</strong> tag. To claim it, all you have to do is join the <strong>Wotan_Race</strong> Discord. Your account already exists here on the site, so the moment you join the Discord, <strong>DOOMBOT</strong> will upgrade your tag to verified automatically.</p>
+                <p style="margin:10px 0 0;"><a href="https://discord.gg/exwPFsSKb" target="_blank" rel="noopener" style="display:inline-block;border:1px solid rgba(47,128,255,.7);border-radius:8px;padding:8px 14px;font-weight:900;color:#9ec5ff;text-decoration:none;">JOIN THE WOTAN_RACE DISCORD →</a></p>
+              </article>`;
+
       const tabBody = document.getElementById('profileTabBody');
       if (vaultState.user && vaultState.sessionToken) {
-        apiPostAction({ action: 'getNotifications', sessionToken: vaultState.sessionToken }).then(res => {
+        Promise.all([
+          apiPostAction({ action: 'getNotifications', sessionToken: vaultState.sessionToken }).catch(() => null),
+          almostVerifiedState(vaultState.user && vaultState.user.nickname)
+        ]).then(([res, almost]) => {
           const badge = document.getElementById('profNotifBadge');
-          if (badge && res && res.ok && res.unread > 0) { badge.textContent = String(res.unread); badge.style.display = 'inline-block'; }
+          const total = ((res && res.ok && res.unread) || 0) + (almost && !almost.read ? 1 : 0);
+          if (badge && total > 0) { badge.textContent = String(total); badge.style.display = 'inline-block'; }
         }).catch(() => null);
       }
       let activeProfTab = window.location.hash === '#spotify' && canEditOwnAvatar(vaultState.user)
@@ -2777,7 +2814,9 @@
             const listEl = document.getElementById('profileNotifList');
             if (!res || !res.ok) throw new Error((res && res.error) || 'Falha ao carregar.');
             const items = res.notifications || [];
-            listEl.innerHTML = items.length ? items.map(n => `
+            const almost = await almostVerifiedState(user && user.nickname);
+            const almostHtml = almost ? almostVerifiedCardHtml(almost.read) : '';
+            listEl.innerHTML = almostHtml + (items.length ? items.map(n => `
               <article style="border:1px solid ${n.read ? 'rgba(255,255,255,.12)' : 'rgba(251,191,36,.55)'};border-radius:10px;padding:12px 14px;margin-bottom:10px;background:${n.read ? 'rgba(255,255,255,.02)' : 'rgba(251,191,36,.07)'};">
                 <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;">
                   <strong>${n.read ? '' : '🔔 '}${escapeHtml(n.title)}</strong>
@@ -2786,8 +2825,11 @@
                 <p style="margin:6px 0 0;">${escapeHtml(n.body)}</p>
                 ${n.link ? `<p style="margin:8px 0 0;"><a href="${escapeHtml(n.link)}" ${/^https:/.test(n.link) ? 'target="_blank" rel="noopener"' : ''}>ABRIR →</a></p>` : ''}
               </article>`).join('')
-              : '<p class="auth-modal-desc">Nenhuma notificação por aqui ainda. Quando rolar novidade, o sininho avisa. 🔔</p>';
-            if (res.unread > 0) {
+              : (almostHtml ? '' : '<p class="auth-modal-desc">Nenhuma notificação por aqui ainda. Quando rolar novidade, o sininho avisa. 🔔</p>'));
+            if (almost && !almost.read) {
+              try { localStorage.setItem('wotan_almost_verified_read_' + String(user.nickname || '').trim().toLowerCase(), '1'); } catch (_) {}
+            }
+            if (res.unread > 0 || (almost && !almost.read)) {
               await apiPostAction({ action: 'markNotificationsRead', sessionToken: vaultState.sessionToken }).catch(() => null);
               const badge = document.getElementById('profNotifBadge');
               if (badge) badge.style.display = 'none';
