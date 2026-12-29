@@ -64,17 +64,27 @@
   // [live-quick-pure:start]
   // Pure helpers for the wotan-live-quick worker state (no DOM, unit-tested
   // by extracting this block in node).
-  // Owner state machine (2026-12-29): WAITING (lineup, before start) ->
-  // RACING (game popup appeared, nobody finished) -> FINISHED (>=1 finished
-  // in the popup, winner exists, 60s countdown for the rest) -> COOLDOWN ->
-  // next WAITING. There is no READY/STANDBY display state.
-  // Worker contract: {type:"state", seq, receivedAt,
-  //   phase:"waiting"|"racing"|"finished"|"cooldown",
+  // Owner phase codes (2026-12-29, literal numbering): 1=WAITING (lineup,
+  // no countdown) -> 3=ABOUT TO START (start countdown running) ->
+  // 2=RACING (game popup, nobody finished) -> 4=FINISHED/winner loading
+  // (>=1 finished, 60s countdown) -> back to 1. Cooldown is 1, no new
+  // code. The emitter POSTs only on change (no keepalive); clocks and
+  // countdowns are extrapolated here from startsAt/startedAt/finishEndsAt.
+  // Worker contract: {type:"state", seq, receivedAt, phase:1|3|2|4,
   //   track, finishedCount, secondsLeft, finishEndsAt, winner, totalRacers,
   //   startsAt, startedAt, cooldownEndsAt, raceId, raceNumber, ...}.
-  // Legacy status:"standby"|"running" is still accepted and derived into a
-  // phase so the current emitter keeps working until it sends phase/popup data.
-  const RACE_PHASES = ['waiting', 'racing', 'finished', 'cooldown'];
+  // Legacy phase strings and status:"standby"|"running" are still accepted
+  // during the transition (old emitter until the owner restarts the chat).
+  const RACE_PHASES = ['waiting', 'about', 'racing', 'finished', 'cooldown'];
+  const PHASE_CODE_LABELS = { 1: 'WAITING', 3: 'ABOUT TO START', 2: 'RACING', 4: 'FINISHED' };
+  function decodePhaseCode(phase) {
+    if (phase === 1) return 'waiting';
+    if (phase === 3) return 'about';
+    if (phase === 2) return 'racing';
+    if (phase === 4) return 'finished';
+    if (typeof phase === 'string' && RACE_PHASES.includes(phase)) return phase;
+    return null;
+  }
   function raceNum(v) {
     return Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : null;
   }
@@ -92,25 +102,28 @@
     }
     const cooldownEndsAt = raceNum(t.cooldownEndsAt);
     const finishedCount = raceCount(t.finishedCount);
-    let phase = RACE_PHASES.includes(t.phase) ? t.phase : null;
+    let phase = decodePhaseCode(t.phase);
     if (finishedCount !== null && finishedCount >= 1) phase = 'finished';
     if (!phase) {
       if (finishEndsAt && finishEndsAt > nowMs) phase = 'finished';
-      else if (startsAt && startsAt > nowMs) phase = 'waiting';
+      else if (startsAt && startsAt > nowMs) phase = 'about';
       else if (t.status === 'running' || t.active || startedAt) phase = 'racing';
       else if (cooldownEndsAt && cooldownEndsAt > nowMs) phase = 'cooldown';
       else phase = 'waiting';
     }
-    // Local clock transitions between worker messages (250ms hero tick).
-    if (phase === 'waiting' && startsAt && startsAt <= nowMs) phase = 'racing';
+    // 1 with a future startsAt is really 3 (legacy string / stale code).
+    if (phase === 'waiting' && startsAt && startsAt > nowMs) phase = 'about';
+    // Local clock transitions between worker messages (250ms hero tick);
+    // no POST is needed for these, the anchors carry the time.
+    if ((phase === 'waiting' || phase === 'about') && startsAt && startsAt <= nowMs) phase = 'racing';
     if (phase === 'finished' && finishEndsAt && finishEndsAt <= nowMs) phase = 'cooldown';
     if (phase === 'cooldown' && cooldownEndsAt && cooldownEndsAt <= nowMs) phase = 'waiting';
-    if (phase === 'cooldown' && startsAt && startsAt > nowMs && (!cooldownEndsAt || startsAt <= cooldownEndsAt)) phase = 'waiting';
+    if (phase === 'cooldown' && startsAt && startsAt > nowMs && (!cooldownEndsAt || startsAt <= cooldownEndsAt)) phase = 'about';
     return { phase, startsAt, startedAt, finishEndsAt, cooldownEndsAt, finishedCount, secondsLeft };
   }
   function mapLiveQuickState(s, nowMs) {
     if (!s || typeof s !== 'object') return null;
-    const hasPhase = RACE_PHASES.includes(s.phase);
+    const hasPhase = decodePhaseCode(s.phase) !== null;
     if (!hasPhase && s.status !== 'standby' && s.status !== 'running') return null;
     const receivedAt = raceNum(s.receivedAt) || nowMs;
     const derived = deriveRacePhase(Object.assign({}, s, { receivedAt }), nowMs);
@@ -126,6 +139,7 @@
       receivedAt: receivedAt,
       status: s.status || null,
       phase: derived.phase,
+      phaseCode: [1, 3, 2, 4].includes(s.phase) ? s.phase : null,
       track: typeof s.track === 'string' && s.track.trim() ? s.track.trim() : null,
       finishedCount: derived.finishedCount,
       secondsLeft: derived.secondsLeft,
@@ -164,8 +178,9 @@
     }
     const track = typeof t.track === 'string' && t.track.trim() ? t.track.trim().toUpperCase() : '';
     const total = raceCount(t.totalRacers);
-    if (d.phase === 'waiting') {
-      return { phase: d.phase, leftClass: 'is-countdown', leftValue: 'WAITING',
+    if (d.phase === 'waiting' || d.phase === 'about') {
+      return { phase: d.phase, leftClass: 'is-countdown',
+        leftValue: d.phase === 'about' ? PHASE_CODE_LABELS[3] : PHASE_CODE_LABELS[1],
         rightClass: 'is-idle', rightLabel: d.startsAt && d.startsAt > nowMs ? 'STARTS IN' : (track || 'LINEUP'),
         rightValue: d.startsAt && d.startsAt > nowMs ? formatRaceClock(d.startsAt - nowMs)
           : (total ? total + ' RACERS' : '--:--'),
@@ -1086,8 +1101,10 @@
       const base = LQ_BACKOFF_MS[Math.min(lqAttempt, LQ_BACKOFF_MS.length - 1)];
       return base + Math.floor(Math.random() * base * 0.25);
     };
-    const lqFresh = () => Boolean(LIVE_QUICK_BASE) && lqWsOpen && lqLastMsgLocalAt > 0 &&
-      (Date.now() - lqLastMsgLocalAt) < 20000;
+    // Freshness = WebSocket connected + a state received. The emitter
+    // POSTs only on change (no keepalive), so message age must NOT drop
+    // the LIVE pill; a dead socket is caught by the ping/pong watchdog.
+    const lqFresh = () => Boolean(LIVE_QUICK_BASE) && lqWsOpen && lqLastMsgLocalAt > 0;
     // Pill: LIVE while the WS channel is fresh, even if GitHub revisions
     // have not matched yet (that mismatch was the visible UPDATE - SYNC lag).
     const reportStatus = (kind, msg) => {
@@ -1219,8 +1236,7 @@
 
         // GitHub timer is the final fallback: never overwrite a fresh
         // live-quick state (WS or /state fallback) with it.
-        if (timer && typeof timer === 'object' &&
-            (!lqLastMsgLocalAt || (Date.now() - lqLastMsgLocalAt) >= 20000)) {
+        if (timer && typeof timer === 'object' && !lqFresh()) {
           onData(null, 'timer', timer, Date.now());
         }
 
