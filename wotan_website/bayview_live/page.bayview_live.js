@@ -63,29 +63,78 @@
 
   // [live-quick-pure:start]
   // Pure helpers for the wotan-live-quick worker state (no DOM, unit-tested
-  // by extracting this block in node). Contract: {type:"state", seq,
-  // receivedAt, status:"standby"|"running", startedAt, endsAt, winner,
-  // startsAt, finishEndsAt, raceId, raceNumber, active, near, text, ...}.
-  // startsAt = future start (countdown), startedAt = start already passed,
-  // winner = last known winner (may belong to the previous race).
+  // by extracting this block in node).
+  // Owner state machine (2026-12-29): WAITING (lineup, before start) ->
+  // RACING (game popup appeared, nobody finished) -> FINISHED (>=1 finished
+  // in the popup, winner exists, 60s countdown for the rest) -> COOLDOWN ->
+  // next WAITING. There is no READY/STANDBY display state.
+  // Worker contract: {type:"state", seq, receivedAt,
+  //   phase:"waiting"|"racing"|"finished"|"cooldown",
+  //   track, finishedCount, secondsLeft, finishEndsAt, winner, totalRacers,
+  //   startsAt, startedAt, cooldownEndsAt, raceId, raceNumber, ...}.
+  // Legacy status:"standby"|"running" is still accepted and derived into a
+  // phase so the current emitter keeps working until it sends phase/popup data.
+  const RACE_PHASES = ['waiting', 'racing', 'finished', 'cooldown'];
+  function raceNum(v) {
+    return Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : null;
+  }
+  function raceCount(v) {
+    return Number.isFinite(Number(v)) && Number(v) >= 0 ? Math.floor(Number(v)) : null;
+  }
+  function deriveRacePhase(input, nowMs) {
+    const t = input || {};
+    const startsAt = raceNum(t.startsAt) || (t.active ? raceNum(t.endsAt) : null);
+    const startedAt = raceNum(t.startedAt) || (startsAt && startsAt <= nowMs ? startsAt : null);
+    let finishEndsAt = raceNum(t.finishEndsAt);
+    const secondsLeft = raceCount(t.secondsLeft);
+    if (!finishEndsAt && secondsLeft !== null && raceNum(t.receivedAt || t.updatedAt)) {
+      finishEndsAt = Number(t.receivedAt || t.updatedAt) + secondsLeft * 1000;
+    }
+    const cooldownEndsAt = raceNum(t.cooldownEndsAt);
+    const finishedCount = raceCount(t.finishedCount);
+    let phase = RACE_PHASES.includes(t.phase) ? t.phase : null;
+    if (finishedCount !== null && finishedCount >= 1) phase = 'finished';
+    if (!phase) {
+      if (finishEndsAt && finishEndsAt > nowMs) phase = 'finished';
+      else if (startsAt && startsAt > nowMs) phase = 'waiting';
+      else if (t.status === 'running' || t.active || startedAt) phase = 'racing';
+      else if (cooldownEndsAt && cooldownEndsAt > nowMs) phase = 'cooldown';
+      else phase = 'waiting';
+    }
+    // Local clock transitions between worker messages (250ms hero tick).
+    if (phase === 'waiting' && startsAt && startsAt <= nowMs) phase = 'racing';
+    if (phase === 'finished' && finishEndsAt && finishEndsAt <= nowMs) phase = 'cooldown';
+    if (phase === 'cooldown' && cooldownEndsAt && cooldownEndsAt <= nowMs) phase = 'waiting';
+    if (phase === 'cooldown' && startsAt && startsAt > nowMs && (!cooldownEndsAt || startsAt <= cooldownEndsAt)) phase = 'waiting';
+    return { phase, startsAt, startedAt, finishEndsAt, cooldownEndsAt, finishedCount, secondsLeft };
+  }
   function mapLiveQuickState(s, nowMs) {
     if (!s || typeof s !== 'object') return null;
-    if (s.status !== 'standby' && s.status !== 'running') return null;
-    const num = v => (Number.isFinite(Number(v)) && Number(v) > 0 ? Number(v) : null);
-    const startsAt = num(s.startsAt);
-    const startedAt = num(s.startedAt);
+    const hasPhase = RACE_PHASES.includes(s.phase);
+    if (!hasPhase && s.status !== 'standby' && s.status !== 'running') return null;
+    const receivedAt = raceNum(s.receivedAt) || nowMs;
+    const derived = deriveRacePhase(Object.assign({}, s, { receivedAt }), nowMs);
     const winner = (typeof s.winner === 'string' && s.winner.trim()) ? s.winner.trim() : null;
     return {
-      // timer.json semantics the hero already consumes: endsAt = start instant.
-      active: s.status === 'running' || (startsAt !== null && startsAt > nowMs),
-      endsAt: startsAt || startedAt || null,
-      finishEndsAt: num(s.finishEndsAt),
+      // Compatibility fields for existing consumers; display uses phase.
+      active: derived.phase === 'racing' || derived.phase === 'finished' ||
+        (derived.startsAt !== null && derived.startsAt > nowMs),
+      endsAt: derived.startsAt || derived.startedAt || null,
+      finishEndsAt: derived.finishEndsAt,
       source: 'live-quick',
-      updatedAt: num(s.receivedAt) || nowMs,
-      status: s.status,
-      startsAt: startsAt,
-      startedAt: startedAt,
-      raceEndsAt: num(s.endsAt),
+      updatedAt: receivedAt,
+      receivedAt: receivedAt,
+      status: s.status || null,
+      phase: derived.phase,
+      track: typeof s.track === 'string' && s.track.trim() ? s.track.trim() : null,
+      finishedCount: derived.finishedCount,
+      secondsLeft: derived.secondsLeft,
+      totalRacers: raceCount(s.totalRacers),
+      moreCount: raceCount(s.moreCount),
+      cooldownEndsAt: derived.cooldownEndsAt,
+      startsAt: derived.startsAt,
+      startedAt: derived.startedAt,
+      raceEndsAt: raceNum(s.endsAt),
       winner: winner,
       raceId: (typeof s.raceId === 'string' && s.raceId) ? s.raceId : null,
       raceNumber: Number(s.raceNumber) > 0 ? Math.floor(Number(s.raceNumber)) : 0,
@@ -95,6 +144,67 @@
       heartbeat: Boolean(s.heartbeat),
     };
   }
+  function formatRaceClock(ms, floor) {
+    const totalSec = Math.max(0, floor ? Math.floor(ms / 1000) : Math.ceil(ms / 1000));
+    return String(Math.floor(totalSec / 60)).padStart(2, '0') + ':' + String(totalSec % 60).padStart(2, '0');
+  }
+  // Hero slots for a phase. ctx: {winnerName, lastFinMs, partialFinishEndsAt}.
+  function raceHeroState(timer, nowMs, ctx) {
+    const c = ctx || {};
+    const t = Object.assign({}, timer || {});
+    if (!raceNum(t.finishEndsAt) && raceNum(c.partialFinishEndsAt) && Number(c.partialFinishEndsAt) > nowMs) {
+      t.finishEndsAt = Number(c.partialFinishEndsAt);
+      if (raceCount(t.finishedCount) === null) t.finishedCount = 1;
+    }
+    let d = deriveRacePhase(t, nowMs);
+    // GitHub fallback without popup data: a just-finished board race is the
+    // cooldown window, then plain WAITING. Never READY/STANDBY.
+    if (!timer && raceNum(c.lastFinMs) && nowMs - Number(c.lastFinMs) < 60000) {
+      d = Object.assign({}, d, { phase: 'cooldown', cooldownEndsAt: Number(c.lastFinMs) + 60000 });
+    }
+    const track = typeof t.track === 'string' && t.track.trim() ? t.track.trim().toUpperCase() : '';
+    const total = raceCount(t.totalRacers);
+    if (d.phase === 'waiting') {
+      return { phase: d.phase, leftClass: 'is-countdown', leftValue: 'WAITING',
+        rightClass: 'is-idle', rightLabel: d.startsAt && d.startsAt > nowMs ? 'STARTS IN' : (track || 'LINEUP'),
+        rightValue: d.startsAt && d.startsAt > nowMs ? formatRaceClock(d.startsAt - nowMs)
+          : (total ? total + ' RACERS' : '--:--'),
+        finishedCount: d.finishedCount, totalRacers: total };
+    }
+    if (d.phase === 'racing') {
+      const base = d.startedAt || d.startsAt;
+      return { phase: d.phase, leftClass: 'is-racing', leftValue: 'RACING',
+        rightClass: 'is-running', rightLabel: track || 'ELAPSED',
+        rightValue: base ? '+' + formatRaceClock(nowMs - base, true) : '+00:00',
+        finishedCount: d.finishedCount, totalRacers: total };
+    }
+    if (d.phase === 'finished') {
+      const leftMs = d.finishEndsAt ? d.finishEndsAt - nowMs
+        : (d.secondsLeft !== null ? d.secondsLeft * 1000 : 60000);
+      const winnerName = typeof c.winnerName === 'string' ? c.winnerName.trim() : '';
+      return { phase: d.phase, leftClass: 'is-finishing', leftValue: 'FINISHED',
+        rightClass: 'is-finishing',
+        rightLabel: winnerName || (d.finishedCount ? d.finishedCount + ' FINISHED' : 'WINNER'),
+        rightValue: formatRaceClock(leftMs) + ' LEFT',
+        finishedCount: d.finishedCount, totalRacers: total };
+    }
+    const cdTarget = d.cooldownEndsAt || d.startsAt;
+    return { phase: 'cooldown', leftClass: 'is-done', leftValue: 'COOLDOWN',
+      rightClass: 'is-idle', rightLabel: 'NEXT RACE',
+      rightValue: cdTarget && cdTarget > nowMs ? formatRaceClock(cdTarget - nowMs) : '--:--',
+      finishedCount: d.finishedCount, totalRacers: total };
+  }
+  // Grid totals: players received may be capped upstream (25 today) while the
+  // game table says e.g. 24 shown + "14 more" = 38, up to ~100 racers.
+  function raceGridSummary(race) {
+    const players = race && Array.isArray(race.players) ? race.players : [];
+    const shown = players.length;
+    const total = Math.max(shown,
+      raceCount(race && race.totalRacers) || 0,
+      raceCount(race && race.totalRows) || 0,
+      shown + (raceCount(race && race.moreCount) || 0));
+    return { shown, total, more: Math.max(0, total - shown) };
+  }
 
   // Winner is only NEW when the board has not counted that race yet
   // (raceNumber > board totalRaces) or, without a usable raceNumber/board,
@@ -102,9 +212,9 @@
   // is never new, even if raceId changed after load.
   function isLiveQuickWinnerNew(mapped, boardTotalRaces, raceIdChanged) {
     if (!mapped || !mapped.winner) return false;
-    const raceNum = Number(mapped.raceNumber || 0);
+    const raceNum2 = Number(mapped.raceNumber || 0);
     const board = Number(boardTotalRaces || 0);
-    if (raceNum > 0 && board > 0) return raceNum > board;
+    if (raceNum2 > 0 && board > 0) return raceNum2 > board;
     return Boolean(raceIdChanged);
   }
 
@@ -311,7 +421,13 @@
       winnerTime: wt,
       winnerPrize: wp > 0 ? ('$' + wp.toLocaleString('en-US')) : '',
       final: Boolean(flags & 1),
-      totalRows: players.length,
+      // Full grid size from the game table ("N more" included); players[]
+      // may still be capped upstream, so total can exceed players.length.
+      totalRacers: Math.max(players.length, Number(rec[11]) || 0,
+        players.length + (Number(rec[12]) || 0)),
+      moreCount: Math.max(0, Number(rec[12]) || 0),
+      totalRows: Math.max(players.length, Number(rec[11]) || 0,
+        players.length + (Number(rec[12]) || 0)),
       players: players
     };
     if (rec.length > 10 && rec[10]) {
@@ -816,8 +932,12 @@
     document.querySelectorAll('[data-time-zone-heading]').forEach(node => { node.textContent = zone.tag; });
   }
 
-  function renderPlayersGrid(players, limit, profileLookup, bountyHuntActive) {
-    const slice = Array.isArray(players) ? (limit ? players.slice(0, limit) : players) : [];
+  function renderPlayersGrid(players, limit, profileLookup, bountyHuntActive, raceTotals) {
+    const allPlayers = Array.isArray(players) ? players : [];
+    const slice = limit ? allPlayers.slice(0, limit) : allPlayers;
+    const summary = raceGridSummary(Object.assign({}, raceTotals || {}, { players: allPlayers }));
+    const moreHtml = summary.more > 0
+      ? `<div class="bv-players-more">+${summary.more} MORE · ${summary.total} RACERS</div>` : '';
     if (!slice.length) return '<div class="bv-empty">No race grid data yet.</div>';
     return `<div class="bv-players-grid">${slice.map(pl => {
       const isDq = Boolean(pl.censored || pl.banned || isBannedDriverName(pl.name) || String(pl.pos || '').toUpperCase() === 'DQ' || pl.state === 'dq');
@@ -860,7 +980,7 @@
           </div>
         </div>
       `;
-    }).join('')}</div>`;
+    }).join('')}${moreHtml}</div>`;
   }
 
   function raceIdentityKey(race) {
@@ -2862,59 +2982,34 @@
       const d = state.data || {};
       const lastRace = d.lastRace || (d.races && d.races[0]) || null;
       const lastFinMs = toEpochMs(lastRace && (lastRace.finishedAt || lastRace.updatedAt)) || 0;
-
-      const hasStartEnds = Boolean(tm && tm.active && Number.isFinite(Number(tm.endsAt)) && Number(tm.endsAt) > 0);
-      const startEndsAt = hasStartEnds ? Number(tm.endsAt) : 0;
-      const startedAtMs = tm && Number.isFinite(Number(tm.startedAt)) && Number(tm.startedAt) > 0 ? Number(tm.startedAt) : 0;
-      const lqStatus = tm && tm.source === 'live-quick' ? tm.status : null;
       // Winner from the worker is the last known one: only a NEW winner
-      // (race not counted by the board yet) is shown in the hero, and never
+      // (race not counted by the board yet) is named in the hero, and never
       // a banned/excommunicado name.
       const winnerIsNew = Boolean(tm && tm.source === 'live-quick' &&
         isLiveQuickWinnerNew(tm, Number(d.totalRaces || 0), tm.winnerRaceIdChanged));
       const winnerName = winnerIsNew && !isBannedDriverName(tm.winner) ? String(tm.winner).trim() : '';
-      const raceSettledAfterStart = winnerIsNew ||
-        (startEndsAt > 0 && lastRace && lastRace.final !== false && lastFinMs >= (startEndsAt - 2000));
-      const tmFinishAt = tm && Number.isFinite(Number(tm.finishEndsAt)) && Number(tm.finishEndsAt) > 0 ? Number(tm.finishEndsAt) : 0;
-      const partialFinAt = (lastRace && lastRace.final === false && Number(lastRace.stillRacing || 0) > 0 && lastFinMs > 0 && (!hasStartEnds || lastFinMs >= (startEndsAt - 3000)))
-        ? (lastFinMs + 60000)
-        : 0;
-      const finTarget = tmFinishAt > nowMs ? tmFinishAt : (partialFinAt > nowMs ? partialFinAt : 0);
-
-      if (hasStartEnds && startEndsAt > nowMs) {
-        nextRacePill.className = 'bv-hero-timer-slot is-countdown';
-        nextRaceVal.textContent = formatTimerMmSs(startEndsAt - nowMs);
-      } else if (hasStartEnds && lqStatus !== 'standby' && !raceSettledAfterStart && (nowMs - startEndsAt) < 180000) {
-        nextRacePill.className = 'bv-hero-timer-slot is-racing';
-        nextRaceVal.textContent = 'RACING';
-      } else {
-        nextRacePill.className = 'bv-hero-timer-slot is-idle';
-        nextRaceVal.textContent = 'STANDBY';
-      }
-
-      if (finTarget > nowMs) {
-        raceRunningPill.className = 'bv-hero-timer-slot is-finishing';
-        if (raceRunningLabel) raceRunningLabel.textContent = 'THE RACE HAS A WINNER';
-        raceRunningVal.textContent = 'CONFIRMING IN ' + formatTimerMmSs(finTarget - nowMs);
-      } else if (winnerName && lqStatus !== 'running') {
-        raceRunningPill.className = 'bv-hero-timer-slot is-finishing';
-        if (raceRunningLabel) raceRunningLabel.textContent = 'THE RACE HAS A WINNER';
-        raceRunningVal.textContent = winnerName;
-      } else if (hasStartEnds && lqStatus !== 'standby' && nowMs >= startEndsAt && !raceSettledAfterStart && (nowMs - startEndsAt) < 180000) {
-        raceRunningPill.className = 'bv-hero-timer-slot is-running';
-        if (raceRunningLabel) raceRunningLabel.textContent = 'RACE RUNNING';
-        raceRunningVal.textContent = '+' + formatTimerMmSsFloor(nowMs - (startedAtMs || startEndsAt));
-      } else if (lastFinMs > 0 && (nowMs - lastFinMs) < 35000) {
-        raceRunningPill.className = 'bv-hero-timer-slot is-done';
-        if (raceRunningLabel) raceRunningLabel.textContent = 'RACE RUNNING';
-        raceRunningVal.textContent = 'SETTLED';
-      } else {
-        raceRunningPill.className = 'bv-hero-timer-slot is-idle';
-        if (raceRunningLabel) raceRunningLabel.textContent = 'RACE RUNNING';
-        raceRunningVal.textContent = 'READY';
-      }
+      // GitHub fallback: partial board race (winner in, others still racing)
+      // is the FINISHED 60s window even without popup data.
+      const startAt = tm ? (Number(tm.startsAt) || Number(tm.endsAt) || 0) : 0;
+      const partialFinishEndsAt = (lastRace && lastRace.final === false &&
+        Number(lastRace.stillRacing || 0) > 0 && lastFinMs > 0 &&
+        (!startAt || lastFinMs >= (startAt - 3000)))
+        ? (lastFinMs + 60000) : 0;
+      const hero = raceHeroState(tm, nowMs, {
+        winnerName,
+        lastFinMs: tm ? 0 : lastFinMs,
+        partialFinishEndsAt,
+      });
+      nextRacePill.className = 'bv-hero-timer-slot ' + hero.leftClass;
+      nextRaceVal.textContent = hero.leftValue;
+      raceRunningPill.className = 'bv-hero-timer-slot ' + hero.rightClass;
+      if (raceRunningLabel) raceRunningLabel.textContent = hero.rightLabel;
+      raceRunningVal.textContent = hero.rightValue;
+      const bits = [];
+      if (hero.finishedCount !== null && hero.finishedCount !== undefined) bits.push(hero.finishedCount + ' finished');
+      if (hero.totalRacers) bits.push(hero.totalRacers + ' racers');
+      raceRunningPill.title = bits.join(' · ');
     }
-
     function ensureStatTooltip() {
       let el = document.getElementById('bvStatTooltip');
       if (!el) {
@@ -4093,10 +4188,10 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
                 <span class="bv-prize bv-last-meta-prize">${esc(lastRace.winnerPrize || '$0')}</span>
               </div>
               <div class="bv-race-head-actions">
-                <span class="bv-sync-meta">${esc(lastRace.totalRows || (lastRace.players ? lastRace.players.length : 0))} drivers</span>
+                <span class="bv-sync-meta">${esc((() => { const g = raceGridSummary(lastRace); return g.more > 0 ? g.shown + ' of ' + g.total + ' drivers (+' + g.more + ' more)' : g.total + ' drivers'; })())}</span>
               </div>
             </div>
-            ${renderPlayersGrid(lastRace.players, 0, getDriverProfile)}
+            ${renderPlayersGrid(lastRace.players, 0, getDriverProfile, Boolean(lastRace.banAlert && lastRace.banAlert.active), lastRace)}
           `
           : '<div class="bv-empty">No race grid data yet.</div>';
       }
@@ -4147,7 +4242,7 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
                 <tr class="bv-race-item ${isOpen ? 'is-open' : ''}">
                   <td class="bv-race-num"><span>#${esc(num)}</span>${banBadge}</td>
                   <td class="bv-race-clock">${renderUtcTimeNode(race.finishedAt || race.updatedAt, { seconds: false })}</td>
-                  <td class="bv-race-drv-count">${esc(race.totalRows || rPlayers.length)}</td>
+                  <td class="bv-race-drv-count">${esc(raceGridSummary(race).total)}</td>
                   <td><span class="bv-race-winner">${winFlag}<span class="bv-race-win-name bv-profile-clickable" data-player-profile="${esc(race.winner || '')}" tabindex="0" role="button" aria-label="Open ${esc(race.winner || 'winner')} profile">${esc(race.winner || '--')}</span>${winMedals}</span></td>
                   <td class="bv-race-win-time">${esc(race.winnerTime || '--')}</td>
                   <td class="bv-prize bv-race-bounty">${esc(race.winnerPrize || '$0')}</td>
@@ -4158,7 +4253,7 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
                     <button type="button" class="bv-race-expand-btn" data-race-toggle="${esc(rId)}" aria-expanded="${isOpen ? 'true' : 'false'}">${isOpen ? '▲ LESS' : 'MORE'}</button>
                   </td>
                 </tr>
-                ${isOpen ? `<tr class="bv-race-detail-row"><td colspan="9">${raceBanBox}${renderPlayersGrid(race.players, 20, getDriverProfile, Boolean(race.banAlert && race.banAlert.active))}</td></tr>` : ''}
+                ${isOpen ? `<tr class="bv-race-detail-row"><td colspan="9">${raceBanBox}${renderPlayersGrid(race.players, 0, getDriverProfile, Boolean(race.banAlert && race.banAlert.active), race)}</td></tr>` : ''}
               `;
               }).join('')}</tbody>
             </table>`
@@ -4683,12 +4778,12 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
           <div id="bvHeroTimerFrame" class="bv-hero-timer-frame" aria-live="polite">
             <span id="bvNextRacePill" class="bv-hero-timer-slot is-idle" title="Time until next Bayview Highway race starts (live)">
               <span class="bv-hero-timer-lbl">STATUS :</span>
-              <strong id="bvNextRaceVal" class="bv-hero-timer-val">STANDBY</strong>
+              <strong id="bvNextRaceVal" class="bv-hero-timer-val">WAITING</strong>
             </span>
             <span class="bv-hero-timer-sep" aria-hidden="true">|</span>
-            <span id="bvRaceRunningPill" class="bv-hero-timer-slot is-idle" title="Positive elapsed timer after start; negative closing countdown once 1st place finishes">
-              <span id="bvRaceRunningLabel" class="bv-hero-timer-lbl">RACE RUNNING</span>
-              <strong id="bvRaceRunningVal" class="bv-hero-timer-val">READY</strong>
+            <span id="bvRaceRunningPill" class="bv-hero-timer-slot is-idle" title="WAITING lineup, RACING elapsed, FINISHED 60s countdown, COOLDOWN to next race">
+              <span id="bvRaceRunningLabel" class="bv-hero-timer-lbl">STARTS IN</span>
+              <strong id="bvRaceRunningVal" class="bv-hero-timer-val">--:--</strong>
             </span>
           </div>
         `;
@@ -4727,12 +4822,12 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
                 <div id="bvHeroTimerFrame" class="bv-hero-timer-frame" aria-live="polite">
                   <span id="bvNextRacePill" class="bv-hero-timer-slot is-idle">
                     <span class="bv-hero-timer-lbl">STATUS :</span>
-                    <strong id="bvNextRaceVal" class="bv-hero-timer-val">STANDBY</strong>
+                    <strong id="bvNextRaceVal" class="bv-hero-timer-val">WAITING</strong>
                   </span>
                   <span class="bv-hero-timer-sep" aria-hidden="true">|</span>
                   <span id="bvRaceRunningPill" class="bv-hero-timer-slot is-idle">
-                    <span id="bvRaceRunningLabel" class="bv-hero-timer-lbl">RACE RUNNING</span>
-                    <strong id="bvRaceRunningVal" class="bv-hero-timer-val">READY</strong>
+                    <span id="bvRaceRunningLabel" class="bv-hero-timer-lbl">STARTS IN</span>
+                    <strong id="bvRaceRunningVal" class="bv-hero-timer-val">--:--</strong>
                   </span>
                 </div>
               </div>
