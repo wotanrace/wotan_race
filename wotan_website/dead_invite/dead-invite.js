@@ -10,9 +10,11 @@
   // Bayview Live, rendered by the shared home-hero engine from the app bundle.
   // The Dead Invite banner art/copy lives below it in .di-hero (index.html).
   function mountHero() {
+    if (window.__diHeroMounted) return;
     const mount = document.getElementById('diHeroMount');
     if (!mount || typeof window.WotanRenderHomeHeroFrame !== 'function') return;
     mount.innerHTML = window.WotanRenderHomeHeroFrame('../');
+    window.__diHeroMounted = true;
     const hero = mount.querySelector('.home-hero-card');
     if (!hero) return;
     if (typeof window.WotanApplyHomeHeroEffects === 'function') {
