@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-27T23:25:39.058888+00:00",
+  "updatedAt": "2026-12-29T18:43:01.932121+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -14389,6 +14389,36 @@
       "frameImage": "",
       "frameImageKey": "",
       "players": {}
+    },
+    {
+      "id": "bug_bounty",
+      "title": "BUG BOUNTY",
+      "subtitle": "CRITICAL BUG REPORT // SYSTEM SECURITY",
+      "badgeLabel": "BUG HUNTER",
+      "metricLabel": "REPORT",
+      "metricValue": "CRITICAL BUG",
+      "footer": "WOTAN RACE",
+      "order": 2,
+      "style": "custom",
+      "color": "#02140a",
+      "accent": "#39ff14",
+      "frameColor": "#39ff14",
+      "icon": "shield",
+      "enabled": true,
+      "logicNote": "Awarded for reporting a critical bug in the password reset system. Identity is based on the in-game nickname from the GameTag role, never on the Discord username.",
+      "image": "/assets/achievements/bug_bounty.gif?v=20261229bugbounty1",
+      "imageKey": "",
+      "bgImage": "",
+      "bgImageKey": "",
+      "frameImage": "",
+      "frameImageKey": "",
+      "players": {
+        "kireee": {
+          "nickname": "Kireee",
+          "badgeLabel": "BUG HUNTER",
+          "metricValue": "CRITICAL BUG REPORT"
+        }
+      }
     }
   ]
 }
