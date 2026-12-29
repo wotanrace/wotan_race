@@ -2382,6 +2382,7 @@
             <button type="button" class="admin-tab-btn" data-prof-tab="tuning">07 // NFS MW TUNING</button>
             <button type="button" class="admin-tab-btn" data-prof-tab="doom" style="color:#7dff68;border-color:rgba(57,255,20,.48);">08 // DOOM</button>
             <button type="button" class="admin-tab-btn" data-prof-tab="notifications" style="color:#fbbf24;border-color:rgba(251,191,36,.48);">09 // 🔔 NOTIFICAÇÕES <span id="profNotifBadge" style="display:none;background:#dc2626;color:#fff;border-radius:999px;padding:0 7px;font-size:11px;font-weight:900;"></span></button>
+            <button type="button" class="admin-tab-btn" data-prof-tab="soul-collector" style="color:#ff6b5e;border-color:rgba(255,42,31,.55);">10 // SOUL COLLECTOR</button>
             <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
               <span id="profAdminLinkWrap"></span>
               <a class="admin-action-btn" href="${linkBase}inventory/">VER LOJA FANTASMA &amp; INVENTÁRIO &gt;&gt;&gt;</a>
@@ -2444,11 +2445,19 @@
         : (window.location.hash === '#avatar' ? 'avatar'
         : (window.location.hash === '#tuning' ? 'tuning'
         : (window.location.hash === '#doom' ? 'doom'
+        : (window.location.hash === '#soul-collector' ? 'soul-collector'
         : (window.location.hash === '#notifications' ? 'notifications'
-        : (window.location.hash === '#photos' && isOwnerAdmin(vaultState.user) ? 'photos' : 'info')))))));
+        : (window.location.hash === '#photos' && isOwnerAdmin(vaultState.user) ? 'photos' : 'info'))))))));
       let lastProfEmail = (vaultState.user && vaultState.user.email) || '';
       let lastProfSig = JSON.stringify((vaultState.user && vaultState.user.avatarConfig) || null);
       let lastProfAuth = canEditOwnAvatar(vaultState.user);
+      let soulShowMortals = true;
+      let soulShowImmortals = true;
+      let soulConfirmTarget = '';
+      let soulCollectBusy = false;
+      let soulNotice = '';
+      let soulNoticeKind = 'ok';
+      let soulRenderSeq = 0;
 
       function saveUserAvatarAction(avatarCfg, statusEl) {
         const doSave = async () => {
@@ -3079,6 +3088,198 @@
           return;
         }
 
+        if (activeProfTab === 'soul-collector') {
+          const seq = ++soulRenderSeq;
+          const soulCss = `<style>
+            .soul-collector{--soul-green:#39ff14;--soul-red:#ff2a1f;--soul-gold:#fbbf24;border:1px solid rgba(57,255,20,.42);background:radial-gradient(circle at 50% 0,rgba(57,255,20,.13),transparent 42%),linear-gradient(180deg,rgba(8,18,8,.96),rgba(5,5,8,.98));color:#e8ffe2;padding:20px;box-shadow:0 0 34px rgba(57,255,20,.14) inset}
+            .soul-collector h3{margin:4px 0 8px;font-size:clamp(1.5rem,4vw,2.6rem);letter-spacing:.08em;color:#fff;text-shadow:0 0 18px rgba(57,255,20,.55)}
+            .soul-kicker{color:var(--soul-green);font-weight:900;letter-spacing:.16em;font-size:.78rem}
+            .soul-sub{color:#c9d8c4;max-width:860px;line-height:1.55}
+            .soul-stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:16px 0}
+            .soul-stat{border:1px solid rgba(57,255,20,.28);background:rgba(0,0,0,.42);padding:12px}
+            .soul-stat span{display:block;color:#9fb89a;font-size:.72rem;font-weight:900;letter-spacing:.12em}
+            .soul-stat strong{display:block;margin-top:5px;font-size:1.25rem;color:#fff}
+            .soul-status{border:1px solid rgba(251,191,36,.55);background:rgba(251,191,36,.09);color:#fde68a;padding:12px 14px;font-weight:800;margin:14px 0}
+            .soul-status.is-open{border-color:rgba(57,255,20,.65);background:rgba(57,255,20,.1);color:#bbf7a8}
+            .soul-status.is-error{border-color:rgba(255,42,31,.7);background:rgba(255,42,31,.1);color:#fecaca}
+            .soul-filters{display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin:16px 0;padding:12px;border:1px solid rgba(255,255,255,.14);background:rgba(0,0,0,.35)}
+            .soul-filters label{display:inline-flex;gap:8px;align-items:center;font-weight:900;letter-spacing:.08em;cursor:pointer}
+            .soul-filters input{width:18px;height:18px;accent-color:var(--soul-green)}
+            .soul-list{display:grid;gap:8px}
+            .soul-row{display:grid;grid-template-columns:64px minmax(0,1fr) auto auto;gap:12px;align-items:center;border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.035);padding:11px 12px}
+            .soul-row.is-immortal{border-color:rgba(251,191,36,.5);background:linear-gradient(90deg,rgba(251,191,36,.1),rgba(255,255,255,.025))}
+            .soul-rank{font-weight:900;color:var(--soul-green);font-size:1.05rem}
+            .soul-name{font-weight:900;color:#fff;overflow-wrap:anywhere}
+            .soul-meta{display:block;color:#aebfa9;font-size:.82rem;margin-top:2px}
+            .soul-wins{text-align:right;font-weight:900;color:#fff}.soul-wins small{display:block;color:#9fb89a;font-size:.68rem;letter-spacing:.1em}
+            .soul-immortal-seal{border:1px solid var(--soul-gold);color:var(--soul-gold);background:rgba(251,191,36,.12);padding:8px 10px;font-weight:900;font-size:.74rem;letter-spacing:.06em;text-align:center}
+            .soul-collect-btn{border:1px solid var(--soul-red);background:linear-gradient(180deg,#7f1d1d,#450a0a);color:#fff;padding:10px 13px;font-weight:900;letter-spacing:.07em;cursor:pointer}
+            .soul-collect-btn:hover:not(:disabled){box-shadow:0 0 18px rgba(255,42,31,.55)}
+            .soul-collect-btn:disabled{opacity:.42;cursor:not-allowed;border-color:rgba(255,255,255,.25);background:rgba(255,255,255,.06);color:#cbd5e1}
+            .soul-locked{color:#fca5a5;font-size:.74rem;font-weight:900;letter-spacing:.05em;text-align:right;max-width:210px}
+            .soul-empty{border:1px dashed rgba(255,255,255,.25);padding:22px;text-align:center;color:#c9d8c4}
+            .soul-confirm{border:2px solid var(--soul-red);background:rgba(69,10,10,.72);padding:16px;margin:16px 0}
+            .soul-confirm-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+            .soul-cancel-btn{border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;padding:10px 13px;font-weight:900;cursor:pointer}
+            .soul-login-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+            @media(max-width:720px){.soul-row{grid-template-columns:48px minmax(0,1fr)}.soul-wins{text-align:left}.soul-row>*:nth-child(3),.soul-row>*:nth-child(4){grid-column:2}.soul-locked{text-align:left}}
+          </style>`;
+          const soulShell = inner => `<section class="soul-collector" aria-label="Soul Collector">${soulCss}<div class="soul-kicker">10 // SOUL COLLECTOR</div><h3>CHOOSE THE SOUL</h3>${inner}</section>`;
+          if (!user || !vaultState.sessionToken) {
+            tabBody.innerHTML = soulShell(`
+              <p class="soul-sub">Every signed-in driver can witness the harvest list. Only the eligible DOOM who reaches 777 DOOM wins in the current 10,000-race cycle may collect one soul from the Top 100.</p>
+              <div class="soul-status">LOCKED — SIGN IN TO VIEW THE SOUL COLLECTOR</div>
+              <div class="soul-login-actions">
+                <button type="button" id="soulEmailBtn" class="auth-provider-btn google-drive-btn">REGISTER / SIGN IN WITH ANY EMAIL</button>
+                <button type="button" id="soulGoogleBtn" class="auth-provider-btn">LOGIN WITH GOOGLE</button>
+                <button type="button" id="soulGithubBtn" class="auth-provider-btn">LOGIN WITH GITHUB</button>
+              </div>`);
+            const emBtn = document.getElementById('soulEmailBtn');
+            const gBtn = document.getElementById('soulGoogleBtn');
+            const ghBtn = document.getElementById('soulGithubBtn');
+            if (emBtn) emBtn.addEventListener('click', () => openAuthModal(null, 'Sign in to view the Soul Collector.'));
+            if (gBtn) gBtn.addEventListener('click', () => { openAuthModal(null, 'Sign in with Google.'); startGoogleSignInFlow(); });
+            if (ghBtn) ghBtn.addEventListener('click', () => { openAuthModal(null, 'Sign in with GitHub.'); startGitHubSignInFlow(); });
+            return;
+          }
+          tabBody.innerHTML = soulShell(`<div class="soul-status">AWAKENING SOUL COLLECTOR…</div><p class="soul-sub">Reading the current cycle, the Top 100, and your eligibility from the server.</p>`);
+          let state = null;
+          try {
+            state = await apiPostAction({ action: 'getSoulCollectorState', sessionToken: vaultState.sessionToken });
+          } catch (_) { state = null; }
+          if (seq !== soulRenderSeq || activeProfTab !== 'soul-collector' || !document.body.contains(tabBody)) return;
+          if (!state || state.ok === false) {
+            const detail = state && state.error ? String(state.error) : '';
+            tabBody.innerHTML = soulShell(`
+              <div class="soul-status is-error">SOUL COLLECTOR UNAVAILABLE — THE SERVER DID NOT RETURN THE HARVEST STATE.</div>
+              <p class="soul-sub">No soul can be collected from this screen until the server confirms the cycle and your eligibility.${detail ? ' Server message: ' + escapeHtml(detail) : ''}</p>
+              <button type="button" id="soulRetryBtn" class="soul-collect-btn">RETRY</button>`);
+            const retry = document.getElementById('soulRetryBtn');
+            if (retry) retry.addEventListener('click', () => renderProfileTabView());
+            return;
+          }
+          const num = (v, fallback) => { const n = Number(v); return Number.isFinite(n) ? n : fallback; };
+          const fmt = v => num(v, 0).toLocaleString('en-US');
+          const cycleObj = (state.cycle && typeof state.cycle === 'object') ? state.cycle : {};
+          const cycle = num(cycleObj.number != null ? cycleObj.number : (typeof state.cycle === 'number' ? state.cycle : state.cycleNumber), 1);
+          const totalRaces = num(cycleObj.totalRaces != null ? cycleObj.totalRaces : state.totalRaces, 0);
+          const cycleEndRace = num(cycleObj.cycleEndRace != null ? cycleObj.cycleEndRace : state.cycleEndRace, 10000);
+          const racesToReset = cycleObj.racesToReset != null ? num(cycleObj.racesToReset, 0) : (state.racesToReset != null ? num(state.racesToReset, 0) : Math.max(0, cycleEndRace - totalRaces));
+          const triggerWins = num(cycleObj.triggerWins != null ? cycleObj.triggerWins : (state.triggerWins != null ? state.triggerWins : state.trigger), 777);
+          const harvest = state.harvestThisCycle || state.harvest || state.cycleHarvest || state.harvestedSoul || null;
+          const me = state.me || state.viewer || state.eligibility || {};
+          const eligible = Boolean(me.eligible || me.isEligible || state.eligible === true);
+          const canCollect = !harvest && (typeof me.canCollect === 'boolean' ? me.canCollect : (typeof state.canCollect === 'boolean' ? state.canCollect : eligible));
+          const myDoomWins = me.doomSeasonWins != null ? num(me.doomSeasonWins, 0) : null;
+          const rowsRaw = (state.top100 || state.targets || state.players || state.rows || state.list || []).concat(Array.isArray(state.immortalsOutsideTop100) ? state.immortalsOutsideTop100 : []);
+          const rows = (Array.isArray(rowsRaw) ? rowsRaw : []).map((r, i) => {
+            const name = String((r && (r.nickname || r.name || r.display || r.displayNick || r.target)) || '').trim();
+            const kind = String((r && (r.classification || r.tier || r.status || r.kind)) || '').toUpperCase();
+            const immortal = Boolean(r && (r.immortal === true || r.isImmortal === true || kind.indexOf('IMMORTAL') !== -1 || kind.indexOf('INFERNAL') !== -1 || kind.indexOf('VALHALLA') !== -1));
+            return {
+              name,
+              rank: r && r.rank != null ? num(r.rank, i + 1) : null,
+              wins: num(r && r.wins, 0),
+              doomSeasonWins: num(r && r.doomSeasonWins, 0),
+              immortal,
+              kind,
+              isSelf: Boolean(r && (r.isSelf || r.isViewer)),
+              collectable: r && typeof r.collectable === 'boolean' ? r.collectable : null,
+              reason: String((r && (r.reason || r.lockedReason)) || '').trim()
+            };
+          }).filter(r => r.name);
+          const statusHtml = harvest
+            ? `<div class="soul-status">SOUL ALREADY COLLECTED THIS CYCLE — ${escapeHtml(String(harvest.collector || harvest.collectorDisplay || 'THE DOOM'))} COLLECTED ${escapeHtml(String(harvest.target || harvest.targetDisplay || 'A SOUL'))}. THE HARVEST REOPENS WHEN THE CYCLE RESETS AT RACE ${fmt(cycleEndRace)}.</div>`
+            : canCollect
+              ? `<div class="soul-status is-open">HARVEST OPEN — YOU ARE THE ELIGIBLE DOOM. CHOOSE ONE MORTAL SOUL FROM THE TOP 100. THE FIRST COLLECTION ASCENDS TO INFERNAL; EVERY LATE DOOM LOSES.</div>`
+              : `<div class="soul-status">LOCKED — REACH ${fmt(triggerWins)} DOOM WINS IN THIS CYCLE TO COLLECT A SOUL.${myDoomWins != null ? ' YOUR DOOM WINS: ' + fmt(myDoomWins) + ' / ' + fmt(triggerWins) + '.' : ''} CYCLE RESETS AT RACE ${fmt(cycleEndRace)}.</div>`;
+          const rowHtml = r => {
+            const rankLabel = r.rank != null ? '#' + fmt(r.rank) : '—';
+            const meta = r.immortal
+              ? escapeHtml(r.kind || 'IMMORTAL')
+              : (r.isSelf ? 'YOU — A DOOM CANNOT COLLECT ITSELF' : 'MORTAL // TOP 100');
+            const winsHtml = `<div class="soul-wins">${fmt(r.doomSeasonWins)}<small>DOOM WINS · ${fmt(r.wins)} TOTAL WINS</small></div>`;
+            if (r.immortal) {
+              return `<article class="soul-row is-immortal" data-soul-row="immortal"><div class="soul-rank">${rankLabel}</div><div><span class="soul-name">${escapeHtml(r.name)}</span><span class="soul-meta">${meta}</span></div>${winsHtml}<div class="soul-immortal-seal">IMMORTAL — CANNOT BE COLLECTED</div></article>`;
+            }
+            const rowBlocked = r.isSelf || r.collectable === false || (r.rank != null && r.rank > 100);
+            const enabled = canCollect && !rowBlocked && !soulCollectBusy;
+            const lockedReason = harvest ? 'SOUL ALREADY COLLECTED THIS CYCLE'
+              : r.isSelf ? 'CANNOT COLLECT YOURSELF'
+              : r.reason ? r.reason.toUpperCase()
+              : !canCollect ? 'LOCKED — REACH ' + fmt(triggerWins) + ' DOOM WINS'
+              : 'NOT COLLECTABLE';
+            return `<article class="soul-row" data-soul-row="mortal"><div class="soul-rank">${rankLabel}</div><div><span class="soul-name">${escapeHtml(r.name)}</span><span class="soul-meta">${meta}</span></div>${winsHtml}<div>${enabled
+              ? `<button type="button" class="soul-collect-btn" data-soul-collect="${escapeHtml(r.name)}">COLLECT SOUL</button>`
+              : `<button type="button" class="soul-collect-btn" disabled aria-disabled="true">COLLECT SOUL</button><div class="soul-locked">${escapeHtml(lockedReason)}</div>`}</div></article>`;
+          };
+          const paint = () => {
+            const visible = rows.filter(r => r.immortal ? soulShowImmortals : soulShowMortals);
+            const confirmRow = soulConfirmTarget ? rows.find(r => r.name === soulConfirmTarget && !r.immortal) : null;
+            tabBody.innerHTML = soulShell(`
+              <p class="soul-sub">One soul per ${fmt(cycleEndRace)}-race cycle. The victim must come from the Top 100. INFERNAL and VALHALLA drivers may be listed, but they are immortal and can never be collected.</p>
+              <div class="soul-stats">
+                <div class="soul-stat"><span>CYCLE</span><strong>#${fmt(cycle)}</strong></div>
+                <div class="soul-stat"><span>RACES IN CYCLE</span><strong>${fmt(totalRaces)} / ${fmt(cycleEndRace)}</strong></div>
+                <div class="soul-stat"><span>RACES TO RESET</span><strong>${fmt(racesToReset)}</strong></div>
+                <div class="soul-stat"><span>DOOM TRIGGER</span><strong>${fmt(triggerWins)} WINS</strong></div>
+              </div>
+              ${soulNotice ? `<div class="soul-status ${soulNoticeKind === 'error' ? 'is-error' : 'is-open'}" role="status">${escapeHtml(soulNotice)}</div>` : ''}
+              ${statusHtml}
+              ${confirmRow ? `<div class="soul-confirm" role="alertdialog" aria-label="Confirm soul collection">
+                <strong>COLLECT THE SOUL OF ${escapeHtml(confirmRow.name)}?</strong>
+                <p class="soul-sub">Rank ${confirmRow.rank != null ? '#' + fmt(confirmRow.rank) : '—'} · ${fmt(confirmRow.doomSeasonWins)} DOOM wins · ${fmt(confirmRow.wins)} total wins. This collection is irreversible, closes the harvest for this cycle, and ascends you to INFERNAL if the server accepts it first.</p>
+                <div class="soul-confirm-actions">
+                  <button type="button" id="soulConfirmBtn" class="soul-collect-btn" ${soulCollectBusy ? 'disabled' : ''}>${soulCollectBusy ? 'COLLECTING…' : 'CONFIRM — COLLECT SOUL'}</button>
+                  <button type="button" id="soulCancelBtn" class="soul-cancel-btn" ${soulCollectBusy ? 'disabled' : ''}>CANCEL</button>
+                </div>
+              </div>` : ''}
+              <div class="soul-filters" aria-label="Soul list filters">
+                <label><input type="checkbox" id="soulShowMortals" ${soulShowMortals ? 'checked' : ''}> SHOW MORTALS</label>
+                <label><input type="checkbox" id="soulShowImmortals" ${soulShowImmortals ? 'checked' : ''}> SHOW IMMORTALS</label>
+                <span class="soul-meta">${fmt(visible.length)} SHOWN · ${fmt(rows.filter(r => !r.immortal).length)} MORTALS · ${fmt(rows.filter(r => r.immortal).length)} IMMORTALS</span>
+              </div>
+              <div class="soul-list">${visible.length ? visible.map(rowHtml).join('') : '<div class="soul-empty">NO SOULS MATCH THE SELECTED FILTERS.</div>'}</div>`);
+            const mortalsBox = document.getElementById('soulShowMortals');
+            const immortalsBox = document.getElementById('soulShowImmortals');
+            if (mortalsBox) mortalsBox.addEventListener('change', () => { soulShowMortals = Boolean(mortalsBox.checked); paint(); });
+            if (immortalsBox) immortalsBox.addEventListener('change', () => { soulShowImmortals = Boolean(immortalsBox.checked); paint(); });
+            tabBody.querySelectorAll('[data-soul-collect]').forEach(btn => {
+              btn.addEventListener('click', () => {
+                if (!canCollect || soulCollectBusy) return;
+                soulConfirmTarget = btn.dataset.soulCollect;
+                soulNotice = '';
+                paint();
+              });
+            });
+            const cancelBtn = document.getElementById('soulCancelBtn');
+            if (cancelBtn) cancelBtn.addEventListener('click', () => { soulConfirmTarget = ''; paint(); });
+            const confirmBtn = document.getElementById('soulConfirmBtn');
+            if (confirmBtn && confirmRow) confirmBtn.addEventListener('click', async () => {
+              if (soulCollectBusy) return;
+              soulCollectBusy = true;
+              soulNotice = '';
+              paint();
+              let res = null;
+              try {
+                res = await apiPostAction({ action: 'collectSoul', sessionToken: vaultState.sessionToken, target: confirmRow.name, targetNickname: confirmRow.name });
+              } catch (_) { res = null; }
+              soulCollectBusy = false;
+              soulConfirmTarget = '';
+              if (res && res.ok) {
+                soulNotice = 'SOUL COLLECTED — ' + confirmRow.name + ' HAS BEEN HARVESTED. YOU ASCEND TO INFERNAL.';
+                soulNoticeKind = 'ok';
+              } else {
+                soulNotice = 'COLLECT FAILED — ' + String((res && res.error) || 'THE SERVER REFUSED THE COLLECTION. ANOTHER DOOM MAY HAVE COLLECTED FIRST.');
+                soulNoticeKind = 'error';
+              }
+              if (activeProfTab === 'soul-collector') renderProfileTabView();
+            });
+          };
+          paint();
+          return;
+        }
+
         if (!user) {
           tabBody.innerHTML = `
             <section class="hud-card">
@@ -3212,7 +3413,7 @@
       document.querySelectorAll('[data-prof-tab]').forEach(btn => {
         btn.addEventListener('click', () => {
           activeProfTab = btn.dataset.profTab;
-          window.location.hash = ['spotify','avatar','tuning','doom','photos','notifications','carcards','garage'].includes(activeProfTab) ? '#' + activeProfTab : '';
+          window.location.hash = ['spotify','avatar','tuning','doom','soul-collector','photos','notifications','carcards','garage'].includes(activeProfTab) ? '#' + activeProfTab : '';
           renderProfileTabView();
         });
       });
