@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs><radialGradient id="g" cx="50%" cy="42%"><stop offset="0%" stop-color="#0d3318"/><stop offset="70%" stop-color="#04150a"/><stop offset="100%" stop-color="#000"/></radialGradient>
+<linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#baffc9"/><stop offset=".45" stop-color="#39ff14"/><stop offset="1" stop-color="#0a7a2e"/></linearGradient></defs>
+<rect width="512" height="512" fill="url(#g)"/>
+<g font-family="monospace" font-size="22" fill="#39ff14" opacity=".55">
+<text x="30" y="60">1011010</text><text x="360" y="90">011010</text><text x="40" y="460">1100101</text><text x="350" y="440">101011</text><text x="210" y="46">01011</text></g>
+<g fill="#7dff9a"><circle cx="90" cy="140" r="5"><animate attributeName="cy" values="420;120;420" dur="4s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0" dur="4s" repeatCount="indefinite"/></circle>
+<circle cx="420" cy="200" r="6"><animate attributeName="cy" values="440;160;440" dur="5s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0" dur="5s" repeatCount="indefinite"/></circle>
+<circle cx="160" cy="300" r="4"><animate attributeName="cy" values="460;220;460" dur="3.4s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0" dur="3.4s" repeatCount="indefinite"/></circle>
+<circle cx="340" cy="120" r="4"><animate attributeName="cy" values="400;90;400" dur="4.6s" repeatCount="indefinite"/><animate attributeName="opacity" values="0;1;0" dur="4.6s" repeatCount="indefinite"/></circle>
+<circle cx="256" cy="90" r="5"><animate attributeName="opacity" values=".2;1;.2" dur="1.6s" repeatCount="indefinite"/></circle></g>
+<g stroke="#39ff14" stroke-width="10" stroke-linecap="round" fill="none">
+<path d="M180 250 L105 210 M175 310 L95 320 M195 365 L130 420 M332 250 L407 210 M337 310 L417 320 M317 365 L382 420"/>
+<path d="M225 150 Q190 95 145 90 M287 150 Q322 95 367 90"/></g>
+<ellipse cx="256" cy="300" rx="92" ry="118" fill="url(#b)" stroke="#baffc9" stroke-width="5"/>
+<path d="M256 185 L256 415" stroke="#04150a" stroke-width="8"/>
+<circle cx="256" cy="168" r="46" fill="url(#b)" stroke="#baffc9" stroke-width="5"/>
+<circle cx="238" cy="160" r="9" fill="#000"/><circle cx="274" cy="160" r="9" fill="#000"/>
+<g fill="#eaffea"><circle cx="215" cy="260" r="13"/><circle cx="300" cy="330" r="16"/><circle cx="225" cy="360" r="10"/></g>
+<text x="256" y="488" text-anchor="middle" font-family="monospace" font-size="30" font-weight="bold" fill="#39ff14">BUG BOUNTY</text>
+</svg>

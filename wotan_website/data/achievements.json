@@ -14406,7 +14406,7 @@
       "icon": "shield",
       "enabled": true,
       "logicNote": "Awarded for reporting a critical bug in the password reset system. Identity is based on the in-game nickname from the GameTag role, never on the Discord username.",
-      "image": "/assets/achievements/bug_bounty.gif?v=20261229bugbounty1",
+      "image": "/assets/achievements/bug_bounty.svg?v=20261229bugbounty2",
       "imageKey": "",
       "bgImage": "",
       "bgImageKey": "",
