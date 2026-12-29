@@ -233,7 +233,6 @@
 
     const itemsAfterPortal = [
       { key: 'bayview-live', navKey: 'bayview-live', label: 'BAYVIEW', href: linkBase + 'bayview_live/' },
-      { key: 'bv-profiles', label: 'PROFILES', href: linkBase + 'bv/profiles/' },
       { key: 'battle_cards', label: "CAR'ds", href: linkBase + 'battle_cards/' },
       { key: 'dead_invite', label: 'DEAD INVITE', href: linkBase + 'dead_invite/' },
       { key: 'goat-cup', label: 'GOAT', href: linkBase + 'goat_cup/' },
