@@ -2,7 +2,11 @@
    Excommunicado sobrepoe TUDO: verificado/Diamond, license tier, selos,
    acesso verified-only, mural, editar perfil, notificacoes e login.
    Quem tenta logar/cadastrar como excommunicado, ou tem sessao aberta
-   como excommunicado, cai na tela travada e nao sai dela.
+   como excommunicado, cai na tela travada — SEMPRE com header e LOG OUT
+   visiveis (ninguem fica trancado sem saida). O lock e da IDENTIDADE/
+   sessao, nunca do aparelho: flag antiga persistida (localStorage/
+   cookie) e limpa no boot e jamais tranca dono/visitante (fix excomm2,
+   2026-12-28: dono caiu na tela do Sonofagun por flag de aparelho).
    Fonte da verdade: /data/excommunicado.json (matcher identico ao de
    bayview_live/player-profile.js). Regras embutidas = fallback
    fail-closed se o fetch falhar. Wotan_Race nunca bloqueia. */
@@ -114,15 +118,18 @@
     return null;
   }
 
-  function persistLock(nick, label) {
-    var payload = JSON.stringify({ nick: nick, label: label || nick, at: Date.now() });
-    try { localStorage.setItem(LOCK_KEY, payload); } catch (_) {}
+  function clearLockFlag() {
+    try { localStorage.removeItem(LOCK_KEY); } catch (_) {}
     try {
-      document.cookie = 'wotan_excommunicado_lock=' + encodeURIComponent(nick) +
-        '; path=/; max-age=31536000; SameSite=Lax' +
+      document.cookie = 'wotan_excommunicado_lock=; path=/; max-age=0; SameSite=Lax' +
         (window.location.protocol === 'https:' ? '; Secure' : '');
     } catch (_) {}
   }
+
+  /* Lock NUNCA persiste no aparelho: persistir trancava dono/visitante
+     no mesmo navegador por 1 ano, sem logoff. Identidade excommunicada
+     e re-detectada a cada login/sessao. */
+  function persistLock() { clearLockFlag(); }
 
   var locked = false;
   var lockNick = '';
@@ -138,13 +145,13 @@
     ov.id = 'wotanExcommLock';
     ov.setAttribute('role', 'alertdialog');
     ov.setAttribute('aria-modal', 'true');
-    ov.setAttribute('aria-label', 'Você está excommunicado');
+    ov.setAttribute('aria-label', 'You are excommunicado');
     ov.tabIndex = -1;
     ov.innerHTML =
       '<style>' +
       '#wotanExcommLock{position:fixed!important;inset:0!important;z-index:2147483647!important;' +
       'background:radial-gradient(circle at 50% 38%,#2a0508 0%,#120203 46%,#000 100%)!important;' +
-      'color:#f5e9d0!important;display:flex!important;align-items:center!important;justify-content:center!important;' +
+      'color:#f5e9d0!important;display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;' +
       'font-family:Georgia,"Times New Roman",serif!important;text-align:center!important;' +
       'padding:24px!important;box-sizing:border-box!important;overflow:hidden!important;' +
       'user-select:none!important;-webkit-user-select:none!important;cursor:not-allowed!important}' +
@@ -157,20 +164,42 @@
       '#wotanExcommLock .wx-line{font-size:clamp(16px,2.6vw,21px);line-height:1.55;margin:0 auto 12px;max-width:620px;color:#f0e2c4}' +
       '#wotanExcommLock .wx-run{font-size:clamp(26px,5vw,42px);letter-spacing:.5em;margin:26px 0 6px;color:#ff1e2d;' +
       'font-weight:700;text-shadow:0 0 26px rgba(255,30,45,.8)}' +
-      '#wotanExcommLock .wx-en{font-family:Arial,Helvetica,sans-serif;font-size:12px;letter-spacing:.14em;' +
-      'color:rgba(240,226,196,.55);margin-top:20px;line-height:1.7;text-transform:uppercase}' +
+      '#wotanExcommLock .wx-header{position:fixed!important;top:0!important;left:0!important;right:0!important;' +
+      'display:flex!important;align-items:center!important;justify-content:space-between!important;' +
+      'padding:14px 22px!important;box-sizing:border-box!important;background:rgba(0,0,0,.88)!important;' +
+      'border-bottom:1px solid rgba(201,162,39,.45)!important;font-family:Arial,Helvetica,sans-serif!important;z-index:2!important}' +
+      '#wotanExcommLock .wx-brand{color:#fff!important;font-weight:700!important;letter-spacing:.08em!important;font-size:16px!important}' +
+      '#wotanExcommLock .wx-brand span{color:#ff1e2d!important}' +
+      '#wxLogout{background:transparent!important;color:#fff!important;border:1px solid #ff1e2d!important;' +
+      'border-radius:999px!important;padding:9px 22px!important;font:700 13px Arial,Helvetica,sans-serif!important;' +
+      'letter-spacing:.14em!important;cursor:pointer!important;pointer-events:auto!important}' +
+      '#wxLogout:hover{background:#ff1e2d!important}' +
       '</style>' +
+      '<div class="wx-header"><div class="wx-brand"><span>●</span> wotanrace.org</div>' +
+      '<button type="button" id="wxLogout">LOG OUT</button></div>' +
       '<div class="wx-frame">' +
       '<div class="wx-seal">— CONTINENTAL —</div>' +
       '<div class="wx-nick">' + esc(lockNick) + '</div>' +
-      '<h1>VOCÊ ESTÁ EXCOMMUNICADO</h1>' +
-      '<p class="wx-line">Há uma ordem de recompensa ativa sobre você.</p>' +
-      '<p class="wx-line">Não há nenhuma segurança oferecida pelos hotéis e as regras do Continental estão ativas.</p>' +
-      '<div class="wx-run">CORRA.</div>' +
-      '<div class="wx-en">You are excommunicado. An active bounty order is upon you.<br>' +
-      'No hotel offers you safety. The Continental rules are in effect. Run.</div>' +
+      '<h1>YOU ARE EXCOMMUNICADO</h1>' +
+      '<p class="wx-line">An active bounty order is upon you.</p>' +
+      '<p class="wx-line">No hotel offers you safety. The Continental rules are in effect.</p>' +
+      '<div class="wx-run">RUN.</div>' +
       '</div>';
     return ov;
+  }
+
+  function logout() {
+    locked = false;
+    lockNick = '';
+    clearLockFlag();
+    wipeSession();
+    var ov = document.getElementById('wotanExcommLock');
+    if (ov && ov.parentNode) ov.parentNode.removeChild(ov);
+    try {
+      document.documentElement.style.removeProperty('overflow');
+      if (document.body) document.body.style.removeProperty('overflow');
+    } catch (_) {}
+    window.location.href = '/bayview_live/?v=20261228excomm2';
   }
 
   function assertOverlay() {
@@ -180,19 +209,31 @@
       ov = buildOverlay();
       (document.body || document.documentElement).appendChild(ov);
     }
+    var btn = document.getElementById('wxLogout');
+    if (btn && !btn.__wxBound) {
+      btn.__wxBound = true;
+      btn.addEventListener('click', function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        logout();
+      }, true);
+    }
     try {
       document.documentElement.style.setProperty('overflow', 'hidden', 'important');
       if (document.body) document.body.style.setProperty('overflow', 'hidden', 'important');
     } catch (_) {}
-    try { if (document.activeElement !== ov) ov.focus({ preventScroll: true }); } catch (_) {}
+    try { var b2 = document.getElementById('wxLogout'); if (b2 && document.activeElement !== b2) b2.focus({ preventScroll: true }); } catch (_) {}
   }
 
   function lock(nick, label) {
     var cleanNick = String(nick || '').trim() || 'EXCOMMUNICADO';
+    if (cleanNick.toLowerCase().replace(/[^a-z0-9]+/g, '') === 'wotanrace') return;
+    var s0 = readSession();
+    if (s0 && isOwnerUser(s0.user)) { clearLockFlag(); return; }
     if (locked && lockNick === cleanNick) { assertOverlay(); return; }
     locked = true;
     lockNick = cleanNick;
-    persistLock(cleanNick, label);
+    clearLockFlag();
     wipeSession();
     assertOverlay();
   }
@@ -210,11 +251,9 @@
   }
 
   function checkLockFlag() {
-    var l = readLock();
-    if (l && l.nick && String(l.nick).toLowerCase().replace(/[^a-z0-9]+/g, '') !== 'wotanrace') {
-      lock(l.nick, l.label);
-      return true;
-    }
+    /* Flag persistida NAO e identidade: pode ser resto de teste/outra
+       conta no mesmo navegador. Limpa e deixa a sessao decidir. */
+    if (readLock()) clearLockFlag();
     return false;
   }
 
@@ -241,7 +280,8 @@
     return false;
   }
 
-  function inspectResponseData(data) {
+  function inspectResponseData(data, authContext) {
+    if (!authContext) return; /* ver perfil/buscar excommunicado nao tranca o visitante */
     if (!data || typeof data !== 'object') return;
     if (data.excommunicated === true) {
       lock(data.nickname || lockNick || 'EXCOMMUNICADO', data.label);
@@ -264,10 +304,14 @@
       try {
         if (locked) { assertOverlay(); return neverResolve(); }
         var body = init && init.body;
+        var authContext = false;
         if (typeof body === 'string' && body.charAt(0) === '{') {
           var data = null;
           try { data = JSON.parse(body); } catch (_) {}
-          if (data && inspectPayload(data)) return neverResolve(); /* senha nunca sai */
+          if (data) {
+            authContext = Boolean(AUTH_ACTIONS[String(data.action || '')] || data.sessionToken);
+            if (inspectPayload(data)) return neverResolve(); /* senha nunca sai */
+          }
         }
         if (checkSession()) return neverResolve();
       } catch (_) {}
@@ -276,7 +320,7 @@
         result.then(function (res) {
           try {
             if (res && typeof res.clone === 'function') {
-              res.clone().json().then(inspectResponseData).catch(function () {});
+              res.clone().json().then(function (d) { inspectResponseData(d, authContext); }).catch(function () {});
             }
           } catch (_) {}
         }).catch(function () {});
@@ -291,15 +335,19 @@
     window.XMLHttpRequest.prototype.send = function (body) {
       try {
         if (locked) { assertOverlay(); return; }
+        var authContext = false;
         if (typeof body === 'string' && body.charAt(0) === '{') {
           var data = null;
           try { data = JSON.parse(body); } catch (_) {}
-          if (data && inspectPayload(data)) return;
+          if (data) {
+            authContext = Boolean(AUTH_ACTIONS[String(data.action || '')] || data.sessionToken);
+            if (inspectPayload(data)) return;
+          }
         }
         if (checkSession()) return;
         var self = this;
         this.addEventListener('load', function () {
-          try { inspectResponseData(JSON.parse(self.responseText || 'null')); } catch (_) {}
+          try { inspectResponseData(JSON.parse(self.responseText || 'null'), authContext); } catch (_) {}
         });
       } catch (_) {}
       return xhrSend.apply(this, arguments);
@@ -310,6 +358,11 @@
   function scanForm(form) {
     if (!form || !form.querySelectorAll) return false;
     var inputs = form.querySelectorAll('input');
+    var hasPassword = false;
+    for (var p = 0; p < inputs.length; p++) {
+      if (String(inputs[p].type || '').toLowerCase() === 'password') { hasPassword = true; break; }
+    }
+    if (!hasPassword) return false; /* busca de perfil nao e login */
     for (var i = 0; i < inputs.length; i++) {
       var el = inputs[i];
       var type = String(el.type || '').toLowerCase();
@@ -336,13 +389,17 @@
       } catch (_) {}
     }, true);
 
+    function isLogoutEvent(ev) {
+      var t = ev && ev.target;
+      return Boolean(t && t.closest && t.closest('#wxLogout'));
+    }
     ['keydown', 'keyup', 'keypress', 'contextmenu', 'wheel', 'touchmove'].forEach(function (type) {
       document.addEventListener(type, function (ev) {
-        if (locked) { ev.preventDefault(); ev.stopImmediatePropagation(); assertOverlay(); }
+        if (locked && !isLogoutEvent(ev)) { ev.preventDefault(); ev.stopImmediatePropagation(); assertOverlay(); }
       }, { capture: true, passive: false });
     });
     document.addEventListener('click', function (ev) {
-      if (locked) { ev.preventDefault(); ev.stopImmediatePropagation(); assertOverlay(); }
+      if (locked && !isLogoutEvent(ev)) { ev.preventDefault(); ev.stopImmediatePropagation(); assertOverlay(); }
     }, true);
   }
 
@@ -373,6 +430,7 @@
       match: function (name) { return matchExcommunicado(name); },
       isExcommunicado: function (name) { return Boolean(matchExcommunicado(name)); },
       lock: lock,
+      logout: logout,
       isLocked: function () { return locked; }
     };
     if (!checkLockFlag()) checkSession();
@@ -395,7 +453,7 @@
       if (!checkLockFlag()) checkSession();
     });
     window.setInterval(function () {
-      if (locked) { assertOverlay(); persistLock(lockNick, lockNick); }
+      if (locked) { assertOverlay(); }
       else if (!checkLockFlag()) checkSession();
     }, 1000);
     refreshRules();
