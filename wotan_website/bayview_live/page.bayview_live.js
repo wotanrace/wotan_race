@@ -1035,6 +1035,7 @@
             </div>
             <div class="bv-header-controls">
               <div class="bv-stats-pills-group">
+                <button type="button" id="bvCountryMapBtn" class="bv-claimed-q-btn bv-country-globe-btn" aria-pressed="false" aria-label="World map — trophies by country" title="World map — trophies by country">🌍</button>
                 <span id="bvTotalWinnersBadge" class="bv-winners-pill bv-stat-pill" tabindex="0" data-stat-tip="winners">🏆 <strong>0</strong></span>
                 <span id="bvTotalRacesBadge" class="bv-winners-pill bv-stat-pill" tabindex="0" data-stat-tip="races">🏁 <strong>0</strong></span>
                 <span id="bvTotalPlayersBadge" class="bv-winners-pill bv-stat-pill" tabindex="0" data-stat-tip="players">🏎️ <strong>0</strong></span>
@@ -1057,6 +1058,7 @@
                   <button type="button" class="bv-filter-opt" role="option" data-sort="skulls">SKULLS</button>
                   <button type="button" class="bv-filter-opt" role="option" data-sort="streaks">STREAKS</button>
                   <button type="button" class="bv-filter-opt" role="option" data-sort="cars">CARS</button>
+                  <button type="button" class="bv-filter-opt" role="option" data-sort="country">COUNTRY</button>
                   <button type="button" class="bv-filter-opt" role="option" data-sort="doombot">DOOMBOT</button>
                 </div>
               </div>
@@ -1104,6 +1106,7 @@
               </table>
             </div>
             <div id="bvMobileCards" class="bv-mobile-cards"></div>
+            <div id="bvCountryMapWrap" class="bv-country-map-wrap" hidden></div>
             <div id="bvRankingPagination" class="bv-pagination"></div>
           </div>
         </section>
@@ -1345,7 +1348,7 @@
       const car = drv.mainCar || drv.car || '';
       return `<tr class="bv-excomm-named-row" title="EXCOMMUNICADO — historical record only. Wins stay redistributed; no competitive position, no last wins, no times.">
         <td class="bv-td-pos"><span class="bv-rank-badge is-excommunicado">EXCOMM</span></td>
-        <td class="bv-td-flag">${flagBadge ? `<span class="bv-flag-sq" title="${esc(drv.nationality || '')}">${flagBadge}</span>` : ''}</td>
+        <td class="bv-td-flag">${flagSqHtml(drv.nationality, drv.countryCode)}</td>
         <td class="bv-driver-cell"><div class="bv-driver-stack"><span class="bv-driver-name-row"><button type="button" class="bv-driver-name-only is-excommunicado" data-player-profile="${esc(drv.name)}" title="Open ${esc(drv.name)} profile">${esc(drv.name)}</button><span class="bv-doombot-excom-chip">EXCOMMUNICADO</span></span><span class="bv-driver-nat-sub is-excommunicado">${esc(drv.nationality || 'Unknown')} · LAST PLAYED ${esc(lastTxt)}</span></div></td>
         <td class="bv-table-prof-td bv-td-car"><span class="bv-table-car-val is-excommunicado" title="${esc(car)}">${esc(minifyCarName(car) || car || '—')}</span></td>
         <td class="bv-td-wins"><span class="bv-mono is-excommunicado" title="Historical wins before the ban — redistributed to legitimate drivers, not competitive">${esc(Number(st.wins || 0))}<small class="bv-excomm-hist"> HIST.</small></span></td>
@@ -1370,6 +1373,334 @@
     let doombotBandFilter = '';
     let doombotRenderSig = '';
     const doombotReadingCache = new Map();
+    // ===== COUNTRY feature: flag popup, COUNTRY filter, world heat map =====
+    // Aggregates derive ONLY from the sanitized ranking the table already
+    // shows (state.data.ranking minus banned/excommunicado names) joined
+    // with driver profiles. Excommunicado wins/times never enter here.
+    const COUNTRY_NAME_CODE = {
+      turkey: 'tr', turquia: 'tr', 'türkiye': 'tr', turkiye: 'tr',
+      philippines: 'ph', hungary: 'hu', egypt: 'eg', polony: 'pl', poland: 'pl',
+      'reunion iceland': 're', reunion: 're', 'réunion': 're',
+      'north korea': 'kp', 'south korea': 'kr', korea: 'kr',
+      'united states': 'us', 'united kingdom': 'gb', brazil: 'br', brasil: 'br',
+      ukraine: 'ua', malaysia: 'my', martinique: 'mq', germany: 'de', france: 'fr'
+    };
+    function countryKeyOf(nat, code) {
+      const n = String(nat || '').trim();
+      let c = String(code || '').trim().toLowerCase();
+      if (!/^[a-z]{2}$/.test(c)) c = COUNTRY_NAME_CODE[n.toLowerCase()] || resolveFlagCode(n, '') || '';
+      if (!/^[a-z]{2}$/.test(c)) c = '';
+      const name = (n ? normalizeCountryName(n, c) : '') || n || c.toUpperCase();
+      return { code: c, key: c || n.toLowerCase(), name };
+    }
+    function buildCountryAggregates() {
+      const byKey = new Map();
+      ((state.data && state.data.ranking) || []).forEach(p => {
+        if (!p || !p.winner || isBannedDriverName(p.winner)) return;
+        const prof = getDriverProfile(p.winner);
+        if (!prof || (!prof.nationality && !prof.countryCode)) return;
+        const ck = countryKeyOf(prof.nationality, prof.countryCode);
+        if (!ck.key) return;
+        let agg = byKey.get(ck.key);
+        if (!agg) { agg = { key: ck.key, code: ck.code, name: ck.name, total: 0, players: [] }; byKey.set(ck.key, agg); }
+        if (!agg.code && ck.code) agg.code = ck.code;
+        const wins = Math.max(0, Number(p.wins || 0));
+        agg.total += wins;
+        agg.players.push({ name: String(p.winner), wins, bestTime: String(p.bestTime || ''), car: String(prof.car || ''), prof: { ...prof, nickname: String(p.winner) } });
+      });
+      const list = Array.from(byKey.values()).sort((a, b) => (b.total - a.total) || a.name.localeCompare(b.name));
+      list.forEach((agg, idx) => {
+        agg.rank = idx + 1;
+        agg.players.sort((a, b) => (b.wins - a.wins) || a.name.localeCompare(b.name));
+      });
+      return list;
+    }
+    function countryFlagBtnHtml(nat, code, innerHtml, cls) {
+      const ck = countryKeyOf(nat, code);
+      if (!ck.key || !innerHtml) return innerHtml || '';
+      return `<button type="button" class="${cls} bv-country-flag-btn" data-country-open="${esc(ck.key)}" data-country-name="${esc(ck.name)}" data-country-code="${esc(ck.code)}" title="${esc(ck.name)} — trophies by country" aria-label="Open ${esc(ck.name)} country ranking">${innerHtml}</button>`;
+    }
+    function flagSqHtml(nat, code) {
+      const badge = (nat || code) ? renderFlagBadgeHtml(nat, code) : '';
+      return badge ? countryFlagBtnHtml(nat, code, badge, 'bv-flag-sq') : '';
+    }
+    let countryBestTimesCache = { sig: '', byKey: new Map() };
+    async function loadCountryBestTimes(agg) {
+      const names = new Map(agg.players.map(p => [p.name.toLowerCase(), p]));
+      if (!(state.archiveRaces && state.archiveRaces.length) && !isLocalSamplePreviewMode()) {
+        try { await fetchArchiveFallback(); } catch (_) {}
+      }
+      const sig = agg.key + '|' + ((state.archiveRaces || []).length) + '|' + agg.players.length;
+      if (countryBestTimesCache.sig === sig && countryBestTimesCache.byKey.has(agg.key)) {
+        return countryBestTimesCache.byKey.get(agg.key);
+      }
+      const best = new Map();
+      const consider = (name, timeStr, car, raceNumber) => {
+        const player = names.get(String(name || '').trim().toLowerCase());
+        if (!player || isBannedDriverName(name)) return;
+        const ms = parseRaceMs(timeStr);
+        if (!Number.isFinite(ms) || ms <= 0) return;
+        const cur = best.get(player.name.toLowerCase());
+        if (!cur || ms < cur.ms) best.set(player.name.toLowerCase(), { name: player.name, wins: player.wins, ms, time: formatRaceTime(timeStr), car: String(car || player.car || ''), raceNumber: raceNumber || 0 });
+      };
+      (state.archiveRaces || []).forEach(race => {
+        (race.players || []).forEach(pl => {
+          if (!pl || pl.censored || pl.banned || pl.state === 'dq') return;
+          consider(pl.name, pl.time, pl.car, race.raceNumber);
+        });
+      });
+      agg.players.forEach(p => consider(p.name, p.bestTime, p.car, 0));
+      const rows = Array.from(best.values()).sort((a, b) => a.ms - b.ms).slice(0, 10);
+      if (countryBestTimesCache.sig !== sig) countryBestTimesCache = { sig, byKey: new Map() };
+      countryBestTimesCache.byKey.set(agg.key, rows);
+      return rows;
+    }
+    function closeCountryPopup() {
+      const modal = document.getElementById('bvCountryModal');
+      if (modal) modal.remove();
+    }
+    function openCountryPopup(key, fallbackName, fallbackCode) {
+      const aggs = buildCountryAggregates();
+      let agg = aggs.find(a => a.key === key || a.name.toLowerCase() === String(key || '').toLowerCase());
+      if (!agg) {
+        const ck = countryKeyOf(fallbackName || key, fallbackCode || '');
+        agg = { key: ck.key || String(key || ''), code: ck.code, name: ck.name || String(fallbackName || key || ''), total: 0, players: [], rank: 0 };
+      }
+      closeCountryPopup();
+      const modal = document.createElement('div');
+      modal.id = 'bvCountryModal';
+      modal.className = 'bv-country-modal';
+      const flagBig = agg.code
+        ? `<span class="bv-country-flag-wrap"><img class="bv-country-flag-big" src="https://flagcdn.com/w320/${esc(agg.code)}.png" alt="${esc(agg.name)} flag" onerror="this.style.display='none';this.nextElementSibling.style.display='grid'"><span class="bv-country-flag-big is-fallback" style="display:none">${esc(agg.code.toUpperCase())}</span></span>`
+        : `<span class="bv-country-flag-big is-fallback">${esc((agg.code || agg.name.slice(0, 2)).toUpperCase())}</span>`;
+      const topRows = agg.players.length ? agg.players.map((p, idx) => `
+        <div class="bv-country-player-row">
+          <span class="bv-rank-badge ${rankClass(idx + 1)}">#${idx + 1}</span>
+          <span class="bv-country-player-name"><button type="button" class="bv-driver-name-only" data-player-profile="${esc(p.name)}" title="Open ${esc(p.name)} profile">${esc(p.name)}</button>${verifiedSealHtml(p.prof)}<small>${esc(minifyCarName(p.car) || p.car || '—')}${p.bestTime ? ' · BEST ' + esc(formatRaceTime(p.bestTime)) : ''}</small></span>
+          <span class="bv-country-player-wins">🏆 ${esc(p.wins.toLocaleString('en-US'))}</span>
+        </div>`).join('')
+        : '<div class="bv-empty">No ranked drivers for this country yet.</div>';
+      modal.innerHTML = `
+        <section class="bv-country-dialog" role="dialog" aria-modal="true" aria-label="${esc(agg.name)} country ranking">
+          <button type="button" class="bv-country-close" data-country-close aria-label="Close">×</button>
+          <div class="bv-country-left">
+            ${flagBig}
+            <h3 class="bv-country-name">${esc(agg.name)}</h3>
+            <div class="bv-country-total-label">TOTAL TROPHIES</div>
+            <div class="bv-country-total">🏆 ${esc(agg.total.toLocaleString('en-US'))}</div>
+            <div class="bv-country-meta">${agg.rank ? `COUNTRY RANK <strong>#${agg.rank}</strong> OF ${aggs.length} · ` : ''}${agg.players.length} ${agg.players.length === 1 ? 'PLAYER' : 'PLAYERS'}</div>
+          </div>
+          <div class="bv-country-right">
+            <nav class="bv-country-tabs" role="tablist">
+              <button type="button" role="tab" data-country-tab="players" class="active">TOP PLAYERS</button>
+              <button type="button" role="tab" data-country-tab="times">BEST TIMES</button>
+            </nav>
+            <div class="bv-country-tab-body" data-country-body="players">${topRows}</div>
+            <div class="bv-country-tab-body" data-country-body="times" hidden><div class="bv-empty">READING THE OFFICIAL HISTORY…</div></div>
+          </div>
+        </section>`;
+      document.body.appendChild(modal);
+      modal.addEventListener('click', ev => {
+        if (ev.target === modal || ev.target.closest('[data-country-close]')) { closeCountryPopup(); return; }
+        const tab = ev.target.closest('[data-country-tab]');
+        if (!tab) return;
+        modal.querySelectorAll('[data-country-tab]').forEach(b => b.classList.toggle('active', b === tab));
+        modal.querySelectorAll('[data-country-body]').forEach(body => { body.hidden = body.getAttribute('data-country-body') !== tab.getAttribute('data-country-tab'); });
+        if (tab.getAttribute('data-country-tab') === 'times' && !modal.dataset.timesLoaded) {
+          modal.dataset.timesLoaded = '1';
+          loadCountryBestTimes(agg).then(rows => {
+            const body = modal.querySelector('[data-country-body="times"]');
+            if (!body || !document.body.contains(modal)) return;
+            body.innerHTML = rows.length ? `
+              <div class="bv-country-times-head"><span>#</span><span>DRIVER</span><span>BEST TIME</span><span>CAR</span><span>🏆</span></div>
+              ${rows.map((r, idx) => `
+              <div class="bv-country-time-row">
+                <span class="bv-rank-badge ${rankClass(idx + 1)}">#${idx + 1}</span>
+                <span class="bv-country-player-name"><button type="button" class="bv-driver-name-only" data-player-profile="${esc(r.name)}" title="Open ${esc(r.name)} profile">${esc(r.name)}</button>${r.raceNumber ? `<small>RACE #${esc(r.raceNumber)}</small>` : ''}</span>
+                <span class="bv-mono bv-country-time-val">${esc(r.time)}</span>
+                <span class="bv-country-time-car" title="${esc(r.car)}">${esc(minifyCarName(r.car) || r.car || '—')}</span>
+                <span class="bv-mono">${esc(r.wins.toLocaleString('en-US'))}</span>
+              </div>`).join('')}
+              <p class="bv-country-note">Best recorded time per ${esc(agg.name)} driver · official history archive.</p>`
+              : '<div class="bv-empty">No recorded times for this country yet.</div>';
+          }).catch(() => {
+            const body = modal.querySelector('[data-country-body="times"]');
+            if (body) body.innerHTML = '<div class="bv-empty">Best times are temporarily unavailable.</div>';
+          });
+        }
+      });
+      const closeBtn = modal.querySelector('[data-country-close]');
+      if (closeBtn) closeBtn.focus();
+    }
+    // Country clicks (flag buttons, country rows, map shapes, chips).
+    // Capture phase + stopPropagation: flag opens the country, never the
+    // driver profile. Player-profile buttons are left to the profile popup.
+    document.addEventListener('click', ev => {
+      const el = ev.target && ev.target.closest ? ev.target.closest('[data-country-open]') : null;
+      if (!el) return;
+      if (ev.target.closest('[data-player-profile]')) return;
+      ev.preventDefault();
+      ev.stopPropagation();
+      openCountryPopup(el.getAttribute('data-country-open') || '', el.getAttribute('data-country-name') || '', el.getAttribute('data-country-code') || '');
+    }, true);
+    document.addEventListener('keydown', ev => {
+      if (ev.key !== 'Escape') return;
+      if (document.getElementById('bvCountryModal')) { closeCountryPopup(); return; }
+      if (countryMapOpen) { countryMapOpen = false; renderRankingViews(); }
+    });
+    function renderCountryRankingView() {
+      const aggs = buildCountryAggregates();
+      const q = String(state.filter || '').trim().toLowerCase();
+      const visible = aggs.filter(a => !q || a.name.toLowerCase().includes(q) || (a.players[0] && a.players[0].name.toLowerCase().includes(q)));
+      if (searchInput) searchInput.placeholder = 'Search country or top player...';
+      if (rankingTitleEl) rankingTitleEl.innerHTML = 'COUNTRY RANKING <span class="hud-header-accent">//</span> TROPHIES BY NATION';
+      if (rankingHeadRow) {
+        rankingHeadRow.innerHTML = `
+          <th class="bv-th-pos">POS</th><th class="bv-th-flag">FLAG</th><th>COUNTRY</th>
+          <th class="bv-th-wins" title="Total trophies compiled from every ranked driver of the country">TOTAL TROPHIES</th>
+          <th>PLAYERS</th><th>TOP PLAYER</th>`;
+      }
+      const maxTotal = Math.max(1, ...aggs.map(a => a.total));
+      if (rankingTbody) {
+        rankingTbody.innerHTML = visible.length ? visible.map(a => {
+          const top = a.players[0];
+          const widthPct = Math.max(4, Math.round((a.total / maxTotal) * 100));
+          return `<tr class="bv-country-row${a.rank <= 3 ? ' bv-row-' + a.rank : ''}" data-country-open="${esc(a.key)}" data-country-name="${esc(a.name)}" data-country-code="${esc(a.code)}" title="Open ${esc(a.name)}">
+            <td class="bv-td-pos"><span class="bv-rank-badge ${rankClass(a.rank)}">${esc('#' + a.rank)}</span></td>
+            <td class="bv-td-flag">${flagSqHtml(a.name, a.code)}</td>
+            <td class="bv-driver-cell"><div class="bv-driver-stack"><span class="bv-driver-name-row"><span class="bv-country-row-name">${esc(a.name)}</span></span><span class="bv-driver-nat-sub">${a.players.length} ${a.players.length === 1 ? 'PLAYER' : 'PLAYERS'} · ${esc((a.total / Math.max(1, aggs.reduce((s, x) => s + x.total, 0)) * 100).toFixed(1))}% OF COUNTRY TROPHIES</span></div></td>
+            <td class="bv-td-wins"><div class="bv-win-bar-wrap"><span class="bv-mono">🏆 ${esc(a.total.toLocaleString('en-US'))}</span><span class="bv-win-bar-track"><span class="bv-win-bar-fill" style="width:${widthPct}%"></span></span></div></td>
+            <td class="bv-mono">${esc(a.players.length)}</td>
+            <td class="bv-driver-cell">${top ? `<button type="button" class="bv-driver-name-only" data-player-profile="${esc(top.name)}" title="Open ${esc(top.name)} profile">${esc(top.name)}</button>${verifiedSealHtml(top.prof)} <span class="bv-mono bv-country-top-wins">🏆 ${esc(top.wins.toLocaleString('en-US'))}</span>` : '—'}</td>
+          </tr>`;
+        }).join('') : '<tr><td colspan="6" class="bv-empty">No country matches this filter.</td></tr>';
+      }
+      if (mobileCardsEl) {
+        mobileCardsEl.innerHTML = visible.length ? `<div class="bv-mob-rank-table is-country">
+          <div class="bv-mob-rank-thead"><span>#</span><span>FLG</span><span>COUNTRY</span><span>🏆 TOTAL</span><span>PLAYERS</span><span>TOP PLAYER</span></div>
+          ${visible.map(a => { const top = a.players[0]; return `<div class="bv-mob-rank-row bv-mob-country-row ${rankClass(a.rank)}" data-country-open="${esc(a.key)}" data-country-name="${esc(a.name)}" data-country-code="${esc(a.code)}">
+            <span class="bv-mob-pos"><span class="bv-rank-badge ${rankClass(a.rank)}">${esc('#' + a.rank)}</span></span>
+            <span class="bv-mob-nat">${countryFlagBtnHtml(a.name, a.code, renderFlagBadgeHtml(a.name, a.code), 'bv-mob-flag-btn')}</span>
+            <span class="bv-mob-country-name">${esc(a.name)}</span>
+            <span class="bv-mob-wins bv-mono">🏆 ${esc(a.total.toLocaleString('en-US'))}</span>
+            <span class="bv-mono">${esc(a.players.length)}</span>
+            <span class="bv-mob-country-top">${top ? esc(top.name) : '—'}</span>
+          </div>`; }).join('')}
+        </div>` : '<div class="bv-empty">No country matches this filter.</div>';
+      }
+      if (paginationEl) paginationEl.innerHTML = '';
+      if (typeof window.__bvSyncFloatingThead === 'function') requestAnimationFrame(window.__bvSyncFloatingThead);
+    }
+    // ===== World heat map (lazy geometry asset, only on globe click) =====
+    let countryMapOpen = false;
+    let countryMapLoadPromise = null;
+    const countryMapWrapEl = document.getElementById('bvCountryMapWrap');
+    const rankingTableWrapEl = rankingCard ? rankingCard.querySelector('.bv-table-wrap') : null;
+    const countryGlobeBtn = document.getElementById('bvCountryMapBtn');
+    function syncCountryMapVisibility() {
+      if (countryMapWrapEl) countryMapWrapEl.hidden = !countryMapOpen;
+      if (rankingTableWrapEl) rankingTableWrapEl.style.display = countryMapOpen ? 'none' : '';
+      if (mobileCardsEl) mobileCardsEl.style.display = countryMapOpen ? 'none' : '';
+      if (paginationEl) paginationEl.style.display = countryMapOpen ? 'none' : '';
+      if (countryGlobeBtn) {
+        countryGlobeBtn.setAttribute('aria-pressed', String(countryMapOpen));
+        countryGlobeBtn.classList.toggle('is-active', countryMapOpen);
+      }
+    }
+    function loadCountryMapAsset() {
+      if (window.WOTAN_COUNTRY_MAP) return Promise.resolve(window.WOTAN_COUNTRY_MAP);
+      if (!countryMapLoadPromise) {
+        countryMapLoadPromise = new Promise((resolve, reject) => {
+          const script = document.createElement('script');
+          script.src = 'country-map.js?v=20261228country1';
+          script.onload = () => resolve(window.WOTAN_COUNTRY_MAP);
+          script.onerror = () => { countryMapLoadPromise = null; reject(new Error('country-map')); };
+          document.head.appendChild(script);
+        });
+      }
+      return countryMapLoadPromise;
+    }
+    function countryHeatFill(total, maxTotal) {
+      if (!total) return '#10121c';
+      const t = Math.sqrt(total / Math.max(1, maxTotal));
+      const hue = Math.round(6 + t * 36);
+      const light = Math.round(17 + t * 36);
+      return `hsl(${hue} 88% ${light}%)`;
+    }
+    function renderCountryMapView() {
+      syncCountryMapVisibility();
+      if (doombotControlsEl) doombotControlsEl.hidden = true;
+      if (rankingBody) rankingBody.classList.remove('is-doombot-mode');
+      if (rankingTableEl) rankingTableEl.classList.remove('bv-doombot-rank-table');
+      if (rankingTitleEl) rankingTitleEl.innerHTML = 'WORLD MAP <span class="hud-header-accent">//</span> TROPHIES BY COUNTRY';
+      if (!countryMapWrapEl) return;
+      const aggs = buildCountryAggregates();
+      const byCode = new Map(aggs.filter(a => a.code).map(a => [a.code, a]));
+      const sig = aggs.map(a => a.key + ':' + a.total).join('|');
+      if (countryMapWrapEl.dataset.sig === sig && countryMapWrapEl.querySelector('svg')) return;
+      countryMapWrapEl.dataset.sig = sig;
+      const map = window.WOTAN_COUNTRY_MAP || { viewBox: '0 0 1000 500', paths: {}, names: {} };
+      const maxTotal = Math.max(1, ...aggs.map(a => a.total));
+      const totalTrophies = aggs.reduce((s, a) => s + a.total, 0);
+      const pathsHtml = Object.keys(map.paths).map(code => {
+        const agg = byCode.get(code);
+        const label = agg ? agg.name : (map.names[code] || code.toUpperCase());
+        return `<path class="bv-map-country${agg ? ' has-data' : ''}" d="${map.paths[code]}" fill="${countryHeatFill(agg ? agg.total : 0, maxTotal)}"${agg ? ` data-country-open="${esc(agg.key)}" data-country-name="${esc(agg.name)}" data-country-code="${esc(agg.code)}" tabindex="0" role="button" aria-label="${esc(agg.name)}: ${agg.total} trophies"` : ''}><title>${esc(label)}${agg ? ' — 🏆 ' + agg.total.toLocaleString('en-US') : ''}</title></path>`;
+      }).join('');
+      const noShape = aggs.filter(a => !a.code || !map.paths[a.code]);
+      countryMapWrapEl.innerHTML = `
+        <div class="bv-map-head">
+          <span class="bv-map-head-title">🌍 WORLD HEAT MAP <span class="hud-header-accent">//</span> HOVER A COUNTRY · CLICK TO OPEN</span>
+          <span class="bv-map-head-meta">🏆 ${esc(totalTrophies.toLocaleString('en-US'))} TROPHIES · ${aggs.length} COUNTRIES</span>
+          <button type="button" class="bv-map-close" data-country-map-close aria-label="Close world map, back to table">× CLOSE MAP</button>
+        </div>
+        <div class="bv-map-stage">
+          <svg class="bv-map-svg" viewBox="${esc(map.viewBox)}" preserveAspectRatio="xMidYMid meet" role="img" aria-label="World map heat by country trophies">
+            <defs><pattern id="bvMapGrid" width="25" height="25" patternUnits="userSpaceOnUse"><path d="M25 0H0V25" fill="none" stroke="rgba(255,60,40,.07)" stroke-width="1"/></pattern></defs>
+            <rect x="0" y="0" width="1000" height="500" fill="url(#bvMapGrid)"></rect>
+            ${pathsHtml}
+          </svg>
+          <div class="bv-map-scanlines" aria-hidden="true"></div>
+          <div class="bv-map-tooltip" hidden></div>
+        </div>
+        <div class="bv-map-legend"><span>FEWER 🏆</span><span class="bv-map-legend-bar"></span><span>MORE 🏆</span><span class="bv-map-legend-max">TOP: ${esc((aggs[0] && aggs[0].name) || '—')} 🏆 ${esc(((aggs[0] && aggs[0].total) || 0).toLocaleString('en-US'))}</span></div>
+        ${noShape.length ? `<div class="bv-map-noshape"><span>NO MAP SHAPE:</span>${noShape.map(a => `<button type="button" class="bv-map-chip" data-country-open="${esc(a.key)}" data-country-name="${esc(a.name)}" data-country-code="${esc(a.code)}">${renderFlagBadgeHtml(a.name, a.code)} ${esc(a.name)} 🏆 ${esc(a.total.toLocaleString('en-US'))}</button>`).join('')}</div>` : ''}`;
+      const tooltip = countryMapWrapEl.querySelector('.bv-map-tooltip');
+      const stage = countryMapWrapEl.querySelector('.bv-map-stage');
+      const closeBtn = countryMapWrapEl.querySelector('[data-country-map-close]');
+      if (closeBtn) closeBtn.addEventListener('click', () => { countryMapOpen = false; renderRankingViews(); });
+      if (stage && tooltip) {
+        stage.addEventListener('pointermove', ev => {
+          const path = ev.target && ev.target.closest ? ev.target.closest('path.bv-map-country.has-data') : null;
+          if (!path || ev.pointerType === 'touch') { tooltip.hidden = true; return; }
+          const agg = byCode.get(path.getAttribute('data-country-code'));
+          if (!agg) { tooltip.hidden = true; return; }
+          tooltip.innerHTML = `
+            <div class="bv-map-tip-head">${renderFlagBadgeHtml(agg.name, agg.code)}<strong>${esc(agg.name)}</strong><span>🏆 ${esc(agg.total.toLocaleString('en-US'))}</span></div>
+            <div class="bv-map-tip-sub">COUNTRY RANK #${agg.rank} · ${agg.players.length} ${agg.players.length === 1 ? 'PLAYER' : 'PLAYERS'} · TOP 5</div>
+            ${agg.players.slice(0, 5).map((p, idx) => `<div class="bv-map-tip-row"><span>${idx + 1}. ${esc(p.name)}</span><strong>🏆 ${esc(p.wins.toLocaleString('en-US'))}</strong></div>`).join('')}`;
+          const rect = stage.getBoundingClientRect();
+          const x = Math.min(Math.max(8, ev.clientX - rect.left + 14), Math.max(8, rect.width - 248));
+          const y = Math.min(Math.max(8, ev.clientY - rect.top + 14), Math.max(8, rect.height - 190));
+          tooltip.style.left = x + 'px';
+          tooltip.style.top = y + 'px';
+          tooltip.hidden = false;
+        });
+        stage.addEventListener('pointerleave', () => { tooltip.hidden = true; });
+      }
+    }
+    if (countryGlobeBtn) {
+      countryGlobeBtn.addEventListener('click', () => {
+        if (countryMapOpen) { countryMapOpen = false; renderRankingViews(); return; }
+        countryGlobeBtn.classList.add('is-loading');
+        loadCountryMapAsset().then(() => {
+          countryGlobeBtn.classList.remove('is-loading');
+          countryMapOpen = true;
+          renderRankingViews();
+          if (countryMapWrapEl) countryMapWrapEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        }).catch(() => { countryGlobeBtn.classList.remove('is-loading'); });
+      });
+    }
 
     function getDriverProfile(name) {
       const k = String(name || '').trim().toLowerCase();
@@ -3091,6 +3422,9 @@
       const streaksMode = state.sortBy === 'streaks';
       const carsMode = state.sortBy === 'cars';
       const doombotMode = state.sortBy === 'doombot';
+      const countryMode = state.sortBy === 'country';
+      if (countryMapOpen) { renderCountryMapView(); return; }
+      syncCountryMapVisibility();
       if (doombotControlsEl) doombotControlsEl.hidden = !doombotMode;
       if (rankingBody) rankingBody.classList.toggle('is-doombot-mode', doombotMode);
       if (rankingTableEl) rankingTableEl.classList.toggle('bv-doombot-rank-table', doombotMode);
@@ -3113,6 +3447,12 @@
         if (typeof window.__bvSyncFloatingThead === 'function') {
           requestAnimationFrame(window.__bvSyncFloatingThead);
         }
+        return;
+      }
+      if (countryMode) {
+        if (rankingBody) rankingBody.classList.remove('is-doombot-mode');
+        if (rankingTableEl) rankingTableEl.classList.remove('bv-doombot-rank-table');
+        renderCountryRankingView();
         return;
       }
       const totalRacesCount = Math.max(0, Number(d.totalRaces || 0));
@@ -3190,7 +3530,7 @@ ${streaksMode
                 const holderCode = String(c.recordHolderCountryCode || (holderProf && holderProf.countryCode) || '');
                 const holderFlag = (holderNat || holderCode) ? renderFlagBadgeHtml(holderNat, holderCode) : '';
                 const holderHtml = holder
-                  ? `<div class="bv-car-holder-cell">${holderFlag ? `<span class="bv-flag-sq" title="${esc(holderNat)}">${holderFlag}</span>` : ''}<button type="button" class="bv-driver-name-only" data-player-profile="${esc(holder)}" title="Open ${esc(holder)} profile">${esc(holder)}</button></div>`
+                  ? `<div class="bv-car-holder-cell">${flagSqHtml(holderNat, holderCode)}<button type="button" class="bv-driver-name-only" data-player-profile="${esc(holder)}" title="Open ${esc(holder)} profile">${esc(holder)}</button></div>`
                   : '--';
                 return `<tr class="${rCls}">
                   <td class="bv-td-pos"><span class="bv-rank-badge ${badgeCls}">${esc('#' + r)}</span></td>
@@ -3216,7 +3556,7 @@ ${streaksMode
                 const prof = getDriverProfile(winner);
                 const flagBadge = prof && (prof.nationality || prof.countryCode) ? renderFlagBadgeHtml(prof.nationality, prof.countryCode) : '';
                 const flagCellHtml = flagBadge
-                  ? `<span class="bv-flag-sq" title="${esc(prof.nationality || 'Driver Flag')}">${flagBadge}</span>`
+                  ? flagSqHtml(prof.nationality, prof.countryCode)
                   : `<button type="button" class="bv-flag-sq is-unk" data-claim-hover="${esc(winner)}" title="Claim nationality &amp; car">?</button>`;
                 const natTdHtml = prof && prof.nationality
                   ? `<span class="bv-table-nat-val" title="${esc(prof.nationality)}">${esc(minifyCountryName(prof.nationality, prof.countryCode))}</span>`
@@ -3251,7 +3591,7 @@ ${streaksMode
                 const rank = Number(p.rank || 0);
                 const prof = getDriverProfile(p.winner);
                 const flagBadge = prof && (prof.nationality || prof.countryCode) ? renderFlagBadgeHtml(prof.nationality, prof.countryCode) : '';
-                const flagCellHtml = flagBadge ? `<span class="bv-flag-sq" title="${esc(prof.nationality || 'Driver Flag')}">${flagBadge}</span>` : `<button type="button" class="bv-flag-sq is-unk" data-claim-hover="${esc(p.winner || '')}" title="Claim nationality &amp; car">?</button>`;
+                const flagCellHtml = flagBadge ? flagSqHtml(prof.nationality, prof.countryCode) : `<button type="button" class="bv-flag-sq is-unk" data-claim-hover="${esc(p.winner || '')}" title="Claim nationality &amp; car">?</button>`;
                 const natTdHtml = prof && prof.nationality ? `<span class="bv-table-nat-val" title="${esc(prof.nationality)}">${esc(minifyCountryName(prof.nationality, prof.countryCode))}</span>` : buildTableUnknownClaimHtml(p.winner);
                 const carTdHtml = prof && prof.car ? `<span class="bv-table-car-val" title="${esc(prof.car)}">${esc(minifyCarName(prof.car) || prof.car)}</span>` : buildTableUnknownClaimHtml(p.winner);
                 const raceId = p.lastRaceId || (d.lastRace && d.lastRace.id) || '';
@@ -3287,7 +3627,7 @@ ${streaksMode
                 ? renderFlagBadgeHtml(prof.nationality, prof.countryCode)
                 : '';
               const flagCellHtml = flagBadge
-                ? `<span class="bv-flag-sq" title="${esc(prof.nationality || 'Driver Flag')}">${flagBadge}</span>`
+                ? flagSqHtml(prof.nationality, prof.countryCode)
                 : `<button type="button" class="bv-flag-sq is-unk" data-claim-hover="${esc(p.winner || '')}" title="Claim nationality &amp; car">?</button>`;
               const natTdHtml = (prof && prof.nationality)
                 ? `<span class="bv-table-nat-val" title="${esc(prof.nationality)}">${esc(minifyCountryName(prof.nationality, prof.countryCode))}</span>`
@@ -3377,7 +3717,7 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
                   const raceId = String(race.id || (raceNum ? 'num-' + raceNum : ''));
                   const prof = getDriverProfile(winner);
                   const flagDotHtml = prof && (prof.nationality || prof.countryCode)
-                    ? renderFlagBadgeHtml(prof.nationality, prof.countryCode)
+                    ? countryFlagBtnHtml(prof.nationality, prof.countryCode, renderFlagBadgeHtml(prof.nationality, prof.countryCode), 'bv-mob-flag-btn')
                     : `<button type="button" class="bv-mob-unk-dot" data-claim-hover="${esc(winner)}" title="Claim nationality &amp; car">?</button>`;
                   const shortCar = prof && prof.car ? minifyCarName(prof.car) : '';
                   const carCellHtml = shortCar
@@ -3417,7 +3757,7 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
                 const rCls = rankClass(r);
                 const prof = getDriverProfile(p.winner);
                 const flagDotHtml = prof && (prof.nationality || prof.countryCode)
-                  ? renderFlagBadgeHtml(prof.nationality, prof.countryCode)
+                  ? countryFlagBtnHtml(prof.nationality, prof.countryCode, renderFlagBadgeHtml(prof.nationality, prof.countryCode), 'bv-mob-flag-btn')
                   : `<button type="button" class="bv-mob-unk-dot" data-claim-hover="${esc(p.winner || '')}" title="Claim nationality &amp; car">?</button>`;
                 const shortCar = (prof && prof.car) ? minifyCarName(prof.car) : '';
                 const carCellHtml = shortCar
@@ -3442,7 +3782,7 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
                     <span class="bv-mob-rep"><button type="button" class="bv-report-btn is-mini" data-report-driver="${esc(p.winner)}" data-report-race-id="${esc(rIdStr)}" data-report-race-num="${esc(rNum)}" aria-label="Report ${esc(p.winner)}">${reportIconSvg}</button></span>
                   </div>
                 `;
-              }).join('')}${excommNamedMode && excommNamedRows ? excommNamedRows.filter(drv => { const n = String(state.filter || '').trim().toLowerCase(); return (!n && state.page === 1) || (n && String(drv.name || '').toLowerCase().includes(n)); }).map(drv => `<div class="bv-mob-rank-row bv-excomm-named-row"><span class="bv-mob-pos"><span class="bv-rank-badge is-excommunicado">EXCOMM</span></span><span class="bv-mob-nat">${(drv.nationality || drv.countryCode) ? renderFlagBadgeHtml(drv.nationality, drv.countryCode) : ''}</span><button type="button" class="bv-mob-driver bv-player-profile-trigger is-excommunicado" data-player-profile="${esc(drv.name)}">${esc(drv.name)} · EXCOMMUNICADO</button><span class="bv-mob-car-col"><span class="bv-mob-car is-excommunicado">${esc(minifyCarName(drv.mainCar || drv.car || '') || '—')}</span></span><span class="bv-mob-wins bv-mono is-excommunicado">${esc(Number(drv.stats && drv.stats.wins || 0))} HIST.</span><span class="bv-mob-doom bv-mono is-excommunicado">—</span><span class="bv-mob-time bv-mono is-excommunicado">EXCOMMUNICADO</span><span class="bv-mob-prize is-excommunicado">—</span><span class="bv-mob-rep">💀</span></div>`).join('') : ''}
+              }).join('')}${excommNamedMode && excommNamedRows ? excommNamedRows.filter(drv => { const n = String(state.filter || '').trim().toLowerCase(); return (!n && state.page === 1) || (n && String(drv.name || '').toLowerCase().includes(n)); }).map(drv => `<div class="bv-mob-rank-row bv-excomm-named-row"><span class="bv-mob-pos"><span class="bv-rank-badge is-excommunicado">EXCOMM</span></span><span class="bv-mob-nat">${(drv.nationality || drv.countryCode) ? countryFlagBtnHtml(drv.nationality, drv.countryCode, renderFlagBadgeHtml(drv.nationality, drv.countryCode), 'bv-mob-flag-btn') : ''}</span><button type="button" class="bv-mob-driver bv-player-profile-trigger is-excommunicado" data-player-profile="${esc(drv.name)}">${esc(drv.name)} · EXCOMMUNICADO</button><span class="bv-mob-car-col"><span class="bv-mob-car is-excommunicado">${esc(minifyCarName(drv.mainCar || drv.car || '') || '—')}</span></span><span class="bv-mob-wins bv-mono is-excommunicado">${esc(Number(drv.stats && drv.stats.wins || 0))} HIST.</span><span class="bv-mob-doom bv-mono is-excommunicado">—</span><span class="bv-mob-time bv-mono is-excommunicado">EXCOMMUNICADO</span><span class="bv-mob-prize is-excommunicado">—</span><span class="bv-mob-rep">💀</span></div>`).join('') : ''}
             </div>`
           : '<div class="bv-empty">No drivers match this filter.</div>';
       }
@@ -3768,7 +4108,7 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
       doombotTbody.innerHTML = visible.length ? visible.map((r, idx) => {
         const flagBadge = (r.nationality || r.countryCode) ? renderFlagBadgeHtml(r.nationality, r.countryCode) : '';
         const natHtml = r.nationality
-          ? `<span class="bv-doombot-nat">${flagBadge ? `<span class="bv-flag-sq" title="${esc(r.nationality)}">${flagBadge}</span>` : ''}<span title="${esc(r.nationality)}">${esc(minifyCountryName(r.nationality, r.countryCode))}</span></span>`
+          ? `<span class="bv-doombot-nat">${flagSqHtml(r.nationality, r.countryCode)}<span title="${esc(r.nationality)}">${esc(minifyCountryName(r.nationality, r.countryCode))}</span></span>`
           : '—';
         const carHtml = r.car ? `<span class="bv-table-car-val" title="${esc(r.car)}">${esc(minifyCarName(r.car) || r.car)}</span>` : '—';
         const nameHtml = `<button type="button" class="bv-driver-name-only${r.excommunicado ? ' is-excommunicado' : ''}" data-player-profile="${esc(r.name)}" title="Open ${esc(r.name)} profile">${esc(r.name)}</button>${r.excommunicado ? `<span class="bv-doombot-excom-chip" title="Excommunicado — named in red, no competitive position, no last wins or times shown${r.coverage ? ' · ' + esc(r.coverage) : ''}">EXCOMMUNICADO</span>` : ''}`;
@@ -3917,6 +4257,7 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
       filterMenu.querySelectorAll('[data-sort]').forEach(opt => {
         opt.addEventListener('click', () => {
           const selectedSort = opt.getAttribute('data-sort') || 'wins';
+          countryMapOpen = false;
           state.sortBy = selectedSort;
           state.page = 1;
           if (filterActiveLbl) filterActiveLbl.textContent = opt.textContent.trim();

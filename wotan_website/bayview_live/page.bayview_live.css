@@ -6407,3 +6407,89 @@ html.bv-page-hidden *, html.bv-page-hidden *::before, html.bv-page-hidden *::aft
 .bv-excomm-hist{color:#ff4040;font-size:.62em;letter-spacing:.06em}
 .bv-excomm-skull{filter:drop-shadow(0 0 6px rgba(255,32,32,.8))}
 .bv-mob-driver.is-excommunicado,.bv-mob-car.is-excommunicado{color:#ff5a5a}
+
+/* ===== COUNTRY feature: globe button, flag popup, COUNTRY filter, world map ===== */
+/* Globe ball: EXACT same size/style as the ? button (shares .bv-claimed-q-btn),
+   first in the pills row, the 3 stat pills in the middle, ? after them. */
+.bv-country-globe-btn{font-size:15px;line-height:1}
+.bv-country-globe-btn.is-active{background:rgba(255,26,26,.42);border-color:rgba(255,26,26,.95);color:#fff;box-shadow:0 0 0 1px rgba(255,26,26,.65),0 0 16px rgba(255,26,26,.65)}
+.bv-country-globe-btn.is-loading{opacity:.55;pointer-events:none}
+button.bv-flag-sq{cursor:pointer;font:inherit}
+.bv-country-flag-btn{cursor:pointer;background:none;border:0;padding:0}
+button.bv-flag-sq.bv-country-flag-btn{background:#13151f;border:1px solid #35384c}
+.bv-country-flag-btn:hover .flag-dot-wrap,.bv-country-flag-btn:focus-visible .flag-dot-wrap{box-shadow:0 0 0 1px rgba(255,26,26,.9),0 0 10px rgba(255,26,26,.75)}
+button.bv-flag-sq.bv-country-flag-btn:hover,button.bv-flag-sq.bv-country-flag-btn:focus-visible{border-color:rgba(255,26,26,.95);box-shadow:0 0 0 1px rgba(255,26,26,.55),0 0 12px rgba(255,26,26,.6);outline:none}
+.bv-mob-flag-btn{display:inline-flex;border-radius:5px}
+.bv-country-row{cursor:pointer}
+.bv-country-row:hover td{background:rgba(255,26,26,.07)}
+.bv-country-row-name{font-family:var(--font-display);font-weight:800;letter-spacing:.02em}
+.bv-country-top-wins{color:#ffb300;font-weight:700}
+.bv-mob-rank-table.is-country .bv-mob-rank-row{grid-template-columns:44px 30px 1.2fr .8fr .6fr 1fr;cursor:pointer}
+.bv-mob-country-name{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bv-mob-country-top{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#cbd5e1}
+/* Country popup */
+.bv-country-modal{position:fixed;inset:0;z-index:2147483000;display:grid;place-items:center;padding:18px;background:rgba(0,0,0,.72);backdrop-filter:blur(5px)}
+.bv-country-dialog{position:relative;display:grid;grid-template-columns:300px minmax(0,1fr);width:min(880px,100%);max-height:90vh;overflow:hidden;background:linear-gradient(160deg,#171923,#0d0f16 60%);border:1px solid rgba(255,26,26,.45);border-radius:14px;box-shadow:0 0 0 1px rgba(255,26,26,.18),0 24px 70px rgba(0,0,0,.75),0 0 44px rgba(255,26,26,.22);color:#f2f3f6}
+.bv-country-close{position:absolute;top:10px;right:12px;z-index:2;width:34px;height:34px;border-radius:50%;border:1px solid #35394d;background:#14151e;color:#cbd5e1;font-size:20px;line-height:1;cursor:pointer}
+.bv-country-close:hover{border-color:rgba(255,26,26,.95);color:#fff;box-shadow:0 0 14px rgba(255,26,26,.6)}
+.bv-country-left{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:34px 22px;text-align:center;background:radial-gradient(ellipse at 50% 0%,rgba(255,26,26,.20),transparent 65%);border-right:1px solid rgba(255,26,26,.25)}
+.bv-country-flag-big{width:190px;height:128px;object-fit:cover;border-radius:10px;border:1px solid #35394d;box-shadow:0 14px 34px rgba(0,0,0,.6)}
+.bv-country-flag-big.is-fallback{display:grid;place-items:center;background:#14151e;font-family:var(--font-display);font-size:44px;font-weight:900;color:#ffb300}
+.bv-country-name{margin:4px 0 0;font-family:var(--font-display);font-size:30px;font-weight:900;letter-spacing:.03em;text-transform:uppercase}
+.bv-country-total-label{font-family:var(--font-display);font-size:11px;font-weight:800;letter-spacing:.32em;color:#ff6b5e}
+.bv-country-total{font-family:var(--font-display);font-size:64px;font-weight:900;line-height:1;color:#ffb300;text-shadow:0 0 26px rgba(255,140,0,.45)}
+.bv-country-meta{font-size:12px;letter-spacing:.08em;color:#94a3b8}
+.bv-country-meta strong{color:#fff}
+.bv-country-right{display:flex;flex-direction:column;min-width:0;min-height:0}
+.bv-country-tabs{display:flex;gap:8px;padding:16px 52px 12px 18px;border-bottom:1px solid #2b2f42}
+.bv-country-tabs button{padding:9px 16px;border:1px solid #3a404d;border-radius:6px;background:#191c24;color:#c7cbd4;font-family:var(--font-display);font-size:11px;font-weight:800;letter-spacing:.12em;cursor:pointer}
+.bv-country-tabs button:hover{border-color:rgba(255,26,26,.8);color:#fff}
+.bv-country-tabs button.active{border-color:#e10600;background:rgba(225,6,0,.24);color:#fff;box-shadow:0 0 14px rgba(255,26,26,.4)}
+.bv-country-tab-body{overflow-y:auto;padding:10px 14px 16px;min-height:220px}
+.bv-country-player-row,.bv-country-time-row{display:grid;grid-template-columns:52px minmax(0,1fr) auto;align-items:center;gap:12px;padding:9px 8px;border-bottom:1px solid rgba(255,255,255,.06)}
+.bv-country-time-row{grid-template-columns:52px minmax(0,1.2fr) 92px minmax(0,1fr) 64px}
+.bv-country-times-head{display:grid;grid-template-columns:52px minmax(0,1.2fr) 92px minmax(0,1fr) 64px;gap:12px;padding:6px 8px;font-family:var(--font-display);font-size:10px;font-weight:800;letter-spacing:.14em;color:#94a3b8}
+.bv-country-player-name{display:flex;flex-direction:column;min-width:0}
+.bv-country-player-name .bv-driver-name-only{text-align:left;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bv-country-player-name small{color:#94a3b8;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bv-country-player-wins{font-family:var(--font-display);font-size:17px;font-weight:900;color:#ffb300;white-space:nowrap}
+.bv-country-time-val{font-weight:800;color:#7CFC9A}
+.bv-country-time-car{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#cbd5e1}
+.bv-country-note{color:#94a3b8;font-size:11px;padding:10px 8px 0}
+/* World heat map */
+.bv-country-map-wrap{padding:6px 2px 14px}
+.bv-map-head{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:8px 4px 12px;font-family:var(--font-display)}
+.bv-map-head-title{font-size:13px;font-weight:900;letter-spacing:.1em}
+.bv-map-head-meta{color:#ffb300;font-size:12px;font-weight:800;letter-spacing:.08em}
+.bv-map-close{margin-left:auto;padding:8px 14px;border:1px solid rgba(255,26,26,.7);border-radius:999px;background:rgba(225,6,0,.18);color:#fff;font-family:var(--font-display);font-size:11px;font-weight:800;letter-spacing:.1em;cursor:pointer}
+.bv-map-close:hover{background:rgba(225,6,0,.4);box-shadow:0 0 16px rgba(255,26,26,.55)}
+.bv-map-stage{position:relative;background:radial-gradient(ellipse at 50% 42%,rgba(255,26,26,.10),transparent 62%),linear-gradient(180deg,rgba(16,18,28,.92),rgba(8,9,14,.96));border:1px solid rgba(255,26,26,.35);border-radius:12px;overflow:hidden;box-shadow:inset 0 0 60px rgba(255,26,26,.08),0 0 34px rgba(255,26,26,.14)}
+.bv-map-svg{display:block;width:100%;height:auto}
+.bv-map-country{stroke:#262a3f;stroke-width:.6;transition:filter .1s ease}
+.bv-map-country.has-data{stroke:rgba(255,110,80,.65);cursor:pointer}
+.bv-map-country.has-data:hover,.bv-map-country.has-data:focus{stroke:#ff2020;stroke-width:1.6;filter:brightness(1.45) drop-shadow(0 0 6px rgba(255,32,32,.9));outline:none}
+.bv-map-scanlines{position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,rgba(255,255,255,.025) 0 1px,transparent 1px 4px)}
+.bv-map-tooltip{position:absolute;z-index:3;width:240px;padding:12px 14px;background:rgba(10,11,17,.95);border:1px solid rgba(255,26,26,.65);border-radius:10px;box-shadow:0 16px 44px rgba(0,0,0,.7),0 0 22px rgba(255,26,26,.35);pointer-events:none;color:#f2f3f6}
+.bv-map-tip-head{display:flex;align-items:center;gap:9px;font-family:var(--font-display)}
+.bv-map-tip-head strong{font-size:15px;text-transform:uppercase;letter-spacing:.03em}
+.bv-map-tip-head span{margin-left:auto;color:#ffb300;font-weight:900;white-space:nowrap}
+.bv-map-tip-sub{margin:6px 0 8px;font-size:10px;letter-spacing:.12em;color:#94a3b8}
+.bv-map-tip-row{display:flex;justify-content:space-between;gap:10px;padding:3px 0;font-size:13px;border-top:1px solid rgba(255,255,255,.06)}
+.bv-map-tip-row strong{color:#ffb300;white-space:nowrap}
+.bv-map-legend{display:flex;align-items:center;gap:12px;padding:12px 4px 0;font-family:var(--font-display);font-size:10px;font-weight:800;letter-spacing:.14em;color:#94a3b8}
+.bv-map-legend-bar{flex:0 1 260px;height:10px;border-radius:999px;background:linear-gradient(90deg,hsl(6 88% 17%),hsl(18 88% 34%),hsl(42 88% 53%));border:1px solid rgba(255,255,255,.14)}
+.bv-map-legend-max{margin-left:auto;color:#ffb300}
+.bv-map-noshape{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:12px 4px 0;font-family:var(--font-display);font-size:10px;font-weight:800;letter-spacing:.12em;color:#94a3b8}
+.bv-map-chip{display:inline-flex;align-items:center;gap:7px;padding:6px 11px;border:1px solid #35394d;border-radius:999px;background:#14151e;color:#e2e8f0;font:inherit;cursor:pointer}
+.bv-map-chip:hover{border-color:rgba(255,26,26,.9);box-shadow:0 0 12px rgba(255,26,26,.5)}
+.bv-map-chip .bv-flag-sq{width:18px;height:18px}
+@media(max-width:760px){
+  .bv-country-modal{padding:8px}
+  .bv-country-dialog{grid-template-columns:1fr;max-height:92vh;overflow-y:auto}
+  .bv-country-left{border-right:0;border-bottom:1px solid rgba(255,26,26,.25);padding:26px 18px 18px}
+  .bv-country-flag-big{width:150px;height:102px}
+  .bv-country-total{font-size:50px}
+  .bv-country-tab-body{overflow:visible;min-height:0}
+  .bv-country-time-row,.bv-country-times-head{grid-template-columns:44px minmax(0,1.2fr) 80px minmax(0,1fr) 52px;gap:7px}
+  .bv-map-tooltip{width:210px}
+}
