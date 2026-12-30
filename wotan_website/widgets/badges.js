@@ -146,7 +146,7 @@
     '.wr-badge-twitch .wr-badge-svg{filter:drop-shadow(0 0 4px rgba(145,70,255,.55))}',
     '.wr-badge-liga .wr-badge-svg{filter:drop-shadow(0 0 4px rgba(217,4,41,.55))}',
     '.wr-badge-unverified .wr-badge-svg{filter:drop-shadow(0 0 4px rgba(255,140,26,.45))}',
-    '.wr-badge-overlay{position:fixed;inset:0;z-index:99990;background:rgba(3,4,8,.72);backdrop-filter:blur(3px);display:flex;overflow-y:auto;padding:18px;box-sizing:border-box}',
+    '.wr-badge-overlay{position:fixed;inset:0;z-index:99990;background:rgba(3,4,8,.72);backdrop-filter:blur(3px);display:flex;overflow-y:auto;padding:18px;box-sizing:border-box;-webkit-user-select:none;user-select:none}',
     '.wr-badge-dialog{position:relative;margin:auto;width:min(980px,100%);color:#e8eaf0;font-family:"Exo 2",Arial,sans-serif;text-align:center;outline:none}',
     '.wr-badge-dialog .wr-badge-driver{color:#c9cedb;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;text-shadow:0 1px 4px rgba(0,0,0,.8)}',
     '.wr-badge-carousel{position:relative;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.25) transparent;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}',
@@ -154,8 +154,8 @@
     '.wr-badge-carousel::-webkit-scrollbar{height:6px}',
     '.wr-badge-carousel::-webkit-scrollbar-thumb{background:rgba(255,255,255,.25);border-radius:999px}',
     '.wr-badge-carousel::-webkit-scrollbar-track{background:transparent}',
-    '.wr-badge-card{position:relative;flex:0 0 min(340px,72vw);width:min(340px,72vw);display:flex;flex-direction:column;padding:30px 14px 38px;border-radius:14px;background:linear-gradient(160deg,color-mix(in srgb,var(--wr-frame,#95aac0) 92%,#fff 8%) 0%,var(--wr-frame,#95aac0) 42%,color-mix(in srgb,var(--wr-frame,#95aac0) 68%,#1b2029 32%) 100%);box-shadow:0 6px 18px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(0,0,0,.35);overflow:hidden;box-sizing:border-box;opacity:.4;transform:scale(.88);z-index:1;scroll-snap-align:center;cursor:pointer;transition:opacity .35s ease,transform .35s ease,box-shadow .35s ease;outline:none}',
-    '.wr-badge-card.is-active{opacity:1;transform:scale(1);z-index:5;box-shadow:0 24px 60px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(0,0,0,.35);cursor:default}',
+    '.wr-badge-card{position:relative;flex:0 0 min(340px,72vw);width:min(340px,72vw);display:flex;flex-direction:column;border-radius:14px;perspective:1200px;--wr-card-w:min(340px,72vw);--wr-card-h:520px;--wr-card-t:14px;box-shadow:0 6px 18px rgba(0,0,0,.55);box-sizing:border-box;-webkit-user-select:none;user-select:none;opacity:.4;transform:scale(.88);z-index:1;scroll-snap-align:center;cursor:pointer;transition:opacity .35s ease,transform .35s ease,box-shadow .35s ease;outline:none}',
+    '.wr-badge-card.is-active{opacity:1;transform:scale(1);z-index:5;box-shadow:0 24px 60px rgba(0,0,0,.7);cursor:grab;touch-action:none}',
     '.wr-badge-card:focus-visible{outline:2px solid #fff;outline-offset:3px}',
     '.wr-badge-slot{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:64px;height:10px;border-radius:999px;background:#0d0f14;box-shadow:inset 0 1px 2px #000,0 1px 0 rgba(255,255,255,.25);z-index:3}',
     '.wr-badge-inner{position:relative;z-index:1;flex:1 1 auto;display:flex;flex-direction:column;align-items:center;padding:20px 18px 16px;border-radius:12px;background:radial-gradient(circle at 50% 22%,color-mix(in srgb,var(--wr-accent,#60a5fa) 24%,var(--wr-bg,#142a46) 76%) 0%,var(--wr-bg,#142a46) 62%,color-mix(in srgb,var(--wr-bg,#142a46) 70%,#000 30%) 100%);border:1px solid color-mix(in srgb,var(--wr-accent,#60a5fa) 32%,transparent 68%);overflow:hidden;text-align:center;box-sizing:border-box}',
@@ -166,11 +166,29 @@
     '.wr-badge-card .wr-badge-how{margin-top:auto;width:100%;box-sizing:border-box;border-top:1px solid rgba(255,255,255,.1);padding-top:12px}',
     '.wr-badge-card .wr-badge-how b{color:#fff}',
     '.wr-badge-footer{position:absolute;right:0;bottom:10px;left:0;z-index:2;text-align:center;color:rgba(15,18,24,.78);font:900 10px Orbitron,sans-serif;letter-spacing:.12em;text-shadow:0 1px 0 rgba(255,255,255,.3)}',
+    '.wr-badge-card.is-grabbing{cursor:grabbing}',
+    '.wr-badge-card *{-webkit-user-select:none;user-select:none;-webkit-user-drag:none}',
+    '.wr-badge-3d{position:relative;flex:1 1 auto;display:flex;transform-style:preserve-3d;transition:transform .45s ease;will-change:transform}',
+    '.wr-badge-3d.is-dragging{transition:none}',
+    '.wr-badge-face{border-radius:14px;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden;box-sizing:border-box}',
+    '.wr-badge-face-front{position:relative;flex:1 1 auto;display:flex;flex-direction:column;padding:30px 14px 38px;background:linear-gradient(160deg,color-mix(in srgb,var(--wr-frame,#95aac0) 92%,#fff 8%) 0%,var(--wr-frame,#95aac0) 42%,color-mix(in srgb,var(--wr-frame,#95aac0) 68%,#1b2029 32%) 100%);box-shadow:inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(0,0,0,.35);transform:translateZ(calc(var(--wr-card-t) / 2))}',
+    '.wr-badge-face-back{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;padding:30px 22px 38px;text-align:center;color:#e8eaf0;background:radial-gradient(circle at 50% 24%,color-mix(in srgb,var(--wr-accent,#60a5fa) 26%,var(--wr-bg,#142a46) 74%) 0%,var(--wr-bg,#142a46) 62%,color-mix(in srgb,var(--wr-bg,#142a46) 70%,#000 30%) 100%);border:2px solid var(--wr-frame,#95aac0);box-shadow:inset 0 0 0 3px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.35);transform:rotateY(180deg) translateZ(calc(var(--wr-card-t) / 2))}',
+    '.wr-badge-back-kicker{margin-bottom:12px;color:var(--wr-accent,#60a5fa);font:800 9px Orbitron,sans-serif;letter-spacing:.22em}',
+    '.wr-badge-face-back .wr-badge-big{display:flex;justify-content:center;margin-bottom:12px}',
+    '.wr-badge-back-driver{margin-top:auto;color:#fff;font:900 15px Orbitron,sans-serif;letter-spacing:.08em;text-transform:uppercase;overflow-wrap:anywhere}',
+    '.wr-badge-gloss{position:absolute;inset:0;z-index:4;pointer-events:none;background:linear-gradient(105deg,transparent calc(var(--wr-gloss-x,50%) - 34%),rgba(255,255,255,.20) var(--wr-gloss-x,50%),transparent calc(var(--wr-gloss-x,50%) + 34%))}',
+    '.wr-badge-edge{position:absolute;background:linear-gradient(180deg,#3a4152,#141824 55%,#05070c);backface-visibility:hidden;-webkit-backface-visibility:hidden}',
+    '.wr-badge-edge-left,.wr-badge-edge-right{top:6px;bottom:6px;left:50%;width:var(--wr-card-t);margin-left:calc(var(--wr-card-t) / -2)}',
+    '.wr-badge-edge-right{transform:rotateY(90deg) translateZ(calc(var(--wr-card-w) / 2))}',
+    '.wr-badge-edge-left{transform:rotateY(90deg) translateZ(calc(var(--wr-card-w) / -2))}',
+    '.wr-badge-edge-top,.wr-badge-edge-bottom{left:8px;right:8px;top:50%;height:var(--wr-card-t);margin-top:calc(var(--wr-card-t) / -2);background:linear-gradient(90deg,#05070c,#2c3345 50%,#05070c)}',
+    '.wr-badge-edge-top{transform:rotateX(90deg) translateZ(calc(var(--wr-card-h) / 2))}',
+    '.wr-badge-edge-bottom{transform:rotateX(90deg) translateZ(calc(var(--wr-card-h) / -2))}',
     '.wr-badge-close{position:absolute;top:0;right:0;z-index:10;border:0;background:none;color:#9aa3b2;font-size:28px;cursor:pointer;line-height:1;padding:6px 8px;text-shadow:0 1px 4px rgba(0,0,0,.8)}',
     '.wr-badge-close:hover{color:#fff}',
     '.wr-badge-all{display:inline-block;margin-top:2px;padding:9px 18px;border-radius:999px;background:#e10600;color:#fff;text-decoration:none;font-weight:700;font-size:13px;letter-spacing:.08em}',
     '.wr-badge-all:hover{background:#ff1e14}',
-    '@media (prefers-reduced-motion:reduce){.wr-badge-card{transition:none}}'
+    '@media (prefers-reduced-motion:reduce){.wr-badge-card,.wr-badge-3d{transition:none}}'
   ].join('\n');
   document.head.appendChild(style);
 
@@ -212,6 +230,7 @@
     var card = cardOf(badgeKey); if (!card) return;
     popup.active = badgeKey;
     popup.cards.forEach(function (c) {
+      if (!popup.dragging) resetCard3d(c);
       var on = c === card;
       c.classList.toggle('is-active', on);
       if (on) c.setAttribute('aria-current', 'true'); else c.removeAttribute('aria-current');
@@ -234,8 +253,21 @@
     }
     if (opts.focus) card.focus({ preventScroll: true });
   }
+  function measureCards() {
+    if (!popup) return;
+    popup.cards.forEach(function (c) {
+      if (c.offsetWidth) c.style.setProperty('--wr-card-w', c.offsetWidth + 'px');
+      if (c.offsetHeight) c.style.setProperty('--wr-card-h', c.offsetHeight + 'px');
+    });
+  }
+  function resetCard3d(card) {
+    var el = card.querySelector('.wr-badge-3d');
+    if (el) { el.classList.remove('is-dragging'); el.style.transform = 'rotateX(0deg) rotateY(0deg)'; }
+    card.classList.remove('is-grabbing');
+    card.style.setProperty('--wr-gloss-x', '50%');
+  }
   function hoverActivate(card, e) {
-    if (!popup || !hoverCapable()) return;
+    if (!popup || popup.dragging || !hoverCapable()) return;
     var badgeKey = card.getAttribute('data-wr-badge-card');
     if (badgeKey === popup.active) return;
     if (Date.now() < popup.guardUntil) return;
@@ -273,13 +305,24 @@
       var b = DEFS[k], t = POPUP_THEME[k];
       return '<article class="wr-badge-card' + (k === badgeKey ? ' is-active' : '') + '" data-wr-badge-card="' + k + '" tabindex="0" role="button" aria-label="' + esc(b.name) + '"'
         + ' style="--wr-frame:' + t.frame + ';--wr-accent:' + t.accent + ';--wr-bg:' + t.bg + '">'
+        + '<div class="wr-badge-3d"><div class="wr-badge-face wr-badge-face-front">'
         + '<span class="wr-badge-slot" aria-hidden="true"></span>'
         + '<div class="wr-badge-inner">'
         + '<div class="wr-badge-big">' + svg(k, 84) + '</div>'
         + '<h3>' + esc(b.name) + '</h3><p class="wr-badge-tag">' + esc(b.tag) + '</p>'
         + '<p>' + esc(b.desc) + '</p>'
         + '<p class="wr-badge-how"><b>How to get it:</b> ' + esc(b.how) + '</p>'
-        + '</div><div class="wr-badge-footer">WOTAN RACE</div></article>';
+        + '</div><div class="wr-badge-footer">WOTAN RACE</div><span class="wr-badge-gloss" aria-hidden="true"></span></div>'
+        + '<div class="wr-badge-face wr-badge-face-back" aria-hidden="true">'
+        + '<div class="wr-badge-back-kicker">WOTAN RACE // BADGE</div>'
+        + '<div class="wr-badge-big">' + svg(k, 64) + '</div>'
+        + '<h3>' + esc(b.name) + '</h3><p class="wr-badge-tag">' + esc(b.tag) + '</p>'
+        + '<p>' + esc(b.desc) + '</p>'
+        + '<p class="wr-badge-how"><b>How to get it:</b> ' + esc(b.how) + '</p>'
+        + (nick ? '<div class="wr-badge-back-driver">' + esc(nick) + '</div>' : '')
+        + '<div class="wr-badge-footer">WOTAN RACE</div><span class="wr-badge-gloss" aria-hidden="true"></span></div>'
+        + '<span class="wr-badge-edge wr-badge-edge-left" aria-hidden="true"></span><span class="wr-badge-edge wr-badge-edge-right" aria-hidden="true"></span><span class="wr-badge-edge wr-badge-edge-top" aria-hidden="true"></span><span class="wr-badge-edge wr-badge-edge-bottom" aria-hidden="true"></span>'
+        + '</div></article>';
     }).join('');
     ov.innerHTML = '<div class="wr-badge-dialog" role="dialog" aria-modal="true" tabindex="-1" aria-label="' + esc(d.name) + '">'
       + '<button type="button" class="wr-badge-close" aria-label="Close">&times;</button>'
@@ -293,14 +336,57 @@
       carousel: ov.querySelector('.wr-badge-carousel'),
       cards: Array.prototype.slice.call(ov.querySelectorAll('[data-wr-badge-card]')),
       all: ov.querySelector('.wr-badge-all'),
-      active: badgeKey, activatedAt: 0, guardUntil: 0, guardX: 0, guardY: 0, pointerX: 0, pointerY: 0
+      active: badgeKey, activatedAt: 0, guardUntil: 0, guardX: 0, guardY: 0, pointerX: 0, pointerY: 0, dragging: false, dragMoved: 0, suppressClickUntil: 0
     };
     ov.addEventListener('click', function (e) {
       if (e.target === ov || e.target.closest('.wr-badge-close')) { closePopup(); return; }
+      if (popup && Date.now() < popup.suppressClickUntil) return;
       var card = e.target.closest ? e.target.closest('[data-wr-badge-card]') : null;
       if (card) activate(card.getAttribute('data-wr-badge-card'), { focus: true });
     });
+    ov.addEventListener('dragstart', function (e) { e.preventDefault(); });
+    ov.addEventListener('selectstart', function (e) { e.preventDefault(); });
     popup.cards.forEach(function (card) {
+      card.addEventListener('pointerdown', function (e) {
+        /* Drag on the ACTIVE card turns it in 3D (same factors/clamp as
+           openAchCard3d). Side cards keep hover/click/focus activation;
+           swipe outside the active card still scrolls the carousel. */
+        if (!popup || card.getAttribute('data-wr-badge-card') !== popup.active) return;
+        if (e.button != null && e.button !== 0) return;
+        var el = card.querySelector('.wr-badge-3d'); if (!el) return;
+        e.preventDefault();
+        popup.dragging = true; popup.dragMoved = 0;
+        var rotX = 0, rotY = 0, lastX = e.clientX, lastY = e.clientY;
+        el.classList.add('is-dragging'); card.classList.add('is-grabbing');
+        try { card.setPointerCapture(e.pointerId); } catch (err) {}
+        var move = function (ev) {
+          rotY += (ev.clientX - lastX) * 0.55;
+          rotX -= (ev.clientY - lastY) * 0.4;
+          rotX = Math.max(-72, Math.min(72, rotX));
+          popup.dragMoved += Math.abs(ev.clientX - lastX) + Math.abs(ev.clientY - lastY);
+          lastX = ev.clientX; lastY = ev.clientY;
+          el.style.transform = 'rotateX(' + rotX + 'deg) rotateY(' + rotY + 'deg)';
+          card.style.setProperty('--wr-gloss-x', (50 + 42 * Math.sin(rotY * Math.PI / 180)).toFixed(1) + '%');
+        };
+        var up = function () {
+          document.removeEventListener('pointermove', move);
+          document.removeEventListener('pointerup', up);
+          document.removeEventListener('pointercancel', up);
+          el.classList.remove('is-dragging'); card.classList.remove('is-grabbing');
+          if (popup) {
+            popup.dragging = false;
+            if (popup.dragMoved > 6) popup.suppressClickUntil = Date.now() + 350;
+          }
+          /* Release: ease back to the front, never stuck facing away. */
+          el.style.transform = 'rotateX(0deg) rotateY(0deg)';
+          card.style.setProperty('--wr-gloss-x', '50%');
+        };
+        /* document-level like openAchCard3d: drag/release outside the
+           card still turns and always ends (never stuck dragging). */
+        document.addEventListener('pointermove', move);
+        document.addEventListener('pointerup', up);
+        document.addEventListener('pointercancel', up);
+      });
       card.addEventListener('mouseenter', function (e) { hoverActivate(card, e); });
       card.addEventListener('focus', function () {
         /* Defer to the next frame: the browser scroll-into-view for the
@@ -327,7 +413,7 @@
       /* Intent after a slide: a card that slid under a stationary cursor
          was ignored by the guard and mouseenter will not refire. If the
          pointer then deliberately moves inside that card, activate it. */
-      if (!hoverCapable() || Date.now() < popup.guardUntil) return;
+      if (popup.dragging || !hoverCapable() || Date.now() < popup.guardUntil) return;
       var card = e.target.closest ? e.target.closest('[data-wr-badge-card]') : null;
       if (!card || card.getAttribute('data-wr-badge-card') === popup.active) return;
       var dx = e.clientX - popup.guardX, dy = e.clientY - popup.guardY;
@@ -350,6 +436,7 @@
         settleTimer = setTimeout(settleNearest, 160);
       });
     }
+    measureCards();
     activate(badgeKey, { smooth: false });
     popup.dialog.focus({ preventScroll: true });
   }
@@ -358,7 +445,7 @@
     var ov = document.querySelector('.wr-badge-overlay'); if (ov) ov.remove();
   }
   window.addEventListener('resize', function () {
-    if (popup) activate(popup.active, { smooth: false });
+    if (popup) { measureCards(); activate(popup.active, { smooth: false }); }
   });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePopup(); });
   document.addEventListener('click', function (e) {
