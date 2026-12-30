@@ -1767,11 +1767,11 @@
     const put = (victim, patch) => {
       const vk = String(victim || '').trim().toLowerCase();
       if (!vk || vk === key) return;
-      const cur = byVictim.get(vk) || { victim: String(victim).trim(), cycle: 1, carLabel: '', plate: '', country: '', countryCode: '', garageSlug: '', image: '' };
-      Object.keys(patch).forEach(k => { if (patch[k] !== '' && patch[k] != null) cur[k] = patch[k]; });
+      const cur = byVictim.get(vk) || { victim: String(victim).trim(), cycle: 1, carLabel: '', plate: '', country: '', countryCode: '', garageSlug: '', image: '', trophies: 0 };
+      Object.keys(patch).forEach(k => { if (patch[k] === '' || patch[k] == null) return; if (k === 'trophies' && cur.trophies > 0) return; cur[k] = patch[k]; });
       byVictim.set(vk, cur);
     };
-    collectorHarvestsFor(name).forEach(h => put(h.target, { cycle: h.cycle || 1 }));
+    collectorHarvestsFor(name).forEach(h => put(h.target, { cycle: h.cycle || 1, trophies: h.targetWins > 0 ? h.targetWins : 0 }));
     const vault = (playerCarsData && Array.isArray(playerCarsData.doomCollection)) ? playerCarsData.doomCollection : [];
     vault.forEach(dc => {
       if (!dc || dc.hidden || !isCollector(dc.collector || 'wotan')) return;
@@ -1782,6 +1782,7 @@
         countryCode: String(dc.countryCode || '').trim().toLowerCase(),
         garageSlug: String(dc.garageSlug || '').trim(),
         image: String(dc.image || dc.thumb || '').trim(),
+        trophies: [dc.trophies, dc.targetWins].map(Number).find(n => Number.isFinite(n) && n > 0) || 0,
       });
     });
     const rootPfx = (window.WotanApp && window.WotanApp.getRootPrefix && window.WotanApp.getRootPrefix()) || '../';
@@ -1804,6 +1805,7 @@
         countryCode: /^[a-z]{2}$/.test(countryCode) ? countryCode : '',
         garageSlug: slug,
         image,
+        trophies: entry.trophies > 0 ? Math.floor(entry.trophies) : 0,
       };
     });
   }
@@ -1822,8 +1824,8 @@
         const flag = got.countryCode
           ? `<img class="bv-collected-car-flag" src="https://flagcdn.com/w160/${esc(got.countryCode)}.png" alt="${esc(got.countryCode.toUpperCase())}" loading="lazy">`
           : '';
-        const inner = `${got.image ? `<img class="bv-featured-car-img is-collected-car-img" src="${esc(got.image)}" alt="${esc(got.carLabel)} collected from ${esc(got.victim)}" loading="lazy">` : ''}<span class="bv-featured-car-name">${esc(got.carLabel)}${got.plate ? ` · ${esc(got.plate)}` : ''}</span><span class="bv-collected-car-owner">${flag}<strong>${esc(got.victim)}</strong></span>`;
-        return `<div class="bv-featured-car-slot is-filled is-collected" title="Collected from ${esc(got.victim)}">${inner}</div>`;
+        const inner = `${got.image ? `<img class="bv-featured-car-img is-collected-car-img" src="${esc(got.image)}" alt="${esc(got.carLabel)}" loading="lazy">` : ''}<span class="bv-featured-car-name">${esc(got.carLabel)}</span><span class="bv-collected-car-owner">${flag}<strong>${esc(got.victim)}</strong>${got.trophies > 0 ? `<span class="bv-collected-car-trophies">${got.trophies.toLocaleString('en-US')} TROPHIES</span>` : ''}</span>`;
+        return `<div class="bv-featured-car-slot is-filled is-collected" title="Collected car">${inner}</div>`;
       }
       const feat = featured[i - collected.length];
       const car = feat ? feat.car : '';
