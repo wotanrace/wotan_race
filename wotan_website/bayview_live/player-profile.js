@@ -2001,6 +2001,36 @@
     </section>`;
   }
 
+  // Known car from the profile already loaded on this page. Some drivers
+  // have no car in the race records, so DOOMBOT / BY CAR would show
+  // "no recorded car" even when the profile knows the car well.
+  // strong = safe to count all recorded races for this car: it is the
+  // only car on the profile, or almost every recent race names it.
+  function knownProfileCar(name) {
+    const key = String(name || '').trim().toLowerCase();
+    const rec = (profileRecords && String(profileRecords.nickname || '').trim().toLowerCase() === key) ? profileRecords : null;
+    let car = '', strong = false;
+    if (rec) {
+      const counts = new Map(); let named = 0;
+      [].concat(rec.recentRaces || [], rec.latest || []).forEach(r => {
+        const c = String(r && r.car || '').trim(); if (!c) return;
+        named += 1; counts.set(c, (counts.get(c) || 0) + 1);
+      });
+      const top = Array.from(counts.entries()).sort((a, b) => b[1] - a[1])[0] || null;
+      const cars = (Array.isArray(rec.cars) ? rec.cars : []).map(c => String(c || '').trim()).filter(Boolean);
+      if (top && named >= 10 && top[1] / named >= 0.8) { car = top[0]; strong = true; }
+      else if (cars.length === 1) { car = cars[0]; strong = true; }
+      else if (Array.isArray(rec.carStats) && rec.carStats.length) {
+        const cs = rec.carStats.slice().sort((a, b) => (Number(b.races) || 0) - (Number(a.races) || 0))[0];
+        car = String(cs && cs.car || '').trim(); strong = Boolean(car);
+      }
+      if (!car) car = String(rec.lastObservedCar || rec.car || '').trim();
+    }
+    if (!car && provider && provider.getProfile) {
+      try { car = String((provider.getProfile(name) || {}).car || '').trim(); } catch (_) {}
+    }
+    return car ? { car, strong } : null;
+  }
   function renderStatisticsTabHtml(name) {
     const profile = provider && provider.getProfile(name) || {};
     const ranking = (provider && provider.getData().ranking || []).find(row => String(row.winner || '').trim().toLowerCase() === name.trim().toLowerCase());
@@ -2060,6 +2090,19 @@
     const totalPodiums = Number(profileRecords && profileRecords.podiums || 0);
     const observedBest = races.filter(r => r.winner && timeMs(r.time)).map(r => r.time).sort((a, b) => timeMs(a) - timeMs(b))[0] || '';
     const overallBestTime = String((profileRecords && profileRecords.bestTime) || (ranking && ranking.bestTime) || observedBest || '—');
+    // No car in the race records, but the profile knows one car well:
+    // count the recorded races for that car instead of showing 0 cars.
+    const knownCar = (!breakdown.list.length && !(profileRecords && profileRecords.doombotExcom)) ? knownProfileCar(name) : null;
+    const byCarFromProfile = Boolean(knownCar && knownCar.strong && recordedRaces > 0);
+    if (byCarFromProfile) {
+      breakdown.list.push({
+        car: knownCar.car, shortCar: shortCarLabel(knownCar.car),
+        wins: totalWins, races: recordedRaces,
+        bestTime: overallBestTime === '—' ? '' : overallBestTime, bestMs: timeMs(overallBestTime),
+        lastUsedAt: races.reduce((m, r) => Math.max(m, epoch(r.finishedAt)), 0),
+        fromProfile: true,
+      });
+    }
     const mostWinsCar = breakdown.list.length ? breakdown.list[0] : null;
     const fastestCar = breakdown.list.filter(c => c.bestMs > 0).sort((a, b) => a.bestMs - b.bestMs)[0] || null;
     const currentCar = breakdown.latestRaceCar || (profileRecords && profileRecords.lastObservedCar) || profile.car || (profileRecords && profileRecords.car) || '';
@@ -2080,8 +2123,10 @@
       ['CURRENT / LAST OBSERVED CAR', currentCar || '—'],
     ];
     const rows = breakdown.list.map(c => {
-      const obs = observedByCar.get(c.car.toLowerCase()) || { races: 0, times: [], positions: [], gaps: [], lastUsedAt: 0 };
-      const podiums = podiumsByCar.has(c.car.toLowerCase()) ? podiumsByCar.get(c.car.toLowerCase()) : null;
+      const obs = c.fromProfile
+        ? { races: observedAll.races, times: observedAll.times, positions: observedAll.positions, gaps: observedAll.gaps, lastUsedAt: c.lastUsedAt }
+        : (observedByCar.get(c.car.toLowerCase()) || { races: 0, times: [], positions: [], gaps: [], lastUsedAt: 0 });
+      const podiums = podiumsByCar.has(c.car.toLowerCase()) ? podiumsByCar.get(c.car.toLowerCase()) : (c.fromProfile && totalPodiums ? totalPodiums : null);
       const lastUsed = Math.max(Number(c.lastUsedAt) || 0, obs.lastUsedAt || 0);
       return `<tr>
         <td class="bv-stats-car">${esc(c.car)}</td>
@@ -2104,11 +2149,12 @@
       return `${wins.toLocaleString()}W / ${plays.toLocaleString()} plays = ${((wins / plays) * 100).toFixed(1)}%${ratio}`;
     };
     const playWinCars = Array.from(observedByCar.values()).sort((a, b) => b.races - a.races || b.wins - a.wins);
+    if (!playWinCars.length && byCarFromProfile) playWinCars.push({ car: knownCar.car, races: recordedRaces, wins: totalWins });
     const playWinCarPlays = playWinCars.reduce((sum, c) => sum + c.races, 0);
     const playWinHtml = `<div class="bv-tab-subhead"><h4>PLAY / WIN RATIO</h4><span>REGISTERED RACES ONLY</span></div>
       <div class="bv-playwin-overall"><span>OVERALL — WHOLE ACCOUNT</span><strong>${esc(playWin(totalWins, recordedRaces))}</strong><small>Registered plays = recorded races in the official history · registered wins = recorded victories.</small></div>
       ${playWinCars.length ? `<div class="bv-playwin-cars">${playWinCars.map(c => `<div class="bv-playwin-car"><span>${esc(c.car)}</span><strong>${esc(playWin(c.wins, c.races))}</strong></div>`).join('')}</div>
-      <p class="bv-playwin-note">Per-car ratio counts only registered races with a recorded car (${playWinCarPlays.toLocaleString()} of ${recordedRaces.toLocaleString()} plays), so per-car plays may add up to less than the overall total.</p>` : '<p class="bv-playwin-note">No registered races with a recorded car yet, so there is no per-car ratio.</p>'}`;
+      <p class="bv-playwin-note">${byCarFromProfile ? 'The race records have no car for this driver, so the car above comes from the profile and counts all recorded races.' : `Per-car ratio counts only registered races with a recorded car (${playWinCarPlays.toLocaleString()} of ${recordedRaces.toLocaleString()} plays), so per-car plays may add up to less than the overall total.`}</p>` : '<p class="bv-playwin-note">No registered races with a recorded car yet, so there is no per-car ratio.</p>'}`;
     return `<section class="bv-tab-section bv-stats-tab-wrap" aria-label="${esc(name)} Statistics">
       <header class="bv-tab-hero-bar">
         <div><span>WOTAN RACE // STATISTICS</span><h3>STATISTICS — ${esc(name)}</h3><p>${recordedRaces.toLocaleString()} recorded races · ${totalWins.toLocaleString()} wins${skulls ? ` · ${skulls.toLocaleString()} skulls` : ''} · ${observedAll.races.toLocaleString()} observed races in sample${profileRecords && profileRecords.doombotExcom ? ` · <strong class="bv-excom-inline">EXCOMMUNICADO — ${esc(profileRecords.coverage || 'RECOVERED RACES')}</strong>` : ''}</p></div>
@@ -2117,7 +2163,7 @@
       ${playWinHtml}
       <div class="bv-tab-subhead"><h4>DOOMBOT — FORENSIC STATISTICAL ANALYSIS</h4><span>AUTHENTIC ↔ CHEATER</span></div>
       <div class="bv-doombot-slot">${renderDoombotTabHtml(name, null)}</div>
-      <div class="bv-tab-subhead"><h4>BY CAR</h4><span>${breakdown.list.length} CARS · AVG COLUMNS FROM OBSERVED RACES ONLY</span></div>
+      <div class="bv-tab-subhead"><h4>BY CAR</h4><span>${breakdown.list.length} CARS · AVG COLUMNS FROM OBSERVED RACES ONLY${byCarFromProfile ? ' · CAR FROM PROFILE' : ''}</span></div>
       ${rows ? `<div class="bv-stats-table-wrap"><table class="bv-stats-table">
         <thead><tr><th>CAR</th><th>RACES</th><th>WINS</th><th>WIN %</th><th>PODIUMS</th><th>PODIUM %</th><th>BEST TIME</th><th>AVG TIME (OBS)</th><th>AVG POS (OBS)</th><th>AVG GAP (OBS)</th><th>% OF WINS</th><th>LAST USED</th></tr></thead>
         <tbody>${rows}</tbody>
@@ -2130,9 +2176,10 @@
     if (doombotDataPromise) return doombotDataPromise;
     const parseT = (s) => { const m = String(s || '').match(/^(\d+):(\d{2})\.(\d{2})$/); return m ? Number(m[1]) * 60 + Number(m[2]) + Number(m[3]) / 100 : null; };
     doombotDataPromise = (async () => {
-      const [arch, cur] = await Promise.all([
+      const [arch, cur, carRank] = await Promise.all([
         fetch(TRACKER_RAW_BASE + '/archive.json').then(r => { if (!r.ok) throw new Error('archive'); return r.json(); }),
         fetch(TRACKER_RAW_BASE + '/current.json').then(r => r.ok ? r.json() : { d: [], r: [] }).catch(() => ({ d: [], r: [] })),
+        fetch(TRACKER_RAW_BASE + '/cars_ranking.json').then(r => r.ok ? r.json() : null).catch(() => null),
       ]);
       const byId = new Map();
       [arch, cur].forEach(src => {
@@ -2185,7 +2232,20 @@
           if (top.length > 2) top.length = 2;
         });
       });
-      return { races: races.length, eraMedian, eraMad, drivers, carTop, median };
+      // Official car ranking: best time per car and who holds it. This
+      // covers fast drivers whose race records have no car at all.
+      const carRecords = new Map();
+      ((carRank && carRank.ranking) || []).forEach(e => {
+        const car = String(e && e.car || '').trim(); if (!car) return;
+        const topTimes = (Array.isArray(e.topTimes) ? e.topTimes : [])
+          .map(t => ({ key: String(t && t.nickname || '').trim().toLowerCase(), name: String(t && t.nickname || '').trim(), time: parseT(t && t.time) }))
+          .filter(t => t.key && t.time).sort((a, b) => a.time - b.time);
+        carRecords.set(car.toLowerCase(), {
+          car, best: parseT(e.bestTime),
+          bestDriver: String(e.recordHolder || e.bestDriver || '').trim(), topTimes,
+        });
+      });
+      return { races: races.length, eraMedian, eraMad, drivers, carTop, carRecords, median };
     })().catch(err => { doombotDataPromise = null; throw err; });
     return doombotDataPromise;
   }
@@ -2219,20 +2279,43 @@
     const z = medWin == null ? 0 : (medWin - data.eraMedian) / (1.4826 * data.eraMad);
     const gap = data.median(d.gaps);
     const floor = d.best == null ? 0 : d.winTimes.filter(t => t <= d.best + 0.3).length;
-    const mainCar = Array.from(d.cars.entries()).sort((a, b) => b[1] - a[1])[0] || null;
-    let carMed = null, otherBest = null, carDelta = null;
+    let mainCar = Array.from(d.cars.entries()).sort((a, b) => b[1] - a[1])[0] || null;
+    let carFromProfile = false;
+    if (!mainCar) {
+      const known = knownProfileCar(name);
+      if (known) { mainCar = [known.car, d.plays]; carFromProfile = true; }
+    }
+    let carMed = null, otherBest = null, otherBestName = '', carDelta = null, carRecord = null;
     if (mainCar) {
-      carMed = data.median(d.carTimes.get(mainCar[0]) || []);
-      const top = (data.carTop.get(mainCar[0]) || []).find(t => t.key !== String(name).trim().toLowerCase());
-      otherBest = top ? top.time : null;
+      // No car in the race records: the car median is the median winning
+      // time, and it is shown that way. Nothing is invented per race.
+      carMed = carFromProfile ? medWin : data.median(d.carTimes.get(mainCar[0]) || []);
+      const key = String(name).trim().toLowerCase();
+      let topList = data.carTop.get(mainCar[0]);
+      if (!topList) {
+        for (const [carName, list] of data.carTop.entries()) {
+          if (carName.toLowerCase() === mainCar[0].toLowerCase()) { topList = list; break; }
+        }
+      }
+      const top = (topList || []).find(t => t.key !== key);
+      const rec = data.carRecords ? data.carRecords.get(mainCar[0].toLowerCase()) : null;
+      const recOther = rec ? rec.topTimes.find(t => t.key !== key) : null;
+      const candidates = [
+        top ? { time: top.time, name: '' } : null,
+        recOther ? { time: recOther.time, name: recOther.name } : null,
+      ].filter(Boolean).sort((a, b) => a.time - b.time);
+      if (candidates.length) { otherBest = candidates[0].time; otherBestName = candidates[0].name; }
       if (carMed != null && otherBest != null) carDelta = otherBest - carMed;
+      if (rec && rec.best != null && rec.bestDriver.toLowerCase() === key && recOther) {
+        carRecord = { car: rec.car, best: rec.best, nextName: recOther.name, nextTime: recOther.time, gap: recOther.time - rec.best };
+      }
     }
     const m = { plays: d.plays, wins: d.wins, winrate: d.wins / d.plays, z, gap, floor, debut: d.debut, sub109: d.sub109, carDelta };
     const { score } = doombotScore(m);
     return {
       insufficient: false, score, band: doombotBand(score),
       plays: d.plays, wins: d.wins, winrate: m.winrate,
-      medWin, z, gap, floor, mainCar, carMed, otherBest, carDelta,
+      medWin, z, gap, floor, mainCar, carFromProfile, carMed, otherBest, otherBestName, carDelta, carRecord,
       best: d.best, sub110: d.sub110, sub109: d.sub109, sub108: d.sub108, debut: d.debut,
     };
   }
@@ -2248,7 +2331,7 @@
       <div class="bv-doombot-how">
         <p>DOOMBOT is a <b>Forensic Statistical Analysis</b> system based on scientific and mathematical models. Every driver is compared against three references at the same time: <b>(1) the field</b> — the median winner time of the last 3,000 registered races, using median and MAD (robust statistics that resist outliers); <b>(2) the same car</b> — the driver's median in their main car versus the best time any other driver ever set in that car; and <b>(3) the contemporary elite</b> — the most-winning established drivers of the era.</p>
         <p>It also measures the median gap to 2nd place, how often the driver breaks 1:10 / 1:09 / 1:08, the <b>artificial floor</b> (wins repeated within 0.30s of the personal best — humans have an isolated best with a tail, a constant speed multiplier leaves a repeated floor), and the <b>debut curve</b> (how many registered races until the first elite-level time). The thermometer score is a transparent weighted sum of those signals: median deviation 25% · main-car record delta 25% · proportional winrate 18% · gap to 2nd 10% · debut curve 8% · artificial floor 7% · sub-1:09 rate 7%. Bands: under 15 AUTHENTIC · 15–29 WATCH · 30–59 SUSPECT · 60+ STRONGLY SUSPECT.</p>
-        <p>Only registered races from the official history are counted. Car data exists only for part of the history, so main-car metrics use races with a recorded car and say so. A high reading is a reason to open the replays — never a verdict by itself.</p>
+        <p>Only registered races from the official history are counted. Car data exists only for part of the history, so main-car metrics use races with a recorded car and say so. If the race records have no car for a driver, DOOMBOT uses the known car from the profile and says so; the car median is then the median winning time. A high reading is a reason to open the replays — never a verdict by itself.</p>
       </div>`;
     const exDrv = doombotExcomDriver(name);
     const head = `<header class="bv-tab-hero-bar"><div><span>WOTAN RACE // STATISTICS // DOOMBOT</span><h3>DOOMBOT — ${esc(name)}</h3><p>Forensic statistical analysis · registered races only${exDrv ? ` · <strong class="bv-excom-inline">EXCOMMUNICADO — ${esc(exDrv.coverage || 'RECOVERED RACES')}</strong>` : ''}</p></div></header>`;
@@ -2261,6 +2344,9 @@
         ${warn}${how}</section>`;
     }
     const { medWin, z, gap, floor, mainCar, carMed, otherBest, carDelta, score, band } = reading;
+    const carFromProfile = Boolean(reading.carFromProfile);
+    const otherBestName = reading.otherBestName || '';
+    const carRecord = reading.carRecord || null;
     const m = { winrate: reading.winrate };
     const pulseDur = score < 15 ? '0s' : `${Math.max(0.45, 2.4 - score / 45).toFixed(2)}s`;
     // Elite reference: 7 most-winning drivers with 300+ plays, excluding the subject.
@@ -2271,12 +2357,15 @@
     const eliteWr = range(elite.map(x => x.wins / x.plays * 100), v => `${v.toFixed(1)}%`);
     const eliteBest = range(elite.map(x => x.best), fmt);
     const playWin = `${d.wins.toLocaleString()}W / ${d.plays.toLocaleString()} plays = ${(m.winrate * 100).toFixed(1)}%${d.wins ? ` · 1 win per ${(d.plays / d.wins).toFixed(1)} plays` : ''}`;
-    const perCar = Array.from(d.cars.entries()).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([car, plays]) => {
+    let perCar = Array.from(d.cars.entries()).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([car, plays]) => {
       const times = d.carTimes.get(car) || [];
       return exDrv
         ? `<div class="bv-playwin-car is-excommunicado"><span>${esc(car)}</span><strong>${plays.toLocaleString()} plays · EXCOMMUNICADO</strong></div>`
         : `<div class="bv-playwin-car"><span>${esc(car)}</span><strong>${plays.toLocaleString()} plays · median ${fmt(data.median(times))} · best ${fmt(Math.min(...times))}</strong></div>`;
     }).join('');
+    if (!perCar && !exDrv && mainCar && carFromProfile) {
+      perCar = `<div class="bv-playwin-car"><span>${esc(mainCar[0])}</span><strong>${mainCar[1].toLocaleString()} plays · median winning ${fmt(carMed)} · best ${fmt(d.best)}${carRecord ? ` · holds the car record, next best ${esc(carRecord.nextName)} ${fmt(carRecord.nextTime)} (+${carRecord.gap.toFixed(2)}s)` : ''}</strong></div>`;
+    }
     const exLastTxt = exDrv && exDrv.stats && exDrv.stats.last ? new Date(Number(exDrv.stats.last)).toLocaleDateString('en-GB') + ' ' + new Date(Number(exDrv.stats.last)).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '—';
     const rows = exDrv ? [
       ['Status', '<strong class="bv-excom-inline">EXCOMMUNICADO</strong>', 'banned under Continental Rules'],
@@ -2291,10 +2380,13 @@
       ['Median winning time', `${fmt(medWin)} (robust z ${z.toFixed(2)})`, `field median ${fmt(data.eraMedian)} · elite ${eliteMedWin}`],
       ['Median gap to 2nd place', gap == null ? '—' : `${gap.toFixed(2)}s`, `elite ${eliteGap}`],
       ['Sub-1:10 / sub-1:09 / sub-1:08', `${d.sub110} / ${d.sub109} / ${d.sub108}`, 'of registered finishes'],
-      ['Main car vs everyone else\u2019s record', mainCar ? `${esc(mainCar[0])}: median ${fmt(carMed)} vs best other ${fmt(otherBest)}${carDelta != null ? ` (${carDelta >= 0 ? '+' : ''}${carDelta.toFixed(2)}s)` : ''}` : 'no recorded car', mainCar ? `${mainCar[1].toLocaleString()} plays with recorded car` : '—'],
+      ['Main car vs everyone else\u2019s record', mainCar ? `${esc(mainCar[0])}: median ${carFromProfile ? 'winning ' : ''}${fmt(carMed)} vs best other ${otherBestName ? esc(otherBestName) + ' ' : ''}${fmt(otherBest)}${carDelta != null ? ` (${carDelta >= 0 ? '+' : ''}${carDelta.toFixed(2)}s)` : ''}` : 'no recorded car', mainCar ? (carFromProfile ? 'car from profile · race records have no car' : `${mainCar[1].toLocaleString()} plays with recorded car`) : '—'],
       ['Debut → first elite time (sub-1:10)', d.debut ? `race #${d.debut.race} · ${d.debut.hours < 48 ? `${d.debut.hours.toFixed(1)}h` : `${(d.debut.hours / 24).toFixed(1)} days`} after debut · ${fmt(d.debut.time)}` : 'never recorded', 'humans usually need a learning curve'],
       ['Artificial floor (wins ≤0.30s of best)', `${floor} of ${d.wins.toLocaleString()} wins`, 'elite: isolated best, median well above'],
     ];
+    if (!exDrv && carRecord) {
+      rows.splice(6, 0, ['Car record', `Holds the ${esc(carRecord.car)} record: ${fmt(carRecord.best)} · next best ${esc(carRecord.nextName)} ${fmt(carRecord.nextTime)} (+${carRecord.gap.toFixed(2)}s)`, 'official car ranking']);
+    }
     return `<section class="bv-tab-section bv-doombot-wrap" aria-label="${esc(name)} DOOMBOT">${head}
       <div class="bv-doombot-thermo ${band[1]}" style="--doombot-score:${score};--doombot-pulse:${pulseDur}">
         <div class="bv-doombot-thermo-head"><span>AUTHENTIC ↔ CHEATER THERMOMETER</span><strong>${band[0]} · ${score}/100</strong></div>
@@ -2307,7 +2399,7 @@
         <thead><tr><th>METRIC</th><th>${esc(name)}</th><th>REFERENCE</th></tr></thead>
         <tbody>${rows.map(r => `<tr><td class="bv-stats-car">${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody>
       </table></div>
-      ${perCar ? `<div class="bv-tab-subhead"><h4>BY CAR (RECORDED CAR ONLY)</h4><span>PLAYS WITH A RECORDED CAR</span></div><div class="bv-playwin-cars">${perCar}</div>` : ''}
+      ${perCar ? `<div class="bv-tab-subhead"><h4>${carFromProfile && !exDrv ? 'BY CAR' : 'BY CAR (RECORDED CAR ONLY)'}</h4><span>${carFromProfile && !exDrv ? 'CAR FROM PROFILE · RACE RECORDS HAVE NO CAR' : 'PLAYS WITH A RECORDED CAR'}</span></div><div class="bv-playwin-cars">${perCar}</div>` : ''}
       ${warn}${how}</section>`;
   }
   function loadPlayerCars(forceFresh) {
@@ -3256,7 +3348,7 @@
         }).catch(() => {
           if (!isAlive() || activeTab !== 'statistics' || currentName !== doombotName) return;
           const slot = panel.querySelector('.bv-doombot-slot');
-          if (slot) slot.innerHTML = renderDoombotTabHtml(doombotName, { drivers: new Map(), races: 0, eraMedian: null, eraMad: 0.75, carTop: new Map(), median: () => null });
+          if (slot) slot.innerHTML = renderDoombotTabHtml(doombotName, { drivers: new Map(), races: 0, eraMedian: null, eraMad: 0.75, carTop: new Map(), carRecords: new Map(), median: () => null });
         });
       } else if (activeTab === 'garage') {
         panel.innerHTML = renderGarageTabHtml(currentName);
