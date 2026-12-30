@@ -2977,7 +2977,7 @@
           + '</div>'
           + '<iframe id="soulAltarFrame" class="altar-fs-frame" title="Sacrifice Altar" '
           + 'style="flex:1 1 auto;width:100%;height:100%;border:0;display:block;background:#000;" '
-          + 'src="../cemetery/?altar=1&embed=1&v=20261230altarfx6"></iframe>';
+          + 'src="../cemetery/?altar=1&embed=1&v=20261230cemtimer1"></iframe>';
         document.body.appendChild(el);
         soulOverlayEl = el;
         document.body.style.overflow = 'hidden';
@@ -3042,9 +3042,15 @@
         });
       }
       async function confirmSoulCollect(fromAltarFx) {
-        if (!soulConfirmTarget || soulCollectBusy || soulCollectSettled || !soulOverlayState) return;
-        const { verdict, worthy } = soulOverlayVerdict(soulOverlayState);
         const postResult = r => { const f = document.getElementById('soulAltarFrame'); if (f && f.contentWindow) f.contentWindow.postMessage(Object.assign({ type: 'soul-altar-result' }, r), window.location.origin); };
+        if (!soulConfirmTarget || soulCollectBusy) return;
+        if (soulCollectSettled || !soulOverlayState) {
+          // Answer at once: never leave the altar waiting the full 5:00.
+          const wt = soulConfirmTarget; soulConfirmTarget = '';
+          if (fromAltarFx) postResult({ ok: false, preview: false, target: wt, error: 'THE SACRIFICE WAS REFUSED. NO SOUL WAS COLLECTED.' });
+          return;
+        }
+        const { verdict, worthy } = soulOverlayVerdict(soulOverlayState);
         if (soulSimMode) {
           const simRow = soulOverlayRows(soulOverlayState).find(r => r.name === soulConfirmTarget);
           const simTarget = soulConfirmTarget; soulConfirmTarget = '';

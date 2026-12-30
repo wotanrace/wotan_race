@@ -102,7 +102,9 @@
     };
   }
   var state = { rows: [], canCollect: false, worthy: false, bannerText: '', myTrophiesText: '', statusText: '', statusOpen: false, selected: '', simulated: false };
-  var fx = { phase: 'idle', target: '', preview: false, settled: false }; // idle|confirm|waiting|running
+  var fx = { phase: 'idle', target: '', preview: false, settled: false, waitTimer: 0 }; // idle|confirm|waiting|running
+  var CLAIM_WAIT_MS = 300000; // 5:00 server-answer limit after YES (owner order)
+  function clearWaitTimer() { if (fx.waitTimer) { window.clearTimeout(fx.waitTimer); fx.waitTimer = 0; } }
   function fxHideAll() {
     // Zero overlay text on the scene: no #afxPreviewBanner element exists
     // and none is ever created here. Null-guard it anyway so a missing
@@ -129,7 +131,7 @@
     var inView = a ? (typeof a.inView === 'boolean' ? a.inView : a.visible !== false) : true;
     b.style.visibility = inView ? 'visible' : 'hidden';
   }
-  function fxFail(message) { fxHideAll(); fx.phase = 'idle'; fx.target = ''; setAltarPopup(true); fxRestoreSkull(); if (window.afxConfirm && typeof window.afxConfirm.fail === 'function') window.afxConfirm.fail(message); paint(); }
+  function fxFail(message) { clearWaitTimer(); fxHideAll(); fx.phase = 'idle'; fx.target = ''; setAltarPopup(true); fxRestoreSkull(); if (window.afxConfirm && typeof window.afxConfirm.fail === 'function') window.afxConfirm.fail(message); paint(); }
   var els = {
     status: document.getElementById('altarStatus'),
     select: document.getElementById('altarSelect'),
@@ -375,7 +377,7 @@
       {
         onNo: function () { // NO: zero backend, disarm parent confirm, back to selection
           if (fx.phase !== 'confirm') return;
-          fx.phase = 'idle'; fx.target = ''; fxHideAll();
+          clearWaitTimer(); fx.phase = 'idle'; fx.target = ''; fxHideAll();
           postParent({ type: 'soul-altar-no', target: sel.name });
           paint();
         },
@@ -393,12 +395,14 @@
           }
           else if (directMode && directToken()) directCollect(sel);
           else postParent({ type: 'soul-altar-confirm-yes', target: sel.name });
-          window.setTimeout(function () {
+          clearWaitTimer();
+          fx.waitTimer = window.setTimeout(function () {
+            fx.waitTimer = 0;
             if (fx.phase === 'waiting' && fx.target === sel.name) {
               fx.settled = true;
               fxFail('THE SERVER DID NOT ANSWER IN TIME. THE RESULT IS UNKNOWN - RELOAD THE PAGE BEFORE TRYING AGAIN.');
             }
-          }, 300000); // 5:00 server-answer limit (was 90s, glitched ~1:33)
+          }, CLAIM_WAIT_MS); // 5:00 server-answer limit
         }
       });
     } catch (_) {
@@ -448,12 +452,14 @@
     });
   }
   function closeAltarSession() {
+    clearWaitTimer();
     if (window.parent && window.parent !== window) postParent({ type: 'soul-altar-close', preview: fx.preview });
     else window.location.href = '../profile/';
   }
   function fxPlay(result) {
     var trophies = Math.max(0, Math.floor(Number(result.trophies) || 0));
     var victim = String(result.target || fx.target);
+    clearWaitTimer();
     fx.phase = 'running'; fx.preview = result.preview === true;
     var origin = altarFxOrigin(); // altar point, captured before anything closes
     setAltarPopup(false); // table/popup closed for the whole animation
@@ -624,6 +630,7 @@
   document.addEventListener('keydown', function (e) {
     var tag = (e.target && e.target.tagName) || '';
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    if (e.key === 'Escape' && (fx.phase === 'waiting' || fx.phase === 'running')) { closeAltarSession(); return; }
     if (e.key === 'Escape' && fx.phase === 'idle') setAltarPopup(false);
     if (/^[wasd]$/i.test(e.key) && fx.phase === 'idle') {
       var cv = document.querySelector('#cemViewport canvas');
@@ -763,7 +770,7 @@
     els.no.disabled = state.pending;
     els.yesMain.textContent = state.pending ? '...' : 'YES';
     els.yesSub.textContent = state.pending ? 'COLLECTING THE SOUL' : 'COLLECT THE SOUL';
-    els.hint.textContent = state.pending ? 'DOOM IS JUDGING...' : 'ESC = NO';
+    els.hint.textContent = state.pending ? 'DOOM IS JUDGING... ESC = LEAVE' : 'ESC = NO';
   }
   function finish(result) {
     var resolve = state.resolve;
@@ -793,7 +800,7 @@
   }
   function onKey(e) {
     if (!state.open) return;
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); chooseNo(); }
+    if (e.key === 'Escape') { if (state.pending) return; e.preventDefault(); e.stopPropagation(); chooseNo(); }
     else if (e.key === 'Tab') { // focus trap: only YES / NO
       var focusables = [els.yes, els.no].filter(function (b) { return !b.disabled; });
       if (!focusables.length) { e.preventDefault(); return; }
