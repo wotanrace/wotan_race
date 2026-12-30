@@ -101,8 +101,33 @@
   }
   var state = { rows: [], canCollect: false, worthy: false, bannerText: '', myTrophiesText: '', statusText: '', statusOpen: false, selected: '', simulated: false };
   var fx = { phase: 'idle', target: '', preview: false, settled: false }; // idle|confirm|waiting|running
-  function fxHideAll() { /* zero overlay text: nothing on the scene to hide */ }
-  function fxFail(message) { fxHideAll(); fx.phase = 'idle'; fx.target = ''; setAltarPopup(true); if (window.afxConfirm) window.afxConfirm.fail(message); paint(); }
+  function fxHideAll() {
+    // Zero overlay text on the scene: no #afxPreviewBanner element exists
+    // and none is ever created here. Null-guard it anyway so a missing
+    // banner can never crash openConfirm/fxPlay/fxFail (prints C/D).
+    var banner = document.getElementById('afxPreviewBanner');
+    if (banner) banner.hidden = true;
+  }
+  // Skull must stay off the FX: hidden for the whole waiting/running
+  // sacrifice. The projection loop (frame below) checks the same phases,
+  // so it can never re-show the skull mid-animation.
+  function fxSkullSuppressed() { return fx.phase === 'waiting' || fx.phase === 'running'; }
+  function fxHideSkull() {
+    var b = document.getElementById('altarSkullBtn');
+    if (b) b.style.visibility = 'hidden';
+  }
+  function fxRestoreSkull() {
+    if (fxSkullSuppressed()) return;
+    var b = document.getElementById('altarSkullBtn');
+    if (!b) return;
+    var a = window.__altarSkullAnchor;
+    // Back to projection control: visible only if the anchor is in view
+    // (inView ignores FX suppression; unknown anchor = show, frame()
+    // corrects it on the next tick).
+    var inView = a ? (typeof a.inView === 'boolean' ? a.inView : a.visible !== false) : true;
+    b.style.visibility = inView ? 'visible' : 'hidden';
+  }
+  function fxFail(message) { fxHideAll(); fx.phase = 'idle'; fx.target = ''; setAltarPopup(true); fxRestoreSkull(); if (window.afxConfirm && typeof window.afxConfirm.fail === 'function') window.afxConfirm.fail(message); paint(); }
   var els = {
     status: document.getElementById('altarStatus'),
     select: document.getElementById('altarSelect'),
@@ -311,8 +336,12 @@
   function openConfirm(sel) {
     if (!sel || fx.phase !== 'idle' || fx.settled || !state.canCollect) return;
     if (sel.isSelf || sel.collectable === false || sel.excommunicado || !(Number.isInteger(sel.rank) && sel.rank >= 1 && sel.rank <= 100)) return;
+    // Confirm UI missing (script blocked/failed): stay idle, never trap
+    // fx.phase in 'confirm' with no way to answer YES/NO.
+    if (!window.afxConfirm || typeof window.afxConfirm.open !== 'function') return;
     fx.phase = 'confirm'; fx.target = sel.name;
     postParent({ type: 'soul-altar-select', target: sel.name }); // registers target in parent, zero backend
+    try {
     window.afxConfirm.open(
       { name: sel.name, rank: sel.rank, trophies: displayTrophies(sel), immortal: sel.immortal, collectable: sel.collectable, isSelf: sel.isSelf },
       {
@@ -326,6 +355,7 @@
           if (fx.phase !== 'confirm' || fx.target !== sel.name) return;
           fx.phase = 'waiting';
           setAltarPopup(false); // owner 2026-12-30: YES closes the victim table/popup at once
+          fxHideSkull(); // skull off the scene for the whole sacrifice
           paint();
           if (state.simulated) {
             // Admin simulation preview: full FX, ZERO backend/collectSoul,
@@ -343,6 +373,11 @@
           }, 300000); // 5:00 server-answer limit (was 90s, glitched ~1:33)
         }
       });
+    } catch (_) {
+      // Confirm UI blew up opening (e.g. missing banner node): disarm
+      // cleanly back to selection instead of crashing / sticking.
+      fx.phase = 'idle'; fx.target = ''; fxHideAll(); paint();
+    }
   }
   els.collect.addEventListener('click', function () {
     var sel = selectedRow();
@@ -357,7 +392,7 @@
   // green skull + particles -> Xbox toast in the parent. 3D keeps running.
   function altarFxOrigin() {
     var a = window.__altarSkullAnchor;
-    if (a && a.visible) return { x: a.x, y: a.y };
+    if (a && (a.visible || a.inView)) return { x: a.x, y: a.y }; // inView: origin survives FX suppression
     var b = document.getElementById('altarSkullBtn');
     if (b) { var r = b.getBoundingClientRect(); if (r.width || r.height) return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
     return { x: window.innerWidth * 0.5, y: window.innerHeight * 0.47 };
@@ -394,7 +429,11 @@
     fx.phase = 'running'; fx.preview = result.preview === true;
     var origin = altarFxOrigin(); // altar point, captured before anything closes
     setAltarPopup(false); // table/popup closed for the whole animation
-    if (window.afxConfirm) window.afxConfirm.close();
+    var panel = document.getElementById('altarPanel');
+    if (panel) panel.hidden = true; // explicit: .altar-panel never over the FX
+    fxHideSkull(); // explicit: skull never over the FX (frame() also gated)
+    fxHideAll();
+    if (window.afxConfirm && typeof window.afxConfirm.close === 'function') window.afxConfirm.close();
     paint();
     // Hands + soul together: both start in the same tick from the altar.
     // Soul layer is appended after the hands root, so the ghost rises over
@@ -415,12 +454,13 @@
       return playJumpscare();
     }).then(function () {
       fxHideAll();
-      if (fx.preview) { fx.phase = 'idle'; fx.target = ''; } // preview: debug again
+      if (fx.preview) { fx.phase = 'idle'; fx.target = ''; fxRestoreSkull(); } // preview: debug again
       else { fx.settled = true; fx.phase = 'idle'; state.canCollect = false;
-        state.statusText = 'SOUL COLLECTED - YOU HAVE BECOME INFERNAL — IMMORTAL.'; }
+        state.statusText = 'SOUL COLLECTED - YOU HAVE BECOME INFERNAL — IMMORTAL.';
+        fxHideSkull(); } // real success: session closes next, no skull flash
       paint();
       closeAltarSession();
-    }).catch(function () { fx.phase = 'idle'; paint(); });
+    }).catch(function () { fx.phase = 'idle'; fxHideAll(); fxRestoreSkull(); paint(); });
   }
   window.addEventListener('message', function (event) {
     if (window.parent === window) return; // direct page: never accept state/result (no console ascension)
@@ -528,7 +568,9 @@
       }
       var x = rect.left + (p.x * 0.5 + 0.5) * rect.width;
       var y = rect.top + (-p.y * 0.5 + 0.5) * rect.height;
-      var visible = facing > 0 && p.z < 1 && x > -160 && x < window.innerWidth + 160 && y > -160 && y < window.innerHeight + 160;
+      var inView = facing > 0 && p.z < 1 && x > -160 && x < window.innerWidth + 160 && y > -160 && y < window.innerHeight + 160;
+      var suppressed = fxSkullSuppressed(); // waiting/running: skull stays off the FX
+      var visible = inView && !suppressed;
       // skull ~1.5 world units tall (board was 2.22), scaled by distance
       var px = Math.round((1.5 / (2 * Math.max(dist, 0.1) * Math.tan((camera.fov || 56) * Math.PI / 360))) * rect.height);
       px = Math.max(44, Math.min(220, px));
@@ -536,7 +578,7 @@
       skullBtn.style.top = y + 'px';
       skullBtn.style.visibility = visible ? 'visible' : 'hidden';
       if (img) { img.style.width = px + 'px'; img.style.height = px + 'px'; }
-      window.__altarSkullAnchor = { x: x, y: y, px: px, dist: dist, visible: visible,
+      window.__altarSkullAnchor = { x: x, y: y, px: px, dist: dist, visible: visible, suppressed: suppressed, inView: inView,
         world: [anchorWorld.x, anchorWorld.y, anchorWorld.z], boardVisible: boardMesh.visible };
     }
     window.requestAnimationFrame(frame);
