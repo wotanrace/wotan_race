@@ -2824,6 +2824,30 @@
           if (toggle) { toggle.dataset.soulSim = soulSimMode === 'eligible' ? 'leader' : 'eligible'; toggle.textContent = soulSimMode === 'eligible' ? 'SIMULATE AS LEADER' : 'SIMULATE ELIGIBLE (777)'; }
         }
       }
+
+      // Owner 02:39: ONLY the top site nav above the game. Hero/banner/
+      // menu/content are explicitly hidden while fullscreen is open
+      // (z-index alone lost to the real hero), restored on close.
+      let soulHiddenEls = [];
+      function soulHidePageChrome() {
+        soulShowPageChrome();
+        const nav = document.querySelector('nav, .site-nav, #site-nav, header.site-header, .top-nav, .main-nav');
+        document.querySelectorAll('body > *:not(#altarFullscreen)').forEach(el => {
+          if (nav && (el === nav || el.contains(nav))) return;
+          soulHiddenEls.push([el, el.style.visibility]);
+          el.style.setProperty('visibility', 'hidden', 'important');
+        });
+        document.querySelectorAll('.hero-card, .home-hero-card, [class*="hero-"], [class*="-hero"], .profile-banner, .parallax-banner').forEach(el => {
+          if (nav && nav.contains(el)) {
+            soulHiddenEls.push([el, el.style.visibility]);
+            el.style.setProperty('visibility', 'hidden', 'important');
+          }
+        });
+      }
+      function soulShowPageChrome() {
+        soulHiddenEls.forEach(([el, v]) => { el.style.visibility = v || ''; });
+        soulHiddenEls = [];
+      }
       function openAltarFullscreen() {
         soulOverlaySuppressed = false;
         soulAltarEntered = true;
@@ -2853,6 +2877,7 @@
           + 'src="../cemetery/?altar=1&v=20261230altarfx4"></iframe>';
         document.body.appendChild(el);
         soulOverlayEl = el;
+        soulHidePageChrome();
         document.body.style.overflow = 'hidden';
         el.querySelector('[data-altar-fs-close]').addEventListener('click', closeAltarFullscreen);
         el.addEventListener('click', event => {
@@ -2869,6 +2894,7 @@
         soulAltarEntered = false;
         soulConfirmTarget = '';
         if (soulOverlayEl) { soulOverlayEl.remove(); soulOverlayEl = null; }
+        soulShowPageChrome();
         document.body.style.overflow = '';
         window.scrollTo(0, soulOverlayScrollY);
       }
