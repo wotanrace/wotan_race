@@ -4,6 +4,15 @@
    parallax hero, Last Winner spotlight, Top 3 gradients, gray grid lines
    ========================================================================= */
 
+/* bvsmooth1: overflow-x:hidden on html/body forces overflow-y:auto,
+   creating a nested scroll container. clip keeps the horizontal
+   guard without the nested scroller. Bayview-scoped override of the
+   shared stylesheet; modal/nav inline overflow locks still win. */
+html,
+body {
+  overflow-x: clip;
+}
+
 .bv-live-hero .hero-copy {
   align-items: center;
 }

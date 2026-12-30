@@ -8,6 +8,43 @@
   const CURRENT_URL = 'https://raw.githubusercontent.com/wotanrace/wotan_race/main/RACE_TRACKER/current.json';
   const ARCHIVE_URL = 'https://raw.githubusercontent.com/wotanrace/wotan_race/main/RACE_TRACKER/archive.json';
 
+  // Shared archive loader (bvsmooth1): archive.json is ~7.6 MB and was
+  // fetched + parsed once by Bayview Live and again by the doomsday
+  // clock on the same page load. One in-flight promise and one parsed
+  // copy now serve every caller. A settled copy younger than 120s is
+  // reused (the clock's old cache bucket); after that the next caller
+  // refetches, so a long-lived tab still picks up new history. A
+  // partial/invalid payload never replaces the last good copy, and a
+  // failed load clears the promise so the next caller can retry.
+  const ARCHIVE_REUSE_MS = 120000;
+  let _archivePromise = null;
+  let _archiveValue = null;
+  let _archiveFetchedAt = 0;
+  function loadSharedArchive() {
+    if (_archivePromise) return _archivePromise;
+    if (_archiveValue && Date.now() - _archiveFetchedAt < ARCHIVE_REUSE_MS) {
+      return Promise.resolve(_archiveValue);
+    }
+    _archivePromise = fetch(ARCHIVE_URL + '?_=' + Math.floor(Date.now() / 120000), { cache: 'default' })
+      .then(r => (r.ok ? r.json() : null))
+      .then(json => {
+        _archivePromise = null;
+        if (json && json.v === 2 && Array.isArray(json.r) && json.r.length) {
+          _archiveValue = json;
+          _archiveFetchedAt = Date.now();
+        }
+        return _archiveValue;
+      })
+      .catch(() => {
+        _archivePromise = null;
+        return _archiveValue;
+      });
+    return _archivePromise;
+  }
+  function peekSharedArchive() {
+    return _archiveValue;
+  }
+
   function esc(s) {
     return String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   }
@@ -693,5 +730,7 @@
     fmtDurationFromHours,
     readSimCache,
     writeSimCache,
+    loadSharedArchive,
+    peekSharedArchive,
   };
 })();

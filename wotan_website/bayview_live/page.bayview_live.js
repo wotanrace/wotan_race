@@ -37,7 +37,18 @@
     return null;
   }
 
+  // bvsmooth2: memoized - render paths call this per archive player
+  // (~160k calls per full rerender). Cleared when excom rules refresh.
+  const __bvBannedNameCache = new Map();
   function isBannedDriverName(name) {
+    const cacheKey = String(name || '').trim().toLowerCase();
+    if (__bvBannedNameCache.has(cacheKey)) return __bvBannedNameCache.get(cacheKey);
+    const result = isBannedDriverNameUncached(name);
+    if (__bvBannedNameCache.size > 40000) __bvBannedNameCache.clear();
+    __bvBannedNameCache.set(cacheKey, result);
+    return result;
+  }
+  function isBannedDriverNameUncached(name) {
     const raw = String(name || '').trim();
     if (!raw) return false;
     const lower = raw.toLowerCase();
@@ -621,11 +632,29 @@
       return raw && typeof raw === 'object' ? raw : {};
     } catch (_) { return {}; }
   }
-  function applyDoomFrozen(name, liveWins, event, races, lastRaceNumber) {
+  function applyDoomFrozen(name, liveWins, event, races, lastRaceNumber, precomputed) {
     if (!event) return null;
     const key = String(name || '').trim().toLowerCase();
     const store = doomFrozenStoreRead();
-    const result = doomFrozenWins(name, liveWins, event, races, lastRaceNumber, store[key]);
+    let result;
+    if (precomputed && precomputed.postWinsByName && event.closed && event.collectRace > 0) {
+      // Same math as doomFrozenWins with the ctx-precomputed counts.
+      const live = Math.max(0, Math.floor(Number(liveWins) || 0));
+      const stored = store[key];
+      const storedOk = Boolean(stored && Number(stored.cycle) === event.cycle &&
+        Number(stored.collectRace) === event.collectRace &&
+        Number.isFinite(Number(stored.value)));
+      const postWins = precomputed.postWinsByName.get(key) || 0;
+      const last = Math.floor(Number(lastRaceNumber) || 0);
+      const exact = precomputed.minRaceNum <= event.collectRace || (last > 0 && last <= event.collectRace);
+      result = (!exact && storedOk)
+        ? { value: Math.min(live, Math.max(0, Math.floor(Number(stored.value)))),
+            exact: false, stored: true, pending: false, postWins }
+        : { value: Math.max(0, Math.min(live, live - postWins)),
+            exact, stored: false, pending: false, postWins };
+    } else {
+      result = doomFrozenWins(name, liveWins, event, races, lastRaceNumber, store[key]);
+    }
     if (result && result.exact && event.collectRace > 0) {
       const prev = store[key];
       if (!prev || Number(prev.cycle) !== event.cycle ||
@@ -1515,6 +1544,22 @@
     let lastValidLastRace = null;
     let fetchSeq = 0;
     let retryTimer = null;
+    // bvsmooth1: desync/error retry backs off 1.5s -> 3s -> 6s (the
+    // poll interval is the ceiling) instead of hammering every 1.5s
+    // forever; reset as soon as revisions sync again.
+    let retryDelayMs = 1500;
+    let lastSnapshotSig = '';
+    function scheduleRetry() {
+      if (destroyed) return;
+      if (retryTimer) clearTimeout(retryTimer);
+      const delay = retryDelayMs;
+      retryDelayMs = Math.min(6000, retryDelayMs * 2);
+      retryTimer = setTimeout(() => {
+        retryTimer = null;
+        // Paused while hidden; returning to the tab fetches at once.
+        if (!destroyed && !document.hidden) fetchSnapshot();
+      }, delay);
+    }
 
     // Flush legacy cached snapshots so stale Last Winner cards cannot linger.
     try {
@@ -1736,6 +1781,26 @@
         }
 
         const synced = lastCurrentRev > 0 && lastCurrentRev === lastOverallRev && lastCurrentRev === lastWinnerRev;
+        // MAIN-WINS seed: synchronous, before this snapshot renders, so a
+        // first visit (no cache, backend pending) already shows the
+        // transferred wins instead of raw collector/victim values.
+        const seedChanged = seedSoulHarvestFromOverall(lastValidOverall);
+        // bvsmooth1: identical revisions (and sync state) as the last
+        // hydrated snapshot skip hydrate/merge/render entirely. The
+        // last-good payload stays on screen; a partial answer never
+        // reaches this point because only accepted revisions count.
+        const snapshotSig = lastCurrentRev + '|' + lastOverallRev + '|' + lastWinnerRev + '|' + (synced ? 1 : 0);
+        if (!seedChanged && lastRevision > 0 && snapshotSig === lastSnapshotSig) {
+          if (synced) {
+            retryDelayMs = 1500;
+            reportStatus('live', 'LIVE');
+          } else {
+            reportStatus('updating', 'UPDATE - SYNC');
+            scheduleRetry();
+          }
+          return;
+        }
+        lastSnapshotSig = snapshotSig;
         const payload = hydrateBoardPayload(lastValidCurrent);
         payload.ranking = lastValidOverall.ranking;
         const newestFinal = mergeCanonicalFinalRaces([
@@ -1761,10 +1826,6 @@
         if (payload.totalRaces > lqBoardTotalRaces) lqBoardTotalRaces = payload.totalRaces;
         payload.revision = Math.max(lastCurrentRev, lastOverallRev, lastWinnerRev);
 
-        // MAIN-WINS seed: synchronous, before this snapshot renders, so a
-        // first visit (no cache, backend pending) already shows the
-        // transferred wins instead of raw collector/victim values.
-        const seedChanged = seedSoulHarvestFromOverall(lastValidOverall);
         const displayedKey = `${raceIdentityKey(newestFinal)}|${Number(newestFinal && (newestFinal.updatedAt || newestFinal.finishedAt) || 0)}|${payload.totalRaces}`;
         const changed = seedChanged || acceptedAnyNewer || payload.revision !== lastRevision || displayedKey !== lastDisplayedRaceKey;
         if (changed) {
@@ -1773,21 +1834,16 @@
           lastDisplayedRaceKey = displayedKey;
         }
         if (synced) {
+          retryDelayMs = 1500;
           try { localStorage.setItem(SNAPSHOT_CACHE_KEY, JSON.stringify(payload)); } catch (_) {}
           reportStatus('live', 'LIVE');
         } else {
           reportStatus('updating', 'UPDATE - SYNC');
-          if (!destroyed) {
-            if (retryTimer) clearTimeout(retryTimer);
-            retryTimer = setTimeout(fetchSnapshot, 1500);
-          }
+          scheduleRetry();
         }
       } catch (err) {
         reportStatus('error', 'Sync error: ' + (err && err.message ? err.message : 'failed'));
-        if (!destroyed) {
-          if (retryTimer) clearTimeout(retryTimer);
-          retryTimer = setTimeout(fetchSnapshot, 1500);
-        }
+        scheduleRetry();
       } finally {
         inFlight = false;
       }
@@ -1822,13 +1878,18 @@
       }
     } catch (_) {}
     fetchSnapshot();
-    pollTimer = setInterval(fetchSnapshot, 6000);
+    // bvsmooth1: poll pauses while the tab is hidden and fetches
+    // immediately on return instead of waiting for the next tick.
+    pollTimer = setInterval(() => { if (!document.hidden) fetchSnapshot(); }, 6000);
+    const onVisibilityReturn = () => { if (!destroyed && !document.hidden) fetchSnapshot(); };
+    document.addEventListener('visibilitychange', onVisibilityReturn);
     startLiveQuick();
 
     return {
       refresh: fetchSnapshot,
       destroy: function () {
         destroyed = true;
+        document.removeEventListener('visibilitychange', onVisibilityReturn);
         if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
         if (retryTimer) { clearTimeout(retryTimer); retryTimer = null; }
         if (lqPingTimer) { clearInterval(lqPingTimer); lqPingTimer = null; }
@@ -2797,10 +2858,23 @@
     // badgekeep1: seals paint as soon as their data lands, and coming
     // back to the tab/window repaints from the same last-good state
     // (no refetch, so the seal count is identical before/after).
-    document.addEventListener('wotan-badges-loaded', rerenderProfileViews);
-    document.addEventListener('wotan-verified-loaded', rerenderProfileViews);
-    document.addEventListener('visibilitychange', () => { if (!document.hidden) rerenderProfileViews(); });
-    window.addEventListener('pageshow', () => rerenderProfileViews());
+    // bvsmooth2: back-navigation (bfcache) fires visibilitychange AND
+    // pageshow back to back; running the full rerender synchronously in
+    // both blocked first paint for ~3s (black screen on return). Coalesce
+    // into one rerender after the restored page has painted.
+    let restoreRerenderQueued = false;
+    const scheduleRestoreRerender = () => {
+      if (restoreRerenderQueued || document.hidden) return;
+      restoreRerenderQueued = true;
+      requestAnimationFrame(() => setTimeout(() => {
+        restoreRerenderQueued = false;
+        if (!document.hidden) rerenderProfileViews();
+      }, 0));
+    };
+    document.addEventListener('wotan-badges-loaded', scheduleRestoreRerender);
+    document.addEventListener('wotan-verified-loaded', scheduleRestoreRerender);
+    document.addEventListener('visibilitychange', scheduleRestoreRerender);
+    window.addEventListener('pageshow', scheduleRestoreRerender);
 
     function mergeProfiles(incoming, saveToDisk) {
       if (!incoming || typeof incoming !== 'object' || !Object.keys(incoming).length) return;
@@ -2850,28 +2924,50 @@
       await Promise.all([staticTask, liveTask]);
     }
 
-    async function fetchArchiveFallback() {
-      const depthPrefix = document.body.dataset.depth === '1' ? '../' : (document.body.dataset.depth === '2' ? '../../' : './');
-      try {
-        const res = await fetch(TRACKER_RAW_BASE + '/archive.json?_=' + Date.now(), { cache: 'no-store' });
-        if (!res.ok) return;
-        const json = await res.json();
-        if (json && json.v === 2 && Array.isArray(json.r)) {
-          const drivers = Array.isArray(json.d) ? json.d : [];
-          const expanded = json.r.map(rec => expandRaceV2(rec, drivers));
-          state.archiveRaces = expanded;
-          expanded.forEach(r => {
-            if (r && r.id) state.archiveById.set(String(r.id), r);
-            if (r && r.raceNumber) state.archiveById.set('num-' + r.raceNumber, r);
-          });
-          renderTelemetry();
-          renderLastWinnerSpotlight();
-          renderRankingViews();
-          renderLastRaceAndHistory();
+    // bvsmooth1: archive.json (~7.6 MB) is fetched + parsed once and
+    // shared with the doomsday clock through the engine loader, and
+    // expanded once per parsed copy. Concurrent callers join the same
+    // in-flight load; a partial/shrunk copy never overwrites the
+    // expanded last-good archive.
+    let archiveLoadPromise = null;
+    let archiveExpandedFrom = null;
+    function fetchArchiveFallback() {
+      if (archiveLoadPromise) return archiveLoadPromise;
+      archiveLoadPromise = (async () => {
+        try {
+          const eng = typeof window !== 'undefined' ? window.WotanDoomEngine : null;
+          let json = null;
+          if (eng && typeof eng.loadSharedArchive === 'function') {
+            json = await eng.loadSharedArchive();
+          } else {
+            const res = await fetch(TRACKER_RAW_BASE + '/archive.json?_=' + Date.now(), { cache: 'no-store' });
+            if (!res.ok) return;
+            json = await res.json();
+          }
+          if (json && json.v === 2 && Array.isArray(json.r) && json.r.length &&
+              json !== archiveExpandedFrom &&
+              json.r.length >= (state.archiveRaces ? state.archiveRaces.length : 0)) {
+            const drivers = Array.isArray(json.d) ? json.d : [];
+            const expanded = json.r.map(rec => expandRaceV2(rec, drivers));
+            archiveExpandedFrom = json;
+            state.archiveRaces = expanded;
+            expanded.forEach(r => {
+              if (r && r.id) state.archiveById.set(String(r.id), r);
+              if (r && r.raceNumber) state.archiveById.set('num-' + r.raceNumber, r);
+            });
+            renderTelemetry();
+            renderLastWinnerSpotlight();
+            renderRankingViews();
+            renderLastRaceAndHistory();
+          }
+          if (!trackerDriverIndexPromise) trackerDriverIndexPromise = fetchTrackerFile('drivers/index.json');
+          if (!trackerCarIndexPromise) trackerCarIndexPromise = fetchTrackerFile('cars/index.json');
+        } catch (_) {
+        } finally {
+          archiveLoadPromise = null;
         }
-        trackerDriverIndexPromise = fetchTrackerFile('drivers/index.json');
-        trackerCarIndexPromise = fetchTrackerFile('cars/index.json');
-      } catch (_) {}
+      })();
+      return archiveLoadPromise;
     }
 
     function registerRaceLookup(race, num) {
@@ -3579,6 +3675,7 @@
     }
     bindStatPillHover();
 
+    let archivePlayerSetCache = { src: null, set: new Set() };
     function renderTelemetry() {
       updateStatusPillOnly();
       updateRaceTimers();
@@ -3604,7 +3701,24 @@
         });
       };
       (d.races || []).forEach(collectFromRace);
-      (state.archiveRaces || []).forEach(collectFromRace);
+      // bvsmooth2: archive player set cached by archive identity; the
+      // 7979-race x players scan ran on every telemetry render.
+      if (archivePlayerSetCache.src !== state.archiveRaces) {
+        const set = new Set();
+        const collectArchive = r => {
+          if (!r) return;
+          const w = String(r.winner || '').trim();
+          if (w && w !== CENSORED_LABEL && !r.censored && !isBannedDriverName(w)) set.add(w.toLowerCase());
+          (Array.isArray(r.players) ? r.players : []).forEach(pl => {
+            if (!pl || pl.banned || pl.censored) return;
+            const n = String(pl.name || '').trim();
+            if (n && n !== CENSORED_LABEL && !isBannedDriverName(n)) set.add(n.toLowerCase());
+          });
+        };
+        (state.archiveRaces || []).forEach(collectArchive);
+        archivePlayerSetCache = { src: state.archiveRaces, set };
+      }
+      archivePlayerSetCache.set.forEach(n => playerSet.add(n));
       if (d.lastRace) collectFromRace(d.lastRace);
       const uniquePlayersCount = Math.max(winnersCount, playerSet.size, hasFiltered ? 0 : Number(d.uniquePlayers || 0));
       const claimedCount = Object.entries(state.profiles || {}).filter(([k, p]) => p && !isBannedDriverName(p.nickname || k) && (p.nationality || p.countryCode || p.car)).length;
@@ -4116,9 +4230,18 @@
       return out;
     }
 
+    let canonicalRecentCache = { sig: '', races: null };
     function getCanonicalRecentRaces(dataObj) {
       const d = dataObj || state.data || {};
-      return mergeCanonicalFinalRaces([d.recentRaces, d.races, state.archiveRaces, d.lastRace ? [d.lastRace] : []]);
+      const sig = [Number(d.revision || 0), (d.races || []).length,
+        (d.recentRaces || []).length, (state.archiveRaces || []).length,
+        d.lastRace ? raceIdentityKey(d.lastRace) : ''].join('|');
+      if (canonicalRecentCache.sig === sig && canonicalRecentCache.races) {
+        return canonicalRecentCache.races;
+      }
+      const races = mergeCanonicalFinalRaces([d.recentRaces, d.races, state.archiveRaces, d.lastRace ? [d.lastRace] : []]);
+      canonicalRecentCache = { sig, races };
+      return races;
     }
 
     function resolveCanonicalLatestRace(dataObj) {
@@ -4288,7 +4411,21 @@
       (state.archiveRaces || []).forEach(pushExpanded);
       [].concat(d.races || [], d.recentRaces || [], d.lastRace ? [d.lastRace] : [])
         .forEach(pushExpanded);
-      doomFrozenCtxCache = { sig, event, races };
+      // bvsmooth2: post-collect wins per winner computed once here;
+      // doomFrozenWins rescanned all races for every player rendered.
+      const postWinsByName = new Map();
+      const seenNums = new Set();
+      let minRaceNum = Infinity;
+      races.forEach(r => {
+        if (!(r.num > 0) || seenNums.has(r.num)) return;
+        seenNums.add(r.num);
+        if (r.num < minRaceNum) minRaceNum = r.num;
+        if (event.collectRace > 0 && r.num > event.collectRace) {
+          const k = String(r.winner || '').trim().toLowerCase();
+          if (k) postWinsByName.set(k, (postWinsByName.get(k) || 0) + 1);
+        }
+      });
+      doomFrozenCtxCache = { sig, event, races, postWinsByName, minRaceNum };
       return doomFrozenCtxCache;
     }
 
@@ -4304,7 +4441,7 @@
       const ctx = doomFrozenContext();
       if (!ctx) return live;
       const applied = applyDoomFrozen(p.winner || p.nickname || '', live,
-        ctx.event, ctx.races, Number(p.lastRaceNumber || 0));
+        ctx.event, ctx.races, Number(p.lastRaceNumber || 0), ctx);
       return applied ? applied.value : live;
     }
 
@@ -5195,6 +5332,7 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
           __bvExcomRules = Array.isArray(d.rules) ? d.rules : [];
           __bvExcomNames = Array.isArray(d.nicknames) ? d.nicknames : [];
           __bvExcomResets = Array.isArray(d.resets) ? d.resets : [];
+          __bvBannedNameCache.clear();
           countryBestTimesCache = { sig: '', byKey: new Map() };
           rerenderProfileViews();
         }
@@ -6213,10 +6351,18 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
       floatBox.style.display = 'block';
     };
     window.__bvSyncFloatingThead = sync;
-    window.addEventListener('scroll', sync, { passive: true });
-    window.addEventListener('resize', sync, { passive: true });
+    // bvsmooth1: scroll/resize bursts coalesce into one rAF sync
+    // instead of getBoundingClientRect + style writes per event.
+    let syncQueued = false;
+    const scheduleSync = () => {
+      if (syncQueued) return;
+      syncQueued = true;
+      requestAnimationFrame(() => { syncQueued = false; sync(); });
+    };
+    window.addEventListener('scroll', scheduleSync, { passive: true });
+    window.addEventListener('resize', scheduleSync, { passive: true });
     document.addEventListener('scroll', (e) => {
-      if (e.target && e.target.classList && e.target.classList.contains('bv-table-wrap')) sync();
+      if (e.target && e.target.classList && e.target.classList.contains('bv-table-wrap')) scheduleSync();
     }, true);
   }
 

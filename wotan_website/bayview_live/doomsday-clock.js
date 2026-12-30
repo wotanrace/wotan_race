@@ -624,14 +624,27 @@
     });
   }
 
+  // bvsmooth1: one shared archive fetch+parse with Bayview Live via
+  // the engine loader; direct fetch only as fallback for a stale
+  // cached engine without the loader.
+  function fetchArchiveShared() {
+    if (ENG && typeof ENG.loadSharedArchive === 'function') return ENG.loadSharedArchive();
+    return fetch(`${ARCHIVE_URL}?_=${Math.floor(Date.now() / 120000)}`, { cache: 'default' })
+      .then(r => (r.ok ? r.json() : null))
+      .catch(() => null);
+  }
+  function applyArchive(ar) {
+    if (!ar || !Array.isArray(ar.r) || ar === latestArchive) return;
+    latestArchive = ar;
+    if (ENG && typeof ENG.setSharedSnapshot === 'function') ENG.setSharedSnapshot(latestData, latestCurrent, latestArchive);
+    window.dispatchEvent(new CustomEvent('wotan:doom-archive-ready'));
+    render();
+  }
+
   async function refresh(forceFresh) {
     const ts = forceFresh ? Date.now() : Math.floor(Date.now() / 30000);
     const needArchiveNow = !latestArchive || (latestData && Math.abs(Number(latestData.totalRaces || 0) - lastArchiveTotal) >= 25);
-    const arFetch = needArchiveNow
-      ? fetch(`${ARCHIVE_URL}?_=${Math.floor(Date.now() / 120000)}`, { cache: 'default' })
-          .then(r => (r.ok ? r.json() : null))
-          .catch(() => null)
-      : null;
+    const arFetch = needArchiveNow ? fetchArchiveShared() : null;
 
     try {
       const [ovR, cuR, dmR] = await Promise.allSettled([
@@ -649,26 +662,10 @@
     const curTot = Number((latestData && latestData.totalRaces) || 0);
     if (arFetch) {
       lastArchiveTotal = curTot;
-      const ar = await arFetch;
-      if (ar && Array.isArray(ar.r)) {
-        latestArchive = ar;
-        if (ENG && typeof ENG.setSharedSnapshot === 'function') ENG.setSharedSnapshot(latestData, latestCurrent, latestArchive);
-        window.dispatchEvent(new CustomEvent('wotan:doom-archive-ready'));
-        render();
-      }
+      applyArchive(await arFetch);
     } else if (!latestArchive || Math.abs(curTot - lastArchiveTotal) >= 25) {
       lastArchiveTotal = curTot;
-      fetch(`${ARCHIVE_URL}?_=${Math.floor(Date.now() / 120000)}`, { cache: 'default' })
-        .then(r => (r.ok ? r.json() : null))
-        .then(ar => {
-          if (ar && Array.isArray(ar.r)) {
-            latestArchive = ar;
-            if (ENG && typeof ENG.setSharedSnapshot === 'function') ENG.setSharedSnapshot(latestData, latestCurrent, latestArchive);
-            window.dispatchEvent(new CustomEvent('wotan:doom-archive-ready'));
-            render();
-          }
-        })
-        .catch(() => {});
+      fetchArchiveShared().then(applyArchive).catch(() => {});
     }
   }
 
