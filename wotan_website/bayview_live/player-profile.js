@@ -2680,24 +2680,29 @@
       { key: 'infernal', cls: 'is-infernal', tag: 'TIER 7', name: 'INFERNAL', sample: 'LEGEND', code: 'IMMUNE', desc: 'DOOM stays DOOM after the Top 100 sacrifice until the cycle reaches 10,000 races; INFERNAL then switches on by itself: immortal immunity, never collectable, can still claim DOOM again at 777.' },
       { key: 'valhalla', cls: 'is-valhalla', tag: 'TIER 8', name: 'VALHALLA', sample: 'EINHERJAR', code: 'IMMORTAL', desc: 'Supreme Nordic Immortal Gold: requires INFERNAL + 3 distinct collected souls totaling at least 333 absorbed trophies.' },
     ];
-    /* DAMNED-WALLET (owner order 2026-12-30): the white DAMNED SOUL card
-       also lives in the driver-license wallet records, BEFORE the FAULT
-       record (trickster / ATTENTION, 'Big fault'). Harvest-gated: only a
-       collected victim's own profile shows it; collector/cycle/wins come
-       from the recorded harvest, never hardcoded. */
+    /* DAMNED-WALLET + DAMNED-DMV (owner order 2026-12-30): the white
+       DAMNED SOUL cage card is a driver license tier in this hierarchy,
+       BEFORE the FAULT record (trickster / ATTENTION, 'Big fault'), same
+       order as the wallet records: EXCOMMUNICADO > DAMNED SOUL >
+       ATTENTION. It is ALWAYS listed here, on every profile; only the
+       personal data (victim name, collector, cycle, wins taken, garage
+       link) is harvest-gated, from the recorded harvest, never
+       hardcoded. No harvest = generic sample card, no garage link. */
     const damnedHarvest = damnedHarvestFor(currentName);
-    if (damnedHarvest) {
-      const faultIdx = tiers.findIndex(t => t.key === 'trickster');
-      tiers.splice(faultIdx < 0 ? tiers.length : faultIdx, 0, {
-        key: 'collected', cls: 'is-damned', tag: 'DRIVER LICENSE', name: 'DRIVER LICENSE \u2014 DAMNED SOUL',
-        sample: currentName, collector: damnedHarvest.collector, harvest: damnedHarvest,
-        desc: 'Driver license of a collected soul. The cage card is the license now. Soul collected by ' + damnedHarvest.collector + ' at the altar of sacrifice'
-          + (damnedHarvest.cycle ? ' (cycle #' + damnedHarvest.cycle + ')' : '')
-          + (damnedHarvest.targetWins > 0 ? '. ' + damnedHarvest.targetWins.toLocaleString() + ' wins taken.' : '.')
-          + ' This soul belongs to a demon of the asphalt.',
-        garageHref: damnedCollectorGarageHref(damnedHarvest.collector),
-      });
-    }
+    const faultIdx = tiers.findIndex(t => t.key === 'trickster');
+    tiers.splice(faultIdx < 0 ? tiers.length : faultIdx, 0, damnedHarvest ? {
+      key: 'collected', cls: 'is-damned', tag: 'COLLECTED', name: 'DAMNED SOUL',
+      sample: currentName, collector: damnedHarvest.collector, harvest: damnedHarvest,
+      desc: 'Driver license of a collected soul. The cage card is the license now. Soul collected by ' + damnedHarvest.collector + ' at the altar of sacrifice'
+        + (damnedHarvest.cycle ? ' (cycle #' + damnedHarvest.cycle + ')' : '')
+        + (damnedHarvest.targetWins > 0 ? '. ' + damnedHarvest.targetWins.toLocaleString() + ' wins taken.' : '.')
+        + ' Status: COLLECTED. This soul belongs to a demon of the asphalt.',
+      garageHref: damnedCollectorGarageHref(damnedHarvest.collector),
+    } : {
+      key: 'collected', cls: 'is-damned', tag: 'COLLECTED', name: 'DAMNED SOUL',
+      sample: 'DAMNED', collector: 'DOOM',
+      desc: 'Driver license of a collected soul. The DOOM collects 1 Top 100 soul at the altar of sacrifice and takes all the victim wins. Status: COLLECTED. The cage card is the license now.',
+    });
     const gridHtml = tiers.map(t => {
       const active = currentTier === t.key;
       const preview = buildLicenseCardHtml(t.key, { name: t.sample, code: t.code, multTxt: t.multTxt, missingTxt: t.missingTxt, collector: t.collector, harvest: t.harvest });

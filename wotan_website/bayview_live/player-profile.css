@@ -489,9 +489,11 @@
 .bv-status-help:hover,.bv-status-help:focus-visible{border-color:#38bdf8;background:#0e2a3a;color:#e0f2fe;box-shadow:0 0 8px rgba(56,189,248,.4);outline:none}
 .bv-status-help::after{content:"Click to read details";position:absolute;left:-6px;bottom:calc(100% + 7px);transform:translateY(2px);padding:4px 8px;border:1px solid #38bdf8;border-radius:5px;background:#0b131d;color:#e0f2fe;font:700 9px 'Exo 2',sans-serif;letter-spacing:.02em;white-space:nowrap;opacity:0;pointer-events:none;transition:opacity .14s,transform .14s;box-shadow:0 6px 18px rgba(0,0,0,.65);z-index:20}
 .bv-status-help:hover::after,.bv-status-help:focus-visible::after{opacity:1;transform:translateY(0)}
-.bv-lic-guide-dialog{width:min(1560px,98vw);overflow:visible}
+.bv-lic-guide-dialog{width:min(1720px,98vw);overflow:visible}
 .bv-lic-guide-dialog .bv-profile-data-body{overflow:visible;padding:18px 20px 22px}
-.bv-lic-guide-grid{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:8px;align-items:stretch}
+/* 12 tiers since DAMNED SOUL joined the DMV hierarchy (damneddmv1):
+   one column per tier, preview card size unchanged (186px, scale .92). */
+.bv-lic-guide-grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px;align-items:stretch}
 @media(max-width:1340px){.bv-lic-guide-dialog .bv-profile-data-body{overflow:auto;padding:14px 18px 20px}}
 .bv-lic-guide-card{display:flex;flex-direction:column;align-items:center;gap:9px;padding:11px 6px 12px;border:1px solid #2e3442;border-radius:10px;background:#141720;text-align:center}
 .bv-lic-guide-card.is-current{border-color:#38bdf8;background:#10202e;box-shadow:0 0 18px rgba(56,189,248,.2)}
