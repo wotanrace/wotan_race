@@ -2373,7 +2373,9 @@
 
           <div class="checkered-strip" aria-hidden="true"></div>
 
-          <div class="admin-tabs profile-tab-row" role="tablist" style="margin-top:16px;">
+          <div class="profile-layout">
+            <aside class="profile-sidebar">
+          <div class="admin-tabs profile-tab-row profile-left-menu" role="tablist">
             <button type="button" class="admin-tab-btn" data-prof-tab="info">01 // PERFIL</button>
             ${canEditOwnAvatar(vaultState.user) ? '<button type="button" class="admin-tab-btn" data-prof-tab="spotify">02 // SPOTIFY</button>' : ''}
             <button type="button" class="admin-tab-btn" data-prof-tab="garage">03 // GARAGE (2)</button>
@@ -2383,11 +2385,12 @@
             <button type="button" class="admin-tab-btn" data-prof-tab="doom">08 // DOOM</button>
             <button type="button" class="admin-tab-btn" data-prof-tab="notifications">09 // 🔔 NOTIFICAÇÕES <span id="profNotifBadge" style="display:none;background:#dc2626;color:#fff;border-radius:999px;padding:0 7px;font-size:11px;font-weight:900;"></span></button>
             <button type="button" class="admin-tab-btn" data-prof-tab="soul-collector">10 // SOUL COLLECTOR</button>
-            <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+            <div class="profile-menu-shop">
               <a class="admin-action-btn" href="${linkBase}inventory/">VER LOJA FANTASMA &amp; INVENTÁRIO &gt;&gt;&gt;</a>
             </div>
           </div>
-
+            </aside>
+            <div class="profile-content-col">
           <section id="altarEntryBar" aria-label="Sacrifice Altar" style="margin-top:14px;border:1px solid rgba(225,6,0,.55);border-radius:7px;background:rgba(20,22,31,.9);padding:14px 16px;">
             <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;">
               <div style="min-width:min(420px,100%);">
@@ -2401,6 +2404,8 @@
           </section>
 
           <main id="profileTabBody" style="margin-top:14px;"></main>
+            </div>
+          </div>
           ${renderFooter(root)}
         </div>
       `;
@@ -2700,6 +2705,13 @@
         document.querySelectorAll('[data-prof-tab]').forEach(btn => {
           btn.classList.toggle('active', btn.dataset.profTab === activeProfTab);
         });
+        const leftMenuEl = document.querySelector('.profile-left-menu');
+        const activeMenuBtn = leftMenuEl && leftMenuEl.querySelector('[data-prof-tab].active');
+        if (leftMenuEl && activeMenuBtn && leftMenuEl.scrollWidth > leftMenuEl.clientWidth) {
+          const menuRect = leftMenuEl.getBoundingClientRect();
+          const btnRect = activeMenuBtn.getBoundingClientRect();
+          leftMenuEl.scrollLeft += btnRect.left - menuRect.left - (menuRect.width - btnRect.width) / 2;
+        }
 
         const user = vaultState.user;
 
