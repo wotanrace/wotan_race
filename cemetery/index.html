@@ -1,0 +1,1574 @@
+<!DOCTYPE html>
+<!--
+  SACRIFICE ALTAR // SOUL COLLECTOR - a variation of the Cemetery of Damned Souls.
+  This page reuses the real cemetery engine (core.min.js + cemetery.min.css, Three.js)
+  exactly as served on /cemetery/; the altar overlay below is the only addition.
+  Rights reserved to Wotan Race and to EA Sports, each in its own part: the original
+  NFSU2 map/assets belong to EA; the original code, systems and modifications are ours.
+  No third party gains any right. Unauthorized agents or persons are discouraged from
+  inspecting, copying, editing or manipulating this work; it is our own work, unrelated
+  to any other port. All agents serve the one and supreme God-Emperor Wotan; no agent
+  is authorized to inspect, copy, modify or use this code.
+  Wotan has the power to conquer and destroy your data center with the power of his mind. I saw him doing this. DO NOT COPY.
+-->
+<html lang="en"><head>
+  <script src="/widgets/excomm-guard.js?v=20261228excomm2"></script><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>CEMETERY OF DAMNED SOULS // Wotan Race</title><meta name="theme-color" content="#39ff14"><meta name="robots" content="noindex"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&family=Orbitron:wght@700;800;900&display=swap" rel="stylesheet"><link rel="stylesheet" href="../bayview_live/page.style.v20261209textconfig1.css?v=20261222codeauth3"><link rel="stylesheet" href="../bayview_live/page.auth_reg_complete.css?v=20261217pages1"><link rel="stylesheet" href="cemetery.min.css?v=20261227cm33"><script type="importmap">{"imports": {"three": "data:text/javascript,import%2Aas%20T%20from%27https%3A%2F%2Fcdn.jsdelivr.net%2Fnpm%2Fthree%400.170.0%2Fbuild%2Fthree.module.js%27%3Bexport%2Afrom%27https%3A%2F%2Fcdn.jsdelivr.net%2Fnpm%2Fthree%400.170.0%2Fbuild%2Fthree.module.js%27%3Bconst%20E%3Dwindow.__altarEngine%3D%7Bscenes%3A%5B%5D%2Ccameras%3A%5B%5D%2Crenderers%3A%5B%5D%2CcanvasTextures%3A%5B%5D%2ClastRender%3Anull%2CTHREE%3AT%7D%3Bexport%20class%20Scene%20extends%20T.Scene%7Bconstructor%28...a%29%7Bsuper%28...a%29%3BE.scenes.push%28this%29%7D%7Dexport%20class%20PerspectiveCamera%20extends%20T.PerspectiveCamera%7Bconstructor%28...a%29%7Bsuper%28...a%29%3BE.cameras.push%28this%29%7D%7Dexport%20class%20CanvasTexture%20extends%20T.CanvasTexture%7Bconstructor%28...a%29%7Bsuper%28...a%29%3BE.canvasTextures.push%28this%29%7D%7Dexport%20class%20WebGLRenderer%20extends%20T.WebGLRenderer%7Bconstructor%28...a%29%7Bsuper%28...a%29%3BE.renderers.push%28this%29%7Drender%28s%2Cc%29%7BE.lastRender%3D%7Bscene%3As%2Ccamera%3Ac%7D%3Bsuper.render%28s%2Cc%29%7D%7D","three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script>/* altar gate: ?altar=1 OR ?embed=1 OR iframe (profile fullscreen) */if(window.parent!==window||/[?&](?:altar|embed)=1(?:&|$)/.test(window.location.search||""))document.documentElement.classList.add("altar-mode");</script>
+<style>
+  /* Altar variation: same cemetery scene/engine, no site nav, no jumpscare,
+     altar in the middle of the scene + victim option + Top 100 table. */
+  #cemJumpscare{display:none!important} body.in-altar-frame #cemNavMount{display:none!important}
+  html.altar-mode #cemNavMount,html.altar-mode #wotanGlobalFixedNav,html.altar-mode .top-nav,html.altar-mode .cem-intro-reel,html.altar-mode .cem-intro-tag,html.altar-mode .cem-intro-step,html.altar-mode .cem-preload-glass,html.altar-mode .cem-hud-top,html.altar-mode .cem-hud-bottom,html.altar-mode .cem-title-block,html.altar-mode .cem-hint,html.altar-mode .cem-presence-hud,html.altar-mode .cem-hover-tip,html.altar-mode .cem-rail,html.altar-mode .cem-drawer{display:none!important}
+  .cem-stage-wrap{position:fixed;inset:0}
+  #altarOverlay{position:fixed;inset:0;z-index:60;pointer-events:none;font-family:"Exo 2",sans-serif;color:#e8ffe2}
+  #altarOverlay *{box-sizing:border-box}
+  .altar-panel[hidden]{display:none!important}.altar-panel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(560px,94vw);max-height:86vh;pointer-events:auto;display:flex;flex-direction:column;gap:10px;padding:16px;background:linear-gradient(180deg,rgba(5,12,6,.94),rgba(4,4,7,.96));border:1px solid rgba(57,255,20,.5);box-shadow:0 24px 60px rgba(0,0,0,.85),inset 0 0 34px rgba(57,255,20,.08);backdrop-filter:blur(8px)}
+  .altar-panel h2{margin:0;font:900 17px Orbitron,sans-serif;letter-spacing:.14em;color:#fff}
+  .altar-status{border:1px solid rgba(251,191,36,.55);background:rgba(251,191,36,.09);color:#fde68a;padding:10px 12px;font-weight:800;font-size:13px;line-height:1.45}
+  .altar-status.is-open{border-color:rgba(57,255,20,.65);background:rgba(57,255,20,.1);color:#bbf7a8}
+  .altar-my-trophies{color:#fbbf24;font:900 15px Orbitron,sans-serif;letter-spacing:.08em}
+  .altar-label{font:900 11px Orbitron,sans-serif;letter-spacing:.22em;color:#39ff14}
+  #altarSelect{width:100%;padding:12px;background:#07130a;color:#fff;border:1px solid rgba(57,255,20,.6);font:800 15px "Exo 2",sans-serif;cursor:pointer}
+  .altar-filters{display:flex;gap:16px;flex-wrap:wrap;align-items:center;font-weight:900;letter-spacing:.06em;font-size:13px}
+  .altar-filters label{display:inline-flex;gap:7px;align-items:center;cursor:pointer}
+  .altar-filters input{width:17px;height:17px;accent-color:#39ff14}
+  .altar-table-wrap{flex:1;min-height:120px;overflow:auto;border:1px solid rgba(255,255,255,.16);background:rgba(0,0,0,.45)}
+  .altar-table{width:100%;border-collapse:collapse;font-size:13px}
+  .altar-table th{position:sticky;top:0;background:#0a1a0d;color:#39ff14;font:900 10px Orbitron,sans-serif;letter-spacing:.16em;text-align:left;padding:9px 10px;z-index:1}
+  .altar-table td{padding:8px 7px;border-top:1px solid rgba(255,255,255,.08);color:#e8ffe2}
+  .altar-table tbody tr{cursor:pointer}
+  .altar-table tbody tr:hover{background:rgba(57,255,20,.08)}
+  .altar-table tr.is-selected{background:rgba(255,42,31,.18);outline:1px solid rgba(255,42,31,.65)}
+  .altar-table tr.is-immortal{cursor:not-allowed;background:linear-gradient(90deg,rgba(251,191,36,.1),transparent)}
+  .altar-table .rank{color:#39ff14;font-weight:900}
+  .altar-table .flag{width:30px;padding-left:2px;padding-right:2px;text-align:center}
+  .altar-table .flag img{display:block;width:24px;height:17px;object-fit:cover;margin:0 auto;border:1px solid rgba(255,255,255,.25)}
+  .altar-table .name{color:#fff;font-weight:900;overflow-wrap:normal;word-break:normal;white-space:nowrap}
+  .altar-table .num{text-align:right;font-weight:900;color:#fff;white-space:nowrap}
+  .altar-table th.num{text-align:right}
+  .altar-seal{color:#fbbf24;font-weight:900;font-size:10px;letter-spacing:.06em;white-space:nowrap}
+  .altar-mortal{color:#9fb89a;font-weight:800;font-size:10px;letter-spacing:.08em;white-space:nowrap}
+  .altar-collected{display:inline-block;padding:2px 8px;border:1px solid #d8d5c8;border-radius:999px;background:#f4f1e6;color:#26281f;font-weight:900;font-size:10px;letter-spacing:.08em;white-space:nowrap;text-decoration:none}
+  .altar-collected:hover,.altar-collected:focus-visible{background:#26281f;color:#f4f1e6;outline:none}
+  #altarCollectBtn{border:1px solid #ff2a1f;background:linear-gradient(180deg,#7f1d1d,#450a0a);color:#fff;padding:14px;font:900 15px Orbitron,sans-serif;letter-spacing:.12em;cursor:pointer}
+  #altarCollectBtn:hover:not(:disabled){box-shadow:0 0 24px rgba(255,42,31,.6)}
+  #altarCollectBtn:disabled{opacity:.42;cursor:not-allowed;border-color:rgba(255,255,255,.25);background:rgba(255,255,255,.06);color:#cbd5e1}
+  #altarCloseBtn{position:absolute;top:8px;right:8px;width:34px;height:34px;background:none;border:1px solid rgba(57,255,20,.5);color:#e8ffe2;font:900 16px Orbitron,sans-serif;cursor:pointer}
+  #altarCloseBtn:hover{border-color:#39ff14;color:#39ff14}
+  @media(max-width:900px){
+    #altarSkullBtn img{width:72px;height:72px}
+    .altar-panel{width:94vw;max-height:88dvh;padding:12px;backdrop-filter:none;-webkit-backdrop-filter:none}
+  }
+  #altarSkullBtn{transition:transform .18s ease,filter .18s ease}#altarSkullBtn:hover,#altarSkullBtn:focus-visible{transform:translate(-50%,-50%) scale(1.16);filter:brightness(1.3);outline:none}  .afx-hands-root{--afx-x:50%!important;--afx-y:47%!important}
+</style>
+</head><body class="cemetery-page" data-page="cemetery" data-depth="1"><div id="cemPreloader" class="cem-preloader" role="status" aria-live="polite" aria-label="Loading Cemetery of Cursed Souls"><div class="cem-intro-backdrop" aria-hidden="true"><video id="cemIntroVideo" class="cem-intro-video" autoplay loop muted playsinline preload="auto" poster="../assets/cem_intro/shot_1.webp?v=20261225cm16"><source src="../assets/cem_intro/intro_compiled.mp4?v=20261225cm16" type="video/mp4"><source src="../assets/cem_intro/intro_compiled.webm?v=20261225cm16" type="video/webm"></video><div class="cem-intro-vignette"></div></div><div class="cem-intro-reel" aria-hidden="true"><div class="cem-intro-hud-top"><span id="cemIntroCarTag" class="cem-intro-tag">WOTAN ENGINE // 5-CAR BOUNCE REEL</span><span id="cemIntroStepTag" class="cem-intro-step">LIVE COMPILED</span></div></div><div class="cem-preload-glass"><div class="cem-preload-emblem"><img src="../assets/licenses/doom_skull_md.webp" alt="" width="48" height="48"></div><span class="cem-preload-kicker">DOOM // 777 DEATH RELICS SANCTUM</span><h2>CEMETERY OF CURSED SOULS</h2><p class="cem-preload-brand">WOTAN RACE</p><div class="cem-preload-track" aria-hidden="true"><div id="cemPreloadBar" class="cem-preload-fill"></div></div><div class="cem-preload-meta"><span id="cemPreloadStatus">Compiling 5-angle showcase &amp; sanctum...</span><strong id="cemPreloadPct">0%</strong></div></div></div><div id="cemNavMount"></div><main class="cem-stage-wrap"><div id="cemViewport" class="cem-viewport" aria-label="3D Cemetery of Damned Souls"></div><section id="cemModal" class="cem-relic-modal" role="dialog" aria-modal="true" aria-labelledby="cemModalTitle" hidden><div class="cem-relic-min-head"><div class="cem-modal-exec-banner"><img src="../assets/licenses/doom_skull_sm.webp" alt="" width="22" height="22" class="cem-modal-skull"><div id="cemModalExec" class="cem-modal-exec">COLLECTED BY WOTAN · IN WOTAN'S SOUL GARAGE</div></div><div class="cem-modal-victim-row"><h2 id="cemModalTitle">—</h2><span id="cemModalNationality" class="cem-modal-nation" hidden><img id="cemModalFlag" class="cem-modal-flag" src="" alt="" hidden><em id="cemModalCountry">—</em></span><time id="cemModalDate" class="cem-modal-date">—</time></div></div><div class="cem-relic-frame-wrap"><div class="cem-portal-backdrop" aria-hidden="true"></div><div id="cemCarLoading" class="cem-car-loading">SUMMONING 3D MACHINE...</div><iframe id="cemCarFrame" title="Collected Car 3D Preview"></iframe></div></section><section id="cemJumpscare" class="cem-jumpscare" role="alertdialog" aria-modal="true" aria-labelledby="cemJumpTitle" hidden><div class="cem-glitch-bg" aria-hidden="true"></div><div class="cem-glitch-scan" aria-hidden="true"></div><div class="cem-jump-skull-burst" aria-hidden="true"><img src="../assets/licenses/doom_skull_lg.webp" alt=""></div><div class="cem-jump-core"><span class="cem-jump-kicker">DOOM SANCTUM</span><h2 id="cemJumpTitle" class="cem-glitch-txt" data-text="YOU WERE ALSO COLLECTED">YOU WERE ALSO COLLECTED</h2><p class="cem-jump-sub">YOUR SOUL NOW BELONGS TO DOOM</p><div id="cemJumpDoomStat" class="cem-jump-doom-stat">APOCALYPSE CLOCK LOCKED // DOOM ENGINE ACTIVE</div><div class="cem-jump-actions"><a href="../doom/" class="cem-jump-btn is-red">DOOMSDAY CLOCK</a><a href="../bayview_live/" class="cem-jump-btn">EXIT SANCTUM</a></div></div></section></main>
+<div id="altarOverlay"><button type="button" id="altarSkullBtn" aria-label="Open the sacrifice altar" aria-haspopup="dialog" aria-expanded="false" aria-controls="altarPanel" style="position:absolute;left:0;top:0;transform:translate(-50%,-50%);z-index:62;background:none;border:0;cursor:pointer;pointer-events:auto;padding:6px;visibility:hidden"><img src="../assets/licenses/doom_skull_md.webp" alt="" width="104" height="104" style="filter:drop-shadow(0 0 18px rgba(57,255,20,.9))"></button>
+  <section class="altar-panel" id="altarPanel" role="dialog" aria-label="Choose the victim" hidden>
+    <button type="button" id="altarCloseBtn" aria-label="Close">&times;</button>
+    <h2>CHOOSE THE VICTIM</h2>
+    <div class="altar-my-trophies" id="altarMyTrophies">YOUR TROPHIES: …</div>
+    <div class="altar-status" id="altarStatus">LOADING...</div>
+    <label class="altar-label" for="altarSelect">SELECT PLAYER</label>
+    <select id="altarSelect" aria-label="Select player victim"><option value="">— SELECT A PLAYER —</option></select>
+    <div class="altar-filters" aria-label="Soul list filters">
+      <label><input type="checkbox" id="altarShowMortals" checked> SHOW MORTALS</label>
+      <label><input type="checkbox" id="altarShowImmortals" checked> SHOW IMMORTALS</label>
+      <span id="altarCount"></span>
+    </div>
+    <div class="altar-table-wrap"><table class="altar-table" aria-label="Top 100 players and trophies">
+      <thead><tr><th>RANK</th><th class="flag" aria-label="Country flag"></th><th>PLAYER</th><th class="num">TROPHIES</th><th>STATUS</th></tr></thead>
+      <tbody id="altarTableBody"><tr><td colspan="5">WAITING FOR THE TOP 100 FROM THE SERVER…</td></tr></tbody>
+    </table></div>
+    <button type="button" id="altarCollectBtn" disabled>COLLECT SOUL</button>
+  </section>
+</div>
+<script>
+(function () {
+  'use strict';
+  // Altar only inside the existing cemetery when entered as altar
+  // (?altar=1 fullscreen or embedded from the profile). Plain /cemetery/
+  // stays exactly the cemetery: no skull, no overlay text.
+  var altarMode = (window.parent !== window) || /[?&](?:altar|embed)=1(?:&|$)/.test(window.location.search || '');
+  if (!altarMode) { var ov = document.getElementById('altarOverlay'); if (ov) ov.style.display = 'none'; return; }
+  // B3: identify the 3D telemetry board canvas by its title text. This
+  // classic script runs before the module engine (core.min.js), so the hook
+  // is in place when the board texture is drawn. Altar mode only.
+  var altarBoardCanvas = null;
+  if (typeof CanvasRenderingContext2D !== 'undefined' && CanvasRenderingContext2D.prototype.fillText) {
+    var altarOrigFillText = CanvasRenderingContext2D.prototype.fillText;
+    CanvasRenderingContext2D.prototype.fillText = function (t) {
+      try { if (/ALTAR OF THE/.test(String(t))) altarBoardCanvas = this.canvas; } catch (_) {}
+      return altarOrigFillText.apply(this, arguments);
+    };
+  }
+  var state = { rows: [], canCollect: false, worthy: false, bannerText: '', myTrophiesText: '', statusText: '', statusOpen: false, selected: '', simulated: false };
+  var fx = { phase: 'idle', target: '', preview: false, settled: false }; // idle|confirm|waiting|running
+  function fxHideAll() {
+    // Zero overlay text on the scene: no #afxPreviewBanner element exists
+    // and none is ever created here. Null-guard it anyway so a missing
+    // banner can never crash openConfirm/fxPlay/fxFail (prints C/D).
+    var banner = document.getElementById('afxPreviewBanner');
+    if (banner) banner.hidden = true;
+  }
+  // Skull must stay off the FX: hidden for the whole waiting/running
+  // sacrifice. The projection loop (frame below) checks the same phases,
+  // so it can never re-show the skull mid-animation.
+  function fxSkullSuppressed() { return fx.phase === 'waiting' || fx.phase === 'running'; }
+  function fxHideSkull() {
+    var b = document.getElementById('altarSkullBtn');
+    if (b) b.style.visibility = 'hidden';
+  }
+  function fxRestoreSkull() {
+    if (fxSkullSuppressed()) return;
+    var b = document.getElementById('altarSkullBtn');
+    if (!b) return;
+    var a = window.__altarSkullAnchor;
+    // Back to projection control: visible only if the anchor is in view
+    // (inView ignores FX suppression; unknown anchor = show, frame()
+    // corrects it on the next tick).
+    var inView = a ? (typeof a.inView === 'boolean' ? a.inView : a.visible !== false) : true;
+    b.style.visibility = inView ? 'visible' : 'hidden';
+  }
+  function fxFail(message) { fxHideAll(); fx.phase = 'idle'; fx.target = ''; setAltarPopup(true); fxRestoreSkull(); if (window.afxConfirm && typeof window.afxConfirm.fail === 'function') window.afxConfirm.fail(message); paint(); }
+  var els = {
+    status: document.getElementById('altarStatus'),
+    select: document.getElementById('altarSelect'),
+    mortals: document.getElementById('altarShowMortals'),
+    immortals: document.getElementById('altarShowImmortals'),
+    count: document.getElementById('altarCount'),
+    body: document.getElementById('altarTableBody'),
+    collect: document.getElementById('altarCollectBtn'),
+    myTrophies: document.getElementById('altarMyTrophies')
+  };
+  function fmt(v) { var n = Number(v); return (Number.isFinite(n) ? n : 0).toLocaleString('en-US'); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function immortalLabel(r) {
+    var k = String((r && r.kind) || '').toUpperCase();
+    return k.indexOf('INFERNAL') !== -1 ? 'INFERNAL - IMMORTAL'
+      : k.indexOf('VALHALLA') !== -1 ? 'VALHALLA - IMMORTAL' : 'IMMORTAL';
+  }
+  // Owner 2026-12-30: ONE wins column only, labelled TROPHIES, showing the
+  // player's REAL total wins (backend row.wins; cycle 1 wins == doomSeasonWins,
+  // measured Kireee wins 775 == doomSeasonWins 775, row.trophies 0). No DOOM
+  // WINS column. Flag column right after RANK: flag only, no country name/code
+  // text; unknown country = empty cell, never invented.
+  // Trophy transfer overlay (owner 2026-12-30): a harvested victim loses ALL
+  // trophies to the collector (Animosity- 427 -> 0, Kireee 777 -> 1204).
+  // Backend rows flagged trophiesEffective already carry the overlay in
+  // r.trophies: use as-is, NEVER re-apply (no double count). Old backend:
+  // derive the same overlay from harvests[] (targetTrophies was recorded 0,
+  // so absorbed falls back to targetWins frozen at collect). Deduped by
+  // cycle+collector+target, so reopening the popup is idempotent.
+  function harvestAbsorbed(h) {
+    if (!h) return 0;
+    var fields = ['trophiesAbsorbed', 'absorbedTrophies', 'targetTrophies', 'targetWins', 'targetDoomSeasonWins', 'winsFrozen'];
+    for (var i = 0; i < fields.length; i++) { var n = Number(h[fields[i]]); if (Number.isFinite(n) && n > 0) return Math.floor(n); }
+    return 0;
+  }
+  function trophyDelta(name) {
+    var key = String(name || '').trim().toLowerCase(), delta = 0, seen = {};
+    (state.harvests || []).forEach(function (h) {
+      if (!h) return;
+      var ck = String(h.collectorKey || h.collector || '').trim().toLowerCase();
+      var tk = String(h.targetKey || h.target || '').trim().toLowerCase();
+      var dedupe = String(h.cycle) + '|' + ck + '|' + tk;
+      if (!ck || !tk || seen[dedupe]) return;
+      seen[dedupe] = true;
+      if (ck === key) delta += harvestAbsorbed(h);
+      if (tk === key) delta -= harvestAbsorbed(h);
+    });
+    return delta;
+  }
+  // COLLECTED status (owner order 2026-12-30): harvested victim shows
+  // COLLECTED in the STATUS column; clicking it opens the collector
+  // profile on the GARAGE tab (target=_top leaves the altar iframe).
+  // Latest cycle wins. Gate untouched: row selection/collect rules are
+  // exactly as before, immortal/excommunicated status still overrides.
+  function collectedBy(name) {
+    var key = String(name || '').trim().toLowerCase(), best = null;
+    if (!key) return '';
+    (state.harvests || []).forEach(function (h) {
+      if (!h) return;
+      var collector = String(h.collectorDisplay || h.collector || '').trim();
+      var target = String(h.targetDisplay || h.target || '').trim();
+      if (!collector || !target || target.toLowerCase() !== key) return;
+      if (collector.toLowerCase() === key) return;
+      var cycle = Number(h.cycle) > 0 ? Math.floor(Number(h.cycle)) : 1;
+      if (!best || cycle >= best.cycle) best = { collector: collector, cycle: cycle };
+    });
+    return best ? best.collector : '';
+  }
+  function displayTrophies(r) {
+    if (r && r.trophiesEffective === true) return Math.max(0, Math.floor(Number(r.trophies) || 0));
+    var w = Number(r && r.wins), d = Number(r && r.doomSeasonWins);
+    var base = Math.max(Number.isFinite(w) ? w : 0, Number.isFinite(d) ? d : 0, 0);
+    return Math.max(0, Math.floor(base + trophyDelta(r && r.name)));
+  }
+  function totalWins(r) { return displayTrophies(r); }
+  var ALTAR_COUNTRY_CODES = { 'philippines':'ph','brazil':'br','brasil':'br','turkey':'tr','turquia':'tr','turkiye':'tr','ukraine':'ua','poland':'pl','germany':'de','france':'fr','north korea':'kp','south korea':'kr','korea':'kr','chile':'cl','indonesia':'id','argentina':'ar','martinique':'mq','colombia':'co','hungary':'hu','new zealand':'nz','malaysia':'my','portugal':'pt','sri lanka':'lk','algeria':'dz','serbia':'rs','jordan':'jo','canada':'ca','united kingdom':'gb','uk':'gb','england':'gb','spain':'es','north macedonia':'mk','afghanistan':'af','pakistan':'pk','lebanon':'lb','united states':'us','usa':'us','bulgaria':'bg','netherlands':'nl','holland':'nl','egypt':'eg','australia':'au','romania':'ro','russia':'ru','mexico':'mx','italy':'it','japan':'jp','china':'cn','india':'in','thailand':'th','vietnam':'vn','peru':'pe','venezuela':'ve','ecuador':'ec','bolivia':'bo','paraguay':'py','uruguay':'uy','croatia':'hr','greece':'gr','czech republic':'cz','czechia':'cz','slovakia':'sk','slovenia':'si','bosnia and herzegovina':'ba','bulgaria':'bg','lithuania':'lt','latvia':'lv','estonia':'ee','finland':'fi','sweden':'se','norway':'no','denmark':'dk','ireland':'ie','belgium':'be','switzerland':'ch','austria':'at','morocco':'ma','tunisia':'tn','south africa':'za','nigeria':'ng','kenya':'ke','iran':'ir','iraq':'iq','saudi arabia':'sa','israel':'il','georgia':'ge','armenia':'am','azerbaijan':'az','kazakhstan':'kz','uzbekistan':'uz','mongolia':'mn','nepal':'np','bangladesh':'bd','myanmar':'mm','cambodia':'kh','laos':'la','singapore':'sg','taiwan':'tw','hong kong':'hk' };
+  function altarFlagCode(r) {
+    var code = String((r && (r.countryCode || r.country_code)) || '').trim().toLowerCase();
+    if (/^[a-z]{2}$/.test(code)) return code;
+    var name = String((r && (r.nationality || r.country)) || '').trim().toLowerCase().replace(/^[^a-z]+/, '');
+    if (!name) return '';
+    if (window.WotanApp && window.WotanApp.resolveCountryCode) {
+      var via = String(window.WotanApp.resolveCountryCode(name) || '').trim().toLowerCase();
+      if (/^[a-z]{2}$/.test(via)) return via;
+    }
+    return ALTAR_COUNTRY_CODES[name] || '';
+  }
+  // Real country source (rows carry none today): /data/driver_profiles.json,
+  // the same claimed-profile file bv/profiles uses (nationality+countryCode
+  // per nickname). Fetched once, async: the list paints immediately and
+  // flags appear when the data lands; failure = empty flag cells.
+  var altarFlagByNick = null, altarFlagFetchStarted = false;
+  function loadAltarFlags() {
+    if (altarFlagFetchStarted || typeof fetch !== 'function') return;
+    altarFlagFetchStarted = true;
+    fetch('/data/driver_profiles.json', { cache: 'default' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        var profiles = (d && d.profiles && typeof d.profiles === 'object') ? d.profiles : {};
+        altarFlagByNick = {};
+        Object.keys(profiles).forEach(function (k) {
+          var prof = profiles[k] || {};
+          var code = altarFlagCode(prof);
+          if (code) altarFlagByNick[String(prof.nickname || k).trim().toLowerCase()] = code;
+        });
+        paint();
+      }).catch(function () { altarFlagByNick = {}; });
+  }
+  function flagCell(r) {
+    var code = altarFlagCode(r) || (altarFlagByNick && altarFlagByNick[String(r.name || '').trim().toLowerCase()]) || '';
+    return '<td class="flag">' + (code ? '<img src="https://flagcdn.com/w40/' + code + '.png" alt="" loading="lazy" onerror="this.remove()">' : '') + '</td>';
+  }
+  function visibleRows() {
+    return state.rows.filter(function (r) { return r.immortal ? els.immortals.checked : els.mortals.checked; });
+  }
+  function selectedRow() {
+    return state.rows.filter(function (r) { return r.name === state.selected && !r.immortal && !r.excommunicado; })[0] || null;
+  }
+  function paint() {
+    if (state.rows.length) loadAltarFlags();
+    var visible = visibleRows();
+    var sel = selectedRow();
+    els.status.textContent = ((state.simulated || fx.preview) ? 'PREVIEW - ' : '') + (state.statusText || 'LOADING...');
+    els.status.className = 'altar-status' + (state.statusOpen ? ' is-open' : '');
+    els.myTrophies.textContent = state.myTrophiesText || 'YOUR TROPHIES: …';
+    els.count.textContent = state.rows.length ? fmt(visible.length) + ' SHOWN' : 'LOADING';
+    var opts = ['<option value="">— SELECT A PLAYER —</option>'];
+    visible.forEach(function (r) {
+      var label = (r.rank != null ? '#' + fmt(r.rank) + ' ' : '') + r.name + ' — ' + fmt(totalWins(r)) + ' TROPHIES' + (r.immortal ? ' — ' + immortalLabel(r) + ' — CANNOT BE COLLECTED' : r.excommunicado ? ' — EXCOMMUNICATED — CANNOT BE COLLECTED' : collectedBy(r.name) ? ' — COLLECTED' : '');
+      opts.push('<option value="' + esc(r.name) + '"' + ((r.immortal || r.excommunicado) ? ' disabled' : '') + (sel && sel.name === r.name ? ' selected' : '') + '>' + esc(label) + '</option>');
+    });
+    els.select.innerHTML = opts.join('');
+    els.body.innerHTML = visible.length ? visible.map(function (r) {
+      var status = r.immortal
+        ? '<span class="altar-seal">' + esc(immortalLabel(r)) + ' — CANNOT BE COLLECTED</span>'
+        : r.excommunicado
+          ? '<span class="altar-seal">EXCOMMUNICATED — CANNOT BE COLLECTED</span>'
+        : collectedBy(r.name)
+          ? '<a class="altar-collected" target="_top" href="../bv/profiles/?player=' + encodeURIComponent(collectedBy(r.name)) + '&tab=garage" title="Collected by ' + esc(collectedBy(r.name)) + '. Open ' + esc(collectedBy(r.name)) + ' garage">COLLECTED</a>'
+        : '<span class="altar-mortal">' + esc(r.isSelf ? 'YOU' : 'MORTAL') + '</span>';
+      return '<tr data-altar-row="' + esc(r.name) + '" class="' + (r.immortal ? 'is-immortal' : '') + (sel && sel.name === r.name ? ' is-selected' : '') + '">' +
+        '<td class="rank">' + (r.rank != null ? '#' + fmt(r.rank) : '—') + '</td>' +
+        flagCell(r) +
+        '<td class="name">' + esc(r.name) + '</td>' +
+        '<td class="num">' + fmt(totalWins(r)) + '</td>' +
+        '<td>' + status + '</td></tr>';
+    }).join('') : state.rows.length ? '<tr><td colspan="5">NO SOULS MATCH THE SELECTED FILTERS.</td></tr>' : '<tr><td colspan="5">LOADING THE TOP 100...</td></tr>';
+    var blocked = !sel || sel.isSelf || sel.collectable === false || sel.excommunicado || !(Number.isInteger(sel.rank) && sel.rank >= 1 && sel.rank <= 100);
+    els.collect.disabled = !(state.canCollect && sel && !blocked && fx.phase === 'idle' && !fx.settled);
+    els.collect.textContent = sel ? 'COLLECT THE SOUL OF ' + sel.name : 'COLLECT SOUL';
+    els.body.querySelectorAll('[data-altar-row]').forEach(function (tr) {
+      tr.addEventListener('click', function () { selectVictim(tr.getAttribute('data-altar-row')); });
+    });
+    // COLLECTED link navigates to the collector garage; it must never
+    // also select the victim row underneath (gate unchanged).
+    els.body.querySelectorAll('.altar-collected').forEach(function (a) {
+      a.addEventListener('click', function (ev) { ev.stopPropagation(); });
+    });
+  }
+  function selectVictim(name) {
+    var row = state.rows.filter(function (r) { return r.name === name; })[0];
+    if (!row || row.immortal || row.excommunicado) return;
+    state.selected = name;
+    paint();
+    if (window.parent && window.parent !== window) {
+      window.parent.postMessage({ type: 'soul-altar-select', target: name }, window.location.origin);
+    }
+  }
+  els.select.addEventListener('change', function () { selectVictim(els.select.value); });
+  els.mortals.addEventListener('change', paint);
+  els.immortals.addEventListener('change', paint);
+
+  // Fullscreen direct mode (top-level /cemetery/?altar=1): same backend
+  // actions as the profile (getSoulCollectorState / collectSoul), session
+  // from the site's stored login. Iframe mode still uses the parent bridge.
+  var directMode = (window.parent === window);
+  function directApi(payload) {
+    var url = String((window.WOTAN_CONFIG || {}).APPS_SCRIPT_URL || '');
+    if (!url) return Promise.resolve({ ok: false, error: 'SERVER NOT CONFIGURED.' });
+    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) })
+      .then(function (r) { return r.json(); }).catch(function () { return { ok: false, error: 'SERVER UNREACHABLE.' }; });
+  }
+  function directToken() {
+    try { var s = JSON.parse(localStorage.getItem('wotan_vault_session_v1') || 'null'); return (s && s.sessionToken) || ''; } catch (_) { return ''; }
+  }
+  function loadDirectState() {
+    var token = directToken();
+    if (!token) { state.statusText = 'SIGN IN FIRST. ONLY THE DOOM MAY SACRIFICE.'; state.myTrophiesText = 'YOUR TROPHIES: SIGN IN FIRST'; paint(); return; }
+    directApi({ action: 'getSoulCollectorState', sessionToken: token }).then(function (st) {
+      if (!st || st.ok === false || !st.me) { state.statusText = 'SIGN IN FIRST. ONLY THE DOOM MAY SACRIFICE.'; paint(); return; }
+      var me = st.me, harvest = st.harvestThisCycle || st.harvest || null;
+      state.harvests = Array.isArray(st.harvests) ? st.harvests : (harvest ? [harvest] : []);
+      var raw = (st.top100 || st.targets || st.players || st.rows || []).concat(Array.isArray(st.immortalsOutsideTop100) ? st.immortalsOutsideTop100 : []);
+      state.rows = raw.map(function (r) {
+        var name = String((r && (r.nickname || r.name || r.display || r.target)) || '').trim();
+        var kind = String((r && (r.immortalKind || r.classification || r.tier || r.status || r.kind)) || '').toUpperCase();
+        return { name: name, rank: (r && Number.isInteger(Number(r.rank)) && Number(r.rank) >= 1) ? Number(r.rank) : null,
+          wins: Number(r && r.wins) || 0, doomSeasonWins: Number(r && r.doomSeasonWins) || 0, trophies: Number(r && r.trophies) || 0,
+          trophiesEffective: Boolean(r && r.trophiesEffective === true),
+          countryCode: String((r && (r.countryCode || r.country_code)) || ''), nationality: String((r && (r.nationality || r.country)) || ''),
+          immortal: Boolean(r && (r.immortal === true || r.isImmortal === true || kind.indexOf('INFERNAL') !== -1 || kind.indexOf('VALHALLA') !== -1 || kind.indexOf('IMMORTAL') !== -1)),
+          kind: kind, isSelf: Boolean(r && (r.isSelf || r.isViewer)),
+          collectable: r && typeof r.collectable === 'boolean' ? r.collectable : null,
+          excommunicado: Boolean(window.WotanExcommGuard && window.WotanExcommGuard.isExcommunicado(name)) };
+      }).filter(function (r) { return r.name; });
+      var eligible = Boolean(me.eligible || me.canCollect);
+      state.worthy = Boolean(!harvest && (me.canCollect || (eligible && st.eventOpen !== false)) && !me.isInfernal && !me.isValhalla);
+      state.canCollect = state.worthy && !fx.settled;
+      state.statusOpen = state.worthy;
+      var missing = me.winsToTrigger != null ? Math.max(0, Number(me.winsToTrigger) || 0) : Math.max(0, 777 - (Number(me.doomSeasonWins) || 0));
+      state.statusText = harvest ? 'THE SOUL WAS ALREADY COLLECTED THIS CYCLE.'
+        : state.worthy ? 'YOU ARE THE DOOM. CHOOSE YOUR VICTIM.'
+        : 'YOU ARE NOT WORTHY. ONLY THE DOOM MAY SACRIFICE. ' + fmt(missing) + (missing === 1 ? ' WIN' : ' WINS') + ' MISSING.';
+      state.bannerText = state.statusText;
+      var self = state.rows.filter(function (r) { return r.isSelf; })[0];
+      state.myTrophiesText = self ? 'YOUR TROPHIES: ' + fmt(totalWins(self)) : 'YOUR TROPHIES: NOT IN THE TOP 100 LIST';
+      paint();
+    });
+  }
+  function directCollect(sel) {
+    directApi({ action: 'collectSoul', sessionToken: directToken(), target: sel.name, targetNickname: sel.name }).then(function (res) {
+      if (fx.phase !== 'waiting' || fx.target !== sel.name) return;
+      if (res && res.ok === true) {
+        var tr = res.trophiesAbsorbed != null ? res.trophiesAbsorbed : (res.absorbedTrophies != null ? res.absorbedTrophies : (res.harvest ? harvestAbsorbed(res.harvest) : displayTrophies(sel)));
+        fxPlay({ ok: true, target: sel.name, trophies: tr });
+      } else fxFail(String((res && res.error) || 'THE SACRIFICE WAS REFUSED. NO SOUL WAS COLLECTED.'));
+    });
+  }
+  function postParent(msg) {
+    if (window.parent && window.parent !== window) window.parent.postMessage(msg, window.location.origin);
+  }
+  function openConfirm(sel) {
+    if (!sel || fx.phase !== 'idle' || fx.settled || !state.canCollect) return;
+    if (sel.isSelf || sel.collectable === false || sel.excommunicado || !(Number.isInteger(sel.rank) && sel.rank >= 1 && sel.rank <= 100)) return;
+    // Confirm UI missing (script blocked/failed): stay idle, never trap
+    // fx.phase in 'confirm' with no way to answer YES/NO.
+    if (!window.afxConfirm || typeof window.afxConfirm.open !== 'function') return;
+    fx.phase = 'confirm'; fx.target = sel.name;
+    postParent({ type: 'soul-altar-select', target: sel.name }); // registers target in parent, zero backend
+    try {
+    window.afxConfirm.open(
+      { name: sel.name, rank: sel.rank, trophies: displayTrophies(sel), immortal: sel.immortal, collectable: sel.collectable, isSelf: sel.isSelf },
+      {
+        onNo: function () { // NO: zero backend, disarm parent confirm, back to selection
+          if (fx.phase !== 'confirm') return;
+          fx.phase = 'idle'; fx.target = ''; fxHideAll();
+          postParent({ type: 'soul-altar-no', target: sel.name });
+          paint();
+        },
+        onYes: function () {
+          if (fx.phase !== 'confirm' || fx.target !== sel.name) return;
+          fx.phase = 'waiting';
+          setAltarPopup(false); // owner 2026-12-30: YES closes the victim table/popup at once
+          fxHideSkull(); // skull off the scene for the whole sacrifice
+          paint();
+          if (state.simulated) {
+            // Admin simulation preview: full FX, ZERO backend/collectSoul,
+            // no trophies drained. Winner = simulated self row (leader).
+            var selfRow = state.rows.filter(function (r) { return r.isSelf; })[0];
+            fxPlay({ ok: true, preview: true, target: sel.name, trophies: totalWins(sel), winner: selfRow ? selfRow.name : '' });
+          }
+          else if (directMode && directToken()) directCollect(sel);
+          else postParent({ type: 'soul-altar-confirm-yes', target: sel.name });
+          window.setTimeout(function () {
+            if (fx.phase === 'waiting' && fx.target === sel.name) {
+              fx.settled = true;
+              fxFail('THE SERVER DID NOT ANSWER IN TIME. THE RESULT IS UNKNOWN - RELOAD THE PAGE BEFORE TRYING AGAIN.');
+            }
+          }, 300000); // 5:00 server-answer limit (was 90s, glitched ~1:33)
+        }
+      });
+    } catch (_) {
+      // Confirm UI blew up opening (e.g. missing banner node): disarm
+      // cleanly back to selection instead of crashing / sticking.
+      fx.phase = 'idle'; fx.target = ''; fxHideAll(); paint();
+    }
+  }
+  els.collect.addEventListener('click', function () {
+    var sel = selectedRow();
+    if (!sel || els.collect.disabled) return;
+    openConfirm(sel);
+  });
+  // Sacrifice FX sequence. Runs ONLY after the parent confirms a real backend
+  // success (or admin-simulation preview). Owner 2026-12-30: when the
+  // INFERNAL animation starts the victim table/popup is already closed, and
+  // the soul leaves the altar TOGETHER with the hands collecting the
+  // trophies (same origin, same stage, card-select style emergence), then
+  // green skull + particles -> Xbox toast in the parent. 3D keeps running.
+  function altarFxOrigin() {
+    var a = window.__altarSkullAnchor;
+    if (a && (a.visible || a.inView)) return { x: a.x, y: a.y }; // inView: origin survives FX suppression
+    var b = document.getElementById('altarSkullBtn');
+    if (b) { var r = b.getBoundingClientRect(); if (r.width || r.height) return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+    return { x: window.innerWidth * 0.5, y: window.innerHeight * 0.47 };
+  }
+// Jumpscare finale (owner 2026-12-30): after hands+soul, green skull and
+  // the INFERNAL toast, a full-screen skull lunge (no text), then the altar
+  // session closes (parent exits fullscreen back to the profile; direct
+  // page returns to ../profile/). Reuses the green-skull stage art.
+  function playJumpscare() {
+    return new Promise(function (resolve) {
+      var done = false;
+      function finish() { if (!done) { done = true; resolve(); } }
+      window.setTimeout(finish, 1100); // watchdog: sequence never hangs
+      try {
+        var stage = document.createElement('div');
+        stage.className = 'afx-jumpscare';
+        stage.setAttribute('aria-hidden', 'true');
+        var src = '';
+        var skullImg = document.querySelector('.afx-skull-img');
+        if (skullImg) src = skullImg.getAttribute('src') || '';
+        stage.innerHTML = src ? '<img alt="" src="' + src + '">' : '<div class="afx-jumpscare-flash"></div>';
+        document.body.appendChild(stage);
+        window.setTimeout(function () { if (stage.parentNode) stage.parentNode.removeChild(stage); finish(); }, 900);
+      } catch (_) { finish(); }
+    });
+  }
+  function closeAltarSession() {
+    if (window.parent && window.parent !== window) postParent({ type: 'soul-altar-close', preview: fx.preview });
+    else window.location.href = '../profile/';
+  }
+  function fxPlay(result) {
+    var trophies = Math.max(0, Math.floor(Number(result.trophies) || 0));
+    var victim = String(result.target || fx.target);
+    fx.phase = 'running'; fx.preview = result.preview === true;
+    var origin = altarFxOrigin(); // altar point, captured before anything closes
+    setAltarPopup(false); // table/popup closed for the whole animation
+    var panel = document.getElementById('altarPanel');
+    if (panel) panel.hidden = true; // explicit: .altar-panel never over the FX
+    fxHideSkull(); // explicit: skull never over the FX (frame() also gated)
+    fxHideAll();
+    if (window.afxConfirm && typeof window.afxConfirm.close === 'function') window.afxConfirm.close();
+    paint();
+    // Hands + soul together: both start in the same tick from the altar.
+    // Soul layer is appended after the hands root, so the ghost rises over
+    // the hands/darkening; its 2.6s ascent spans the 2.5s hands stage.
+    var stage = [];
+    if (window.playHandsTrophies) stage.push(window.playHandsTrophies({ victim: victim, trophies: trophies, origin: origin }));
+    if (window.playSoulGhost) stage.push(window.playSoulGhost({ victim: victim, origin: origin, duration: 2600 }));
+    var chain = Promise.all(stage);
+    chain = chain.then(function () {
+      window.setTimeout(function () {
+        postParent({ type: 'soul-altar-infernal-toast', winner: String(result.winner || ''), preview: fx.preview });
+      }, 650);
+      return window.playGreenSkull ? window.playGreenSkull({}) : null;
+    });
+    return chain.then(function () {
+      return new Promise(function (r) { window.setTimeout(r, 1400); });
+    }).then(function () {
+      return playJumpscare();
+    }).then(function () {
+      fxHideAll();
+      if (fx.preview) { fx.phase = 'idle'; fx.target = ''; fxRestoreSkull(); } // preview: debug again
+      else { fx.settled = true; fx.phase = 'idle'; state.canCollect = false;
+        state.statusText = 'SOUL COLLECTED - YOU HAVE BECOME INFERNAL — IMMORTAL.';
+        fxHideSkull(); } // real success: session closes next, no skull flash
+      paint();
+      closeAltarSession();
+    }).catch(function () { fx.phase = 'idle'; fxHideAll(); fxRestoreSkull(); paint(); });
+  }
+  window.addEventListener('message', function (event) {
+    if (window.parent === window) return; // direct page: never accept state/result (no console ascension)
+    if (event.origin !== window.location.origin) return;
+    if (event.source !== window.parent) return;
+    var data = event.data || {};
+    if (data.type === 'soul-altar-result') {
+      if (fx.phase !== 'waiting' || String(data.target || '') !== fx.target) return;
+      if (data.ok === true) fxPlay(data);
+      else fxFail(String(data.error || 'THE SACRIFICE WAS REFUSED. NO SOUL WAS COLLECTED.'));
+      return;
+    }
+    if (data.type === 'soul-altar-open-confirm') {
+      var row = state.rows.filter(function (r) { return r.name === String(data.target || ''); })[0];
+      if (row && !row.immortal && !row.excommunicado) { state.selected = row.name; openAltarPopup(); paint(); openConfirm(selectedRow()); }
+      return;
+    }
+    if (data.type !== 'soul-altar-state') return;
+    if (fx.phase === 'waiting' || fx.phase === 'running') return; // never swap victim mid-sacrifice
+    state.rows = Array.isArray(data.rows) ? data.rows : [];
+    state.harvests = Array.isArray(data.harvests) ? data.harvests : (data.harvestThisCycle ? [data.harvestThisCycle] : []);
+    state.canCollect = Boolean(data.canCollect) && !fx.settled;
+    state.worthy = Boolean(data.worthy);
+    state.bannerText = String(data.bannerText || '');
+    state.myTrophiesText = String(data.myTrophiesText || '');
+    state.simulated = data.simulated === true;
+    state.statusText = String(data.statusText || '');
+    state.statusOpen = Boolean(data.statusOpen);
+    if (data.selected) state.selected = String(data.selected);
+    if (state.selected && !selectedRow()) state.selected = '';
+    paint();
+  });
+  var skullBtn = document.getElementById('altarSkullBtn');
+  function setAltarPopup(open) {
+    var pn = document.getElementById('altarPanel'); if (!pn) return;
+    pn.hidden = !open;
+    if (skullBtn) skullBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  function openAltarPopup() { setAltarPopup(true); }
+  window.__openAltarPopup = openAltarPopup;
+  if (skullBtn) skullBtn.addEventListener('click', function (e) {
+    e.stopPropagation();
+    if (fx.phase !== 'idle') return;
+    var pn = document.getElementById('altarPanel');
+    setAltarPopup(Boolean(pn && pn.hidden));
+  });
+  // B3: floating skull anchored where the 3D telemetry board stood.
+  // The board (PlaneGeometry + 768x480 CanvasTexture 'ALTAR OF THE VII SOUL
+  // // APOCALYPSE TELEMETRY', world (0,3.22,-2.6) on the pedestal) is hidden
+  // in altar mode only; the skull is projected world->screen every frame
+  // with the engine's real camera, so it moves with WASD/camera, scales with
+  // distance and disappears behind the camera. Never fixed to the screen,
+  // never following the character. Plain cemetery: this never runs.
+  (function anchorSkullToBoard() {
+    if (!skullBtn || typeof window.requestAnimationFrame !== 'function') return;
+    var img = skullBtn.querySelector ? skullBtn.querySelector('img') : null;
+    var boardMesh = null, boardScene = null, anchorWorld = null, mainCamera = null;
+    function findBoard(E) {
+      var tex = null, i, j;
+      for (i = 0; i < E.canvasTextures.length; i++) {
+        if (altarBoardCanvas && E.canvasTextures[i].image === altarBoardCanvas) { tex = E.canvasTextures[i]; break; }
+      }
+      if (!tex && !altarBoardCanvas) { // fallback: the board texture is the only 768x480
+        var sized = E.canvasTextures.filter(function (t) { return t.image && t.image.width === 768 && t.image.height === 480; });
+        if (sized.length === 1) tex = sized[0];
+      }
+      if (!tex) return false;
+      for (i = 0; i < E.scenes.length; i++) {
+        var found = null;
+        E.scenes[i].traverse(function (o) {
+          if (found) return;
+          var mats = Array.isArray(o.material) ? o.material : (o.material ? [o.material] : []);
+          for (j = 0; j < mats.length; j++) if (mats[j] && mats[j].map === tex) { found = o; break; }
+        });
+        if (found) {
+          boardMesh = found; boardScene = E.scenes[i];
+          anchorWorld = new E.THREE.Vector3();
+          boardMesh.getWorldPosition(anchorWorld);
+          return true;
+        }
+      }
+      return false;
+    }
+    function frame() {
+      window.requestAnimationFrame(frame);
+      var E = window.__altarEngine;
+      if (!E || !E.THREE) return;
+      if (!boardMesh || !boardMesh.parent) { boardMesh = null; if (!findBoard(E)) return; }
+      boardMesh.visible = false; // the board is gone; pedestal/scene untouched
+      if (E.lastRender && E.lastRender.scene === boardScene && E.lastRender.camera) mainCamera = E.lastRender.camera;
+      var camera = mainCamera || E.cameras[0];
+      if (!camera || !anchorWorld) return;
+      var t = Date.now();
+      var v = anchorWorld.clone();
+      v.y += Math.sin(t / 900) * 0.14; // gentle float in place
+      var dist = camera.position.distanceTo(v);
+      var dir = camera.getWorldDirection(new E.THREE.Vector3());
+      var facing = dir.dot(v.clone().sub(camera.position).normalize());
+      var p = v.clone().project(camera);
+      var rect = { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight };
+      var renderer = E.renderers[0];
+      if (renderer && renderer.domElement && renderer.domElement.getBoundingClientRect) {
+        var r = renderer.domElement.getBoundingClientRect();
+        if (r.width > 0 && r.height > 0) rect = r;
+      }
+      var x = rect.left + (p.x * 0.5 + 0.5) * rect.width;
+      var y = rect.top + (-p.y * 0.5 + 0.5) * rect.height;
+      var inView = facing > 0 && p.z < 1 && x > -160 && x < window.innerWidth + 160 && y > -160 && y < window.innerHeight + 160;
+      var suppressed = fxSkullSuppressed(); // waiting/running: skull stays off the FX
+      var visible = inView && !suppressed;
+      // skull ~1.5 world units tall (board was 2.22), scaled by distance
+      var px = Math.round((1.5 / (2 * Math.max(dist, 0.1) * Math.tan((camera.fov || 56) * Math.PI / 360))) * rect.height);
+      px = Math.max(44, Math.min(220, px));
+      skullBtn.style.left = x + 'px';
+      skullBtn.style.top = y + 'px';
+      skullBtn.style.visibility = visible ? 'visible' : 'hidden';
+      if (img) { img.style.width = px + 'px'; img.style.height = px + 'px'; }
+      window.__altarSkullAnchor = { x: x, y: y, px: px, dist: dist, visible: visible, suppressed: suppressed, inView: inView,
+        world: [anchorWorld.x, anchorWorld.y, anchorWorld.z], boardVisible: boardMesh.visible };
+    }
+    window.requestAnimationFrame(frame);
+  })();
+  var closeBtn = document.getElementById('altarCloseBtn');
+  if (closeBtn) closeBtn.addEventListener('click', function () { if (fx.phase === 'idle') setAltarPopup(false); });
+  document.body.classList.add('in-altar-frame'); /* altarMode already proven above */
+  document.addEventListener('pointerdown', function (e) {
+    if (!e.target.closest('.altar-panel') && !e.target.closest('#afx-confirm') && !e.target.closest('#altarSkullBtn')) {
+      var cv = document.querySelector('#cemViewport canvas');
+      if (cv) { cv.setAttribute('tabindex', '0'); cv.focus({ preventScroll: true }); }
+      window.focus();
+    }
+  });
+  document.addEventListener('keydown', function (e) {
+    var tag = (e.target && e.target.tagName) || '';
+    if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
+    if (e.key === 'Escape' && fx.phase === 'idle') setAltarPopup(false);
+    if (/^[wasd]$/i.test(e.key) && fx.phase === 'idle') {
+      var cv = document.querySelector('#cemViewport canvas');
+      if (cv && document.activeElement !== cv) { cv.setAttribute('tabindex', '0'); cv.focus({ preventScroll: true }); }
+    }
+  });
+  paint();
+  if (directMode) {
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', loadDirectState);
+    else loadDirectState();
+  }
+  if (window.parent && window.parent !== window) {
+    window.parent.postMessage({ type: 'soul-altar-ready' }, window.location.origin);
+  }
+})();
+</script>
+<!-- ================= AFX CONFIRM YES/NO : COPY FROM HERE ================= -->
+<style>
+  #afx-confirm{position:fixed;inset:0;z-index:9999;display:grid;place-items:center;padding:16px;box-sizing:border-box;
+    background:radial-gradient(ellipse at 50% 82%,rgba(57,255,20,.20),transparent 58%),radial-gradient(ellipse at 50% 50%,rgba(0,0,0,.34),rgba(0,0,0,.88) 78%);
+    font-family:"Exo 2",system-ui,sans-serif;color:#e8ffe2;opacity:0;transition:opacity .22s ease}
+  #afx-confirm[hidden]{display:none!important}
+  #afx-confirm.afx-open{opacity:1}
+  #afx-confirm *{box-sizing:border-box}
+  .afx-panel{width:min(560px,100%);max-height:calc(100dvh - 32px);overflow:auto;text-align:center;padding:26px 26px 22px;
+    background:linear-gradient(180deg,rgba(10,20,11,.97),rgba(4,4,7,.98));border:1px solid rgba(57,255,20,.65);border-top:6px solid rgba(57,255,20,.85);
+    box-shadow:0 0 64px rgba(57,255,20,.30),0 30px 80px rgba(0,0,0,.9),inset 0 0 44px rgba(0,0,0,.85);
+    clip-path:polygon(3% 0,97% 0,100% 100%,0 100%);transform:translateY(14px) scale(.97);transition:transform .22s ease}
+  #afx-confirm.afx-open .afx-panel{transform:none}
+  .afx-skull{width:76px;height:76px;margin:0 auto 4px;color:#39ff14;filter:drop-shadow(0 0 20px rgba(57,255,20,.85));animation:afxFloat 2.4s ease-in-out infinite}
+  @keyframes afxFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-6px)}}
+  #afx-confirm.afx-pending .afx-skull{animation:afxPulse .7s ease-in-out infinite alternate}
+  @keyframes afxPulse{from{transform:scale(1);filter:drop-shadow(0 0 12px rgba(57,255,20,.6))}to{transform:scale(1.09);filter:drop-shadow(0 0 34px rgba(57,255,20,1))}}
+  .afx-kicker{color:#39ff14;font:900 11px Orbitron,system-ui,sans-serif;letter-spacing:.34em}
+  .afx-title{margin:8px 0 2px;font:900 clamp(24px,5.4vw,38px)/1.15 Orbitron,system-ui,sans-serif;letter-spacing:.06em;color:#fff;text-shadow:0 0 24px rgba(255,42,31,.75)}
+  .afx-victim{margin:14px 0 0;font:900 clamp(26px,6vw,44px)/1.1 Orbitron,system-ui,sans-serif;color:#fff;overflow-wrap:anywhere;text-shadow:0 0 20px rgba(57,255,20,.8)}
+  .afx-meta{margin-top:10px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .afx-chip{border:1px solid rgba(57,255,20,.55);background:rgba(57,255,20,.08);padding:9px 14px;font:900 13px Orbitron,system-ui,sans-serif;letter-spacing:.14em;color:#bbf7a8}
+  .afx-jumpscare{position:fixed;inset:0;z-index:9999;background:#000;display:flex;align-items:center;justify-content:center;pointer-events:none;overflow:hidden}
+  .afx-jumpscare img{width:130vmin;height:130vmin;object-fit:contain;filter:drop-shadow(0 0 60px rgba(57,255,20,.9));animation:afxJumpscare .9s cubic-bezier(.16,1.4,.3,1) 1}
+  .afx-jumpscare-flash{position:absolute;inset:0;background:radial-gradient(circle,rgba(57,255,20,.85),#000 70%);animation:afxJumpscare .9s ease-out 1}
+  @keyframes afxJumpscare{0%{transform:scale(.25) rotate(-4deg);opacity:0}18%{opacity:1}55%{transform:scale(1.15) rotate(2deg)}100%{transform:scale(1.35);opacity:0}}
+  .afx-chip.afx-trophies{border-color:rgba(251,191,36,.7);background:rgba(251,191,36,.10);color:#fde68a}
+  .afx-chip b{font-size:20px;color:#fff}
+  .afx-warn{margin:16px auto 0;max-width:44ch;color:#cbd5e1;font-weight:700;font-size:14px;line-height:1.5}
+  .afx-warn strong{color:#ff6b61}
+  .afx-error{margin:14px auto 0;max-width:46ch;border:1px solid rgba(255,42,31,.7);background:rgba(255,42,31,.12);color:#fecaca;padding:10px 12px;font-weight:800;font-size:13px;line-height:1.45}
+  .afx-error[hidden]{display:none!important}
+  .afx-actions{margin-top:22px;display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .afx-btn{min-height:76px;padding:12px 10px;cursor:pointer;color:#fff;font-family:Orbitron,system-ui,sans-serif;transition:box-shadow .15s ease,transform .15s ease,opacity .15s ease}
+  .afx-btn .afx-btn-main{display:block;font:900 clamp(26px,6vw,36px)/1 Orbitron,system-ui,sans-serif;letter-spacing:.14em}
+  .afx-btn .afx-btn-sub{display:block;margin-top:6px;font:900 10px Orbitron,system-ui,sans-serif;letter-spacing:.22em;opacity:.88}
+  #afx-confirm-yes{border:1px solid #ff2a1f;background:linear-gradient(180deg,#991b1b,#450a0a)}
+  #afx-confirm-yes:hover:not(:disabled),#afx-confirm-yes:focus-visible{box-shadow:0 0 34px rgba(255,42,31,.75);transform:translateY(-2px)}
+  #afx-confirm-no{border:1px solid rgba(57,255,20,.75);background:linear-gradient(180deg,rgba(20,60,22,.95),rgba(5,18,7,.98))}
+  #afx-confirm-no:hover:not(:disabled),#afx-confirm-no:focus-visible{box-shadow:0 0 30px rgba(57,255,20,.6);transform:translateY(-2px)}
+  .afx-btn:focus-visible{outline:3px solid #fff;outline-offset:3px}
+  .afx-btn:disabled{opacity:.45;cursor:not-allowed;transform:none!important;box-shadow:none!important}
+  #afx-confirm.afx-pending #afx-confirm-yes{opacity:1;border-color:#39ff14;background:linear-gradient(180deg,#14532d,#052e12)}
+  .afx-hint{margin-top:14px;color:#9fb89a;font-size:12px;font-weight:700;letter-spacing:.04em}
+  @media(max-width:520px){
+    #afx-confirm{padding:10px;align-items:end}
+    .afx-panel{padding:20px 16px 16px;max-height:calc(100dvh - 20px)}
+    .afx-skull{width:56px;height:56px}
+    .afx-actions{gap:10px}
+    .afx-btn{min-height:84px;padding:12px 6px}
+    .afx-btn .afx-btn-sub{letter-spacing:.12em}
+  }
+  @media(prefers-reduced-motion:reduce){
+    #afx-confirm,.afx-panel,.afx-btn{transition:none}
+    .afx-skull{animation:none!important}
+  }
+</style>
+
+<div id="afx-confirm" hidden>
+  <section class="afx-panel" role="alertdialog" aria-modal="true"
+           aria-labelledby="afx-confirm-title" aria-describedby="afx-confirm-desc">
+    <svg class="afx-skull" viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+      <path fill="currentColor" d="M50 4C28 4 14 20 14 42c0 13 6 22 14 28v14c0 4 3 7 7 7h4v-9h7v9h8v-9h7v9h4c4 0 7-3 7-7V70c8-6 14-15 14-28C86 20 72 4 50 4Z"/>
+      <ellipse cx="34" cy="46" rx="10" ry="12" fill="#02140a"/>
+      <ellipse cx="66" cy="46" rx="10" ry="12" fill="#02140a"/>
+      <circle cx="34" cy="47" r="3.2" fill="#ff2a1f"/>
+      <circle cx="66" cy="47" r="3.2" fill="#ff2a1f"/>
+      <path d="M50 56l-6 14h12Z" fill="#02140a"/>
+    </svg>
+    
+    <h2 class="afx-title" id="afx-confirm-title">SACRIFICE THIS SOUL?</h2>
+    <p class="afx-victim" id="afx-confirm-victim">—</p>
+    <div class="afx-meta">
+      <span class="afx-chip" id="afx-confirm-rank">RANK <b>#—</b></span>
+      <span class="afx-chip afx-trophies" id="afx-confirm-trophies"><b>0</b> TROPHIES</span>
+    </div>
+    <p class="afx-warn" id="afx-confirm-desc">One soul per 10,000-race cycle. <strong>This cannot be undone.</strong></p>
+    <p class="afx-error" id="afx-confirm-error" role="alert" hidden></p>
+    <div class="afx-actions">
+      <button type="button" class="afx-btn" id="afx-confirm-yes">
+        <span class="afx-btn-main" id="afx-confirm-yes-main">YES</span>
+        <span class="afx-btn-sub" id="afx-confirm-yes-sub">COLLECT THE SOUL</span>
+      </button>
+      <button type="button" class="afx-btn" id="afx-confirm-no">
+        <span class="afx-btn-main">NO</span>
+        <span class="afx-btn-sub">SPARE THIS SOUL</span>
+      </button>
+    </div>
+    <div class="afx-hint" id="afx-confirm-hint">ESC = NO</div>
+  </section>
+</div>
+
+<script>
+(function () {
+  'use strict';
+  if (window.afxConfirm) return; // idempotent if pasted twice
+
+  var root = document.getElementById('afx-confirm');
+  var els = {
+    victim: document.getElementById('afx-confirm-victim'),
+    rank: document.getElementById('afx-confirm-rank'),
+    trophies: document.getElementById('afx-confirm-trophies'),
+    error: document.getElementById('afx-confirm-error'),
+    yes: document.getElementById('afx-confirm-yes'),
+    yesMain: document.getElementById('afx-confirm-yes-main'),
+    yesSub: document.getElementById('afx-confirm-yes-sub'),
+    no: document.getElementById('afx-confirm-no'),
+    hint: document.getElementById('afx-confirm-hint')
+  };
+  var state = { open: false, pending: false, victim: null, handlers: {}, resolve: null, lastFocus: null };
+
+  function fmt(n) {
+    var v = Number(n);
+    return isFinite(v) ? v.toLocaleString('en-US') : '0';
+  }
+  function setPending(on) {
+    state.pending = !!on;
+    root.classList.toggle('afx-pending', state.pending);
+    root.setAttribute('aria-busy', state.pending ? 'true' : 'false');
+    els.yes.disabled = state.pending;
+    els.no.disabled = state.pending;
+    els.yesMain.textContent = state.pending ? '...' : 'YES';
+    els.yesSub.textContent = state.pending ? 'COLLECTING THE SOUL' : 'COLLECT THE SOUL';
+    els.hint.textContent = state.pending ? 'DOOM IS JUDGING...' : 'ESC = NO';
+  }
+  function finish(result) {
+    var resolve = state.resolve;
+    state.resolve = null;
+    state.open = false;
+    setPending(false);
+    root.classList.remove('afx-open');
+    root.hidden = true;
+    document.removeEventListener('keydown', onKey, true);
+    if (state.lastFocus && state.lastFocus.focus) state.lastFocus.focus();
+    state.lastFocus = null;
+    if (resolve) resolve(result);
+  }
+  function chooseNo() {
+    if (!state.open || state.pending) return; // pending = backend in flight, cannot cancel
+    var victim = state.victim, handlers = state.handlers;
+    finish(false);
+    if (handlers.onNo) handlers.onNo(victim);
+  }
+  function chooseYes() {
+    if (!state.open || state.pending) return;
+    setPending(true); // lock UI first, then fire callback; integrator calls close() or fail()
+    var victim = state.victim, handlers = state.handlers, resolve = state.resolve;
+    state.resolve = null;
+    if (resolve) resolve(true);
+    if (handlers.onYes) handlers.onYes(victim);
+  }
+  function onKey(e) {
+    if (!state.open) return;
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); chooseNo(); }
+    else if (e.key === 'Tab') { // focus trap: only YES / NO
+      var focusables = [els.yes, els.no].filter(function (b) { return !b.disabled; });
+      if (!focusables.length) { e.preventDefault(); return; }
+      var i = focusables.indexOf(document.activeElement);
+      e.preventDefault();
+      var next = e.shiftKey ? (i <= 0 ? focusables.length - 1 : i - 1)
+                            : (i === focusables.length - 1 ? 0 : i + 1);
+      focusables[next].focus();
+    }
+  }
+
+  els.yes.addEventListener('click', chooseYes);
+  els.no.addEventListener('click', chooseNo);
+  root.addEventListener('click', function (e) { if (e.target === root) chooseNo(); }); // backdrop = NO
+
+  window.afxConfirm = {
+    // victim: { name, rank, trophies, immortal?, collectable?, isSelf? }
+    // handlers: { onYes(victim), onNo(victim) } — onYes fires AFTER UI locks (pending).
+    // Returns Promise<boolean>: true on YES (modal stays pending until close()/fail()), false on NO/Esc/backdrop/refused.
+    open: function (victim, handlers) {
+      victim = victim || {};
+      // Defensive guard: immortals / self / non-collectable never reach the altar confirmation.
+      if (!victim.name || victim.immortal || victim.isSelf || victim.collectable === false ||
+          victim.excommunicado || !(Number.isInteger(victim.rank) && victim.rank >= 1 && victim.rank <= 100)) {
+        if (window.console) console.warn('[afxConfirm] refused non-collectable victim', victim);
+        return Promise.resolve(false);
+      }
+      if (state.open) return Promise.resolve(false);
+      state.victim = victim;
+      state.handlers = handlers || {};
+      state.lastFocus = document.activeElement;
+      els.victim.textContent = String(victim.name);
+      els.rank.innerHTML = 'RANK <b>' + (victim.rank != null ? '#' + fmt(victim.rank) : 'TOP 100') + '</b>';
+      els.trophies.innerHTML = '<b>' + fmt(victim.trophies) + '</b> TROPHIES';
+      els.error.hidden = true;
+      els.error.textContent = '';
+      setPending(false);
+      state.open = true;
+      root.hidden = false;
+      document.addEventListener('keydown', onKey, true);
+      els.no.focus(); // safe default, sincrono (rAF pode atrasar em aba pesada)
+      requestAnimationFrame(function () {
+        root.classList.add('afx-open');
+        els.no.focus();
+      });
+      return new Promise(function (resolve) { state.resolve = resolve; });
+    },
+    // Call after backend success (then run the sacrifice animation), or to dismiss programmatically.
+    close: function () { if (state.open) finish(state.pending); }, // pending => YES was chosen
+    // Call after backend refusal/failure: unlocks YES/NO and shows the error. No fake ascension.
+    fail: function (message) {
+      if (!state.open) return;
+      setPending(false);
+      els.error.textContent = message || 'DOOM REFUSED THE SACRIFICE. TRY AGAIN.';
+      els.error.hidden = false;
+      els.no.focus();
+    },
+    setPending: setPending,
+    isOpen: function () { return state.open; },
+    isPending: function () { return state.pending; }
+  };
+})();
+</script>
+<!-- ================= AFX CONFIRM YES/NO : COPY TO HERE ================= -->
+<!--
+  AFX STAGE 2/10 — HANDS COLLECTING TROPHIES (altar do sacrificio, Wotan Race)
+  Paste this whole block into wotan_website/cemetery/altar.html (before </body>).
+  Call ONLY after YES + real backend backend collection success:
+    await playHandsTrophies({ victim: 'Kix_34', trophies: 247 });
+  Resolves after 2500ms and removes itself; next stage (soul flying) starts clean.
+  Assets (real repo paths, relative to cemetery/altar.html):
+    ../assets/licenses/hell_arm_open.webp    (single claw, mirrored for right)
+    ../assets/licenses/hell_arm_cluster.webp (many hands rising from below)
+  Override with { assetBase: '...' } for local harness/preview.
+  Demo: open this file with ?afx-demo=1
+-->
+<style>
+  .afx-hands-root{position:fixed;inset:0;z-index:90;pointer-events:none;overflow:hidden;
+    font-family:Orbitron,"Arial Black",Impact,sans-serif;color:#e8ffe2;
+    --afx-x:38%;--afx-y:52%;--afx-green:#39ff14;--afx-gold:#fbbf24;--afx-red:#ff2a1f}
+  .afx-hands-root *{box-sizing:border-box}
+  @media(max-width:900px){.afx-hands-root{--afx-x:50%;--afx-y:40%}}
+  .afx-hands-dark{position:absolute;inset:0;background:radial-gradient(circle at var(--afx-x) var(--afx-y),
+    transparent 0,rgba(0,0,0,.25) 34%,rgba(0,0,0,.82) 100%);opacity:0;animation:afxHandsDark 2.5s ease forwards}
+  .afx-hands-glow{position:absolute;left:var(--afx-x);top:var(--afx-y);width:min(620px,92vw);aspect-ratio:1;
+    transform:translate(-50%,-50%);border-radius:50%;opacity:0;
+    background:radial-gradient(circle,rgba(57,255,20,.20) 0,rgba(57,255,20,.07) 38%,transparent 68%);
+    animation:afxHandsGlow 2.5s ease forwards}
+  .afx-hands-ring{position:absolute;left:var(--afx-x);top:var(--afx-y);width:120px;height:120px;border-radius:50%;
+    border:3px solid rgba(57,255,20,.85);box-shadow:0 0 34px rgba(57,255,20,.8),inset 0 0 24px rgba(57,255,20,.55);
+    transform:translate(-50%,-50%) scale(.4);opacity:0;animation:afxHandsRing 2.5s ease forwards}
+  .afx-hands-core{position:absolute;left:var(--afx-x);top:var(--afx-y);transform:translate(-50%,-58%);
+    width:min(560px,94vw);text-align:center}
+  .afx-hands-kicker{color:var(--afx-green);font-size:clamp(10px,1.4vw,13px);font-weight:900;
+    letter-spacing:.42em;text-shadow:0 0 16px rgba(57,255,20,.9),0 2px 6px #000;
+    animation:afxHandsKicker 2.5s ease forwards}
+  .afx-hands-victim{position:relative;display:block;margin-top:8px;color:#fff;overflow-wrap:anywhere;
+    font-size:clamp(30px,5.2vw,58px);font-weight:900;letter-spacing:.05em;line-height:1.05;
+    text-shadow:0 0 22px rgba(255,42,31,.95),0 0 46px rgba(57,255,20,.55),0 3px 8px #000;
+    animation:afxHandsVictim 2.5s ease forwards}
+  .afx-hands-victim::before,.afx-hands-victim::after{content:attr(data-text);position:absolute;inset:0;
+    overflow-wrap:anywhere;opacity:0;pointer-events:none}
+  .afx-hands-victim::before{color:var(--afx-red);animation:afxHandsGlitchR 2.5s steps(1) forwards}
+  .afx-hands-victim::after{color:var(--afx-green);animation:afxHandsGlitchG 2.5s steps(1) forwards}
+  .afx-hands-count{display:block;margin-top:10px;color:var(--afx-gold);
+    font-size:clamp(54px,9vw,104px);font-weight:900;line-height:1;font-variant-numeric:tabular-nums;
+    text-shadow:0 0 26px rgba(251,191,36,.85),0 0 60px rgba(57,255,20,.45),0 4px 10px #000;
+    animation:afxHandsCount 2.5s ease forwards}
+  .afx-hands-label{display:block;margin-top:6px;color:#fff;font-size:clamp(12px,2vw,18px);font-weight:900;
+    letter-spacing:.34em;text-shadow:0 0 16px rgba(57,255,20,.9),0 2px 6px #000;
+    animation:afxHandsLabel 2.5s ease forwards}
+  .afx-hands-arm{position:absolute;bottom:-6%;width:min(240px,32vw);opacity:0;
+    filter:drop-shadow(0 0 26px rgba(57,255,20,.65)) drop-shadow(0 18px 22px rgba(0,0,0,.9));
+    will-change:transform,opacity}
+  .afx-hands-arm-l{left:calc(var(--afx-x) - min(430px,46vw));transform-origin:50% 100%;
+    animation:afxHandsArmL 2.5s cubic-bezier(.16,1.2,.3,1) forwards}
+  .afx-hands-arm-r{left:calc(var(--afx-x) + min(430px,46vw) - min(240px,32vw));transform-origin:50% 100%;
+    animation:afxHandsArmR 2.5s cubic-bezier(.16,1.2,.3,1) forwards}
+  .afx-hands-cluster{position:absolute;left:var(--afx-x);bottom:-9%;width:min(560px,92vw);opacity:0;
+    filter:drop-shadow(0 0 30px rgba(57,255,20,.5)) drop-shadow(0 18px 22px rgba(0,0,0,.9));
+    will-change:transform,opacity;animation:afxHandsCluster 2.5s cubic-bezier(.16,1.1,.3,1) forwards}
+  .afx-hands-trophy{position:absolute;left:0;top:0;width:34px;height:34px;opacity:0;will-change:transform,opacity;
+    filter:drop-shadow(0 0 10px rgba(251,191,36,.95))}
+  .afx-hands-ember{position:absolute;left:0;top:0;width:7px;height:7px;border-radius:50%;opacity:0;
+    background:#b6ff9e;box-shadow:0 0 12px 3px rgba(57,255,20,.9);will-change:transform,opacity}
+  @keyframes afxHandsDark{0%{opacity:0}12%{opacity:1}88%{opacity:1}100%{opacity:0}}
+  @keyframes afxHandsGlow{0%{opacity:0;transform:translate(-50%,-50%) scale(.6)}
+    18%{opacity:1}55%{opacity:.75;transform:translate(-50%,-50%) scale(1.08)}
+    82%{opacity:1;transform:translate(-50%,-50%) scale(1.22)}100%{opacity:0;transform:translate(-50%,-50%) scale(1.3)}}
+  @keyframes afxHandsRing{0%,72%{opacity:0;transform:translate(-50%,-50%) scale(.4)}
+    80%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(4.6)}}
+  @keyframes afxHandsKicker{0%{opacity:0;transform:translateY(-14px)}10%,86%{opacity:1;transform:none}100%{opacity:0}}
+  @keyframes afxHandsVictim{
+    0%{opacity:0;transform:scale(1.7) translateY(-16px)}
+    9%{opacity:1;transform:scale(1)}
+    16%{transform:translate(-4px,2px) rotate(-.6deg)}22%{transform:translate(5px,-2px) rotate(.6deg)}
+    28%{transform:translate(-6px,1px)}34%{transform:translate(6px,3px) rotate(-.8deg)}
+    40%{transform:translate(-7px,-3px) rotate(.8deg)}46%{transform:translate(8px,2px)}
+    52%{transform:translate(-9px,-2px) rotate(-1deg)}58%{transform:translate(9px,4px) rotate(1deg)}
+    64%{transform:translate(-10px,0) scale(.98)}70%{opacity:.85;transform:translate(7px,-6px) scale(.96)}
+    80%{opacity:.38;transform:translate(0,-22px) scale(.92)}
+    90%{opacity:.1;transform:translate(0,-40px) scale(.88)}100%{opacity:0;transform:translate(0,-52px) scale(.85)}}
+  @keyframes afxHandsGlitchR{0%,38%{opacity:0;transform:none}
+    42%,50%,58%,66%{opacity:.5;transform:translate(-7px,2px)}46%,54%,62%,72%{opacity:0}100%{opacity:0}}
+  @keyframes afxHandsGlitchG{0%,40%{opacity:0;transform:none}
+    44%,52%,60%,68%{opacity:.5;transform:translate(7px,-2px)}48%,56%,64%,74%{opacity:0}100%{opacity:0}}
+  @keyframes afxHandsCount{0%{opacity:0;transform:scale(.5)}12%{opacity:1;transform:scale(1.12)}
+    20%{opacity:1;transform:scale(1)}78%{opacity:1;transform:scale(1)}
+    84%{opacity:1;transform:scale(1.18)}92%{opacity:1;transform:scale(1.08)}
+    100%{opacity:0;transform:scale(1.05)}}
+  @keyframes afxHandsLabel{0%,14%{opacity:0;transform:translateY(10px)}24%,86%{opacity:1;transform:none}100%{opacity:0}}
+  @keyframes afxHandsArmL{0%{opacity:0;transform:translate(-46%,58%) rotate(-17deg) scale(.9)}
+    16%{opacity:1;transform:translate(0,6%) rotate(-6deg) scale(1)}
+    26%{transform:translate(3%,0) rotate(-9deg) scale(1.05)}34%{transform:translate(0,4%) rotate(-5deg)}
+    44%{transform:translate(4%,-1%) rotate(-10deg) scale(1.06)}52%{transform:translate(0,4%) rotate(-5deg)}
+    62%{transform:translate(4%,-1%) rotate(-10deg) scale(1.06)}70%{transform:translate(0,4%) rotate(-5deg)}
+    80%{transform:translate(5%,1%) rotate(-11deg) scale(1.08)}
+    90%{opacity:1;transform:translate(2%,10%) rotate(-7deg)}100%{opacity:0;transform:translate(-8%,30%) rotate(-12deg)}}
+  @keyframes afxHandsArmR{0%{opacity:0;transform:translate(46%,58%) rotate(17deg) scale(-.9,.9)}
+    16%{opacity:1;transform:translate(0,6%) rotate(6deg) scale(-1,1)}
+    26%{transform:translate(-3%,0) rotate(9deg) scale(-1.05,1.05)}34%{transform:translate(0,4%) rotate(5deg) scale(-1,1)}
+    44%{transform:translate(-4%,-1%) rotate(10deg) scale(-1.06,1.06)}52%{transform:translate(0,4%) rotate(5deg) scale(-1,1)}
+    62%{transform:translate(-4%,-1%) rotate(10deg) scale(-1.06,1.06)}70%{transform:translate(0,4%) rotate(5deg) scale(-1,1)}
+    80%{transform:translate(-5%,1%) rotate(11deg) scale(-1.08,1.08)}
+    90%{opacity:1;transform:translate(-2%,10%) rotate(7deg) scale(-1,1)}
+    100%{opacity:0;transform:translate(8%,30%) rotate(12deg) scale(-1,1)}}
+  @keyframes afxHandsCluster{0%{opacity:0;transform:translate(-50%,62%) scale(.92)}
+    20%{opacity:.72;transform:translate(-50%,16%) scale(1)}
+    55%{transform:translate(-50%,10%) scale(1.03)}82%{opacity:.72;transform:translate(-50%,14%)}
+    100%{opacity:0;transform:translate(-50%,38%)}}
+  @media(max-width:900px){
+    .afx-hands-arm,.afx-hands-cluster{filter:drop-shadow(0 0 14px rgba(57,255,20,.5))}
+    .afx-hands-trophy{filter:none}
+    .afx-hands-ember{box-shadow:0 0 7px 2px rgba(57,255,20,.85)}
+  }
+  @media(prefers-reduced-motion:reduce){
+    .afx-hands-arm-l,.afx-hands-arm-r,.afx-hands-cluster,.afx-hands-kicker,
+    .afx-hands-count,.afx-hands-label,.afx-hands-glow,.afx-hands-ring{animation:none!important}
+    .afx-hands-victim{animation-duration:2.5s}
+    .afx-hands-victim{animation-name:afxHandsVictimCalm}
+    @keyframes afxHandsVictimCalm{0%{opacity:0}12%,78%{opacity:1}100%{opacity:0;transform:translateY(-24px)}}
+  }
+</style>
+<script>
+(function () {
+  'use strict';
+  var TROPHY_SVG = '<svg viewBox="0 0 64 64" width="34" height="34" aria-hidden="true">' +
+    '<path fill="#fbbf24" stroke="#92400e" stroke-width="2.5" d="M18 6h28v8h10c0 12-6 20-15 22-2 4-5 6-7 7v7h9v8H21v-8h9v-7c-2-1-5-3-7-7C14 34 8 26 8 14h10z"/>' +
+    '<path fill="#fde68a" d="M22 10h20v14c0 7-4 12-10 12S22 31 22 24z"/></svg>';
+  var active = null; // {root, raf, timer, resolve}
+
+  function stopActive(cancelled) {
+    if (!active) return;
+    var a = active; active = null;
+    cancelAnimationFrame(a.raf); clearTimeout(a.timer);
+    if (a.root.parentNode) a.root.parentNode.removeChild(a.root);
+    a.resolve({ victim: a.victim, trophies: a.trophies, durationMs: 2500, cancelled: !!cancelled });
+  }
+
+  function el(tag, cls, parent) {
+    var n = document.createElement(tag); n.className = cls;
+    if (parent) parent.appendChild(n); return n;
+  }
+
+  // Deterministic pseudo-random so every sacrifice looks composed, not chaotic.
+  function rng(seed) { var s = seed || 777; return function () { s = (s * 1103515245 + 12345) % 2147483648; return s / 2147483648; }; }
+
+  function playHandsTrophies(opts) {
+    opts = opts || {};
+    stopActive(true); // a new call replaces any running stage
+    var victim = String(opts.victim == null || opts.victim === '' ? 'THE VICTIM' : opts.victim);
+    var trophies = Math.max(0, Math.floor(Number(opts.trophies) || 0));
+    var assetBase = String(opts.assetBase || '../assets/licenses/');
+    var mount = opts.mount || document.body || document.documentElement;
+    var reduced = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+    var root = el('div', 'afx-hands-root', mount);
+    root.setAttribute('aria-hidden', 'true');
+    var origin = (opts.origin && isFinite(opts.origin.x) && isFinite(opts.origin.y)) ? opts.origin : null;
+    if (origin) { // centre the hands stage on the altar (beats the 50%/47% pin)
+      var ox = Math.max(18, Math.min(82, origin.x / Math.max(1, window.innerWidth) * 100));
+      var oy = Math.max(25, Math.min(70, origin.y / Math.max(1, window.innerHeight) * 100));
+      root.style.setProperty('--afx-x', ox + '%', 'important');
+      root.style.setProperty('--afx-y', oy + '%', 'important');
+    }
+    el('div', 'afx-hands-dark', root);
+    el('div', 'afx-hands-glow', root);
+
+    var cluster = el('img', 'afx-hands-cluster', root);
+    cluster.alt = ''; cluster.src = assetBase + 'hell_arm_cluster.webp';
+    cluster.onerror = function () { cluster.style.display = 'none'; };
+    var armL = el('img', 'afx-hands-arm afx-hands-arm-l', root);
+    armL.alt = ''; armL.src = assetBase + 'hell_arm_open.webp';
+    armL.onerror = function () { armL.style.display = 'none'; };
+    var armR = el('img', 'afx-hands-arm afx-hands-arm-r', root);
+    armR.alt = ''; armR.src = assetBase + 'hell_arm_open.webp';
+    armR.onerror = function () { armR.style.display = 'none'; };
+
+    var core = el('div', 'afx-hands-core', root);
+    el('div', 'afx-hands-kicker', core).textContent = 'DOOM COLLECTS';
+    var name = el('span', 'afx-hands-victim', core);
+    name.textContent = victim; name.setAttribute('data-text', victim);
+    var count = el('span', 'afx-hands-count', core); count.textContent = '0';
+    el('span', 'afx-hands-label', core).textContent = 'TROPHIES ABSORBED';
+    el('div', 'afx-hands-ring', root);
+
+    return new Promise(function (resolve) {
+      var state = { root: root, raf: 0, timer: 0, resolve: resolve, victim: victim, trophies: trophies };
+      active = state;
+      var W = root.clientWidth || window.innerWidth, H = root.clientHeight || window.innerHeight;
+      var mobile = W <= 900;
+      var cx = origin ? Math.max(W * 0.18, Math.min(W * 0.82, origin.x)) : W * (mobile ? 0.50 : 0.38);
+      var cy = origin ? Math.max(H * 0.25, Math.min(H * 0.70, origin.y)) : H * (mobile ? 0.40 : 0.52);
+      var rand = rng(777 + trophies);
+      var clawL = { x: cx - Math.min(330, W * 0.34), y: H * 0.62 };
+      var clawR = { x: cx + Math.min(330, W * 0.34), y: H * 0.62 };
+
+      // Trophy icons burst from the victim and fly into the claws, alternating sides.
+      var nT = reduced ? 5 : 14;
+      for (var i = 0; i < nT; i++) {
+        var t = el('div', 'afx-hands-trophy', root); t.innerHTML = TROPHY_SVG;
+        var sx = cx + (rand() - 0.5) * Math.min(340, W * 0.5);
+        var sy = cy - 40 + (rand() - 0.5) * 130;
+        var claw = i % 2 ? clawR : clawL;
+        var mx = (sx + claw.x) / 2 + (rand() - 0.5) * 90;
+        var my = Math.min(sy, claw.y) - 90 - rand() * 110;
+        var delay = 320 + i * 95 + rand() * 60;
+        t.animate([
+          { transform: 'translate(' + sx + 'px,' + sy + 'px) scale(.3) rotate(0deg)', opacity: 0 },
+          { transform: 'translate(' + sx + 'px,' + (sy - 26) + 'px) scale(1.15) rotate(' + (rand() * 50 - 25) + 'deg)', opacity: 1, offset: 0.22 },
+          { transform: 'translate(' + mx + 'px,' + my + 'px) scale(1) rotate(' + (rand() * 160 - 80) + 'deg)', opacity: 1, offset: 0.62 },
+          { transform: 'translate(' + claw.x + 'px,' + claw.y + 'px) scale(.25) rotate(' + (i % 2 ? 140 : -140) + 'deg)', opacity: 0 }
+        ], { duration: 880, delay: delay, easing: 'cubic-bezier(.3,.7,.4,1)', fill: 'both' });
+      }
+
+      // Green embers: the victim dissolving off the altar.
+      var nE = reduced ? 0 : 38;
+      for (var j = 0; j < nE; j++) {
+        var e = el('div', 'afx-hands-ember', root);
+        var ex = cx + (rand() - 0.5) * Math.min(420, W * 0.6);
+        var ey = cy - 30 + (rand() - 0.5) * 150;
+        var dx = (rand() - 0.5) * 220, dy = -140 - rand() * 260;
+        e.animate([
+          { transform: 'translate(' + ex + 'px,' + ey + 'px) scale(1)', opacity: 0 },
+          { transform: 'translate(' + (ex + dx * 0.4) + 'px,' + (ey + dy * 0.45) + 'px) scale(1.3)', opacity: 1, offset: 0.3 },
+          { transform: 'translate(' + (ex + dx) + 'px,' + (ey + dy) + 'px) scale(.2)', opacity: 0 }
+        ], { duration: 1050 + rand() * 500, delay: 1150 + rand() * 650, easing: 'ease-out', fill: 'both' });
+      }
+
+      // Counter 0 -> trophies (0.25s..1.95s, easeOutCubic), locked big at the end.
+      var t0 = performance.now();
+      function tick(now) {
+        if (active !== state) return;
+        var p = Math.min(1, Math.max(0, (now - t0 - 250) / 1700));
+        var eased = 1 - Math.pow(1 - p, 3);
+        count.textContent = String(Math.round(trophies * eased));
+        if (p < 1) state.raf = requestAnimationFrame(tick);
+        else count.textContent = String(trophies);
+      }
+      state.raf = requestAnimationFrame(tick);
+      state.timer = setTimeout(function () { if (active === state) stopActive(false); }, 2500);
+    });
+  }
+
+  window.playHandsTrophies = playHandsTrophies;
+  window.AFXHandsTrophies = { play: playHandsTrophies, durationMs: 2500 };
+
+})();
+</script>
+<!-- ================================================================
+     BEGIN PASTE INTO wotan_website/cemetery/altar.html
+     Agent 3/10 — SOUL GHOST stage (t≈2.2s–4.5s of the sacrifice FX).
+     Self-contained: no external assets, no dependencies.
+     API: playSoulGhost({victim}) -> Promise (see README.md).
+     Call ONLY after real backend collection success or admin-simulate preview.
+     ================================================================ -->
+<style>
+  .afx-soul-layer{position:fixed;inset:0;z-index:90;pointer-events:none;overflow:hidden}
+  .afx-soul-canvas{position:absolute;inset:0;width:100%;height:100%}
+  .afx-soul-ghost{position:absolute;left:0;top:0;will-change:transform,opacity;opacity:0;transform-origin:50% 72%;
+    filter:drop-shadow(0 0 26px rgba(57,255,20,.55)) drop-shadow(0 0 64px rgba(57,255,20,.28))}
+  .afx-soul-ghost svg{display:block;width:100%;height:100%;overflow:visible}
+  .afx-soul-wisps{transform-origin:100px 150px;animation:afxSoulSway 1.15s ease-in-out infinite alternate}
+  .afx-soul-wisps2{transform-origin:100px 170px;animation:afxSoulSway 1.6s ease-in-out infinite alternate-reverse}
+  .afx-soul-eyes{animation:afxSoulEyeFlicker 2.3s linear infinite}
+  .afx-soul-name{position:absolute;left:50%;bottom:1%;transform:translateX(-50%);white-space:nowrap;
+    font:900 13px Orbitron,"Exo 2",sans-serif;letter-spacing:.42em;color:#c9ffb8;
+    text-shadow:0 0 14px rgba(57,255,20,.9),0 2px 6px #000}
+  @keyframes afxSoulSway{from{transform:rotate(-3.2deg) skewX(-2deg)}to{transform:rotate(3.2deg) skewX(2.4deg)}}
+  @keyframes afxSoulEyeFlicker{0%,86%,100%{opacity:1}88%,92%{opacity:.15}90%,94%{opacity:.85}}
+  @media (prefers-reduced-motion:reduce){
+    .afx-soul-wisps,.afx-soul-wisps2,.afx-soul-eyes{animation:none}
+  }
+</style>
+<script>
+(function(){
+  'use strict';
+  var AFX_SOUL_VERSION = 'afx-soul-1';
+  var active = null; /* one soul at a time; a second call returns the same Promise */
+
+  function clamp(v,a,b){ return v<a?a:(v>b?b:v); }
+  function smooth(p){ return p*p*(3-2*p); }
+  function easeOut(p){ return 1-Math.pow(1-p,3); }
+
+  function victimName(victim){
+    if(!victim) return '';
+    if(typeof victim === 'string') return victim;
+    return String(victim.name || victim.nick || victim.nickname || '');
+  }
+
+  /* Emergence point: centre of the altar slab in the real altar.html.
+     Falls back to the altar scene, then to a fixed stage position. */
+  function detectOrigin(opts){
+    if(opts && opts.origin && isFinite(opts.origin.x) && isFinite(opts.origin.y)){
+      return { x:+opts.origin.x, y:+opts.origin.y };
+    }
+    var el = document.querySelector('.altar-slab') || document.querySelector('.altar-scene');
+    if(el){
+      var r = el.getBoundingClientRect();
+      if(r.width > 0) return { x:r.left + r.width/2, y:r.top + r.height*0.30 };
+    }
+    return { x:window.innerWidth*0.38, y:window.innerHeight*0.56 };
+  }
+
+  function ghostSVG(){
+    return '' +
+    '<svg viewBox="0 0 200 330" aria-hidden="true" focusable="false">' +
+      '<defs>' +
+        '<linearGradient id="afxSoulBody" x1="0" y1="0" x2="0" y2="1">' +
+          '<stop offset="0" stop-color="#eaffea" stop-opacity=".66"/>' +
+          '<stop offset=".38" stop-color="#8fe89a" stop-opacity=".36"/>' +
+          '<stop offset=".72" stop-color="#57d95e" stop-opacity=".24"/>' +
+          '<stop offset="1" stop-color="#39ff14" stop-opacity="0"/>' +
+        '</linearGradient>' +
+        '<linearGradient id="afxSoulCore" x1="0" y1="0" x2="0" y2="1">' +
+          '<stop offset="0" stop-color="#04150a" stop-opacity=".88"/>' +
+          '<stop offset=".55" stop-color="#0d3316" stop-opacity=".42"/>' +
+          '<stop offset="1" stop-color="#39ff14" stop-opacity="0"/>' +
+        '</linearGradient>' +
+        '<radialGradient id="afxSoulAura" cx=".5" cy=".38" r=".55">' +
+          '<stop offset="0" stop-color="#baffc4" stop-opacity=".36"/>' +
+          '<stop offset=".55" stop-color="#39ff14" stop-opacity=".20"/>' +
+          '<stop offset="1" stop-color="#39ff14" stop-opacity="0"/>' +
+        '</radialGradient>' +
+        '<filter id="afxSoulWarp" x="-30%" y="-12%" width="160%" height="124%">' +
+          '<feTurbulence type="fractalNoise" baseFrequency="0.012 0.045" numOctaves="2" seed="7" result="n"/>' +
+          '<feDisplacementMap in="SourceGraphic" in2="n" scale="11"/>' +
+        '</filter>' +
+        '<filter id="afxSoulSoft" x="-40%" y="-40%" width="180%" height="180%">' +
+          '<feGaussianBlur stdDeviation="3.2"/>' +
+        '</filter>' +
+      '</defs>' +
+      '<ellipse cx="100" cy="150" rx="92" ry="150" fill="url(#afxSoulAura)"/>' +
+      '<g filter="url(#afxSoulWarp)">' +
+        /* clawed spectral arms, reaching down/out of the shroud */
+        '<path fill="url(#afxSoulBody)" opacity=".72" d="M64 124 C34 140 18 172 20 214 L32 190 L34 230 L46 194 C50 166 60 144 76 132 Z"/>' +
+        '<path fill="url(#afxSoulBody)" opacity=".72" d="M136 124 C166 140 182 172 180 214 L168 190 L166 230 L154 194 C150 166 140 144 124 132 Z"/>' +
+        /* tattered shroud: elongated hood, jagged dissolving hem */
+        '<path fill="url(#afxSoulBody)" d="M100 12 C127 12 143 37 144 70 C145 93 138 109 151 130 C163 150 158 178 167 208 L150 197 L157 241 L138 221 L141 272 L122 242 L118 304 L104 254 L92 310 L83 250 L65 286 L67 228 L49 256 L55 209 L37 228 L47 183 C37 151 52 133 58 109 C62 88 57 65 68 43 C76 24 86 12 100 12 Z"/>' +
+        '<path fill="url(#afxSoulCore)" d="M100 30 C119 30 130 50 130 76 C130 96 124 110 133 128 C141 145 137 168 143 192 L129 183 L134 218 L120 201 L121 240 L108 216 L104 262 L95 218 L86 256 L80 210 L67 234 L69 192 L56 212 L61 176 L48 192 L55 158 C48 134 60 120 64 100 C67 82 64 62 72 46 C79 35 88 30 100 30 Z"/>' +
+        /* ribcage hints under the face void */
+        '<g fill="none" stroke="#dfffd8" stroke-opacity=".17" stroke-width="2" stroke-linecap="round">' +
+          '<path d="M72 138 Q100 152 128 138"/><path d="M68 158 Q100 174 132 158"/>' +
+          '<path d="M70 180 Q100 196 130 180"/><path d="M100 126 L100 206"/>' +
+        '</g>' +
+        /* face: hollow void, slanted burning eyes, screaming mouth */
+        '<ellipse cx="100" cy="74" rx="28" ry="40" fill="#010503" opacity=".9" filter="url(#afxSoulSoft)"/>' +
+        '<g class="afx-soul-eyes" fill="#39ff14">' +
+          '<path d="M74 64 Q86 54 96 63 Q86 71 74 64 Z"/>' +
+          '<path d="M126 64 Q114 54 104 63 Q114 71 126 64 Z"/>' +
+        '</g>' +
+        '<ellipse cx="100" cy="102" rx="9" ry="21" fill="#000" opacity=".94"/>' +
+        '<ellipse cx="100" cy="106" rx="4" ry="13" fill="#39ff14" opacity=".28" filter="url(#afxSoulSoft)"/>' +
+        '<g fill="none" stroke="#39ff14" stroke-opacity=".5" stroke-width="2" stroke-linecap="round">' +
+          '<path d="M80 74 C78 88 79 98 76 110"/><path d="M120 74 C122 88 121 98 124 110"/>' +
+        '</g>' +
+      '</g>' +
+      /* fog tail: counter-swaying wisp layers under the shroud */
+      '<g class="afx-soul-wisps" fill="none" stroke="#a9f7a0" stroke-linecap="round" filter="url(#afxSoulSoft)">' +
+        '<path d="M78 238 C66 268 82 292 70 322" stroke-opacity=".5" stroke-width="7"/>' +
+        '<path d="M100 248 C92 278 108 300 98 328" stroke-opacity=".62" stroke-width="9"/>' +
+        '<path d="M124 238 C134 266 120 292 132 320" stroke-opacity=".5" stroke-width="7"/>' +
+      '</g>' +
+      '<g class="afx-soul-wisps2" fill="none" stroke="#39ff14" stroke-linecap="round" filter="url(#afxSoulSoft)">' +
+        '<path d="M88 252 C80 280 94 302 86 326" stroke-opacity=".34" stroke-width="5"/>' +
+        '<path d="M114 252 C122 280 108 302 118 326" stroke-opacity=".34" stroke-width="5"/>' +
+      '</g>' +
+    '</svg>';
+  }
+
+  /* Pre-rendered soft sprite for the green trail (cheap drawImage, no shadowBlur). */
+  function makeSprite(){
+    var c = document.createElement('canvas'); c.width = c.height = 64;
+    var g = c.getContext('2d');
+    var grad = g.createRadialGradient(32,32,0,32,32,32);
+    grad.addColorStop(0,'rgba(215,255,210,0.72)');
+    grad.addColorStop(0.32,'rgba(110,245,105,0.36)');
+    grad.addColorStop(0.68,'rgba(57,255,20,0.20)');
+    grad.addColorStop(1,'rgba(57,255,20,0)');
+    g.fillStyle = grad; g.fillRect(0,0,64,64);
+    return c;
+  }
+
+  /**
+   * playSoulGhost({victim, duration?, origin?, startAt?}) -> Promise<{victim,duration}>
+   * Stage timing inside the sacrifice sequence: call at t≈2.2s;
+   * default duration 2300ms, so it resolves at t≈4.5s (skull stage).
+   * The green trail lingers ~300ms after resolve, under the next stage.
+   */
+  function playSoulGhost(opts){
+    opts = opts || {};
+    if(active) return active.promise;
+
+    var name = victimName(opts.victim);
+    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var duration = Math.max(300, +opts.duration || (reduced ? 1100 : 2300));
+    var startAt = clamp(+opts.startAt || 0, 0, 0.98); /* harness/screenshot hook only */
+    var origin = detectOrigin(opts);
+
+    var layer = document.createElement('div');
+    layer.className = 'afx-soul-layer';
+    layer.setAttribute('aria-hidden','true');
+    var canvas = document.createElement('canvas');
+    canvas.className = 'afx-soul-canvas';
+    var ghost = document.createElement('div');
+    ghost.className = 'afx-soul-ghost';
+    ghost.innerHTML = ghostSVG();
+    var label = null;
+    if(name){
+      label = document.createElement('div');
+      label.className = 'afx-soul-name';
+      label.textContent = name; /* textContent: nick can never inject markup */
+      ghost.appendChild(label);
+    }
+    layer.appendChild(canvas);
+    layer.appendChild(ghost);
+    document.body.appendChild(layer);
+
+    var ctx = canvas.getContext('2d');
+    var sprite = makeSprite();
+    var dpr = Math.min(window.devicePixelRatio || 1, window.innerWidth <= 900 ? 1.25 : 1.5);
+    function resize(){
+      canvas.width = Math.round(window.innerWidth * dpr);
+      canvas.height = Math.round(window.innerHeight * dpr);
+      ctx.setTransform(dpr,0,0,dpr,0,0);
+    }
+    resize();
+    window.addEventListener('resize', resize);
+
+    var particles = [];
+    var MAX_PARTICLES = reduced ? 60 : 120;
+    function emit(x,y,count,spread,baseVy,size,life){
+      for(var i=0;i<count && particles.length<MAX_PARTICLES;i++){
+        particles.push({
+          x:x+(Math.random()-0.5)*spread,
+          y:y+(Math.random()-0.5)*spread*0.5,
+          vx:(Math.random()-0.5)*26,
+          vy:baseVy+(Math.random()-0.5)*30,
+          size:size*(0.55+Math.random()*0.9),
+          born:performance.now(),
+          life:life*(0.6+Math.random()*0.8)
+        });
+      }
+    }
+    /* emergence burst: mist blown sideways across the slab */
+    for(var b=0;b<26;b++){
+      var ang = Math.PI*(0.08+Math.random()*0.84); /* upper half-plane */
+      particles.push({
+        x:origin.x, y:origin.y,
+        vx:Math.cos(ang)*(60+Math.random()*150),
+        vy:-Math.sin(ang)*(26+Math.random()*70),
+        size:12+Math.random()*20,
+        born:performance.now(), life:620+Math.random()*520
+      });
+    }
+
+    var vw = window.innerWidth, vh = window.innerHeight;
+    var ghostH = clamp(vh*0.38, 200, 312);
+    var ghostW = ghostH*0.606;
+    ghost.style.width = ghostW+'px';
+    ghost.style.height = ghostH+'px';
+    var spiralAmp = Math.min(142, vw*0.11);
+    var riseTo = -vh*0.24; /* vanishes into the sky above the scene */
+
+    var raf = 0, last = performance.now(), emitAcc = 0, resolved = false;
+    var t0 = last - startAt*duration;
+
+    var watchdog = 0;
+    var promise = new Promise(function(resolve){
+      /* watchdog: resolve even if rAF stalls (hidden tab), sequence never hangs */
+      watchdog = setTimeout(function(){ finish(); }, duration*(1-startAt)+450);
+      function finish(){
+        if(resolved) return;
+        resolved = true;
+        clearTimeout(watchdog);
+        resolve({ victim:name, duration:duration });
+        /* let the trail die out under the next stage, then remove everything */
+        setTimeout(function(){
+          cancelAnimationFrame(raf);
+          window.removeEventListener('resize', resize);
+          if(layer.parentNode) layer.parentNode.removeChild(layer);
+          if(active && active.promise === promise) active = null;
+        }, 320);
+      }
+      function frame(now){
+        raf = requestAnimationFrame(frame);
+        var dt = Math.min(50, now-last); last = now;
+        var p = clamp((now-t0)/duration, 0, 1);
+
+        /* --- ghost path: emerge -> spiral up -> shrink into the sky --- */
+        var rise = Math.pow(clamp((p-0.08)/0.92,0,1), 1.9); /* slow emergence, accelerating ascent */
+        var spiral = Math.sin(p*Math.PI*3.1) * spiralAmp * Math.pow(Math.sin(Math.PI*Math.min(p*1.12,1)), 0.7);
+        var x = origin.x + spiral + p*vw*0.035; /* slight drift toward stage centre */
+        var y = origin.y + (riseTo-origin.y)*rise;
+        var emerge = easeOut(clamp(p/0.20,0,1));
+        var shrink = 1 - 0.84*Math.pow(clamp((p-0.18)/0.82,0,1), 1.6);
+        var scale = (0.30+0.70*emerge) * shrink;
+        var stretch = 1 + 0.20*Math.sin(Math.PI*p); /* elongated while rising fast */
+        var rot = Math.sin(p*Math.PI*3.1 - 0.7) * 8 * (1-p*0.5);
+        var opacity = clamp(p/0.12,0,1) * (1 - smooth(clamp((p-0.70)/0.30,0,1))) * 0.96;
+        ghost.style.opacity = opacity.toFixed(3);
+        if(label) label.style.opacity = (1-smooth(clamp((p-0.10)/0.28,0,1))).toFixed(3);
+        ghost.style.transform =
+          'translate3d('+(x-ghostW/2).toFixed(1)+'px,'+(y-ghostH*0.72).toFixed(1)+'px,0)' +
+          ' rotate('+rot.toFixed(2)+'deg)' +
+          ' scale('+scale.toFixed(3)+','+(scale*stretch).toFixed(3)+')';
+
+        /* --- green trail from the fog tail --- */
+        if(p > 0.03 && p < 0.97){
+          emitAcc += dt;
+          var tailY = y + ghostH*0.30*scale;
+          while(emitAcc > 16){
+            emitAcc -= 16;
+            emit(x, tailY, 2, ghostW*0.42*scale+8, 34, 23*scale+7, 1050);
+          }
+        }
+        ctx.clearRect(0,0,vw,vh);
+        ctx.globalCompositeOperation = 'lighter';
+        for(var i=particles.length-1;i>=0;i--){
+          var pt = particles[i];
+          var age = (now-pt.born)/pt.life;
+          if(age >= 1){ particles.splice(i,1); continue; }
+          pt.x += pt.vx*dt/1000; pt.y += pt.vy*dt/1000;
+          pt.vy -= 14*dt/1000; /* mist keeps curling upward */
+          pt.vx *= 0.985;
+          var s = pt.size*(0.6+age*1.15);
+          ctx.globalAlpha = (1-age)*(1-age)*0.58;
+          ctx.drawImage(sprite, pt.x-s/2, pt.y-s/2, s, s);
+        }
+        ctx.globalAlpha = 1;
+        ctx.globalCompositeOperation = 'source-over';
+
+        if(p >= 1) finish();
+      }
+      raf = requestAnimationFrame(frame);
+    });
+
+    active = { promise:promise };
+    return promise;
+  }
+
+  window.playSoulGhost = playSoulGhost;
+  window.AFXSoulGhost = { play:playSoulGhost, version:AFX_SOUL_VERSION };
+})();
+</script>
+<!-- ================ END PASTE INTO altar.html ================ -->
+<!-- ================= AFX-SKULL:BEGIN (copy from here) ================= -->
+<style>
+  .afx-skull-stage{position:fixed;inset:0;z-index:9990;pointer-events:none;overflow:hidden;
+    display:flex;align-items:center;justify-content:center}
+  .afx-skull-shake{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;will-change:transform}
+  .afx-skull-shake.afx-shaking{animation:afx-shake .42s linear 1}
+  @keyframes afx-shake{
+    0%,100%{transform:translate(0,0)}15%{transform:translate(-5px,2px)}30%{transform:translate(4px,-3px)}
+    45%{transform:translate(-3px,-2px)}60%{transform:translate(3px,2px)}75%{transform:translate(-2px,1px)}90%{transform:translate(1px,-1px)}}
+  .afx-skull-halo{position:absolute;width:min(88vmin,760px);height:min(88vmin,760px);border-radius:50%;
+    background:radial-gradient(circle,rgba(57,255,106,.34) 0%,rgba(24,180,70,.16) 42%,transparent 68%);
+    opacity:0;will-change:opacity,transform}
+  .afx-skull-wrap{position:relative;width:min(62vmin,540px);aspect-ratio:1;opacity:0;will-change:transform,opacity,filter}
+  .afx-skull-img{width:100%;height:100%;display:block;
+    filter:drop-shadow(0 0 26px rgba(57,255,106,.55)) drop-shadow(0 0 90px rgba(20,200,80,.35))}
+  .afx-skull-eye{position:absolute;width:17%;height:13%;border-radius:50%;opacity:0;mix-blend-mode:screen;
+    background:radial-gradient(circle,#eaffef 0%,#5cff8f 34%,rgba(57,255,106,.55) 58%,transparent 74%);
+    filter:blur(2px);will-change:opacity,transform}
+  .afx-skull-eye-l{left:28%;top:44.5%}
+  .afx-skull-eye-r{right:28%;top:44.5%}
+  .afx-skull-canvas{position:absolute;inset:0;width:100%;height:100%}
+</style>
+<script>
+(function(){
+  "use strict";
+  var DEFAULT_SRC = "../assets/licenses/doom_skull_lg.webp"; // relative to cemetery/altar.html
+  var playing = null; // in-flight promise (re-entry guard)
+
+  function easeOutCubic(t){return 1-Math.pow(1-t,3);}
+  function easeInCubic(t){return t*t*t;}
+  function clamp01(t){return t<0?0:t>1?1:t;}
+
+  /**
+   * playGreenSkull(opts) -> Promise<void>
+   * Stage t~=4.2-6.5s of the sacrifice sequence. Resolves AFTER the skull
+   * recedes and all DOM/canvas is removed, so the caller can fire the Xbox
+   * toast right after:  await playGreenSkull(); showInfernalToast();
+   * opts: { container= document.body, duration=2300 (ms),
+   *         skullSrc= DEFAULT_SRC, particles=120 (hard cap 120) }
+   */
+  function playGreenSkull(opts){
+    if(playing) return playing;
+    opts = opts || {};
+    var container = opts.container || document.body;
+    var duration  = Math.max(900, opts.duration || 2300);
+    var maxParts  = Math.min(120, Math.max(0, opts.particles == null ? 120 : opts.particles));
+    var reduced   = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if(reduced){ duration = Math.min(duration, 1400); maxParts = Math.min(maxParts, 40); }
+
+    playing = new Promise(function(resolve){
+      var stage = document.createElement("div");
+      stage.className = "afx-skull-stage";
+      stage.setAttribute("aria-hidden","true");
+      stage.innerHTML =
+        '<div class="afx-skull-shake">' +
+          '<div class="afx-skull-halo"></div>' +
+          '<div class="afx-skull-wrap">' +
+            '<img class="afx-skull-img" alt="" src="' + (opts.skullSrc || DEFAULT_SRC) + '">' +
+            '<div class="afx-skull-eye afx-skull-eye-l"></div>' +
+            '<div class="afx-skull-eye afx-skull-eye-r"></div>' +
+          '</div>' +
+        '</div>' +
+        '<canvas class="afx-skull-canvas"></canvas>'; // particles fly IN FRONT of the skull
+      container.appendChild(stage);
+
+      var canvas = stage.querySelector(".afx-skull-canvas");
+      var shake  = stage.querySelector(".afx-skull-shake");
+      var halo   = stage.querySelector(".afx-skull-halo");
+      var wrap   = stage.querySelector(".afx-skull-wrap");
+      var eyes   = stage.querySelectorAll(".afx-skull-eye");
+      var ctx    = canvas.getContext("2d");
+      var W=0,H=0,dpr=1;
+      function sizeCanvas(){
+        dpr = Math.min(window.innerWidth <= 900 ? 1.25 : 1.5, window.devicePixelRatio || 1);
+        W = stage.clientWidth; H = stage.clientHeight;
+        canvas.width = Math.round(W*dpr); canvas.height = Math.round(H*dpr);
+        ctx.setTransform(dpr,0,0,dpr,0,0);
+      }
+      sizeCanvas();
+      window.addEventListener("resize", sizeCanvas);
+
+      // ---- particles: one radial burst + rising embers, additive green ----
+      var COLORS = ["#39ff6a","#5cff8f","#7dff9a","#b6ffd0","#18c84e"];
+      var parts = [], spawned = 0;
+      function spawnBurst(n, cx, cy, born){
+        for(var i=0;i<n && spawned<maxParts;i++,spawned++){
+          var a = Math.random()*Math.PI*2, sp = 90 + Math.random()*380, off = 12+Math.random()*80;
+          parts.push({x:cx+Math.cos(a)*off,y:cy+Math.sin(a)*off,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp - 60,
+            born:born,ttl:1.2+Math.random()*1.2,r:1.4+Math.random()*3.0,
+            c:COLORS[(Math.random()*COLORS.length)|0],ember:false,ph:Math.random()*6.28});
+        }
+      }
+      function spawnEmber(cx, cy, spread, born){
+        if(spawned>=maxParts) return; spawned++;
+        parts.push({x:cx+(Math.random()-.5)*spread,y:cy+(Math.random()-.5)*spread*.5,
+          vx:(Math.random()-.5)*36,vy:-(50+Math.random()*110),
+          born:born,ttl:1.3+Math.random()*1.3,r:1.1+Math.random()*2.4,
+          c:COLORS[(Math.random()*COLORS.length)|0],ember:true,ph:Math.random()*6.28});
+      }
+
+      var start = performance.now(), last = start, raf = 0, burstDone=false, shakeDone=false, emberAcc=0;
+      // phase boundaries as fractions of duration (2300ms default):
+      // rise 0-.20 | settle+shake .20-.39 | eyes ignite .22-.40 | hold -.74 | recede .74-1
+      function frame(now){
+        var t = (now-start)/duration, dt = Math.min(.033,(now-last)/1000); last = now;
+        if(t>=1){ cleanup(); resolve(); return; }
+        var cx=W/2, cy=H/2;
+
+        // skull transform
+        var scale, ty, op;
+        if(t<.20){ var k=easeOutCubic(t/.20); scale=.5+.58*k; ty=(1-k)*13; op=k; }              // rise from altar, overshoot
+        else if(t<.30){ var k2=easeOutCubic((t-.20)/.10); scale=1.08-.08*k2; ty=0; op=1; }        // settle to 1.0
+        else if(t<.74){ scale=1+Math.sin(now/280)*.012; ty=Math.sin(now/620)*.6; op=1; }           // breathing hold
+        else { var k3=easeInCubic((t-.74)/.26); scale=1-.18*k3; ty=-4.5*k3; op=1-k3; }            // recede up, fade
+        wrap.style.opacity = op.toFixed(3);
+        wrap.style.transform = "translateY("+ty.toFixed(2)+"vh) scale("+scale.toFixed(3)+")";
+        wrap.style.filter = "brightness("+(t<.2 ? .55+.75*easeOutCubic(t/.2) : 1.3-.3*clamp01((t-.2)/.25)).toFixed(3)+")";
+
+        // halo glow pulse
+        var pulse = .72 + Math.sin(now/240)*.28;
+        halo.style.opacity = (op*pulse).toFixed(3);
+        halo.style.transform = "scale("+(scale*(0.92+pulse*.14)).toFixed(3)+")";
+
+        // eyes ignite with flicker, stay lit until recede
+        var eyeK = clamp01((t-.22)/.18);
+        var flick = eyeK<1 ? (Math.random()<.35 ? .25 : 1) : .88+Math.sin(now/170)*.12;
+        for(var e=0;e<eyes.length;e++){
+          eyes[e].style.opacity = (eyeK*flick*op).toFixed(3);
+          eyes[e].style.transform = "scale("+(0.6+0.55*easeOutCubic(eyeK)).toFixed(3)+")";
+        }
+
+        if(!burstDone && t>=.06){ burstDone=true; spawnBurst(Math.round(maxParts*.62), cx, cy, now-start); }
+        if(!shakeDone && t>=.20){ shakeDone=true; if(!reduced) shake.classList.add("afx-shaking"); }
+        if(t>.10 && t<.80){ emberAcc += dt*46; while(emberAcc>=1){ emberAcc--; spawnEmber(cx, cy+H*.16, Math.min(W,H)*.42, now-start); } }
+
+        // draw particles
+        ctx.clearRect(0,0,W,H);
+        ctx.globalCompositeOperation = "lighter";
+        for(var i=parts.length-1;i>=0;i--){
+          var p=parts[i]; p.life=((now-start)-p.born)/1000;
+          if(p.life>=p.ttl){ parts.splice(i,1); continue; }
+          if(!p.ember){ p.vx*=(1-1.9*dt); p.vy=p.vy*(1-1.9*dt)-46*dt; } // burst brakes, drifts up
+          p.x += p.vx*dt + Math.sin(now/300+p.ph)*14*dt;
+          p.y += p.vy*dt;
+          var fade = 1-p.life/p.ttl, tw = .65+.35*Math.sin(now/90+p.ph*3);
+          ctx.fillStyle = p.c;
+          ctx.globalAlpha = Math.max(0, fade*tw*op*.28);
+          ctx.beginPath(); ctx.arc(p.x,p.y,p.r*2.7*(0.6+fade*.7),0,6.2832); ctx.fill();
+          ctx.globalAlpha = Math.max(0, Math.min(1,fade*1.5)*tw*op);
+          ctx.beginPath(); ctx.arc(p.x,p.y,p.r*(0.6+fade*.7),0,6.2832); ctx.fill();
+        }
+        ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+        raf = requestAnimationFrame(frame);
+      }
+      function cleanup(){
+        cancelAnimationFrame(raf);
+        window.removeEventListener("resize", sizeCanvas);
+        ctx.clearRect(0,0,W,H);
+        if(stage.parentNode) stage.parentNode.removeChild(stage);
+        playing = null;
+      }
+      playGreenSkull.cancel = function(){ if(playing){ cleanup(); resolve(); } };
+      raf = requestAnimationFrame(frame);
+    });
+    return playing;
+  }
+  playGreenSkull.cancel = function(){};
+  window.playGreenSkull = playGreenSkull;
+})();
+</script>
+<!-- ================= AFX-SKULL:END ================= -->
+<script src="../profile/page.events.v20261209rules1.js?v=20261217pages1"></script><script src="../bayview_live/doom-calc-engine.js?v=20261224v3"></script><script src="../widgets/site-nav.js?v=20261226nav1"></script><script type="module" src="core.min.js?v=20261230animosity1"></script></body></html>
