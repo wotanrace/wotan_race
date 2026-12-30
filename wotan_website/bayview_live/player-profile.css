@@ -1415,3 +1415,78 @@ button.bv-featured-car-slot:hover .bv-featured-car-plus{color:#ff4b53}
 .bv-excom-banner.is-trickster{border-color:rgba(255,214,10,.65);background:linear-gradient(90deg,rgba(255,214,10,.18),rgba(255,214,10,.05));color:#fef3c7}
 .bv-excom-banner.is-trickster strong{color:#ffd60a}
 .bv-ach-card.is-trickster{border-color:rgba(255,214,10,.7);box-shadow:0 6px 22px rgba(255,214,10,.3)}
+
+
+/* Subcard-left + achievements full width (2026-12-30): vault hero subcard
+   (DOOM/INFERNAL/VALHALLA) always in the LEFT column under the HUD banner,
+   perks/panels in the right column, no empty hole under the HUD. The tall
+   left column is not sticky, so the hero is never clipped by sticking. */
+.bv-profile-vault-columns>.bv-profile-banner-column{position:static;display:flex;flex-direction:column;gap:18px}
+.bv-vault-split-left,.bv-vault-split-right{min-width:0;max-width:100%}
+.bv-vault-split-left .bv-doom-vault-hero{grid-template-columns:minmax(0,1fr);gap:14px;padding:18px}
+.bv-vault-split-left .bv-doom-vault-hero.has-skull-crest{grid-template-columns:minmax(0,1fr)}
+.bv-vault-split-left .bv-doom-vault-stage{min-height:0;padding:34px 20px}
+.bv-vault-split-left .bv-doom-vault-crest{display:flex}
+.bv-vault-split-right .bv-doom-vault-grid{grid-template-columns:minmax(0,1fr)}
+.bv-vault-split-right .bv-val-perks-strip{grid-template-columns:minmax(0,1fr)}
+/* ACHIEVEMENTS exception: written hero bar stays right of the HUD, the
+   badges block spans 100% of the profile width below that top row. */
+.bv-ach-full-width{display:grid;gap:16px;width:100%;min-width:0;margin-top:18px}
+.bv-ach-full-width .bv-ach-tab-grid{width:100%;box-sizing:border-box;gap:18px;padding:18px 16px}
+.bv-ach-tab-grid .bv-ach-card{cursor:pointer;transition:transform .22s ease,box-shadow .22s ease}
+.bv-ach-tab-grid .bv-ach-card:focus-visible{outline:2px solid #42dafa;outline-offset:3px;transform:scale(1.2);z-index:30}
+@media(hover:hover) and (pointer:fine){
+  .bv-ach-tab-grid .bv-ach-card:hover{transform:scale(1.2);z-index:30;box-shadow:0 18px 42px rgba(0,0,0,.72),0 0 0 1px rgba(255,255,255,.18)}
+}
+@media(max-width:900px){
+  .bv-profile-vault-columns>.bv-profile-banner-column{position:static}
+  .bv-vault-split-left .bv-doom-vault-hero{padding:16px}
+  .bv-ach-full-width .bv-ach-tab-grid{padding:14px 10px;gap:14px}
+}
+@media(prefers-reduced-motion:reduce){.bv-ach-tab-grid .bv-ach-card{transition:none}}
+
+/* Achievement 3D card (click a badge on the ACHIEVEMENTS tab): enlarged
+   physical card with thickness edges, designed back, gloss and shadow. */
+.bv-ach3d-overlay{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:20px;background:rgba(3,5,9,.86);backdrop-filter:blur(6px)}
+.bv-ach3d-stage{position:relative;display:grid;justify-items:center;gap:18px;animation:bv-ach3d-in .28s ease}
+@keyframes bv-ach3d-in{from{opacity:0;transform:scale(.72)}to{opacity:1;transform:scale(1)}}
+.bv-ach3d-close{position:absolute;top:-52px;right:-8px;width:40px;height:40px;border:1px solid #4b5568;border-radius:50%;background:#141722;color:#fff;font-size:22px;line-height:1;cursor:pointer;z-index:5}
+.bv-ach3d-close:hover{border-color:#42dafa;color:#a5f3fc}
+.bv-ach3d-scene{--ach3d-w:264px;--ach3d-h:372px;--ach3d-t:14px;width:var(--ach3d-w);height:var(--ach3d-h);perspective:1200px;cursor:grab;touch-action:none}
+.bv-ach3d-card{position:relative;width:100%;height:100%;transform-style:preserve-3d;transition:transform .12s ease-out;will-change:transform}
+.bv-ach3d-card.is-dragging{transition:none;cursor:grabbing}
+.bv-ach3d-face{position:absolute;inset:0;border-radius:16px;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
+.bv-ach3d-face-front{transform:translateZ(calc(var(--ach3d-t) / 2));background:#0b0d13}
+.bv-ach3d-face-back{transform:rotateY(180deg) translateZ(calc(var(--ach3d-t) / 2));background:#0b0d13}
+.bv-ach3d-front-slot{position:absolute;inset:0;display:grid;place-items:center}
+.bv-ach3d-front-slot .bv-ach-card{flex:none;transform:scale(2);transform-origin:center;box-shadow:none}
+.bv-ach3d-gloss{position:absolute;inset:0;pointer-events:none;background:linear-gradient(105deg,transparent calc(var(--ach3d-gloss-x,50%) - 34%),rgba(255,255,255,.20) var(--ach3d-gloss-x,50%),transparent calc(var(--ach3d-gloss-x,50%) + 34%))}
+.bv-ach3d-edge{position:absolute;background:linear-gradient(180deg,#3a4152,#141824 55%,#05070c);backface-visibility:hidden}
+.bv-ach3d-edge-left,.bv-ach3d-edge-right{top:6px;bottom:6px;left:50%;width:var(--ach3d-t);margin-left:calc(var(--ach3d-t) / -2)}
+.bv-ach3d-edge-right{transform:rotateY(90deg) translateZ(calc(var(--ach3d-w) / 2))}
+.bv-ach3d-edge-left{transform:rotateY(90deg) translateZ(calc(var(--ach3d-w) / -2))}
+.bv-ach3d-edge-top,.bv-ach3d-edge-bottom{left:8px;right:8px;top:50%;height:var(--ach3d-t);margin-top:calc(var(--ach3d-t) / -2);background:linear-gradient(90deg,#05070c,#2c3345 50%,#05070c)}
+.bv-ach3d-edge-top{transform:rotateX(90deg) translateZ(calc(var(--ach3d-h) / 2))}
+.bv-ach3d-edge-bottom{transform:rotateX(90deg) translateZ(calc(var(--ach3d-h) / -2))}
+.bv-ach3d-shadow{position:absolute;left:50%;bottom:34px;width:300px;height:44px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(0,0,0,.85),transparent 68%);filter:blur(7px);transform:translateX(-50%);pointer-events:none}
+.bv-ach3d-hint{color:#9fb3c8;font:800 9.5px Orbitron,sans-serif;letter-spacing:.14em;text-align:center}
+.bv-ach3d-back{position:relative;height:100%;box-sizing:border-box;display:flex;flex-direction:column;align-items:center;gap:12px;padding:30px 24px 24px;text-align:center;color:#e8ecf4;background:radial-gradient(circle at 50% 30%,color-mix(in srgb,var(--ach-accent,#60a5fa) 30%,transparent),transparent 62%),linear-gradient(160deg,color-mix(in srgb,var(--ach-frame,#95aac0) 55%,#0b0d13),var(--ach-bg,#142a46) 58%,#05070c);border:2px solid var(--ach-frame,#95aac0);border-radius:16px;box-shadow:inset 0 0 0 3px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.35)}
+.bv-ach3d-back-mark{width:74px;height:74px;display:grid;place-items:center;color:var(--ach-accent,#60a5fa);opacity:.95;filter:drop-shadow(0 0 12px color-mix(in srgb,var(--ach-accent,#60a5fa) 65%,transparent))}
+.bv-ach3d-back-mark svg{width:100%;height:100%}
+.bv-ach3d-back-kicker{color:var(--ach-accent,#60a5fa);font:800 9px Orbitron,sans-serif;letter-spacing:.22em}
+.bv-ach3d-back-title{color:#fff;font:900 24px/1.15 Orbitron,sans-serif;letter-spacing:.05em;text-shadow:0 2px 10px #000;overflow-wrap:anywhere}
+.bv-ach3d-back-sub{margin:0;color:#dbe4f0;font:700 12px/1.45 'Exo 2',sans-serif;letter-spacing:.06em}
+.bv-ach3d-back-note{margin:0;color:#aeb9ca;font:600 12.5px/1.5 'Exo 2',sans-serif}
+.bv-ach3d-back-chips{display:flex;flex-wrap:wrap;justify-content:center;gap:7px}
+.bv-ach3d-back-chips span{padding:5px 10px;border:1px solid var(--ach-accent,#60a5fa);border-radius:999px;background:rgba(0,0,0,.5);color:#fff;font:800 9px Orbitron,sans-serif;letter-spacing:.1em}
+.bv-ach3d-back-name{margin-top:auto;color:#fff;font:900 17px Orbitron,sans-serif;letter-spacing:.08em;overflow-wrap:anywhere}
+.bv-ach3d-back-footer{color:var(--ach-accent,#60a5fa);font:800 9.5px Orbitron,sans-serif;letter-spacing:.3em}
+@media(max-width:560px){
+  .bv-ach3d-scene{--ach3d-w:211px;--ach3d-h:298px}
+  .bv-ach3d-front-slot .bv-ach-card{transform:scale(1.6)}
+  .bv-ach3d-back{padding:22px 18px 18px;gap:9px}
+  .bv-ach3d-back-title{font-size:19px}
+  .bv-ach3d-back-mark{width:54px;height:54px}
+  .bv-ach3d-shadow{width:240px}
+}
+@media(prefers-reduced-motion:reduce){.bv-ach3d-stage{animation:none}.bv-ach3d-card{transition:none}}

@@ -12,6 +12,8 @@
   let selectedProfileCar = '';
   let countryCarRankingsPromise = null;
   let achievementsData = null;
+  let achTabBadges = [];
+  let achTabName = '';
   let achievementsPromise = null;
   let excommData = null;
   let excommPromise = null;
@@ -736,6 +738,7 @@
       accent: String(override.accent || def.accent || '#60a5fa'),
       frameColor: String(override.frameColor || def.frameColor || '#95aac0'),
       footer: String(override.footer || def.footer || 'WOTAN RACE'),
+      logicNote: String(override.logicNote || def.logicNote || ''),
       order: Number(override.order != null ? override.order : (def.order != null ? def.order : 99)),
       displayName: String(override.nickname || name || ''),
     };
@@ -825,6 +828,105 @@
       <div class="bv-ach-footer">${esc(b.footer)}</div>
       ${frameHtml}
     </article>`;
+  }
+  function buildAchCardBackMarkup(b, fallbackName) {
+    // Card back built only from real badge fields; missing fields stay hidden.
+    const rows = [];
+    if (b.subtitle) rows.push(`<p class="bv-ach3d-back-sub">${esc(b.subtitle)}</p>`);
+    if (b.logicNote) rows.push(`<p class="bv-ach3d-back-note">${esc(b.logicNote)}</p>`);
+    if (Number(b.evolutionMax || 0) > 1) {
+      rows.push(`<p class="bv-ach3d-back-note">Stage ${Number(b.evolutionStage || 0)} of ${Number(b.evolutionMax)}${(b.evolutionTrail || []).length ? ' · ' + esc((b.evolutionTrail || []).join(' → ')) : ''}</p>`);
+      if (b.nextMilestoneLabel) rows.push(`<p class="bv-ach3d-back-note">Next: ${esc(b.nextMilestoneLabel)}</p>`);
+    }
+    const chips = [];
+    if (b.id !== 'trickster') chips.push('<span>EARNED</span>');
+    if (b.badgeLabel) chips.push(`<span>${esc(b.badgeLabel)}</span>`);
+    if (b.metricValue || b.metricLabel) chips.push(`<span>${esc(b.metricValue || b.metricLabel)}</span>`);
+    const cssVars = `--ach-bg:${esc(b.color)};--ach-accent:${esc(b.accent)};--ach-frame:${esc(b.frameColor)};`;
+    return `<div class="bv-ach3d-back is-${esc(b.style)}" style="${cssVars}">
+      <span class="bv-ach3d-back-mark" aria-hidden="true">${achievementIconSvg(b.icon)}</span>
+      <div class="bv-ach3d-back-kicker">WOTAN RACE // ACHIEVEMENT</div>
+      <div class="bv-ach3d-back-title">${esc(b.title)}</div>
+      ${rows.join('')}
+      ${chips.length ? `<div class="bv-ach3d-back-chips">${chips.join('')}</div>` : ''}
+      <div class="bv-ach3d-back-name">${esc(b.displayName || fallbackName)}</div>
+      <div class="bv-ach3d-back-footer">${esc(b.footer || 'WOTAN RACE')}</div>
+    </div>`;
+  }
+  function openAchCard3d(b, fallbackName, sourceCard) {
+    if (!b) return;
+    document.getElementById('bvAchCard3dModal')?.remove();
+    const overlay = document.createElement('div');
+    overlay.id = 'bvAchCard3dModal';
+    overlay.className = 'bv-ach3d-overlay';
+    overlay.innerHTML = `<div class="bv-ach3d-stage" role="dialog" aria-modal="true" aria-label="${esc(b.title)} achievement card">
+      <button type="button" class="bv-ach3d-close" aria-label="Close card">×</button>
+      <div class="bv-ach3d-shadow" aria-hidden="true"></div>
+      <div class="bv-ach3d-scene">
+        <div class="bv-ach3d-card">
+          <div class="bv-ach3d-face bv-ach3d-face-front"><div class="bv-ach3d-front-slot"></div><span class="bv-ach3d-gloss" aria-hidden="true"></span></div>
+          <div class="bv-ach3d-face bv-ach3d-face-back">${buildAchCardBackMarkup(b, fallbackName)}<span class="bv-ach3d-gloss" aria-hidden="true"></span></div>
+          <span class="bv-ach3d-edge bv-ach3d-edge-left" aria-hidden="true"></span>
+          <span class="bv-ach3d-edge bv-ach3d-edge-right" aria-hidden="true"></span>
+          <span class="bv-ach3d-edge bv-ach3d-edge-top" aria-hidden="true"></span>
+          <span class="bv-ach3d-edge bv-ach3d-edge-bottom" aria-hidden="true"></span>
+        </div>
+      </div>
+      <div class="bv-ach3d-hint">DRAG TO TURN THE CARD · CLICK OUTSIDE OR PRESS ESC TO CLOSE</div>
+    </div>`;
+    const slot = overlay.querySelector('.bv-ach3d-front-slot');
+    if (sourceCard) {
+      const front = sourceCard.cloneNode(true);
+      front.removeAttribute('data-ach-card-index');
+      front.removeAttribute('tabindex');
+      front.removeAttribute('role');
+      front.removeAttribute('aria-haspopup');
+      front.removeAttribute('title');
+      slot.appendChild(front);
+    } else {
+      slot.innerHTML = buildAchCardMarkup(b, fallbackName);
+    }
+    document.body.appendChild(overlay);
+    const card = overlay.querySelector('.bv-ach3d-card');
+    const shadow = overlay.querySelector('.bv-ach3d-shadow');
+    let rotX = -8, rotY = -18, dragging = false, lastX = 0, lastY = 0;
+    const applyRot = () => {
+      card.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg)`;
+      const gloss = 50 + 42 * Math.sin(rotY * Math.PI / 180);
+      overlay.style.setProperty('--ach3d-gloss-x', gloss.toFixed(1) + '%');
+      const flat = Math.abs(Math.cos(rotY * Math.PI / 180));
+      shadow.style.transform = `translateX(-50%) scaleX(${(0.35 + 0.65 * flat).toFixed(3)})`;
+      shadow.style.opacity = String(0.45 + 0.4 * flat);
+    };
+    applyRot();
+    const onMove = event => {
+      if (!dragging) return;
+      rotY += (event.clientX - lastX) * 0.55;
+      rotX -= (event.clientY - lastY) * 0.4;
+      rotX = Math.max(-72, Math.min(72, rotX));
+      lastX = event.clientX; lastY = event.clientY;
+      applyRot();
+    };
+    const endDrag = () => {
+      dragging = false;
+      card.classList.remove('is-dragging');
+      document.removeEventListener('pointermove', onMove);
+      document.removeEventListener('pointerup', endDrag);
+      document.removeEventListener('pointercancel', endDrag);
+    };
+    const close = () => { endDrag(); overlay.remove(); };
+    overlay.querySelector('.bv-ach3d-scene').addEventListener('pointerdown', event => {
+      dragging = true; lastX = event.clientX; lastY = event.clientY;
+      card.classList.add('is-dragging');
+      document.addEventListener('pointermove', onMove);
+      document.addEventListener('pointerup', endDrag);
+      document.addEventListener('pointercancel', endDrag);
+      event.preventDefault();
+    });
+    overlay.addEventListener('click', event => {
+      if (event.target === overlay || event.target.closest('.bv-ach3d-close')) close();
+    });
+    overlay.querySelector('.bv-ach3d-close').focus();
   }
   function renderAchievementsSection(name, winsOverride) {
     const badges = getPlayerAchievements(name, winsOverride);
@@ -1988,8 +2090,10 @@
     const wins = Number(profileRecords && profileRecords.wins != null ? profileRecords.wins : (ranking && ranking.wins || 0));
     const badges = getPlayerAchievements(name, wins);
     const rootPrefix = (window.WotanApp && window.WotanApp.getRootPrefix && window.WotanApp.getRootPrefix()) || '../';
+    achTabBadges = badges;
+    achTabName = name;
     const earnedHtml = badges.length
-      ? `<div class="bv-ach-tab-grid">${badges.map(b => buildAchCardMarkup(b, name)).join('')}</div>`
+      ? `<div class="bv-ach-tab-grid">${badges.map((b, i) => buildAchCardMarkup(b, name).replace('<article ', `<article data-ach-card-index="${i}" tabindex="0" role="button" aria-haspopup="dialog" `)).join('')}</div>`
       : `<div class="bv-ach-empty"><span>${achievementsData ? 'NO ACHIEVEMENTS EARNED YET' : 'LOADING ACHIEVEMENTS…'}</span><small>${achievementsData ? 'Reach 11+ Bayview Live wins or compete in official events to unlock badges. Check the Achievements FAQ for full unlock criteria.' : ''}</small></div>`;
     return `<section class="bv-tab-section bv-ach-tab-wrap" aria-label="${esc(name)} Earned Achievements">
       <header class="bv-tab-hero-bar">
@@ -3198,6 +3302,7 @@
     social = (cachedSoc && (Date.now() - cachedSoc.at) < SOCIAL_TTL_MS) ? cachedSoc.data : null;
     socialLoaded = Boolean(social);
     document.getElementById('bvDriverProfileModal')?.remove();
+    document.getElementById('bvAchCard3dModal')?.remove();
     const modal = document.createElement('div');
     modal.id = 'bvDriverProfileModal';
     modal.className = 'bv-player-profile-modal';
@@ -3287,14 +3392,58 @@
       const dlg = modal.querySelector('.bv-player-profile-dialog');
       if (dlg && banner.parentElement !== dlg) dlg.insertBefore(banner, panel);
     }
-    function setTabPanelHtml(html) {
+    function setTabPanelHtml(html, mode) {
       // Non-PROFILE tabs: same 50/50 grid as PROFILE. Left column holds
       // the persistent banner, right column holds the tab content (wide
       // tables scroll inside that column via their own overflow wraps).
+      // mode 'vault' (DOOM/INFERNAL/VALHALLA): the tab hero subcard goes
+      // in the LEFT column under the banner, never on the right, so the
+      // banner never sits alone over an empty hole; perks/panels stay in
+      // the right column. Both halves keep the same .bv-doom-vault theme
+      // classes, so every descendant selector still applies.
+      // mode 'achievements': banner left + written hero bar right on the
+      // top row; the badges block then spans the full profile width.
       if (banner && !banner.querySelector('.bv-profile-identity')) refreshPersistentBanner();
-      panel.innerHTML = `<div class="bv-profile-content-columns bv-profile-tab-columns"><section class="bv-profile-left-column bv-profile-banner-column"></section><section class="bv-profile-right-column bv-profile-tab-content-column">${html}</section></div>`;
+      const extra = mode === 'vault' ? ' bv-profile-vault-columns' : (mode === 'achievements' ? ' bv-profile-ach-columns' : '');
+      panel.innerHTML = `<div class="bv-profile-content-columns bv-profile-tab-columns${extra}"><section class="bv-profile-left-column bv-profile-banner-column"></section><section class="bv-profile-right-column bv-profile-tab-content-column">${html}</section></div>`;
       const slot = panel.querySelector('.bv-profile-banner-column');
+      const content = panel.querySelector('.bv-profile-tab-content-column');
       if (slot && banner) slot.appendChild(banner);
+      if (mode === 'vault' && slot && content) {
+        const vault = content.querySelector(':scope > .bv-doom-vault');
+        const hero = vault && vault.querySelector(':scope > .bv-doom-vault-hero');
+        if (vault && hero) {
+          const leftVault = document.createElement('section');
+          leftVault.className = vault.className + ' bv-vault-split-left';
+          const label = vault.getAttribute('aria-label');
+          if (label) leftVault.setAttribute('aria-label', label);
+          vault.classList.add('bv-vault-split-right');
+          vault.removeAttribute('aria-label');
+          // Decorative fog/ash/claws ride with the hero; clones keep the
+          // same theme behind the right-column perks/panels.
+          Array.from(vault.children).forEach(node => {
+            if (node === hero) return;
+            if (node.classList.contains('bv-doom-vault-fog') || node.classList.contains('bv-doom-vault-ash') || node.classList.contains('bv-doom-vault-claws')) {
+              vault.insertBefore(node.cloneNode(true), hero);
+              leftVault.appendChild(node);
+            }
+          });
+          leftVault.appendChild(hero);
+          slot.appendChild(leftVault);
+        }
+      } else if (mode === 'achievements' && content) {
+        const wrap = content.querySelector(':scope > .bv-ach-tab-wrap');
+        const heroBar = wrap && wrap.querySelector(':scope > .bv-tab-hero-bar');
+        if (wrap && heroBar) {
+          const full = document.createElement('section');
+          full.className = 'bv-ach-full-width';
+          const label = wrap.getAttribute('aria-label');
+          if (label) full.setAttribute('aria-label', label);
+          Array.from(wrap.children).forEach(node => { if (node !== heroBar) full.appendChild(node); });
+          content.replaceChildren(heroBar);
+          panel.appendChild(full);
+        }
+      }
       syncDoomSkullCenter(modal);
       requestAnimationFrame(() => { if (isAlive()) syncDoomSkullCenter(modal); });
     }
@@ -3353,13 +3502,13 @@
         requestAnimationFrame(() => { if (isAlive()) syncDoomSkullCenter(modal); });
         await hydrateOverviewMedia();
       } else if (activeTab === 'doom') {
-        setTabPanelHtml(renderDoomTabHtml(currentName));
+        setTabPanelHtml(renderDoomTabHtml(currentName), 'vault');
       } else if (activeTab === 'infernal') {
-        setTabPanelHtml(renderInfernalTabHtml(currentName));
+        setTabPanelHtml(renderInfernalTabHtml(currentName), 'vault');
       } else if (activeTab === 'valhalla') {
-        setTabPanelHtml(renderValhallaTabHtml(currentName));
+        setTabPanelHtml(renderValhallaTabHtml(currentName), 'vault');
       } else if (activeTab === 'achievements') {
-        setTabPanelHtml(renderAchievementsTabHtml(currentName));
+        setTabPanelHtml(renderAchievementsTabHtml(currentName), 'achievements');
         await hydrateAchievementMedia();
       } else if (activeTab === 'statistics') {
         setTabPanelHtml(renderStatisticsTabHtml(currentName));
@@ -3425,11 +3574,15 @@
       }
     });
     modal.addEventListener('keydown', event => {
+      const achCard = event.target.closest && event.target.closest('.bv-ach-tab-grid [data-ach-card-index]');
+      if (achCard && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); openAchCard3d(achTabBadges[Number(achCard.dataset.achCardIndex)], achTabName || currentName, achCard); return; }
       const lic = event.target.closest && event.target.closest('[data-license-guide]');
       if (lic && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); openLicenseGuide(lic.dataset.licenseGuide || ''); }
     });
     modal.addEventListener('click', async event => {
       if (event.target === modal || event.target.closest('.bv-profile-close')) { modal.remove(); clearInterval(profileRefreshTimer); return; }
+      const achCard = event.target.closest('.bv-ach-tab-grid [data-ach-card-index]');
+      if (achCard && activeTab === 'achievements') { openAchCard3d(achTabBadges[Number(achCard.dataset.achCardIndex)], achTabName || currentName, achCard); return; }
       const tab = event.target.closest('[data-profile-tab]');
       if (tab) { activeTab = tab.dataset.profileTab; renderTab(); return; }
       if (event.target.closest('[data-featured-cars]')) { openFeaturedPicker('cars'); return; }
@@ -3520,6 +3673,8 @@
     });
     const closeOnEscape = event => {
       if (event.key !== 'Escape') return;
+      const achCard3d = document.getElementById('bvAchCard3dModal');
+      if (achCard3d) { achCard3d.remove(); return; }
       const achGuide = document.getElementById('bvAchGuideModal');
       if (achGuide) { achGuide.remove(); return; }
       const guide = document.getElementById('bvLicenseGuideModal');
