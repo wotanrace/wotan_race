@@ -125,7 +125,40 @@
   // measured Kireee wins 775 == doomSeasonWins 775, row.trophies 0). No DOOM
   // WINS column. Flag column right after RANK: flag only, no country name/code
   // text; unknown country = empty cell, never invented.
-  function totalWins(r) { var w = Number(r && r.wins), d = Number(r && r.doomSeasonWins); return Math.max(Number.isFinite(w) ? w : 0, Number.isFinite(d) ? d : 0, 0); }
+  // Trophy transfer overlay (owner 2026-12-30): a harvested victim loses ALL
+  // trophies to the collector (Animosity- 427 -> 0, Kireee 777 -> 1204).
+  // Backend rows flagged trophiesEffective already carry the overlay in
+  // r.trophies: use as-is, NEVER re-apply (no double count). Old backend:
+  // derive the same overlay from harvests[] (targetTrophies was recorded 0,
+  // so absorbed falls back to targetWins frozen at collect). Deduped by
+  // cycle+collector+target, so reopening the popup is idempotent.
+  function harvestAbsorbed(h) {
+    if (!h) return 0;
+    var fields = ['trophiesAbsorbed', 'absorbedTrophies', 'targetTrophies', 'targetWins', 'targetDoomSeasonWins', 'winsFrozen'];
+    for (var i = 0; i < fields.length; i++) { var n = Number(h[fields[i]]); if (Number.isFinite(n) && n > 0) return Math.floor(n); }
+    return 0;
+  }
+  function trophyDelta(name) {
+    var key = String(name || '').trim().toLowerCase(), delta = 0, seen = {};
+    (state.harvests || []).forEach(function (h) {
+      if (!h) return;
+      var ck = String(h.collectorKey || h.collector || '').trim().toLowerCase();
+      var tk = String(h.targetKey || h.target || '').trim().toLowerCase();
+      var dedupe = String(h.cycle) + '|' + ck + '|' + tk;
+      if (!ck || !tk || seen[dedupe]) return;
+      seen[dedupe] = true;
+      if (ck === key) delta += harvestAbsorbed(h);
+      if (tk === key) delta -= harvestAbsorbed(h);
+    });
+    return delta;
+  }
+  function displayTrophies(r) {
+    if (r && r.trophiesEffective === true) return Math.max(0, Math.floor(Number(r.trophies) || 0));
+    var w = Number(r && r.wins), d = Number(r && r.doomSeasonWins);
+    var base = Math.max(Number.isFinite(w) ? w : 0, Number.isFinite(d) ? d : 0, 0);
+    return Math.max(0, Math.floor(base + trophyDelta(r && r.name)));
+  }
+  function totalWins(r) { return displayTrophies(r); }
   var ALTAR_COUNTRY_CODES = { 'philippines':'ph','brazil':'br','brasil':'br','turkey':'tr','turquia':'tr','turkiye':'tr','ukraine':'ua','poland':'pl','germany':'de','france':'fr','north korea':'kp','south korea':'kr','korea':'kr','chile':'cl','indonesia':'id','argentina':'ar','martinique':'mq','colombia':'co','hungary':'hu','new zealand':'nz','malaysia':'my','portugal':'pt','sri lanka':'lk','algeria':'dz','serbia':'rs','jordan':'jo','canada':'ca','united kingdom':'gb','uk':'gb','england':'gb','spain':'es','north macedonia':'mk','afghanistan':'af','pakistan':'pk','lebanon':'lb','united states':'us','usa':'us','bulgaria':'bg','netherlands':'nl','holland':'nl','egypt':'eg','australia':'au','romania':'ro','russia':'ru','mexico':'mx','italy':'it','japan':'jp','china':'cn','india':'in','thailand':'th','vietnam':'vn','peru':'pe','venezuela':'ve','ecuador':'ec','bolivia':'bo','paraguay':'py','uruguay':'uy','croatia':'hr','greece':'gr','czech republic':'cz','czechia':'cz','slovakia':'sk','slovenia':'si','bosnia and herzegovina':'ba','bulgaria':'bg','lithuania':'lt','latvia':'lv','estonia':'ee','finland':'fi','sweden':'se','norway':'no','denmark':'dk','ireland':'ie','belgium':'be','switzerland':'ch','austria':'at','morocco':'ma','tunisia':'tn','south africa':'za','nigeria':'ng','kenya':'ke','iran':'ir','iraq':'iq','saudi arabia':'sa','israel':'il','georgia':'ge','armenia':'am','azerbaijan':'az','kazakhstan':'kz','uzbekistan':'uz','mongolia':'mn','nepal':'np','bangladesh':'bd','myanmar':'mm','cambodia':'kh','laos':'la','singapore':'sg','taiwan':'tw','hong kong':'hk' };
   function altarFlagCode(r) {
     var code = String((r && (r.countryCode || r.country_code)) || '').trim().toLowerCase();
@@ -235,12 +268,14 @@
     directApi({ action: 'getSoulCollectorState', sessionToken: token }).then(function (st) {
       if (!st || st.ok === false || !st.me) { state.statusText = 'SIGN IN FIRST. ONLY THE DOOM MAY SACRIFICE.'; paint(); return; }
       var me = st.me, harvest = st.harvestThisCycle || st.harvest || null;
+      state.harvests = Array.isArray(st.harvests) ? st.harvests : (harvest ? [harvest] : []);
       var raw = (st.top100 || st.targets || st.players || st.rows || []).concat(Array.isArray(st.immortalsOutsideTop100) ? st.immortalsOutsideTop100 : []);
       state.rows = raw.map(function (r) {
         var name = String((r && (r.nickname || r.name || r.display || r.target)) || '').trim();
         var kind = String((r && (r.immortalKind || r.classification || r.tier || r.status || r.kind)) || '').toUpperCase();
         return { name: name, rank: (r && Number.isInteger(Number(r.rank)) && Number(r.rank) >= 1) ? Number(r.rank) : null,
           wins: Number(r && r.wins) || 0, doomSeasonWins: Number(r && r.doomSeasonWins) || 0, trophies: Number(r && r.trophies) || 0,
+          trophiesEffective: Boolean(r && r.trophiesEffective === true),
           countryCode: String((r && (r.countryCode || r.country_code)) || ''), nationality: String((r && (r.nationality || r.country)) || ''),
           immortal: Boolean(r && (r.immortal === true || r.isImmortal === true || kind.indexOf('INFERNAL') !== -1 || kind.indexOf('VALHALLA') !== -1 || kind.indexOf('IMMORTAL') !== -1)),
           kind: kind, isSelf: Boolean(r && (r.isSelf || r.isViewer)),
@@ -265,7 +300,7 @@
     directApi({ action: 'collectSoul', sessionToken: directToken(), target: sel.name, targetNickname: sel.name }).then(function (res) {
       if (fx.phase !== 'waiting' || fx.target !== sel.name) return;
       if (res && res.ok === true) {
-        var tr = res.trophiesAbsorbed != null ? res.trophiesAbsorbed : (res.absorbedTrophies != null ? res.absorbedTrophies : (res.trophies != null ? res.trophies : sel.trophies));
+        var tr = res.trophiesAbsorbed != null ? res.trophiesAbsorbed : (res.absorbedTrophies != null ? res.absorbedTrophies : (res.harvest ? harvestAbsorbed(res.harvest) : displayTrophies(sel)));
         fxPlay({ ok: true, target: sel.name, trophies: tr });
       } else fxFail(String((res && res.error) || 'THE SACRIFICE WAS REFUSED. NO SOUL WAS COLLECTED.'));
     });
@@ -279,7 +314,7 @@
     fx.phase = 'confirm'; fx.target = sel.name;
     postParent({ type: 'soul-altar-select', target: sel.name }); // registers target in parent, zero backend
     window.afxConfirm.open(
-      { name: sel.name, rank: sel.rank, trophies: state.simulated ? totalWins(sel) : sel.trophies, immortal: sel.immortal, collectable: sel.collectable, isSelf: sel.isSelf },
+      { name: sel.name, rank: sel.rank, trophies: displayTrophies(sel), immortal: sel.immortal, collectable: sel.collectable, isSelf: sel.isSelf },
       {
         onNo: function () { // NO: zero backend, disarm parent confirm, back to selection
           if (fx.phase !== 'confirm') return;
@@ -305,7 +340,7 @@
               fx.settled = true;
               fxFail('THE SERVER DID NOT ANSWER IN TIME. THE RESULT IS UNKNOWN - RELOAD THE PAGE BEFORE TRYING AGAIN.');
             }
-          }, 90000);
+          }, 300000); // 5:00 server-answer limit (was 90s, glitched ~1:33)
         }
       });
   }
@@ -326,6 +361,32 @@
     var b = document.getElementById('altarSkullBtn');
     if (b) { var r = b.getBoundingClientRect(); if (r.width || r.height) return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
     return { x: window.innerWidth * 0.5, y: window.innerHeight * 0.47 };
+  }
+// Jumpscare finale (owner 2026-12-30): after hands+soul, green skull and
+  // the INFERNAL toast, a full-screen skull lunge (no text), then the altar
+  // session closes (parent exits fullscreen back to the profile; direct
+  // page returns to ../profile/). Reuses the green-skull stage art.
+  function playJumpscare() {
+    return new Promise(function (resolve) {
+      var done = false;
+      function finish() { if (!done) { done = true; resolve(); } }
+      window.setTimeout(finish, 1100); // watchdog: sequence never hangs
+      try {
+        var stage = document.createElement('div');
+        stage.className = 'afx-jumpscare';
+        stage.setAttribute('aria-hidden', 'true');
+        var src = '';
+        var skullImg = document.querySelector('.afx-skull-img');
+        if (skullImg) src = skullImg.getAttribute('src') || '';
+        stage.innerHTML = src ? '<img alt="" src="' + src + '">' : '<div class="afx-jumpscare-flash"></div>';
+        document.body.appendChild(stage);
+        window.setTimeout(function () { if (stage.parentNode) stage.parentNode.removeChild(stage); finish(); }, 900);
+      } catch (_) { finish(); }
+    });
+  }
+  function closeAltarSession() {
+    if (window.parent && window.parent !== window) postParent({ type: 'soul-altar-close', preview: fx.preview });
+    else window.location.href = '../profile/';
   }
   function fxPlay(result) {
     var trophies = Math.max(0, Math.floor(Number(result.trophies) || 0));
@@ -351,11 +412,14 @@
     return chain.then(function () {
       return new Promise(function (r) { window.setTimeout(r, 1400); });
     }).then(function () {
+      return playJumpscare();
+    }).then(function () {
       fxHideAll();
       if (fx.preview) { fx.phase = 'idle'; fx.target = ''; } // preview: debug again
       else { fx.settled = true; fx.phase = 'idle'; state.canCollect = false;
         state.statusText = 'SOUL COLLECTED - YOU HAVE BECOME INFERNAL — IMMORTAL.'; }
       paint();
+      closeAltarSession();
     }).catch(function () { fx.phase = 'idle'; paint(); });
   }
   window.addEventListener('message', function (event) {
@@ -377,6 +441,7 @@
     if (data.type !== 'soul-altar-state') return;
     if (fx.phase === 'waiting' || fx.phase === 'running') return; // never swap victim mid-sacrifice
     state.rows = Array.isArray(data.rows) ? data.rows : [];
+    state.harvests = Array.isArray(data.harvests) ? data.harvests : (data.harvestThisCycle ? [data.harvestThisCycle] : []);
     state.canCollect = Boolean(data.canCollect) && !fx.settled;
     state.worthy = Boolean(data.worthy);
     state.bannerText = String(data.bannerText || '');
@@ -527,6 +592,10 @@
   .afx-victim{margin:14px 0 0;font:900 clamp(26px,6vw,44px)/1.1 Orbitron,system-ui,sans-serif;color:#fff;overflow-wrap:anywhere;text-shadow:0 0 20px rgba(57,255,20,.8)}
   .afx-meta{margin-top:10px;display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
   .afx-chip{border:1px solid rgba(57,255,20,.55);background:rgba(57,255,20,.08);padding:9px 14px;font:900 13px Orbitron,system-ui,sans-serif;letter-spacing:.14em;color:#bbf7a8}
+  .afx-jumpscare{position:fixed;inset:0;z-index:9999;background:#000;display:flex;align-items:center;justify-content:center;pointer-events:none;overflow:hidden}
+  .afx-jumpscare img{width:130vmin;height:130vmin;object-fit:contain;filter:drop-shadow(0 0 60px rgba(57,255,20,.9));animation:afxJumpscare .9s cubic-bezier(.16,1.4,.3,1) 1}
+  .afx-jumpscare-flash{position:absolute;inset:0;background:radial-gradient(circle,rgba(57,255,20,.85),#000 70%);animation:afxJumpscare .9s ease-out 1}
+  @keyframes afxJumpscare{0%{transform:scale(.25) rotate(-4deg);opacity:0}18%{opacity:1}55%{transform:scale(1.15) rotate(2deg)}100%{transform:scale(1.35);opacity:0}}
   .afx-chip.afx-trophies{border-color:rgba(251,191,36,.7);background:rgba(251,191,36,.10);color:#fde68a}
   .afx-chip b{font-size:20px;color:#fff}
   .afx-warn{margin:16px auto 0;max-width:44ch;color:#cbd5e1;font-weight:700;font-size:14px;line-height:1.5}

@@ -2739,17 +2739,44 @@
       function soulMyTrophies(state) {
         const me = (state && state.me) || null;
         if (!me) return { value: null, text: 'YOUR TROPHIES: SIGN IN FIRST' };
-        // Owner 2026-12-30: TROPHIES = real total wins (row.wins; cycle 1
-        // wins == doomSeasonWins). Backend trophies is 0 for mortals.
-        const meWins = soulNum(me.wins, 0) > 0 ? soulNum(me.wins, 0) : soulNum(me.doomSeasonWins, 0);
-        if (meWins > 0) return { value: meWins, text: 'YOUR TROPHIES: ' + soulFmt(meWins) };
+        // Trophy transfer (owner 2026-12-30): victim loses all trophies to
+        // the collector (Animosity- 427 -> 0, Kireee 777 -> 1204). Backend
+        // flagged trophiesEffective already includes the harvest overlay;
+        // old backend: derive it from harvests[] (absorbed falls back to
+        // targetWins, recorded targetTrophies was 0). Never both.
+        const harvestDelta = (name) => {
+          const key = String(name || '').trim().toLowerCase();
+          let delta = 0; const seen = {};
+          ((state && state.harvests) || []).forEach(h => {
+            if (!h) return;
+            const ck = String(h.collectorKey || h.collector || '').trim().toLowerCase();
+            const tk = String(h.targetKey || h.target || '').trim().toLowerCase();
+            const dedupe = String(h.cycle) + '|' + ck + '|' + tk;
+            if (!ck || !tk || seen[dedupe]) return;
+            seen[dedupe] = true;
+            const amt = [h.trophiesAbsorbed, h.absorbedTrophies, h.targetTrophies, h.targetWins, h.targetDoomSeasonWins]
+              .map(Number).find(n => Number.isFinite(n) && n > 0) || 0;
+            if (ck === key) delta += amt;
+            if (tk === key) delta -= amt;
+          });
+          return delta;
+        };
+        if (me.trophiesEffective === true && me.trophies != null) {
+          const v = Math.max(0, soulNum(me.trophies, 0));
+          return { value: v, text: 'YOUR TROPHIES: ' + soulFmt(v) };
+        }
+        const meWins = Math.max(0, Math.max(soulNum(me.wins, 0), soulNum(me.doomSeasonWins, 0))
+          + harvestDelta(me.rankingNickname || me.nickname));
+        if (meWins > 0 || harvestDelta(me.rankingNickname || me.nickname) !== 0) return { value: meWins, text: 'YOUR TROPHIES: ' + soulFmt(meWins) };
         const rows = [].concat(
           (state && Array.isArray(state.top100)) ? state.top100 : [],
           (state && Array.isArray(state.immortalsOutsideTop100)) ? state.immortalsOutsideTop100 : []);
         const names = [me.rankingNickname, me.nickname].filter(Boolean).map(n => String(n).toLowerCase());
         const self = rows.find(r => r && (r.isSelf || names.indexOf(String(r.nickname || '').toLowerCase()) !== -1));
         if (self) {
-          const v = soulNum(self.wins, 0) > 0 ? soulNum(self.wins, 0) : soulNum(self.doomSeasonWins, 0);
+          const v = self.trophiesEffective === true
+            ? Math.max(0, soulNum(self.trophies, 0))
+            : Math.max(0, Math.max(soulNum(self.wins, 0), soulNum(self.doomSeasonWins, 0)) + harvestDelta(self.nickname));
           return { value: v, text: 'YOUR TROPHIES: ' + soulFmt(v) };
         }
         return { value: null, text: 'YOUR TROPHIES: NOT IN THE TOP 100 LIST' };
@@ -2850,6 +2877,8 @@
             wins: soulNum(r && r.wins, 0),
             doomSeasonWins: soulNum(r && r.doomSeasonWins, 0),
             trophies: soulNum(r && r.trophies, 0),
+            trophiesEffective: Boolean(r && r.trophiesEffective === true),
+            absorbedTrophies: soulNum(r && r.absorbedTrophies, 0),
             countryCode: String((r && (r.countryCode || r.country_code)) || ''),
             nationality: String((r && (r.nationality || r.country)) || ''),
             immortal: Boolean(r && (r.immortal === true || r.isImmortal === true || kind.indexOf('IMMORTAL') !== -1 || kind.indexOf('INFERNAL') !== -1 || kind.indexOf('VALHALLA') !== -1)),
@@ -2888,6 +2917,8 @@
           worthy, bannerText: '', statusText: soulSimMode ? verdict.message : '', statusOpen: worthy,
           myTrophiesText: soulMyTrophies(soulOverlayState).text,
           simulated: Boolean(soulSimMode),
+          harvests: (soulOverlayState && Array.isArray(soulOverlayState.harvests)) ? soulOverlayState.harvests : [],
+          harvestThisCycle: (soulOverlayState && soulOverlayState.harvestThisCycle) || null,
           selected: soulConfirmTarget || '',
           rows: soulOverlayRows(soulOverlayState)
         }, window.location.origin);
@@ -2946,7 +2977,7 @@
           + '</div>'
           + '<iframe id="soulAltarFrame" class="altar-fs-frame" title="Sacrifice Altar" '
           + 'style="flex:1 1 auto;width:100%;height:100%;border:0;display:block;background:#000;" '
-          + 'src="../cemetery/?altar=1&embed=1&v=20261230altarfxclose1"></iframe>';
+          + 'src="../cemetery/?altar=1&embed=1&v=20261230soultransfer1"></iframe>';
         document.body.appendChild(el);
         soulOverlayEl = el;
         document.body.style.overflow = 'hidden';
@@ -2990,6 +3021,7 @@
           if (data.type === 'soul-altar-ready') { postSoulOverlayState(); return; }
           if (data.type === 'soul-altar-no') { soulConfirmTarget = ''; paintSoulOverlayBar(); return; }
           if (data.type === 'soul-altar-infernal-toast') { if (typeof showInfernalToastParent === 'function') showInfernalToastParent(String(data.winner || '')); return; }
+          if (data.type === 'soul-altar-close') { closeAltarFullscreen(); return; }
           if (data.type === 'soul-altar-confirm-yes') { soulConfirmTarget = String(data.target || ''); confirmSoulCollect(true); return; }
           if (data.type === 'soul-altar-select' || data.type === 'soul-altar-collect') {
             const target = String(data.target || '');
@@ -3040,8 +3072,11 @@
         if (res && res.ok === true) {
           soulCollectSettled = true;
           const rowT = soulOverlayRows(soulOverlayState).find(r => r.name === target);
-          const absorbedRaw = [res.trophiesAbsorbed, res.absorbedTrophies, res.trophies].find(v => v != null && Number.isFinite(Number(v)));
-          if (fromAltarFx) postResult({ ok: true, preview: false, target, trophies: absorbedRaw != null ? Math.max(0, Math.floor(Number(absorbedRaw))) : Math.max(0, Math.floor((rowT && rowT.trophies) || 0)), winner: String((vaultState.user && vaultState.user.nickname) || '') });
+          const absorbedRaw = [res.trophiesAbsorbed, res.absorbedTrophies,
+            res.harvest && res.harvest.trophiesAbsorbed, res.harvest && res.harvest.targetWins]
+            .find(v => v != null && Number.isFinite(Number(v)) && Number(v) > 0);
+          const victimTrophies = rowT ? Math.max(0, Math.floor(Math.max(rowT.wins || 0, rowT.doomSeasonWins || 0))) : 0;
+          if (fromAltarFx) postResult({ ok: true, preview: false, target, trophies: absorbedRaw != null ? Math.max(0, Math.floor(Number(absorbedRaw))) : victimTrophies, winner: String((vaultState.user && vaultState.user.nickname) || '') });
           else if (typeof showInfernalToastParent === 'function') showInfernalToastParent(target);
           paintSoulOverlayBar('SOUL COLLECTED — ' + target + ' HAS BEEN HARVESTED. YOU ASCEND TO INFERNAL.', true);
         } else {
