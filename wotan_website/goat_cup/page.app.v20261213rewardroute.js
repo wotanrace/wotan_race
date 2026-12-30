@@ -72,6 +72,77 @@
   }
 
   const SESSION_KEY = 'wotan_vault_session_v1';
+
+  /* regmodal1: registration modal gate.
+     A signed-in account that the SERVER already knows (admin session, or a
+     real non-email nickname) must never be treated as unregistered, in any
+     browser, even when a partial/stale payload says needsNickname=true.
+     Only a genuinely new account with no nickname anywhere sees the modal. */
+  const OWNER_ADMIN_SESSION_EMAIL = 'wotanrace@gmail.com';
+  const OWNER_ADMIN_DISPLAY_NICK = 'GOD_EMPEROR';
+  function stripVersionParamFromUrl() {
+    try {
+      const url = new URL(window.location.href);
+      if (!url.searchParams.has('v')) return;
+      url.searchParams.delete('v');
+      window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
+    } catch (e) {}
+  }
+  stripVersionParamFromUrl();
+  function knownNickname(user) {
+    const nick = user && user.nickname ? String(user.nickname).trim() : '';
+    return (nick && nick.indexOf('@') === -1) ? nick : '';
+  }
+  function isAdminSessionUser(user) {
+    if (!user) return false;
+    if (user.isAdmin === true) return true;
+    const email = user.email ? String(user.email).trim().toLowerCase() : '';
+    const provider = String(user.provider || user.authProvider || user.providerType || '').trim().toLowerCase();
+    return email === OWNER_ADMIN_SESSION_EMAIL && (provider === 'google' || provider === 'github');
+  }
+  function isRegisteredSessionUser(user) {
+    return isAdminSessionUser(user) || Boolean(knownNickname(user));
+  }
+  function readStoredSessionUser() {
+    try {
+      const raw = localStorage.getItem(SESSION_KEY);
+      const parsed = raw ? JSON.parse(raw) : null;
+      return parsed && parsed.user ? parsed.user : null;
+    } catch (e) { return null; }
+  }
+  function sameSessionIdentity(prevUser, nextUser, prevToken, nextToken) {
+    if (prevToken && nextToken && String(prevToken) === String(nextToken)) return true;
+    const a = prevUser && prevUser.email ? String(prevUser.email).trim().toLowerCase() : '';
+    const b = nextUser && nextUser.email ? String(nextUser.email).trim().toLowerCase() : '';
+    return Boolean(a && b && a === b);
+  }
+  function normalizeSessionUser(user, prevUser, prevToken, nextToken) {
+    if (!user || typeof user !== 'object') return user || null;
+    const out = Object.assign({}, user);
+    /* Never regress a known account: a partial payload that lost the
+       nickname/admin flag does not erase the last-good session. */
+    if (prevUser && sameSessionIdentity(prevUser, out, prevToken, nextToken)) {
+      if (!knownNickname(out) && knownNickname(prevUser)) out.nickname = knownNickname(prevUser);
+      if (!out.isAdmin && prevUser.isAdmin) out.isAdmin = true;
+      if (!out.email && prevUser.email) out.email = prevUser.email;
+      if (!out.provider && prevUser.provider) out.provider = prevUser.provider;
+    }
+    if (isAdminSessionUser(out)) {
+      out.isAdmin = true;
+      out.needsNickname = false;
+      if (!knownNickname(out)) out.nickname = OWNER_ADMIN_DISPLAY_NICK;
+    } else if (knownNickname(out)) {
+      out.needsNickname = false;
+    }
+    return out;
+  }
+  function closeNicknameModalIfRegistered() {
+    if (!isRegisteredSessionUser(vaultState.user)) return;
+    try {
+      const modal = document.getElementById('wotanNickModal');
+      if (modal) modal.classList.remove('open');
+    } catch (e) {}
+  }
   const ELO_THRESHOLDS = [
     { rank: 'ROOKIE', min: 0, next: 1 },
     { rank: 'STREET', min: 1, next: 3 },
@@ -99,15 +170,24 @@
       if (!raw) return;
       const parsed = JSON.parse(raw);
       if (parsed && parsed.sessionToken) {
+        const prevUser = vaultState.user;
+        const prevToken = vaultState.sessionToken;
         vaultState.sessionToken = String(parsed.sessionToken);
-        vaultState.user = parsed.user || null;
+        vaultState.user = normalizeSessionUser(parsed.user || null, prevUser, prevToken, vaultState.sessionToken);
+        closeNicknameModalIfRegistered();
+      } else if (parsed && !parsed.sessionToken) {
+        vaultState.sessionToken = '';
+        vaultState.user = null;
       }
     } catch (e) {}
   }
 
   function saveStoredSession(token, user) {
+    const prevUser = vaultState.user || readStoredSessionUser();
+    const prevToken = vaultState.sessionToken;
     vaultState.sessionToken = token || '';
-    vaultState.user = user || null;
+    vaultState.user = token ? normalizeSessionUser(user || null, prevUser, prevToken, token) : null;
+    user = vaultState.user;
     try {
       if (!token) {
         localStorage.removeItem(SESSION_KEY);
@@ -115,6 +195,7 @@
         localStorage.setItem(SESSION_KEY, JSON.stringify({ sessionToken: token, user: user || null }));
       }
     } catch (e) {}
+    closeNicknameModalIfRegistered();
     notifyAuthChange();
   }
 
@@ -240,8 +321,8 @@
           saveStoredSession(vaultState.sessionToken, data.user);
         }
         vaultState.loaded = true;
-        if (vaultState.user && vaultState.user.needsNickname) {
-          openNicknameModal();
+        if (vaultState.user && vaultState.user.needsNickname && !isRegisteredSessionUser(vaultState.user)) {
+          openNicknameModal(null, { auto: true });
         }
       }
       return data;
@@ -252,6 +333,7 @@
 
   function getDisplayNick(user) {
     if (!user) return '';
+    if (isAdminSessionUser(user)) return OWNER_ADMIN_DISPLAY_NICK;
     if (user.nickname && user.nickname.indexOf('@') === -1) return user.nickname;
     return 'SET NICKNAME';
   }
@@ -798,8 +880,8 @@
     }
     saveStoredSession(payload.sessionToken, payload.user);
     if (authModal) authModal.classList.remove('open');
-    if (payload.user.needsNickname) {
-      openNicknameModal();
+    if (vaultState.user && vaultState.user.needsNickname && !isRegisteredSessionUser(vaultState.user)) {
+      openNicknameModal(null, { auto: true });
     } else {
       runPendingAuthAction();
     }
@@ -964,7 +1046,14 @@
     modal.classList.add('open');
   }
 
-  function openNicknameModal(pendingFn) {
+  function openNicknameModal(pendingFn, opts) {
+    const gateUser = normalizeSessionUser(vaultState.user, readStoredSessionUser(), vaultState.sessionToken, vaultState.sessionToken);
+    if (gateUser) vaultState.user = gateUser;
+    if (isRegisteredSessionUser(vaultState.user) && (vaultState.user.needsNickname || typeof pendingFn === 'function' || (opts && opts.auto))) {
+      closeNicknameModalIfRegistered();
+      if (typeof pendingFn === 'function') { try { pendingFn(); } catch (e) {} }
+      return;
+    }
     ensureAuthModals();
     if (typeof pendingFn === 'function') {
       vaultState.pendingAction = pendingFn;
@@ -1003,7 +1092,7 @@
       openAuthModal(actionFn, promptMessage || 'Sign in with Google Drive or GitHub to continue.');
       return false;
     }
-    if (vaultState.user.needsNickname) {
+    if (vaultState.user.needsNickname && !isRegisteredSessionUser(vaultState.user)) {
       openNicknameModal(actionFn);
       return false;
     }
@@ -4552,7 +4641,7 @@ function renderMediaComingSoonPage(appEl, opts) {
         if (vaultState.user) {
           const authModal = document.getElementById('wotanAuthModal');
           if (authModal) authModal.classList.remove('open');
-          if (vaultState.user.needsNickname) openNicknameModal();
+          if (vaultState.user.needsNickname && !isRegisteredSessionUser(vaultState.user)) openNicknameModal(null, { auto: true });
           else runPendingAuthAction();
         }
       }
