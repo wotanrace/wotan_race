@@ -707,8 +707,115 @@
     achievementsPromise = req;
     return req;
   }
+
+  /* DAMNED-SOUL:BEGIN
+     Collected victim = DAMNED SOUL (owner order 2026-12-30): white
+     achievement + pale/dead profile, generic for ANY harvested player.
+     Source of truth is the recorded harvest (backend
+     getSoulCollectorState harvests[] collector/target/targetWins, same
+     source as the main-wins transfer overlay). Names always come from
+     the harvest, never hardcoded. No harvest for that player = profile
+     exactly as before. Instant paint seeds from the shared
+     bv-soul-harvests-v1 cache (written by mainwins1 / here) and from
+     doom.json harvests; once the backend answers, ONLY its list counts.
+     Backend is read-only here: nothing is collected or written. */
+  let soulHarvests = null;
+  let soulHarvestsFromBackend = false;
+  let soulHarvestsAt = 0;
+  let soulHarvestsPromise = null;
+  try {
+    const seedHarvests = JSON.parse(localStorage.getItem('bv-soul-harvests-v1') || 'null');
+    if (Array.isArray(seedHarvests)) soulHarvests = seedHarvests;
+  } catch (_) {}
+  function normalizeSoulHarvests(list) {
+    const out = [];
+    const seen = new Set();
+    (Array.isArray(list) ? list : []).forEach(h => {
+      if (!h || typeof h !== 'object') return;
+      const collector = String(h.collectorDisplay || h.collector || '').trim();
+      const target = String(h.targetDisplay || h.target || '').trim();
+      if (!collector || !target) return;
+      if (collector.toLowerCase() === target.toLowerCase()) return;
+      const cycle = Number(h.cycle) > 0 ? Math.floor(Number(h.cycle)) : 1;
+      const dedupe = cycle + '|' + collector.toLowerCase() + '|' + target.toLowerCase();
+      if (seen.has(dedupe)) return;
+      seen.add(dedupe);
+      const winsRaw = [h.trophiesAbsorbed, h.absorbedTrophies, h.targetTrophies, h.targetWins, h.targetDoomSeasonWins, h.winsFrozen]
+        .map(Number).find(n => Number.isFinite(n) && n > 0);
+      out.push({
+        collector, target, cycle,
+        targetWins: winsRaw ? Math.floor(winsRaw) : 0,
+        collectedAt: String(h.collectedAt || h.at || '').trim(),
+      });
+    });
+    return out;
+  }
+  function damnedHarvestFor(name, harvests) {
+    const key = String(name || '').trim().toLowerCase();
+    if (!key) return null;
+    let pool;
+    if (Array.isArray(harvests)) pool = harvests;
+    else if (soulHarvestsFromBackend) pool = soulHarvests || [];
+    else pool = [].concat(soulHarvests || [], (doomData && Array.isArray(doomData.harvests)) ? doomData.harvests : []);
+    const mine = normalizeSoulHarvests(pool).filter(h => h.target.toLowerCase() === key);
+    if (!mine.length) return null;
+    mine.sort((a, b) => (b.cycle - a.cycle) || String(b.collectedAt).localeCompare(String(a.collectedAt)));
+    return mine[0];
+  }
+  function damnedCollectorHref(collector) {
+    const rootPrefix = (window.WotanApp && window.WotanApp.getRootPrefix && window.WotanApp.getRootPrefix()) || '../';
+    return rootPrefix + 'bv/profiles/?player=' + encodeURIComponent(String(collector || '').trim());
+  }
+  function damnedSoulCard(name, harvest) {
+    const h = harvest || damnedHarvestFor(name);
+    if (!h) return null;
+    return {
+      id: 'damned-soul', title: 'DAMNED SOUL',
+      subtitle: 'COLLECTED BY THE INFERNAL ' + h.collector,
+      badgeLabel: 'SOUL COLLECTED',
+      metricLabel: '', metricValue: h.targetWins > 0 ? h.targetWins.toLocaleString() + ' WINS TAKEN' : 'SOUL TAKEN',
+      image: '', imageKey: '', bgImage: '', bgImageKey: '', frameImage: '', frameImageKey: '',
+      icon: 'skull', style: 'damned-soul',
+      color: '#f4f1e6', accent: '#3a3d33', frameColor: '#e9e5d8',
+      footer: 'DAMNED SOUL', order: -1,
+      logicNote: 'COLLECTED BY THE INFERNAL ' + h.collector + '. THIS SOUL BELONGS TO A DEMON OF THE ASPHALT.',
+      displayName: String(name || h.target || ''),
+      damnedCollector: h.collector, damnedCycle: h.cycle, damnedTargetWins: h.targetWins,
+    };
+  }
+  function loadSoulHarvests() {
+    if (soulHarvestsFromBackend && (Date.now() - soulHarvestsAt) < 300000) return Promise.resolve(soulHarvests);
+    if (soulHarvestsPromise) return soulHarvestsPromise;
+    const post = (window.WotanApp && typeof window.WotanApp.apiPostAction === 'function')
+      ? window.WotanApp.apiPostAction({ action: 'getSoulCollectorState' })
+      : (apiUrl()
+        ? fetch(apiUrl(), { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'getSoulCollectorState' }) }).then(r => r.json())
+        : Promise.resolve(null));
+    const req = Promise.resolve(post).then(state => {
+      if (!state || state.ok === false) return soulHarvests;
+      const harvests = [].concat(
+        Array.isArray(state.harvests) ? state.harvests : [],
+        state.harvestThisCycle ? [state.harvestThisCycle] : [],
+        (!Array.isArray(state.harvests) && state.harvest) ? [state.harvest] : []);
+      soulHarvests = harvests;
+      soulHarvestsFromBackend = true;
+      soulHarvestsAt = Date.now();
+      try { localStorage.setItem('bv-soul-harvests-v1', JSON.stringify(harvests)); } catch (_) {}
+      return soulHarvests;
+    }).catch(() => soulHarvests).finally(() => { if (soulHarvestsPromise === req) soulHarvestsPromise = null; });
+    soulHarvestsPromise = req;
+    return req;
+  }
+  function applyDamnedTheme(modalEl, name) {
+    const dlg = modalEl && modalEl.querySelector('.bv-player-profile-dialog');
+    if (dlg) dlg.classList.toggle('is-damned-soul', Boolean(damnedHarvestFor(name)));
+  }
+  /* DAMNED-SOUL:END */
   function achievementIconSvg(iconName) {
     const k = String(iconName || 'shield').toLowerCase();
+    if (k === 'skull') {
+      return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5a8 8 0 0 0-5 14.25V20a1.5 1.5 0 0 0 1.5 1.5h7A1.5 1.5 0 0 0 17 20v-3.25A8 8 0 0 0 12 2.5Z" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9.4" cy="11.7" r="1.7" fill="currentColor"/><circle cx="14.6" cy="11.7" r="1.7" fill="currentColor"/><path d="M12 13.6l1 2.2h-2l1-2.2Z" fill="currentColor"/><path d="M9.8 18.4v2M12 18.4v2.1M14.2 18.4v2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
+    }
     if (k === 'trophy') {
       return '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 10h28v14c0 9-6 16-14 16s-14-7-14-16V10z" fill="currentColor" opacity="0.92"/><path d="M18 14h-8v6c0 6 4 10 9 10M46 14h8v6c0 6-4 10-9 10" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><rect x="28" y="38" width="8" height="10" fill="currentColor"/><path d="M20 50h24l2 6H18l2-6z" fill="currentColor"/></svg>';
     }
@@ -798,8 +905,10 @@
     if (exm && exm.category === 'trickster') return [tricksterAchievementCard(name)]; /* badges off, only TRICKSTER */
     if (exm) return []; /* cheater: no achievements, excommunicado overrides all */
     const key = String(name || '').trim().toLowerCase();
+    const damned = damnedSoulCard(name);
     const defs = getMergedAchievementDefs();
-    if (!key || !defs.length) return [];
+    if (!key) return [];
+    if (!defs.length) return damned ? [damned] : [];
     const driverWins = winsOverride != null ? Math.max(0, Number(winsOverride) || 0) : resolveDriverWins(name);
     const bStatsMap = window.__wotanModeBattleStats || {};
     const dStatsMap = window.__wotanModeDeadStats || {};
@@ -809,6 +918,7 @@
       const minWins = WIN_MILESTONE_MAP[idLow] || 0;
       const modeHit = Boolean(window.WotanSiteNav && window.WotanSiteNav.matchModeBadge && window.WotanSiteNav.matchModeBadge(idLow, bStatsMap[key], dStatsMap[key]));
       const bountyHit = idLow === 'milionario' && driverWins >= 500;
+      if (idLow === 'damned-soul' || idLow === 'damned_soul') return false; /* derived from harvest only */
       return Boolean(hasPlayer || modeHit || bountyHit || (minWins > 0 && driverWins >= minWins));
     });
     const eventCards = [];
@@ -832,6 +942,7 @@
       card.nextMilestoneLabel = nextMs ? nextMs.title : 'MAX TIER';
       eventCards.push(card);
     }
+    if (damned) eventCards.push(damned);
     return eventCards.sort((a, b) => a.order - b.order || a.title.localeCompare(b.title));
   }
   function buildAchCardMarkup(b, fallbackName) {
@@ -882,14 +993,21 @@
   function buildAchCardBackMarkup(b, fallbackName) {
     // Card back built only from real badge fields; missing fields stay hidden.
     const rows = [];
-    if (b.subtitle) rows.push(`<p class="bv-ach3d-back-sub">${esc(b.subtitle)}</p>`);
-    if (b.logicNote) rows.push(`<p class="bv-ach3d-back-note">${esc(b.logicNote)}</p>`);
+    const isDamned = b.id === 'damned-soul' && b.damnedCollector;
+    if (isDamned) {
+      rows.push(`<div class="bv-damned-speech"><span class="bv-damned-speech-skull" aria-hidden="true">${achievementIconSvg('skull')}</span><p class="bv-damned-speech-text">${esc(b.logicNote)}</p></div>`);
+      rows.push(`<a class="bv-damned-collector-link" data-damned-collector="${esc(b.damnedCollector)}" href="${esc(damnedCollectorHref(b.damnedCollector))}">SEE THE INFERNAL ${esc(b.damnedCollector)} \u2192</a>`);
+    } else {
+      if (b.subtitle) rows.push(`<p class="bv-ach3d-back-sub">${esc(b.subtitle)}</p>`);
+      if (b.logicNote) rows.push(`<p class="bv-ach3d-back-note">${esc(b.logicNote)}</p>`);
+    }
     if (Number(b.evolutionMax || 0) > 1) {
       rows.push(`<p class="bv-ach3d-back-note">Stage ${Number(b.evolutionStage || 0)} of ${Number(b.evolutionMax)}${(b.evolutionTrail || []).length ? ' · ' + esc((b.evolutionTrail || []).join(' → ')) : ''}</p>`);
       if (b.nextMilestoneLabel) rows.push(`<p class="bv-ach3d-back-note">Next: ${esc(b.nextMilestoneLabel)}</p>`);
     }
     const chips = [];
-    if (b.id !== 'trickster') chips.push('<span>EARNED</span>');
+    if (b.id !== 'trickster' && b.id !== 'damned-soul') chips.push('<span>EARNED</span>');
+    if (isDamned && b.damnedCycle) chips.push(`<span>CYCLE #${esc(b.damnedCycle)}</span>`);
     if (b.badgeLabel) chips.push(`<span>${esc(b.badgeLabel)}</span>`);
     if (b.metricValue || b.metricLabel) chips.push(`<span>${esc(b.metricValue || b.metricLabel)}</span>`);
     const cssVars = `--ach-bg:${esc(b.color)};--ach-accent:${esc(b.accent)};--ach-frame:${esc(b.frameColor)};`;
@@ -966,6 +1084,7 @@
     };
     const close = () => { endDrag(); overlay.remove(); };
     overlay.querySelector('.bv-ach3d-scene').addEventListener('pointerdown', event => {
+      if (event.target.closest && event.target.closest('a[data-damned-collector]')) return; /* link stays clickable */
       dragging = true; lastX = event.clientX; lastY = event.clientY;
       card.classList.add('is-dragging');
       document.addEventListener('pointermove', onMove);
@@ -983,6 +1102,16 @@
       // (common ancestor): only a real outside click (pointerdown also
       // outside, no drag distance) closes the card.
       const dragged = Math.hypot(event.clientX - downX, event.clientY - downY) > 6;
+      const collectorLink = event.target.closest && event.target.closest('a[data-damned-collector]');
+      if (collectorLink) {
+        event.preventDefault();
+        const collector = collectorLink.getAttribute('data-damned-collector') || '';
+        const href = collectorLink.getAttribute('href') || '';
+        close();
+        if (collector && window.WotanBayviewProfilePopup) window.WotanBayviewProfilePopup.open(collector);
+        else if (href) window.location.href = href;
+        return;
+      }
       if (event.target.closest('.bv-ach3d-close')) { close(); return; }
       if (event.target === overlay && !downInside && !dragged) close();
     });
@@ -993,7 +1122,11 @@
     const featuredIds = (social && Array.isArray(social.featuredAchievements)) ? social.featuredAchievements : [];
     const featured = featuredIds.map(id => badges.find(b => String(b.id) === String(id))).filter(Boolean).slice(0, 3);
     const isFeatured = featured.length > 0;
-    const shown = isFeatured ? featured : badges.slice().sort(() => Math.random() - 0.5).slice(0, 3);
+    const damnedBadge = badges.find(b => b.id === 'damned-soul') || null;
+    const shown = isFeatured ? featured
+      : (damnedBadge
+        ? [damnedBadge].concat(badges.filter(b => b !== damnedBadge).sort(() => Math.random() - 0.5)).slice(0, 3)
+        : badges.slice().sort(() => Math.random() - 0.5).slice(0, 3));
     const modeLabel = isFeatured ? 'FEATURED' : 'SHUFFLE';
     const ownerBtn = (social && social.isOwner && !(badges.length === 1 && badges[0].id === 'trickster')) ? `<button type="button" class="bv-featured-choose" data-featured-achievements>CHOOSE 3</button>` : '';
     const body = badges.length
@@ -2139,7 +2272,7 @@
     const exMatch = matchExcommunicado(name, profile);
     const isTrickster = Boolean(exMatch && exMatch.category === 'trickster');
     const rankBadgeText = exDrv ? 'EXCOMMUNICADO' : (isTrickster ? 'TRICKSTER' : (rank ? '#' + rank : 'UNRANKED'));
-    return `<div class="bv-profile-content-columns"><section class="bv-profile-left-column"><div class="bv-profile-identity${flagCode ? ' has-flag-bg' : ''}">${flagBg}${profilePhoto}<div class="bv-profile-identity-main"><div class="bv-profile-title-line"><h2${exDrv ? ' class="bv-excom-name"' : (isTrickster ? ' class="bv-trickster-name"' : '')}>${esc(name)}${exDrv ? ' <span class="bv-excom-chip-inline">EXCOMMUNICADO</span>' : (isTrickster ? ' <span class="bv-trickster-chip-inline">TRICKSTER</span>' : '')}</h2>${window.WotanBadges ? window.WotanBadges.htmlFor(name, { verified: (window.WotanExcommGuard && window.WotanExcommGuard.isExcommunicado(name)) ? false : (liveVerifiedSet ? liveVerifiedSet.has(String(name).trim().toLowerCase()) : undefined) }) : ''}<i class="bv-profile-status-dot" aria-hidden="true"></i>${(()=>{const _lic=getDriverLicense(name,profile);const _imm=Boolean(_lic.valhalla||_lic.infernal);return `<span class="bv-mortal-chip ${_imm?'is-immortal':'is-mortal'}">${_imm?'IMMORTAL':'MORTAL'}</span>`;})()}<strong class="bv-profile-top-wins${exDrv ? ' is-excommunicado' : ''}">${(isTrickster ? 0 : shownWins).toLocaleString()} ${exDrv ? 'HISTORICAL WINS' : 'WINS'}</strong><strong class="bv-profile-rank${exDrv ? ' is-excommunicado' : ''}">${esc(rankBadgeText)}</strong>${exDrv ? `<strong class="bv-profile-best is-excommunicado" title="Last time this driver played — no last wins or times are shown">LAST PLAYED ${esc(exDrv.stats && exDrv.stats.last ? new Date(Number(exDrv.stats.last)).toLocaleDateString('en-GB') + ' ' + new Date(Number(exDrv.stats.last)).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '—')}</strong>` : (isTrickster ? `<strong class="bv-profile-best is-trickster" title="All wins reset to 0">ALL WINS RESET TO 0</strong>` : `<strong class="bv-profile-best" title="Personal Best">BEST ${esc(bestTime)}</strong><strong class="bv-profile-avg" title="Avg. Race Time / Active Day">AVG ${esc(avgDay)}</strong>`)}</div><div class="bv-profile-car-line"><p><button type="button" class="bv-profile-car-link bv-profile-identity-country" data-profile-country="${esc(profile.nationality || social && social.nationality || '')}" ${profile.nationality || social && social.nationality ? '' : 'disabled'}>${esc(profile.nationality || social && social.nationality || 'Nationality not set')}</button><span>//</span> <button type="button" class="bv-profile-car-link" data-profile-car="${esc(activeHeaderCar)}" ${activeHeaderCar ? '' : 'disabled'}>${esc(carLabel)}</button></p>${reportControl}</div>${renderFriendActionHtml(name)}</div>${renderReactionInline(name)}</div>
+    return `<div class="bv-profile-content-columns"><section class="bv-profile-left-column"><div class="bv-profile-identity${flagCode ? ' has-flag-bg' : ''}">${flagBg}${profilePhoto}<div class="bv-profile-identity-main"><div class="bv-profile-title-line"><h2${exDrv ? ' class="bv-excom-name"' : (isTrickster ? ' class="bv-trickster-name"' : '')}>${esc(name)}${exDrv ? ' <span class="bv-excom-chip-inline">EXCOMMUNICADO</span>' : (isTrickster ? ' <span class="bv-trickster-chip-inline">TRICKSTER</span>' : (damnedHarvestFor(name) ? ' <span class="bv-damned-chip-inline">DAMNED SOUL</span>' : ''))}</h2>${window.WotanBadges ? window.WotanBadges.htmlFor(name, { verified: (window.WotanExcommGuard && window.WotanExcommGuard.isExcommunicado(name)) ? false : (liveVerifiedSet ? liveVerifiedSet.has(String(name).trim().toLowerCase()) : undefined) }) : ''}<i class="bv-profile-status-dot" aria-hidden="true"></i>${(()=>{const _lic=getDriverLicense(name,profile);const _imm=Boolean(_lic.valhalla||_lic.infernal);return `<span class="bv-mortal-chip ${_imm?'is-immortal':'is-mortal'}">${_imm?'IMMORTAL':'MORTAL'}</span>`;})()}<strong class="bv-profile-top-wins${exDrv ? ' is-excommunicado' : ''}">${(isTrickster ? 0 : shownWins).toLocaleString()} ${exDrv ? 'HISTORICAL WINS' : 'WINS'}</strong><strong class="bv-profile-rank${exDrv ? ' is-excommunicado' : ''}">${esc(rankBadgeText)}</strong>${exDrv ? `<strong class="bv-profile-best is-excommunicado" title="Last time this driver played — no last wins or times are shown">LAST PLAYED ${esc(exDrv.stats && exDrv.stats.last ? new Date(Number(exDrv.stats.last)).toLocaleDateString('en-GB') + ' ' + new Date(Number(exDrv.stats.last)).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '—')}</strong>` : (isTrickster ? `<strong class="bv-profile-best is-trickster" title="All wins reset to 0">ALL WINS RESET TO 0</strong>` : `<strong class="bv-profile-best" title="Personal Best">BEST ${esc(bestTime)}</strong><strong class="bv-profile-avg" title="Avg. Race Time / Active Day">AVG ${esc(avgDay)}</strong>`)}</div><div class="bv-profile-car-line"><p><button type="button" class="bv-profile-car-link bv-profile-identity-country" data-profile-country="${esc(profile.nationality || social && social.nationality || '')}" ${profile.nationality || social && social.nationality ? '' : 'disabled'}>${esc(profile.nationality || social && social.nationality || 'Nationality not set')}</button><span>//</span> <button type="button" class="bv-profile-car-link" data-profile-car="${esc(activeHeaderCar)}" ${activeHeaderCar ? '' : 'disabled'}>${esc(carLabel)}</button></p>${reportControl}</div>${renderFriendActionHtml(name)}</div>${renderReactionInline(name)}</div>
       ${exDrv ? `<section class="bv-excom-banner" role="note"><strong>💀 EXCOMMUNICADO</strong><span>Banned under Continental Rules. Wins stay redistributed to legitimate drivers — no competitive position, no last wins and no times are shown for this driver.</span></section>` : (isTrickster ? `<section class="bv-excom-banner is-trickster" role="note"><strong>⚠ TRICKSTER</strong><span>Yellow card. Big fault. All wins reset to 0. Badges off. License: ATTENTION. One chance: join the Wotan Race Discord, accept the rules, say you will not do it again. Do it again = excommunicado forever.</span></section>` : renderDoomSeasonSliderFrame(name, profile, ranking, totalWins))}
       <div class="bv-profile-credentials-row">${renderStatusLicenseCard(name, profile)}${renderAchievementsSection(name, totalWins)}</div>
       ${social && social.reflection ? `<section class="bv-profile-reflection"><span>PERSONAL REFLECTION</span><p>${esc(social.reflection)}</p></section>` : ''}
@@ -3382,6 +3515,7 @@
     };
     modal.innerHTML = `<section class="bv-player-profile-dialog" role="dialog" aria-modal="true" aria-label="${esc(currentName)} profile"><header><div><span>WOTAN RACE // DRIVER PROFILE</span><a class="bv-profile-community-link" href="${esc((window.WotanApp && window.WotanApp.getRootPrefix && window.WotanApp.getRootPrefix()) || '../')}community/">COMMUNITY CHAT</a><button type="button" class="bv-profile-close" aria-label="Close profile">×</button></div><nav role="tablist"><button type="button" data-profile-tab="overview" class="active">${tabIcons.overview}<span>PROFILE</span></button><button type="button" data-profile-tab="statistics">${tabIcons.statistics}<span>STATS</span></button><button type="button" data-profile-tab="doom" class="bv-profile-doom-tab">${tabIcons.doom}<span>DOOM</span></button><button type="button" data-profile-tab="infernal" class="bv-profile-infernal-tab">${tabIcons.infernal}<span>INFERNAL</span></button><button type="button" data-profile-tab="valhalla" class="bv-profile-valhalla-tab">${tabIcons.valhalla}<span>VALHALLA</span></button><button type="button" data-profile-tab="achievements">${tabIcons.achievements}<span>ACHIEVEMENTS</span></button><button type="button" data-profile-tab="mural">${tabIcons.mural}<span>MURAL</span></button><button type="button" data-profile-tab="garage">${tabIcons.garage}<span>GARAGE</span></button></nav></header><div id="bvProfileBanner" class="bv-profile-persistent-banner"></div><div id="bvProfilePanel" class="bv-player-profile-body">${profileSkeletonHtml(currentName)}</div><div id="bvProfileStatus" class="bv-profile-status" role="status" aria-live="polite"></div></section>`;
     document.body.appendChild(modal);
+    applyDamnedTheme(modal, currentName);
     const panel = modal.querySelector('#bvProfilePanel');
     const banner = modal.querySelector('#bvProfileBanner');
     const status = modal.querySelector('#bvProfileStatus');
@@ -3569,6 +3703,7 @@
         dlg.classList.toggle('is-doom-tab', activeTab === 'doom');
         dlg.classList.toggle('is-infernal-tab', activeTab === 'infernal');
         dlg.classList.toggle('is-valhalla-tab', activeTab === 'valhalla');
+        dlg.classList.toggle('is-damned-soul', Boolean(damnedHarvestFor(currentName)));
       }
       if (activeTab === 'overview') {
         parkPersistentBanner();
@@ -3862,8 +3997,17 @@
       const stEl = modal.querySelector('.bv-profile-status-box');
       if (stEl) stEl.outerHTML = renderStatusLicenseCard(currentName, provider && provider.getProfile(currentName) || {});
     }).catch(() => {});
+    const damnedBeforeLoad = JSON.stringify(damnedHarvestFor(currentName));
+    loadSoulHarvests().then(() => {
+      if (!isAlive()) return;
+      applyDamnedTheme(modal, currentName);
+      if (JSON.stringify(damnedHarvestFor(currentName)) === damnedBeforeLoad) return;
+      if (activeTab === 'overview' || activeTab === 'achievements') renderTab();
+      else refreshPersistentBanner();
+    }).catch(() => {});
     loadDoom(false).then(() => {
       if (!isAlive()) return;
+      applyDamnedTheme(modal, currentName);
       if (activeTab === 'doom' || activeTab === 'infernal' || activeTab === 'valhalla' || activeTab === 'garage') { renderTab(); return; }
       if (activeTab !== 'overview') return;
       const stEl = modal.querySelector('.bv-profile-status-box');
@@ -3982,6 +4126,9 @@
     renderDoomVaultHtml: renderDoomTabHtml,
     loadDoom: loadDoom,
     isBanned: (name, profile) => Boolean(matchExcommunicado(name, profile)),
+    damnedHarvestFor: damnedHarvestFor,
+    damnedSoulCard: damnedSoulCard,
+    normalizeSoulHarvests: normalizeSoulHarvests,
     matchExcommunicado: matchExcommunicado,
   };
 })();
