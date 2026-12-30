@@ -12,6 +12,104 @@
   const esc = s => String(s || '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const fmt = n => Number(n || 0).toLocaleString('en-US');
 
+  function isBannedName(name) {
+    const raw = String(name || '').trim();
+    if (!raw) return false;
+    if (raw.toLowerCase() === 'censored' || /\[banned\]/i.test(raw) || raw.includes('\u2588\u2588\u2588\u2588')) return true;
+    const popup = window.WotanBayviewProfilePopup;
+    return Boolean(popup && typeof popup.isBanned === 'function' && popup.isBanned(raw));
+  }
+
+  // [doom-curse-pure:start]
+  // DOOM curse state (owner rule 2026-12-29): reaching 777 wins in the
+  // 10,000-race cycle means THE APOCALYPSE HAS HAPPENED and the player is
+  // CURSED until the sacrifice (1 Top 100 soul). Every new win while cursed
+  // costs 7 wins, so the cursed player can fall below 777 - the clock must
+  // NOT un-awaken. Sources, in order:
+  //   1. overall.json "doomCursed": [{nickname, cycle, awakenedAtRace}]
+  //      published by the tracker (persists below 777; entry stays until
+  //      the cycle resets or the sacrifice closes the event).
+  //   2. data/doom.json "players": {key: {display, cycle, harvested}}
+  //      (existing static source) and "harvests": [{collector, cycle}].
+  //   3. overall.json "doomHarvest": {collector, cycle} (tracker, optional).
+  //   4. ranking rows at/above the trigger (immediate, before 1/2 publish).
+  // A harvest in the current cycle closes the event: nobody stays CURSED,
+  // the collector ascended to INFERNAL. Banned/excommunicated names never
+  // appear. Pure (no DOM) so it can be unit-tested by extracting this block.
+  function resolveDoomCurse(input) {
+    const overall = (input && input.overall) || null;
+    const doom = (input && input.doom) || null;
+    const cycleNum = Math.max(1, Number((input && input.cycleNum) || 1));
+    const trigger = Math.max(1, Number((input && input.triggerWins) || 777));
+    const ranking = (input && Array.isArray(input.ranking)) ? input.ranking : [];
+    const isBanned = (input && typeof input.isBanned === 'function') ? input.isBanned : function () { return false; };
+    const sameCycle = c => c == null || Number(c) === cycleNum;
+    const clean = n => String(n || '').trim();
+    let harvest = null;
+    const noteHarvest = (collector, target) => {
+      const col = clean(collector);
+      if (!harvest && col && !isBanned(col)) harvest = { collector: col, target: clean(target) };
+      else if (!harvest && col) harvest = { collector: '', target: clean(target) };
+    };
+    if (overall && overall.doomHarvest && typeof overall.doomHarvest === 'object' && sameCycle(overall.doomHarvest.cycle)) {
+      noteHarvest(overall.doomHarvest.collectorDisplay || overall.doomHarvest.collector || overall.doomHarvest.nickname, overall.doomHarvest.targetDisplay || overall.doomHarvest.target);
+    }
+    if (doom && Array.isArray(doom.harvests)) {
+      doom.harvests.forEach(h => {
+        if (h && typeof h === 'object' && sameCycle(h.cycle)) {
+          noteHarvest(h.collectorDisplay || h.collector, h.targetDisplay || h.target);
+        }
+      });
+    }
+    const cursed = [];
+    const seen = {};
+    const addCursed = name => {
+      const n = clean(name);
+      if (!n || isBanned(n)) return;
+      const k = n.toLowerCase();
+      if (seen[k]) return;
+      seen[k] = true;
+      cursed.push(n);
+    };
+    if (overall && Array.isArray(overall.doomCursed)) {
+      overall.doomCursed.forEach(e => {
+        if (typeof e === 'string') { addCursed(e); return; }
+        if (!e || typeof e !== 'object' || !sameCycle(e.cycle)) return;
+        if (e.harvested) { noteHarvest(e.display || e.nickname || e.winner, e.target); return; }
+        addCursed(e.display || e.nickname || e.winner || e.name);
+      });
+    }
+    if (doom && doom.players && typeof doom.players === 'object') {
+      Object.keys(doom.players).forEach(k => {
+        const info = (doom.players[k] && typeof doom.players[k] === 'object') ? doom.players[k] : {};
+        if (!sameCycle(info.cycle)) return;
+        if (info.harvested) { noteHarvest(info.display || k, info.target); return; }
+        addCursed(info.display || k);
+      });
+    }
+    ranking.forEach(r => {
+      if (r && Number(r.wins) >= trigger) addCursed(r.name);
+    });
+    const awakened = cursed.length > 0 || Boolean(harvest);
+    const activeCursed = harvest ? [] : cursed;
+    let headline = '';
+    let subline = '';
+    if (awakened) {
+      headline = 'THE APOCALYPSE HAS HAPPENED';
+      if (activeCursed.length) {
+        subline = activeCursed.map(n => n + ' IS CURSED').join(' · ')
+          + ' - EVERY NEW WIN COSTS 7 WINS UNTIL THE SACRIFICE';
+      } else if (harvest && harvest.collector) {
+        subline = harvest.collector + ' COLLECTED A SOUL AND IS NOW INFERNAL';
+      } else {
+        subline = 'THE SOUL WAS COLLECTED - DOOM IS SEALED THIS CYCLE';
+      }
+    }
+    return { awakened: awakened, cursed: activeCursed, harvest: harvest, headline: headline, subline: subline };
+  }
+  // [doom-curse-pure:end]
+
+
   // Mount shared Wotan Race header menu (single source: widgets/site-nav.js)
   if (window.WotanSiteNav && typeof window.WotanSiteNav.mount === 'function') {
     window.WotanSiteNav.mount('doomNavMount', 'doom', '../');
@@ -70,8 +168,19 @@
     const remaining = Math.max(0, TRIGGER_WINS - leaderWins);
     const pct = Math.min(100, (leaderWins / TRIGGER_WINS) * 100);
     const minsLeft = ((remaining / TRIGGER_WINS) * 60).toFixed(1);
-    const holders = (doom && doom.players && typeof doom.players === 'object') ? Object.keys(doom.players) : [];
-    const awakened = remaining === 0 || holders.length > 0;
+    const curse = resolveDoomCurse({
+      overall: overall,
+      doom: doom,
+      cycleNum: cycleNum,
+      triggerWins: TRIGGER_WINS,
+      ranking: ranking.map(r => ({ name: String(r.winner || r.nickname || ''), wins: seasonWinsOf(r) })),
+      isBanned: isBannedName,
+    });
+    const awakened = curse.awakened;
+    const clockPct = awakened ? 100 : pct;
+    const cursedLineHtml = awakened && curse.subline
+      ? `<div class="bv-dc-cursed-line" style="color:#ff6b5e;font:900 12px Orbitron,sans-serif;letter-spacing:0.08em;line-height:1.35;text-shadow:0 0 10px rgba(255,60,40,.45)">${esc(curse.subline)}</div>`
+      : '';
 
     const trophySvg = `<svg class="bv-dc-trophy-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v2h3v3c0 2.2-1.8 4-4 4h-.3A5 5 0 0 1 13 16.9V19h3v2H8v-2h3v-2.1A5 5 0 0 1 8.3 13H8c-2.2 0-4-1.8-4-4V6h3V4Zm-1 4v1c0 1.1.9 2 2 2h.1A6 6 0 0 1 7 8H6Zm12 0h-1a6 6 0 0 1-1.1 3H16c1.1 0 2-.9 2-2V8Z"/></svg>`;
 
@@ -103,7 +212,7 @@
         <i class="bv-dc-smoke s1" aria-hidden="true"></i>
         <i class="bv-dc-smoke s2" aria-hidden="true"></i>
         <i class="bv-dc-smoke s3" aria-hidden="true"></i>
-        ${buildClockSvg(pct)}
+        ${buildClockSvg(clockPct)}
         <span class="bv-dc-hands-ring" aria-hidden="true">
           <img class="bv-dc-claw c-left" src="../assets/licenses/doom_hands_frame.webp?v=20261223doom3" alt="">
           <img class="bv-dc-claw c-right" src="../assets/licenses/doom_hands_frame.webp?v=20261223doom3" alt="">
@@ -121,15 +230,16 @@
           <a class="bv-dc-rules-btn bv-dc-rules-inline" href="../bayview_live/">SCOREBOARD →</a>
         </div>
         <div class="bv-dc-headline">
-          <strong class="bv-dc-remaining">${awakened ? 'DOOM AWAKENED' : `${fmt(remaining)} WINS TO DOOM`}</strong>
+          <strong class="bv-dc-remaining">${esc(awakened ? curse.headline : `${fmt(remaining)} WINS TO DOOM`)}</strong>
         </div>
+        ${cursedLineHtml}
         <div class="bv-dc-rank-grid">
           ${top5.map((r, i) => `<a class="bv-dc-rank-card${i === 0 ? ' is-p1' : ''}" href="../bayview_live/"><span class="bv-dc-pos">#${i + 1}</span><strong class="bv-dc-nick">${esc(r.winner || r.nickname)}</strong><span class="bv-dc-trophies">${trophySvg}<em>${fmt(seasonWinsOf(r))}</em></span></a>`).join('')}
         </div>
         <div class="bv-dc-bars">
           <div class="bv-dc-bar-box">
             <div class="bv-dc-bar-meta"><span>777 CURSE</span><strong>${fmt(leaderWins)} / 777 (${pct.toFixed(1)}%)</strong></div>
-            <div class="bv-dc-track"><div class="bv-dc-fill" style="width:${pct.toFixed(2)}%"></div></div>
+            <div class="bv-dc-track"><div class="bv-dc-fill" style="width:${clockPct.toFixed(2)}%"></div></div>
           </div>
         </div>
       </div>
@@ -161,7 +271,7 @@
       }),
       ...doomEntries.map(([k, v]) => {
         const info = (v && typeof v === 'object') ? v : {};
-        return `<tr><td><strong>${esc(info.display || k)}</strong></td><td>DOOM (ACTIVE)</td><td>#${esc(info.cycle || 1)}</td><td>${esc(info.harvested ? 'CLAIMED' : 'ACTIVE (-7/RACE)')}</td><td>${esc(info.target || '—')}</td></tr>`;
+        return `<tr><td><strong>${esc(info.display || k)}</strong></td><td>DOOM (ACTIVE)</td><td>#${esc(info.cycle || 1)}</td><td>${esc(info.harvested ? 'CLAIMED' : 'ACTIVE (-7/WIN)')}</td><td>${esc(info.target || '—')}</td></tr>`;
       }),
       ...infEntries.map(([k, v]) => {
         const info = (v && typeof v === 'object') ? v : {};
@@ -435,6 +545,17 @@
     if (!out) return;
 
     const hasArc = !!(telemetryStats && telemetryStats.hasArchive);
+    const calcCycleNum = Math.max(1, Number((calcState.overall && calcState.overall.doomCycleNumber) || 1));
+    const curse = calcState.dirty ? null : resolveDoomCurse({
+      overall: calcState.overall,
+      doom: calcState.doom,
+      cycleNum: calcCycleNum,
+      triggerWins: TRIGGER_WINS,
+      ranking: ((calcState.overall && Array.isArray(calcState.overall.ranking)) ? calcState.overall.ranking : [])
+        .map(r => ({ name: String((r && (r.winner || r.nickname)) || ''), wins: Number((r && r.doomSeasonWins) || 0) })),
+      isBanned: isBannedName,
+    });
+    const curseAwakened = Boolean(curse && curse.awakened);
     if (!hasArc && !calcState.dirty && calcState.model !== 'BINOMIAL') {
       const cached = telemetryStats && ENG.readSimCache(telemetryStats.totalRaces, calcState.cycleLen, calcState.targetWins, calcState.model, calcState.scope);
       if (!cached) {
@@ -443,10 +564,10 @@
         out.innerHTML = `<div class="dm-calc-hero-grid"><div class="dm-calc-kpi-card"><small>CALIBRATING TELEMETRY ARCHIVE</small><div class="dm-calc-prob-row"><strong class="dm-calc-prob-val">...</strong><span class="dm-calc-risk-tag">SYNCING</span></div><div class="dm-calc-sub">Downloading cycle block history to eliminate transient estimates.</div></div><div class="dm-calc-eta-card"><small>ESTIMATED APOCALYPSE DATE &amp; TIME</small><div class="dm-calc-eta-main">SYNCING...</div></div></div>`;
         return;
       }
-      const cp = Number(cached.overallProb || 0);
+      const cp = curseAwakened ? 100 : Number(cached.overallProb || 0);
       const pill = mount.querySelector('#dmCalcStatusPill');
       if (pill) pill.textContent = 'CACHED LIVE · SYNCING ARCHIVE';
-      const cEta = cached.alreadyHit ? 'ACTIVE NOW' : (cached.etaMs ? fmtDateShort(cached.etaMs) : 'BEYOND RESET');
+      const cEta = (curseAwakened || cached.alreadyHit) ? 'ACTIVE NOW' : (cached.etaMs ? fmtDateShort(cached.etaMs) : 'BEYOND RESET');
       out.innerHTML = `<div class="dm-calc-hero-grid"><div class="dm-calc-kpi-card"><small>APOCALYPSE PROBABILITY BEFORE TURN ${fmt(cached.cycleLen)}</small><div class="dm-calc-prob-row"><strong class="dm-calc-prob-val">${cp.toFixed(1)}%</strong><span class="dm-calc-risk-tag">${esc(cached.riskLabel || 'SYNCING')}</span></div><div class="dm-calc-track"><div class="dm-calc-fill" style="width:${Math.min(100, cp).toFixed(2)}%"></div></div><div class="dm-calc-sub">Turns: <strong>${fmt(cached.elapsed)} / ${fmt(cached.cycleLen)}</strong> · Refreshing exact archive blocks...</div></div><div class="dm-calc-eta-card"><small>ESTIMATED APOCALYPSE DATE &amp; TIME (MEDIAN HIT)</small><div class="dm-calc-eta-main">${esc(cEta)}</div></div></div>`;
       return;
     }
@@ -468,8 +589,10 @@
       pill.textContent = calcState.dirty ? `WHAT-IF SIMULATION · ${srcTag}` : `LIVE SYNCED · ${srcTag}`;
     }
 
-    const p = sim.overallProb;
-    const riskLabel = sim.alreadyHit
+    const p = curseAwakened ? 100 : sim.overallProb;
+    const riskLabel = curseAwakened
+      ? 'THE APOCALYPSE HAS HAPPENED'
+      : sim.alreadyHit
       ? 'DOOM AWAKENED'
       : p >= 85 ? 'CRITICAL IMMINENT'
         : p >= 60 ? 'HIGH PROBABILITY'
@@ -490,7 +613,13 @@
       ? `Turn ${fmt(Math.round(sim.elapsed + sim.linearTurnsNeeded))} (beyond ${fmt(sim.cycleLen)})`
       : '—';
 
-    if (sim.alreadyHit) {
+    if (curseAwakened) {
+      mainEtaDateTxt = 'ACTIVE NOW';
+      mainEtaSubTxt = esc(curse.subline);
+      countdownTxt = '0m (777 REACHED)';
+      windowTxt = `Turn ${fmt(sim.elapsed)}`;
+      targetTurnTxt = `Turn ${fmt(sim.elapsed)} / ${fmt(sim.cycleLen)}`;
+    } else if (sim.alreadyHit) {
       mainEtaDateTxt = 'ACTIVE NOW';
       mainEtaSubTxt = `${sim.alreadyHit.name} already holds ${fmt(sim.alreadyHit.w)} / ${fmt(sim.target)} wins.`;
       countdownTxt = '0m (THRESHOLD MET)';

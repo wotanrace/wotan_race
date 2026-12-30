@@ -1360,7 +1360,7 @@
     const khan = continental && hasKhanStatus(name, p);
     const tier = doom ? 'doom' : (valhalla ? 'valhalla' : (infernal ? 'infernal' : (khan ? 'khan' : (continental ? 'continental' : (issued ? (siteClaimed ? 'diamond' : 'racer') : 'pending')))));
     const statusLabel = tier === 'doom' ? 'DOOM' : (tier === 'valhalla' ? 'VALHALLA' : (tier === 'infernal' ? 'INFERNAL' : (tier === 'khan' ? 'KHAN' : (tier === 'continental' ? 'CONT.' : (tier === 'diamond' ? 'DIAMOND' : (tier === 'racer' ? 'VISA' : 'NONE'))))));
-    const code = tier === 'doom' ? '-7 / RACE' : (tier === 'valhalla' ? 'IMMORTAL' : (tier === 'infernal' ? 'IMMUNE' : (issued ? ('WR-' + (discordId ? discordId.slice(-4) : String(p.nickname || name || '').replace(/[^a-z0-9]/gi, '').slice(-4).toUpperCase().padStart(4, '0'))) : '')));
+    const code = tier === 'doom' ? '-7 / WIN' : (tier === 'valhalla' ? 'IMMORTAL' : (tier === 'infernal' ? 'IMMUNE' : (issued ? ('WR-' + (discordId ? discordId.slice(-4) : String(p.nickname || name || '').replace(/[^a-z0-9]/gi, '').slice(-4).toUpperCase().padStart(4, '0'))) : '')));
     return { tier, issued, siteClaimed, continental, khan, doom, infernal, valhalla, statusLabel, goldMultiplier: 1, hasDiscord, hasNation, hasCar, missing, code, discordId, discordHandle, nationality, car, name: String(p.nickname || name || '') };
   }
   function buildLicenseCardHtml(tier, opts) {
@@ -1598,8 +1598,8 @@
       badgeCls = 'is-doom';
       card = buildLicenseCardHtml('doom', {
         name: lic.name || name,
-        code: lic.code || '-7 / RACE',
-        tooltip: (lic.valhalla ? 'VALHALLA + ACTIVE DOOM — Immortal Nordic God wielding 777 DOOM. ' : (lic.infernal ? 'DOOM (Active 777 Curse) + ETERNAL INFERNAL — Former season DOOM re-awakened at 777. ' : '')) + 'DOOM (Tier 6 — The 777 Curse) — First to 777 wins after a 10,000-race reset. 1 lethal harvest/cycle, -7 decay per race until claimed, perpetual rank immunity.',
+        code: lic.code || '-7 / WIN',
+        tooltip: (lic.valhalla ? 'VALHALLA + ACTIVE DOOM — Immortal Nordic God wielding 777 DOOM. ' : (lic.infernal ? 'DOOM (Active 777 Curse) + ETERNAL INFERNAL — Former season DOOM re-awakened at 777. ' : '')) + 'DOOM (Tier 6 — The 777 Curse) — First to 777 wins after a 10,000-race reset. 1 lethal harvest/cycle, -7 decay per win until claimed, perpetual rank immunity.',
       });
     } else if (lic.tier === 'valhalla') {
       badgeCls = 'is-valhalla';
@@ -1664,7 +1664,7 @@
       { key: 'continental', cls: 'is-continental', tag: 'TIER 3', name: 'CONTINENTAL', sample: 'APEX', code: 'WR-4544', desc: 'Requires Diamond. Runs the telemetry extension (throttle, brake, nitrous & angles) for enhanced track heatmaps.' },
       { key: 'twitch', cls: 'is-twitch', tag: 'TIER 4', name: 'TWITCH', sample: 'STREAMER', code: 'WR-4544', desc: 'Requires Continental. Twitch streamer license: live races broadcast with the Wotan overlay and telemetry on stream.' },
       { key: 'khan', cls: 'is-khan', tag: 'TIER 5', name: 'KHAN', sample: 'KHAN', code: 'WR-2027', desc: 'Requires Continental. Registered in Khandestine League 2027 with CSV telemetry submitted in all official league races.' },
-      { key: 'doom', cls: 'is-doom', tag: 'TIER 6', name: 'DOOM', sample: 'REAPER', code: '-7 / RACE', desc: 'The 777 Curse: first to 777 wins per 10k-race cycle. Collect 1 Top 100 soul (Infernals immune), -7 decay per race until sacrificed.' },
+      { key: 'doom', cls: 'is-doom', tag: 'TIER 6', name: 'DOOM', sample: 'REAPER', code: '-7 / WIN', desc: 'The 777 Curse: first to 777 wins per 10k-race cycle. Collect 1 Top 100 soul (Infernals immune), -7 decay per win until sacrificed.' },
       { key: 'infernal', cls: 'is-infernal', tag: 'TIER 7', name: 'INFERNAL', sample: 'LEGEND', code: 'IMMUNE', desc: 'Earned immediately after DOOM completes a Top 100 sacrifice: immortal immunity, never collectable, can still claim DOOM again at 777.' },
       { key: 'valhalla', cls: 'is-valhalla', tag: 'TIER 8', name: 'VALHALLA', sample: 'EINHERJAR', code: 'IMMORTAL', desc: 'Supreme Nordic Immortal Gold: requires INFERNAL + 3 distinct collected souls totaling at least 333 absorbed trophies.' },
     ];
@@ -2950,7 +2950,7 @@
       : (isDoom ? `<span class="bv-doom-tier-pill">TIER 6 // ACTIVE DOOM</span>`
       : (isInf ? `<span class="bv-doom-tier-pill is-infernal-pill">TIER 7 // INFERNAL</span>`
       : `<span class="bv-doom-tier-pill is-unclaimed">UNCURSED VESSEL</span>`)));
-    const badgeCard = buildLicenseCardHtml('doom', { name: isDoom || isInf ? name : '777 CURSE', code: isDoom ? '-7 / RACE' : 'VAULT' });
+    const badgeCard = buildLicenseCardHtml('doom', { name: isDoom || isInf ? name : '777 CURSE', code: isDoom ? '-7 / WIN' : 'VAULT' });
 
     return `<section class="bv-doom-vault" aria-label="DOOM Souls & Death Relics Garage">
       <span class="bv-doom-vault-fog" aria-hidden="true"></span>
@@ -2966,7 +2966,7 @@
         <div class="bv-doom-vault-copy">
           <div class="bv-doom-vault-kicker"><small>TIER 6 // DOOM CRYPT — ${esc(name)}</small>${tierBadge}</div>
           <h3>THE 777 HARVEST VAULT</h3>
-          <p>First to <strong>777 wins</strong> per 10k-race cycle awakens DOOM (-7 decay per unsacrificed race). Collect <strong>1 player in the Top 100 Wotan Rank</strong> (INFERNALS cannot be collected) to freeze their car &amp; immediately become an immortal <strong>INFERNAL</strong>.</p>
+          <p>First to <strong>777 wins</strong> per 10k-race cycle awakens DOOM (-7 decay per unsacrificed win). Collect <strong>1 player in the Top 100 Wotan Rank</strong> (INFERNALS cannot be collected) to freeze their car &amp; immediately become an immortal <strong>INFERNAL</strong>.</p>
           <div class="bv-doom-vault-stats">
             <div class="bv-doom-stat-box"><span>SOULS COLLECTED</span><strong>${arc.souls.length}</strong></div>
             <div class="bv-doom-stat-box"><span>DEATH RELIC CARS</span><strong>${arc.relicCars.length}</strong></div>
