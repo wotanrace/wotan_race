@@ -197,9 +197,13 @@
       const leftMs = d.finishEndsAt ? d.finishEndsAt - nowMs
         : (d.secondsLeft !== null ? d.secondsLeft * 1000 : 60000);
       const winnerName = typeof c.winnerName === 'string' ? c.winnerName.trim() : '';
+      // finishedCount is NOT live (owner cut 2026-12-29 20:58: emitter
+      // POSTs only the 2->4 transition, winner and table close), so never
+      // show it as a counter here; label is the winner or WINNER loading,
+      // countdown is a pure function of finishEndsAt.
       return { phase: d.phase, leftClass: 'is-finishing', leftValue: 'FINISHED',
         rightClass: 'is-finishing',
-        rightLabel: winnerName || (d.finishedCount ? d.finishedCount + ' FINISHED' : 'WINNER'),
+        rightLabel: winnerName || 'WINNER',
         rightValue: formatRaceClock(leftMs) + ' LEFT',
         finishedCount: d.finishedCount, totalRacers: total };
     }
@@ -3022,7 +3026,8 @@
       if (raceRunningLabel) raceRunningLabel.textContent = hero.rightLabel;
       raceRunningVal.textContent = hero.rightValue;
       const bits = [];
-      if (hero.finishedCount !== null && hero.finishedCount !== undefined) bits.push(hero.finishedCount + ' finished');
+      // No 'N finished' bit: finishedCount only arrives on the 2->4
+      // transition / winner / table-close POSTs, it is not a live counter.
       if (hero.totalRacers) bits.push(hero.totalRacers + ' racers');
       raceRunningPill.title = bits.join(' · ');
     }
