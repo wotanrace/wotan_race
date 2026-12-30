@@ -1823,7 +1823,8 @@
           ? `<img class="bv-collected-car-flag" src="https://flagcdn.com/w160/${esc(got.countryCode)}.png" alt="${esc(got.countryCode.toUpperCase())}" loading="lazy">`
           : '';
         const inner = `${got.image ? `<img class="bv-featured-car-img is-collected-car-img" src="${esc(got.image)}" alt="${esc(got.carLabel)} collected from ${esc(got.victim)}" loading="lazy">` : ''}<span class="bv-featured-car-name">${esc(got.carLabel)}${got.plate ? ` · ${esc(got.plate)}` : ''}</span><span class="bv-collected-car-owner">${flag}<strong>${esc(got.victim)}</strong></span>`;
-        return `<div class="bv-featured-car-slot is-filled is-collected" title="Collected from ${esc(got.victim)}">${inner}</div>`;
+        const video = collectedCarVideoFor(name, got.victim);
+        return `<div class="bv-featured-car-slot is-filled is-collected${video ? ' has-collected-video' : ''}" title="Collected from ${esc(got.victim)}">${inner}${video ? collectedVideoOverlayHtml(video) : ''}</div>`;
       }
       const feat = featured[i - collected.length];
       const car = feat ? feat.car : '';
@@ -1837,6 +1838,92 @@
         : `<div class="bv-featured-car-slot${car ? ' is-filled' : ' is-empty'}">${inner}</div>`;
     }).join('');
     return `<section class="bv-featured-cars"><header class="bv-featured-cars-head"><h3>COLLECTED CARS</h3><span>${filled}/3</span></header><div class="bv-featured-cars-row">${slots}</div></section>`;
+  }
+  /* COLLECTED-CAR VIDEO (owner order 2026-12-30 19:05): hover over the
+     collected car shows PLAY + caption; play opens the TikTok embed inside
+     a frame over the profile (the slot is far too small for a vertical
+     video). Explicit collector|victim -> video map, fail-closed: any
+     other pair renders exactly as before. The TikTok iframe is created
+     only on play click (zero weight before); hover/focus only preconnects.
+     Touch: first tap on the slot reveals PLAY, tap on PLAY opens. */
+  const COLLECTED_CAR_VIDEOS = {
+    'kireee|animosity-': { videoId: '7725011683047001352', caption: 'Kireee recorded his own perspective sacrificing Animosity- 💀' },
+  };
+  function collectedCarVideoFor(collector, victim) {
+    const key = String(collector || '').trim().toLowerCase() + '|' + String(victim || '').trim().toLowerCase();
+    return COLLECTED_CAR_VIDEOS[key] || null;
+  }
+  function collectedVideoOverlayHtml(video) {
+    return `<div class="bv-collected-video-overlay"><button type="button" class="bv-collected-video-play" data-collected-video-play="${esc(video.videoId)}" data-collected-video-caption="${esc(video.caption)}" aria-label="Play video: ${esc(video.caption)}"><span class="bv-collected-video-play-icon" aria-hidden="true"></span><span class="bv-collected-video-play-label">PLAY</span></button><p class="bv-collected-video-caption">${esc(video.caption)}</p></div>`;
+  }
+  let collectedVideoPreconnected = false;
+  function preconnectCollectedVideo() {
+    if (collectedVideoPreconnected) return;
+    collectedVideoPreconnected = true;
+    const link = document.createElement('link');
+    link.rel = 'preconnect';
+    link.href = 'https://www.tiktok.com';
+    document.head.appendChild(link);
+  }
+  function closeCollectedVideo(modal) {
+    const back = modal._bvVideoReturnFocus;
+    modal.remove();
+    document.removeEventListener('keydown', modal._bvVideoOnKey, true);
+    if (back && document.body.contains(back)) back.focus();
+  }
+  function openCollectedVideo(playBtn) {
+    document.querySelectorAll('.bv-collected-video-modal').forEach(m => closeCollectedVideo(m));
+    const videoId = String(playBtn.dataset.collectedVideoPlay || '').replace(/[^0-9]/g, '');
+    if (!videoId) return;
+    const caption = String(playBtn.dataset.collectedVideoCaption || '');
+    const modal = document.createElement('div');
+    modal.className = 'bv-collected-video-modal';
+    modal.setAttribute('role', 'dialog');
+    modal.setAttribute('aria-modal', 'true');
+    modal.setAttribute('aria-label', caption);
+    modal.innerHTML = `<div class="bv-collected-video-frame"><button type="button" class="bv-collected-video-close" aria-label="Close video">&times;</button><div class="bv-collected-video-embed"><iframe src="https://www.tiktok.com/embed/v2/${videoId}" title="${esc(caption)}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><p class="bv-collected-video-modal-caption">${esc(caption)}</p></div>`;
+    modal._bvVideoReturnFocus = playBtn;
+    modal._bvVideoOnKey = event => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      event.stopPropagation();
+      closeCollectedVideo(modal);
+    };
+    modal.addEventListener('click', event => {
+      if (event.target === modal || event.target.closest('.bv-collected-video-close')) closeCollectedVideo(modal);
+    });
+    document.addEventListener('keydown', modal._bvVideoOnKey, true);
+    document.body.appendChild(modal);
+    modal.querySelector('.bv-collected-video-close').focus();
+  }
+  if (!window.__bvCollectedVideoWired) {
+    window.__bvCollectedVideoWired = true;
+    document.addEventListener('mouseover', event => {
+      if (event.target.closest && event.target.closest('.has-collected-video')) preconnectCollectedVideo();
+    });
+    document.addEventListener('focusin', event => {
+      const play = event.target.closest && event.target.closest('[data-collected-video-play]');
+      if (!play) return;
+      preconnectCollectedVideo();
+      /* keyboard focus only: a touch tap also focuses the button, and
+         revealing here would let that same first tap open the video */
+      const slot = play.closest('.has-collected-video');
+      if (slot && play.matches(':focus-visible')) slot.classList.add('is-video-revealed');
+    });
+    document.addEventListener('click', event => {
+      const hoverCapable = Boolean(window.matchMedia && window.matchMedia('(hover: hover)').matches);
+      const play = event.target.closest && event.target.closest('[data-collected-video-play]');
+      if (play) {
+        const slot = play.closest('.has-collected-video');
+        const revealed = Boolean(slot && slot.classList.contains('is-video-revealed'));
+        if (!revealed && !hoverCapable) { if (slot) slot.classList.add('is-video-revealed'); return; }
+        openCollectedVideo(play);
+        return;
+      }
+      const slot = event.target.closest && event.target.closest('.has-collected-video');
+      document.querySelectorAll('.has-collected-video.is-video-revealed').forEach(s => { if (s !== slot) s.classList.remove('is-video-revealed'); });
+      if (slot && !hoverCapable) slot.classList.toggle('is-video-revealed');
+    });
   }
   function openFeaturedPicker(kind) {
     document.getElementById('bvFeaturedPickerModal')?.remove();

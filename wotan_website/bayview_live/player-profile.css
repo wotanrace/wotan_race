@@ -1338,6 +1338,28 @@ button.bv-featured-car-slot:hover .bv-featured-car-plus{color:#ff4b53}
 .bv-collected-car-flag{width:26px;height:18px;object-fit:cover;border-radius:3px;flex:0 0 auto}
 .bv-collected-car-owner strong{font:800 11px Orbitron,sans-serif;letter-spacing:.05em;color:#f3f4f6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bv-featured-car-name{font:700 11px 'Exo 2',sans-serif;line-height:1.25}
+/* COLLECTED-CAR VIDEO (owner order 2026-12-30 19:05): hover/focus/tap
+   reveals PLAY + caption over the collected car; play opens the TikTok
+   embed in a vertical frame over the profile. */
+.bv-collected-video-overlay{position:absolute;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;padding:10px;background:linear-gradient(180deg,rgba(5,7,11,.62),rgba(5,7,11,.93));opacity:0;pointer-events:none;transition:opacity .18s ease}
+.bv-featured-car-slot.has-collected-video:hover .bv-collected-video-overlay,.bv-featured-car-slot.has-collected-video:focus-within .bv-collected-video-overlay,.bv-featured-car-slot.has-collected-video.is-video-revealed .bv-collected-video-overlay{opacity:1}
+.bv-collected-video-play{display:flex;flex-direction:column;align-items:center;gap:5px;padding:0;border:0;background:none;color:#fff;cursor:pointer;font:inherit;pointer-events:none}
+.bv-featured-car-slot.has-collected-video:hover .bv-collected-video-play,.bv-featured-car-slot.has-collected-video:focus-within .bv-collected-video-play,.bv-featured-car-slot.has-collected-video.is-video-revealed .bv-collected-video-play{pointer-events:auto}
+.bv-collected-video-play-icon{width:42px;height:42px;border-radius:50%;border:2px solid #fff;background:rgba(227,33,42,.92);display:grid;place-items:center;box-shadow:0 4px 18px rgba(0,0,0,.55)}
+.bv-collected-video-play-icon::before{content:"";margin-left:4px;border-style:solid;border-width:8px 0 8px 14px;border-color:transparent transparent transparent #fff}
+.bv-collected-video-play:hover .bv-collected-video-play-icon{background:#e3212a;transform:scale(1.06)}
+.bv-collected-video-play-label{font:800 11px Orbitron,sans-serif;letter-spacing:.22em;text-shadow:0 1px 4px #000}
+.bv-collected-video-play:focus-visible{outline:2px solid #e3212a;outline-offset:4px;border-radius:8px}
+.bv-collected-video-caption{margin:0;color:#f3f4f6;font:600 10px/1.35 'Exo 2',sans-serif;text-align:center;text-shadow:0 1px 4px #000}
+.bv-collected-video-modal{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:16px;background:rgba(5,7,11,.86);backdrop-filter:blur(5px)}
+.bv-collected-video-frame{position:relative;width:min(420px,92vw,calc((100dvh - 130px)*.5625));border:1px solid #7a1d22;border-radius:14px;background:#0b0e16;padding:10px;box-shadow:0 18px 60px rgba(0,0,0,.7)}
+.bv-collected-video-embed{aspect-ratio:9/16;border-radius:10px;overflow:hidden;background:#000}
+.bv-collected-video-embed iframe{width:100%;height:100%;border:0;display:block}
+.bv-collected-video-modal-caption{margin:10px 4px 2px;color:#f3f4f6;font:600 13px/1.4 'Exo 2',sans-serif;text-align:center}
+.bv-collected-video-close{position:absolute;top:-14px;right:-14px;z-index:2;width:36px;height:36px;border-radius:50%;border:1px solid #3a4256;background:#141926;color:#fff;font-size:20px;line-height:1;cursor:pointer}
+.bv-collected-video-close:hover{border-color:#e3212a;color:#ff4b53}
+.bv-collected-video-close:focus-visible{outline:2px solid #e3212a;outline-offset:2px}
+@media(max-width:640px){.bv-collected-video-modal{padding:10px}.bv-collected-video-close{top:-10px;right:-6px}}
 .bv-profile-status-box.is-clickable{cursor:pointer}
 .bv-profile-status-box.is-clickable:focus-visible{outline:2px solid #e3212a;outline-offset:2px}
 .bv-mortal-chip{padding:3px 8px;border-radius:999px;font:800 9px Orbitron,sans-serif;letter-spacing:.08em;border:1px solid #3a4256;color:#aeb6c8}
