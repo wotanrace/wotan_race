@@ -3870,7 +3870,26 @@
         const ranked = rankByDisplayMainWins(source);
         return q ? ranked.filter(p => String(p.winner).toLowerCase().includes(q)) : ranked;
       }
+      /* DOOM 10K FILTER = COLLECTOR ONLY (owner order 2026-12-30):
+         once the DOOM event is closed for the current 10,000-race
+         cycle (a soul harvest exists), the DOOM 10K filter shows
+         only the collector; every other driver is out of THIS
+         filter only. The collector is derived from the harvest
+         (soulEventState: overall doomCurse.harvest and/or backend
+         getSoulCollectorState harvests), never hardcoded, so the
+         next cycle's collector is picked up by himself. While the
+         event is still open, and again at the cycle reset
+         (totalRaces >= cycle end / next cycle), the DOOM ranking
+         lists everyone as before. Other filters never reach this
+         gate with sortBy 'doom', so they stay untouched. The
+         search box still intersects: searching another name in
+         the closed DOOM filter yields no rows. */
+      const doomSoulState = state.sortBy === 'doom'
+        ? soulEventState(state.data || {}) : null;
+      const doomCollectorOnly = Boolean(doomSoulState &&
+        doomSoulState.closed && doomSoulState.collectorKey);
       const base = source.filter(p => {
+        if (doomCollectorOnly && !isSoulCollectorName(p.winner, doomSoulState)) return false;
         if (!q) return true;
         return String(p.winner).toLowerCase().includes(q);
       });
