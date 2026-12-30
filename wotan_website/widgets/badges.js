@@ -115,39 +115,220 @@
     '.wr-badge-twitch .wr-badge-svg{filter:drop-shadow(0 0 4px rgba(145,70,255,.55))}',
     '.wr-badge-liga .wr-badge-svg{filter:drop-shadow(0 0 4px rgba(217,4,41,.55))}',
     '.wr-badge-unverified .wr-badge-svg{filter:drop-shadow(0 0 4px rgba(255,140,26,.45))}',
-    '.wr-badge-overlay{position:fixed;inset:0;z-index:99990;background:rgba(3,4,8,.72);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:18px}',
-    '.wr-badge-card{position:relative;max-width:400px;width:100%;background:linear-gradient(160deg,#14161d,#0a0b10);border:1px solid rgba(255,255,255,.14);border-radius:14px;padding:26px 24px 22px;color:#e8eaf0;font-family:"Exo 2",Arial,sans-serif;box-shadow:0 24px 60px rgba(0,0,0,.7);text-align:center}',
+    '.wr-badge-overlay{position:fixed;inset:0;z-index:99990;background:rgba(3,4,8,.72);backdrop-filter:blur(3px);display:flex;overflow-y:auto;padding:18px;box-sizing:border-box}',
+    '.wr-badge-dialog{position:relative;margin:auto;width:min(980px,100%);color:#e8eaf0;font-family:"Exo 2",Arial,sans-serif;text-align:center;outline:none}',
+    '.wr-badge-dialog .wr-badge-driver{color:#c9cedb;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;text-shadow:0 1px 4px rgba(0,0,0,.8)}',
+    '.wr-badge-carousel{position:relative;overflow-x:auto;overflow-y:hidden;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.25) transparent;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}',
+    '.wr-badge-track{display:flex;gap:18px;width:max-content;padding:26px calc(50% - min(170px,36vw));box-sizing:border-box}',
+    '.wr-badge-carousel::-webkit-scrollbar{height:6px}',
+    '.wr-badge-carousel::-webkit-scrollbar-thumb{background:rgba(255,255,255,.25);border-radius:999px}',
+    '.wr-badge-carousel::-webkit-scrollbar-track{background:transparent}',
+    '.wr-badge-card{position:relative;flex:0 0 min(340px,72vw);width:min(340px,72vw);display:flex;flex-direction:column;padding:30px 14px 38px;border-radius:14px;background:linear-gradient(160deg,color-mix(in srgb,var(--wr-frame,#95aac0) 92%,#fff 8%) 0%,var(--wr-frame,#95aac0) 42%,color-mix(in srgb,var(--wr-frame,#95aac0) 68%,#1b2029 32%) 100%);box-shadow:0 6px 18px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(0,0,0,.35);overflow:hidden;box-sizing:border-box;opacity:.4;transform:scale(.88);z-index:1;scroll-snap-align:center;cursor:pointer;transition:opacity .35s ease,transform .35s ease,box-shadow .35s ease;outline:none}',
+    '.wr-badge-card.is-active{opacity:1;transform:scale(1);z-index:5;box-shadow:0 24px 60px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(0,0,0,.35);cursor:default}',
+    '.wr-badge-card:focus-visible{outline:2px solid #fff;outline-offset:3px}',
+    '.wr-badge-slot{position:absolute;top:12px;left:50%;transform:translateX(-50%);width:64px;height:10px;border-radius:999px;background:#0d0f14;box-shadow:inset 0 1px 2px #000,0 1px 0 rgba(255,255,255,.25);z-index:3}',
+    '.wr-badge-inner{position:relative;z-index:1;flex:1 1 auto;display:flex;flex-direction:column;align-items:center;padding:20px 18px 16px;border-radius:12px;background:radial-gradient(circle at 50% 22%,color-mix(in srgb,var(--wr-accent,#60a5fa) 24%,var(--wr-bg,#142a46) 76%) 0%,var(--wr-bg,#142a46) 62%,color-mix(in srgb,var(--wr-bg,#142a46) 70%,#000 30%) 100%);border:1px solid color-mix(in srgb,var(--wr-accent,#60a5fa) 32%,transparent 68%);overflow:hidden;text-align:center;box-sizing:border-box}',
     '.wr-badge-card .wr-badge-big{display:flex;justify-content:center;margin-bottom:12px}',
-    '.wr-badge-card h3{margin:0 0 4px;font-family:Orbitron,"Exo 2",sans-serif;font-size:19px;letter-spacing:.06em;text-transform:uppercase}',
-    '.wr-badge-card .wr-badge-tag{margin:0 0 14px;font-size:11px;letter-spacing:.28em;color:#9aa3b2}',
+    '.wr-badge-card h3{margin:0 0 8px;font-family:Orbitron,"Exo 2",sans-serif;font-size:19px;letter-spacing:.06em;text-transform:uppercase;color:#fff}',
+    '.wr-badge-card .wr-badge-tag{margin:0 0 14px;padding:4px 12px;border:1px solid color-mix(in srgb,var(--wr-accent,#60a5fa) 75%,#fff 25%);border-radius:4px;background:color-mix(in srgb,var(--wr-accent,#60a5fa) 22%,rgba(0,0,0,.6) 78%);color:#fff;font:800 10px Orbitron,sans-serif;letter-spacing:.22em;text-align:center}',
     '.wr-badge-card p{margin:0 0 12px;font-size:14px;line-height:1.55;color:#c9cedb;text-align:left}',
-    '.wr-badge-card .wr-badge-how{border-top:1px solid rgba(255,255,255,.1);padding-top:12px}',
+    '.wr-badge-card .wr-badge-how{margin-top:auto;width:100%;box-sizing:border-box;border-top:1px solid rgba(255,255,255,.1);padding-top:12px}',
     '.wr-badge-card .wr-badge-how b{color:#fff}',
-    '.wr-badge-card .wr-badge-driver{color:#9aa3b2;font-size:12px;letter-spacing:.14em;text-transform:uppercase;margin-bottom:10px}',
-    '.wr-badge-close{position:absolute;top:8px;right:12px;border:0;background:none;color:#9aa3b2;font-size:24px;cursor:pointer;line-height:1;padding:4px}',
+    '.wr-badge-footer{position:absolute;right:0;bottom:10px;left:0;z-index:2;text-align:center;color:rgba(15,18,24,.78);font:900 10px Orbitron,sans-serif;letter-spacing:.12em;text-shadow:0 1px 0 rgba(255,255,255,.3)}',
+    '.wr-badge-close{position:absolute;top:0;right:0;z-index:10;border:0;background:none;color:#9aa3b2;font-size:28px;cursor:pointer;line-height:1;padding:6px 8px;text-shadow:0 1px 4px rgba(0,0,0,.8)}',
     '.wr-badge-close:hover{color:#fff}',
-    '.wr-badge-all{display:inline-block;margin-top:6px;padding:9px 18px;border-radius:999px;background:#e10600;color:#fff;text-decoration:none;font-weight:700;font-size:13px;letter-spacing:.08em}',
-    '.wr-badge-all:hover{background:#ff1e14}'
+    '.wr-badge-all{display:inline-block;margin-top:2px;padding:9px 18px;border-radius:999px;background:#e10600;color:#fff;text-decoration:none;font-weight:700;font-size:13px;letter-spacing:.08em}',
+    '.wr-badge-all:hover{background:#ff1e14}',
+    '@media (prefers-reduced-motion:reduce){.wr-badge-card{transition:none}}'
   ].join('\n');
   document.head.appendChild(style);
+
+  /* Popup = carousel with every badge in DEFS (same order as /badges/).
+     The clicked badge opens centered, in front, full opacity; the rest
+     sit smaller behind at low opacity. Hover (fine pointer only), click,
+     tap and keyboard focus all bring a card to the front AND center it. */
+  var POPUP_ORDER = ['verified', 'continental', 'twitch', 'liga', 'unverified'];
+  /* Frame/accent/bg per badge, from the seal colors already in DEFS;
+     card language mirrors .bv-ach-card in player-profile.css. */
+  var POPUP_THEME = {
+    verified: { frame: '#2f80ff', accent: '#2f80ff', bg: '#142a46' },
+    continental: { frame: '#d4af37', accent: '#d4af37', bg: '#171106' },
+    twitch: { frame: '#9146ff', accent: '#9146ff', bg: '#1e1033' },
+    liga: { frame: '#d90429', accent: '#d90429', bg: '#2b060b' },
+    unverified: { frame: '#8a94a6', accent: '#ff8c1a', bg: '#1a1e27' }
+  };
+  var popup = null;
+
+  function hoverCapable() {
+    try { return window.matchMedia('(hover: hover) and (pointer: fine)').matches; } catch (e) { return false; }
+  }
+  function reducedMotion() {
+    try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; }
+  }
+  function cardOf(badgeKey) {
+    if (!popup) return null;
+    for (var i = 0; i < popup.cards.length; i++) {
+      if (popup.cards[i].getAttribute('data-wr-badge-card') === badgeKey) return popup.cards[i];
+    }
+    return null;
+  }
+  function centerLeft(card) {
+    return card.offsetLeft + card.offsetWidth / 2 - popup.carousel.clientWidth / 2;
+  }
+  function activate(badgeKey, opts) {
+    opts = opts || {};
+    if (!popup || !DEFS[badgeKey]) return;
+    var card = cardOf(badgeKey); if (!card) return;
+    popup.active = badgeKey;
+    popup.cards.forEach(function (c) {
+      var on = c === card;
+      c.classList.toggle('is-active', on);
+      if (on) c.setAttribute('aria-current', 'true'); else c.removeAttribute('aria-current');
+    });
+    popup.all.href = '/badges/#' + badgeKey;
+    popup.dialog.setAttribute('aria-label', DEFS[badgeKey].name);
+    if (opts.center !== false) {
+      var left = centerLeft(card);
+      var smooth = opts.smooth !== false && !reducedMotion();
+      /* Guard: while the carousel slides the card to the middle, other
+         cards pass under a stationary cursor and fire mouseenter. Ignore
+         hover activation until the slide settles (scrollend shortens the
+         guard), so the active card stays active instead of cascading. */
+      if (smooth && Math.abs(left - popup.carousel.scrollLeft) > 2) {
+        popup.activatedAt = Date.now();
+        popup.guardUntil = Date.now() + 700;
+        popup.guardX = popup.pointerX; popup.guardY = popup.pointerY;
+      }
+      popup.carousel.scrollTo({ left: left, behavior: smooth ? 'smooth' : 'auto' });
+    }
+    if (opts.focus) card.focus({ preventScroll: true });
+  }
+  function hoverActivate(card, e) {
+    if (!popup || !hoverCapable()) return;
+    var badgeKey = card.getAttribute('data-wr-badge-card');
+    if (badgeKey === popup.active) return;
+    if (Date.now() < popup.guardUntil) return;
+    popup.pointerX = e.clientX; popup.pointerY = e.clientY;
+    activate(badgeKey);
+  }
+  function settleNearest() {
+    if (!popup) return;
+    /* A stale scrollend from the previous slide can land just after a
+       new activation, while the carousel is still at the old card.
+       Settling then would revert to that card; ignore it. */
+    if (Date.now() - popup.activatedAt < 250) return;
+    /* Slide finished: hover may work again (short buffer for the final
+       mouseenter fired by the last frame of the slide). */
+    popup.guardUntil = Math.min(popup.guardUntil, Date.now() + 60);
+    var mid = popup.carousel.scrollLeft + popup.carousel.clientWidth / 2;
+    var best = null, bestDist = Infinity;
+    popup.cards.forEach(function (c) {
+      var dist = Math.abs(c.offsetLeft + c.offsetWidth / 2 - mid);
+      if (dist < bestDist) { bestDist = dist; best = c; }
+    });
+    /* Manual swipe/scroll: the card that settled in the middle becomes
+       the active one. After a programmatic slide this is already active. */
+    if (best && best.getAttribute('data-wr-badge-card') !== popup.active) {
+      activate(best.getAttribute('data-wr-badge-card'));
+    }
+  }
 
   function openPopup(badgeKey, nick) {
     var d = DEFS[badgeKey]; if (!d) return;
     closePopup();
     var ov = document.createElement('div');
     ov.className = 'wr-badge-overlay';
-    ov.innerHTML = '<div class="wr-badge-card" role="dialog" aria-modal="true" aria-label="' + esc(d.name) + '">'
+    var cards = POPUP_ORDER.map(function (k) {
+      var b = DEFS[k], t = POPUP_THEME[k];
+      return '<article class="wr-badge-card' + (k === badgeKey ? ' is-active' : '') + '" data-wr-badge-card="' + k + '" tabindex="0" role="button" aria-label="' + esc(b.name) + '"'
+        + ' style="--wr-frame:' + t.frame + ';--wr-accent:' + t.accent + ';--wr-bg:' + t.bg + '">'
+        + '<span class="wr-badge-slot" aria-hidden="true"></span>'
+        + '<div class="wr-badge-inner">'
+        + '<div class="wr-badge-big">' + svg(k, 84) + '</div>'
+        + '<h3>' + esc(b.name) + '</h3><p class="wr-badge-tag">' + esc(b.tag) + '</p>'
+        + '<p>' + esc(b.desc) + '</p>'
+        + '<p class="wr-badge-how"><b>How to get it:</b> ' + esc(b.how) + '</p>'
+        + '</div><div class="wr-badge-footer">WOTAN RACE</div></article>';
+    }).join('');
+    ov.innerHTML = '<div class="wr-badge-dialog" role="dialog" aria-modal="true" tabindex="-1" aria-label="' + esc(d.name) + '">'
       + '<button type="button" class="wr-badge-close" aria-label="Close">&times;</button>'
-      + '<div class="wr-badge-big">' + svg(badgeKey, 72) + '</div>'
       + (nick ? '<div class="wr-badge-driver">' + esc(nick) + '</div>' : '')
-      + '<h3>' + esc(d.name) + '</h3><p class="wr-badge-tag">' + esc(d.tag) + '</p>'
-      + '<p>' + esc(d.desc) + '</p>'
-      + '<p class="wr-badge-how"><b>How to get it:</b> ' + esc(d.how) + '</p>'
+      + '<div class="wr-badge-carousel"><div class="wr-badge-track">' + cards + '</div></div>'
       + '<a class="wr-badge-all" href="/badges/#' + badgeKey + '">ALL BADGES</a></div>';
-    ov.addEventListener('click', function (e) { if (e.target === ov || e.target.closest('.wr-badge-close')) closePopup(); });
     document.body.appendChild(ov);
+    popup = {
+      ov: ov,
+      dialog: ov.querySelector('.wr-badge-dialog'),
+      carousel: ov.querySelector('.wr-badge-carousel'),
+      cards: Array.prototype.slice.call(ov.querySelectorAll('[data-wr-badge-card]')),
+      all: ov.querySelector('.wr-badge-all'),
+      active: badgeKey, activatedAt: 0, guardUntil: 0, guardX: 0, guardY: 0, pointerX: 0, pointerY: 0
+    };
+    ov.addEventListener('click', function (e) {
+      if (e.target === ov || e.target.closest('.wr-badge-close')) { closePopup(); return; }
+      var card = e.target.closest ? e.target.closest('[data-wr-badge-card]') : null;
+      if (card) activate(card.getAttribute('data-wr-badge-card'), { focus: true });
+    });
+    popup.cards.forEach(function (card) {
+      card.addEventListener('mouseenter', function (e) { hoverActivate(card, e); });
+      card.addEventListener('focus', function () {
+        /* Defer to the next frame: the browser scroll-into-view for the
+           focused card runs after the focus event and would cancel the
+           smooth centering (scrollend would then settle back to the
+           previous card). Center once that scroll is done. */
+        requestAnimationFrame(function () {
+          if (popup && document.activeElement === card &&
+              card.getAttribute('data-wr-badge-card') !== popup.active) {
+            activate(card.getAttribute('data-wr-badge-card'));
+          }
+        });
+      });
+      card.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          activate(card.getAttribute('data-wr-badge-card'));
+        }
+      });
+    });
+    ov.addEventListener('mousemove', function (e) {
+      if (!popup) return;
+      popup.pointerX = e.clientX; popup.pointerY = e.clientY;
+      /* Intent after a slide: a card that slid under a stationary cursor
+         was ignored by the guard and mouseenter will not refire. If the
+         pointer then deliberately moves inside that card, activate it. */
+      if (!hoverCapable() || Date.now() < popup.guardUntil) return;
+      var card = e.target.closest ? e.target.closest('[data-wr-badge-card]') : null;
+      if (!card || card.getAttribute('data-wr-badge-card') === popup.active) return;
+      var dx = e.clientX - popup.guardX, dy = e.clientY - popup.guardY;
+      if (dx * dx + dy * dy > 28 * 28) hoverActivate(card, e);
+    });
+    ov.addEventListener('keydown', function (e) {
+      if (!popup || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+      e.preventDefault();
+      var i = POPUP_ORDER.indexOf(popup.active) + (e.key === 'ArrowRight' ? 1 : -1);
+      if (i < 0) i = 0;
+      if (i > POPUP_ORDER.length - 1) i = POPUP_ORDER.length - 1;
+      activate(POPUP_ORDER[i], { focus: true });
+    });
+    if ('onscrollend' in window) {
+      popup.carousel.addEventListener('scrollend', settleNearest);
+    } else {
+      var settleTimer = null;
+      popup.carousel.addEventListener('scroll', function () {
+        clearTimeout(settleTimer);
+        settleTimer = setTimeout(settleNearest, 160);
+      });
+    }
+    activate(badgeKey, { smooth: false });
+    popup.dialog.focus({ preventScroll: true });
   }
-  function closePopup() { var ov = document.querySelector('.wr-badge-overlay'); if (ov) ov.remove(); }
+  function closePopup() {
+    popup = null;
+    var ov = document.querySelector('.wr-badge-overlay'); if (ov) ov.remove();
+  }
+  window.addEventListener('resize', function () {
+    if (popup) activate(popup.active, { smooth: false });
+  });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') closePopup(); });
   document.addEventListener('click', function (e) {
     var btn = e.target.closest ? e.target.closest('[data-wotan-badge]') : null;
