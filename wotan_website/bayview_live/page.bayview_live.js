@@ -292,6 +292,89 @@
   // (login/password). Verified list (Discord) intersected with claimed
   // site accounts. Kireee-type (Discord only, no site account) = VISA, no seal.
   const VERIFIED_DRIVERS = new Set(['1nfernal','_mono','_toxicvenom_','ali_reigns','amroo_9','anxietyandyou','driffer','el_yahir','firebitek','flyzzz','fsavage972','gimjeongeun','hisokarb','hitoribocchi','itzlordbull','j0gr','jayctrs','kailee','kaishir0u','kh0nshu','kicr3b0s','kire','kix_34','metelow','mrrebel','nastyanismo','negggyyy','nocci_magadavo','noi','santana','scandalouz','scharnhorst','sealicuh','shakespear','skadi','suzuna tsuzuri','toninot','u2br-jackson','wangan_emperor','wotan_race','zinci']);
+  // [badgekeep-pure:start]
+  // Last-good union helpers (badgekeep1): a partial/empty/late source
+  // never erases a badge, profile field or country that is already
+  // known. Removal only happens on an explicit, complete signal; none
+  // of the current payloads carry one, so merges here only ever add.
+  function badgeKeepKey(n) { return String(n || '').trim().toLowerCase(); }
+  function mergeVerifiedNames(current, verifiedNames, claimedNames) {
+    const out = new Set();
+    (current || []).forEach(n => { const k = badgeKeepKey(n); if (k) out.add(k); });
+    if (!Array.isArray(verifiedNames) || !Array.isArray(claimedNames)) return out;
+    const claimed = new Set(claimedNames.map(badgeKeepKey).filter(Boolean));
+    verifiedNames.forEach(n => {
+      const k = badgeKeepKey(n);
+      if (k && claimed.has(k)) out.add(k);
+    });
+    return out;
+  }
+  function isDiscordSourceProfile(p) {
+    const s = String((p && p.source) || '').trim().toUpperCase();
+    return s === 'DISCORD' || s.startsWith('DISCORD_REG_');
+  }
+  function hasChangeCountryTrigger(p) {
+    if (!p || typeof p !== 'object') return false;
+    if (p.changeCountry === true || p.countryChange === true) return true;
+    const trig = String(p.countryChangeTrigger || p.changeCountryTrigger || '').trim().toUpperCase();
+    return trig === 'CHANGE COUNTRY';
+  }
+  function mergeProfileRecord(current, next) {
+    if (!current || typeof current !== 'object') return next;
+    if (!next || typeof next !== 'object') return current;
+    const curTs = Date.parse(String(current.updatedAt || '')) || 0;
+    const nextTs = Date.parse(String(next.updatedAt || '')) || 0;
+    const curDiscord = isDiscordSourceProfile(current);
+    const nextDiscord = isDiscordSourceProfile(next);
+    const incomingWins = nextTs > curTs || (nextTs === curTs && (nextDiscord || !curDiscord));
+    const merged = Object.assign({}, current);
+    Object.keys(next).forEach(k => {
+      const v = next[k];
+      const empty = v === '' || v === null || v === undefined || (Array.isArray(v) && !v.length);
+      if (empty) return; // a partial record never blanks a known field
+      if (incomingWins || merged[k] === '' || merged[k] === null || merged[k] === undefined) merged[k] = v;
+    });
+    // Country lock (owner rule 2026-12-30): once a country is known it
+    // never changes from a partial/old source. It only changes with the
+    // player's explicit CHANGE COUNTRY trigger, or when a DISCORD
+    // registration record corrects a non-DISCORD claim (Kix_34:
+    // Ukraine/DISCORD must win over Dominica from an in-game chat claim).
+    const knownCountry = String(current.nationality || '').trim();
+    const nextCountry = String(next.nationality || '').trim();
+    if (knownCountry && nextCountry && knownCountry.toLowerCase() !== nextCountry.toLowerCase()
+        && !hasChangeCountryTrigger(next) && !(nextDiscord && !curDiscord)) {
+      merged.nationality = current.nationality;
+      if (current.countryCode) merged.countryCode = current.countryCode;
+      else delete merged.countryCode;
+    }
+    if (nextCountry && (hasChangeCountryTrigger(next) || (nextDiscord && !curDiscord))) {
+      merged.nationality = next.nationality;
+      if (next.countryCode) merged.countryCode = next.countryCode;
+    }
+    if (nextDiscord && !curDiscord) {
+      merged.source = next.source;
+      if (next.discordId) merged.discordId = next.discordId;
+      if (next.discordHandle) merged.discordHandle = next.discordHandle;
+    }
+    // A DISCORD registration identity is never downgraded by a claim.
+    if (curDiscord && !nextDiscord) {
+      merged.source = current.source;
+      if (current.discordId) merged.discordId = current.discordId;
+      if (current.discordHandle) merged.discordHandle = current.discordHandle;
+    }
+    if (current.nickname && !merged.nickname) merged.nickname = current.nickname;
+    merged.updatedAt = nextTs > curTs ? next.updatedAt : current.updatedAt;
+    return merged;
+  }
+  // [badgekeep-pure:end]
+  const VERIFIED_CACHE_KEY = 'wotan_bv_verified_drivers_v1';
+  try {
+    const cachedVerified = JSON.parse(localStorage.getItem(VERIFIED_CACHE_KEY) || 'null');
+    if (Array.isArray(cachedVerified)) cachedVerified.forEach(n => { const k = badgeKeepKey(n); if (k) VERIFIED_DRIVERS.add(k); });
+  } catch (_) {}
+  function saveVerifiedCache() {
+    try { if (VERIFIED_DRIVERS.size) localStorage.setItem(VERIFIED_CACHE_KEY, JSON.stringify(Array.from(VERIFIED_DRIVERS))); } catch (_) {}
+  }
   const apiBase = String((window.WOTAN_CONFIG || {}).APPS_SCRIPT_URL || '').trim();
 
   /* MAIN-WINS-TRANSFER:BEGIN
@@ -670,24 +753,30 @@
     fetch('https://quiet-credit-fb04.wotanrace.workers.dev/verified-drivers').then((r) => r.json()).catch(() => null),
     apiBase ? fetch(apiBase + '?action=claimedDrivers').then((r) => r.json()).catch(() => null) : Promise.resolve(null)
   ]).then(([ver, cl]) => {
-    if (!ver || !cl || !Array.isArray(cl.claimed)) return;
-    const claimed = new Set(cl.claimed.map((n) => String(n).trim().toLowerCase()));
-    VERIFIED_DRIVERS.clear();
-    (ver.nicknames || []).forEach((n) => {
-      const k = String(n).trim().toLowerCase();
-      if (claimed.has(k) && !(window.WotanExcommGuard && window.WotanExcommGuard.isExcommunicado(k))) VERIFIED_DRIVERS.add(k); /* EXCOMMUNICADO sobrepoe Diamond */
-    });
+    if (!ver || !cl || !Array.isArray(cl.claimed) || !Array.isArray(ver.nicknames)) return;
+    // Last-good union (badgekeep1): a partial verified/claimed answer
+    // never erases a seal that already showed. EXCOMMUNICADO still
+    // overrides at render time in isVerifiedDriver.
+    mergeVerifiedNames(VERIFIED_DRIVERS, ver.nicknames, cl.claimed)
+      .forEach(k => VERIFIED_DRIVERS.add(k));
+    saveVerifiedCache();
+    document.dispatchEvent(new CustomEvent('wotan-verified-loaded'));
   }).catch(() => {});
-  function isVerifiedDriver(prof) {
-    if (!prof) return false;
-    if (window.WotanExcommGuard && window.WotanExcommGuard.isExcommunicado(prof.nickname)) return false;
-    return VERIFIED_DRIVERS.has(String(prof.nickname || '').trim().toLowerCase());
+  function isVerifiedDriver(prof, name) {
+    const nick = String((prof && prof.nickname) || name || '').trim();
+    if (!nick) return false;
+    if (window.WotanExcommGuard && window.WotanExcommGuard.isExcommunicado(nick)) return false;
+    return VERIFIED_DRIVERS.has(nick.toLowerCase());
   }
-  function verifiedSealHtml(prof) {
+  function verifiedSealHtml(prof, name) {
     // All driver badges (Verified/Diamond, internal Not Verified,
     // Continental, Twitch, Liga Clandestina) — see widgets/badges.js.
-    if (window.WotanBadges) return window.WotanBadges.htmlFor(prof && prof.nickname, { verified: isVerifiedDriver(prof) });
-    return '';
+    // The seal keys off the nickname, never off the profile record
+    // existing: a partial profiles source (prof === null) must not
+    // make a known seal disappear (badgekeep1).
+    const nick = String((prof && prof.nickname) || name || '').trim();
+    if (!nick || !window.WotanBadges) return '';
+    return window.WotanBadges.htmlFor(nick, { verified: isVerifiedDriver(prof, nick) });
   }
 
 
@@ -2020,9 +2109,16 @@
     }
     function saveProfilesCache(profiles) {
       try {
-        if (profiles && typeof profiles === 'object' && Object.keys(profiles).length) {
-          localStorage.setItem(PROFILES_CACHE_KEY, JSON.stringify(profiles));
-        }
+        if (!profiles || typeof profiles !== 'object' || !Object.keys(profiles).length) return;
+        // Last-good union (badgekeep1): the cache only ever grows.
+        // A partial state can never overwrite a fuller cache, and a
+        // poisoned cache record heals field-by-field (country lock
+        // included) instead of shrinking the known profiles.
+        const existing = loadProfilesCache();
+        const merged = Object.assign({}, existing);
+        Object.keys(profiles).forEach(k => { merged[k] = mergeProfileRecord(merged[k], profiles[k]); });
+        if (Object.keys(merged).length < Object.keys(existing).length) return;
+        localStorage.setItem(PROFILES_CACHE_KEY, JSON.stringify(merged));
       } catch (_) {}
     }
 
@@ -2233,7 +2329,7 @@
       const topRows = agg.players.length ? agg.players.map((p, idx) => `
         <div class="bv-country-player-row">
           <span class="bv-rank-badge ${rankClass(idx + 1)}">#${idx + 1}</span>
-          <span class="bv-country-player-name"><button type="button" class="bv-driver-name-only" data-player-profile="${esc(p.name)}" title="Open ${esc(p.name)} profile">${esc(p.name)}</button>${verifiedSealHtml(p.prof)}<small>${esc(minifyCarName(p.car) || p.car || '—')}${p.bestTime ? ' · BEST ' + esc(formatRaceTime(p.bestTime)) : ''}</small></span>
+          <span class="bv-country-player-name"><button type="button" class="bv-driver-name-only" data-player-profile="${esc(p.name)}" title="Open ${esc(p.name)} profile">${esc(p.name)}</button>${verifiedSealHtml(p.prof, p.name)}<small>${esc(minifyCarName(p.car) || p.car || '—')}${p.bestTime ? ' · BEST ' + esc(formatRaceTime(p.bestTime)) : ''}</small></span>
           <span class="bv-country-player-wins">🏆 ${esc(p.wins.toLocaleString('en-US'))}</span>
         </div>`).join('')
         : '<div class="bv-empty">No ranked drivers for this country yet.</div>';
@@ -2332,7 +2428,7 @@
             <td class="bv-driver-cell"><div class="bv-driver-stack"><span class="bv-driver-name-row"><span class="bv-country-row-name">${esc(a.name)}</span></span><span class="bv-driver-nat-sub">${a.players.length} ${a.players.length === 1 ? 'PLAYER' : 'PLAYERS'} · ${esc((a.total / Math.max(1, aggs.reduce((s, x) => s + x.total, 0)) * 100).toFixed(1))}% OF COUNTRY TROPHIES</span></div></td>
             <td class="bv-td-wins"><div class="bv-win-bar-wrap"><span class="bv-mono">🏆 ${esc(a.total.toLocaleString('en-US'))}</span><span class="bv-win-bar-track"><span class="bv-win-bar-fill" style="width:${widthPct}%"></span></span></div></td>
             <td class="bv-mono">${esc(a.players.length)}</td>
-            <td class="bv-driver-cell">${top ? `<button type="button" class="bv-driver-name-only" data-player-profile="${esc(top.name)}" title="Open ${esc(top.name)} profile">${esc(top.name)}</button>${verifiedSealHtml(top.prof)} <span class="bv-mono bv-country-top-wins">🏆 ${esc(top.wins.toLocaleString('en-US'))}</span>` : '—'}</td>
+            <td class="bv-driver-cell">${top ? `<button type="button" class="bv-driver-name-only" data-player-profile="${esc(top.name)}" title="Open ${esc(top.name)} profile">${esc(top.name)}</button>${verifiedSealHtml(top.prof, top.name)} <span class="bv-mono bv-country-top-wins">🏆 ${esc(top.wins.toLocaleString('en-US'))}</span>` : '—'}</td>
           </tr>`;
         }).join('') : '<tr><td colspan="6" class="bv-empty">No country matches this filter.</td></tr>';
       }
@@ -2698,27 +2794,25 @@
       renderRankingViews();
       if (state.data) renderLastRaceAndHistory();
     }
+    // badgekeep1: seals paint as soon as their data lands, and coming
+    // back to the tab/window repaints from the same last-good state
+    // (no refetch, so the seal count is identical before/after).
+    document.addEventListener('wotan-badges-loaded', rerenderProfileViews);
+    document.addEventListener('wotan-verified-loaded', rerenderProfileViews);
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) rerenderProfileViews(); });
+    window.addEventListener('pageshow', () => rerenderProfileViews());
 
     function mergeProfiles(incoming, saveToDisk) {
       if (!incoming || typeof incoming !== 'object' || !Object.keys(incoming).length) return;
       const merged = Object.assign({}, state.profiles || {});
       Object.keys(incoming).forEach(key => {
-        const current = merged[key];
-        const next = incoming[key];
-        if (!current) {
-          merged[key] = next;
-          return;
-        }
-        const curTs = Date.parse(String(current.updatedAt || '')) || 0;
-        const nextTs = Date.parse(String(next.updatedAt || '')) || 0;
-        if (nextTs > curTs) {
-          merged[key] = next;
-        } else if (nextTs === curTs && (isDiscordRegistrationProfile(next) || !isDiscordRegistrationProfile(current))) {
-          merged[key] = next;
-        }
+        // Field-by-field last-good merge: partial/newer records never
+        // blank known fields, downgrade a DISCORD identity or change
+        // a locked country (badgekeep1).
+        merged[key] = mergeProfileRecord(merged[key], incoming[key]);
       });
       Object.keys(localClaimOverrides).forEach(key => {
-        if (!isDiscordRegistrationProfile(merged[key])) merged[key] = localClaimOverrides[key];
+        merged[key] = mergeProfileRecord(merged[key], localClaimOverrides[key]);
       });
       state.profiles = merged;
       state.profilesLoaded = true;
@@ -3158,8 +3252,8 @@
           if (profObj && nick) {
             const k = String(nick).trim().toLowerCase();
             if (!isDiscordRegistrationProfile(state.profiles[k])) {
-              localClaimOverrides[k] = profObj;
-              state.profiles[k] = profObj;
+              state.profiles[k] = mergeProfileRecord(state.profiles[k], profObj);
+              localClaimOverrides[k] = state.profiles[k];
               state.profilesLoaded = true;
               saveProfilesCache(state.profiles);
               rerenderProfileViews();
@@ -3775,7 +3869,7 @@
             <div class="bv-lw-runner-top">
               ${lwTrophyHtml(posNum)}
               <span class="bv-lw-name-stack">
-                <span class="bv-lw-runner-name-row"><span class="bv-lw-runner-name bv-profile-clickable" data-player-profile="${esc(rName)}" tabindex="0" role="button" aria-label="Open ${esc(rName)} profile" title="${esc(rName)}">${esc(rName)}</span>${runnerBanned ? '' : verifiedSealHtml(rProf)}</span>
+                <span class="bv-lw-runner-name-row"><span class="bv-lw-runner-name bv-profile-clickable" data-player-profile="${esc(rName)}" tabindex="0" role="button" aria-label="Open ${esc(rName)} profile" title="${esc(rName)}">${esc(rName)}</span>${runnerBanned ? '' : verifiedSealHtml(rProf, rName)}</span>
                 <span class="bv-lw-sub">${esc(rNat)}${rProf && rProf.car ? ' · ' + esc(rCar) : ''}</span>
               </span>
             </div>
@@ -3810,7 +3904,7 @@
                 <div class="bv-lw-winner-row">
                   <span class="bv-lw-rank1-trophy-wrap" aria-label="#1 Winner">${lwTrophyHtml(1)}</span>
                   <span class="bv-lw-name-stack">
-                    <div id="bvLwWinnerName" class="bv-lw-name${(!isBannedDriverName(lastRace.winner) && lastRace.winner) ? ' bv-profile-clickable" data-player-profile="' + esc(lastRace.winner) + '" tabindex="0" role="button" aria-label="Open ' + esc(lastRace.winner) + ' profile' : ''}" title="${esc(isBannedDriverName(lastRace.winner) ? CENSORED_LABEL : (lastRace.winner || '--'))}"><span class="bv-lw-winner-name-text">${esc(isBannedDriverName(lastRace.winner) ? CENSORED_LABEL : (lastRace.winner || '--'))}</span>${isBannedDriverName(lastRace.winner) ? '' : verifiedSealHtml(prof)}</div>
+                    <div id="bvLwWinnerName" class="bv-lw-name${(!isBannedDriverName(lastRace.winner) && lastRace.winner) ? ' bv-profile-clickable" data-player-profile="' + esc(lastRace.winner) + '" tabindex="0" role="button" aria-label="Open ' + esc(lastRace.winner) + ' profile' : ''}" title="${esc(isBannedDriverName(lastRace.winner) ? CENSORED_LABEL : (lastRace.winner || '--'))}"><span class="bv-lw-winner-name-text">${esc(isBannedDriverName(lastRace.winner) ? CENSORED_LABEL : (lastRace.winner || '--'))}</span>${isBannedDriverName(lastRace.winner) ? '' : verifiedSealHtml(prof, lastRace.winner)}</div>
                     ${winnerSubHtml}
                     <span class="bv-lw-wintime-inline">Win Time <strong>${esc(lastRace.winnerTime || '--')}</strong></span>
                   </span>
@@ -4397,7 +4491,7 @@ ${streaksMode
                 return `<tr class="bv-recent-race-row">
                   <td class="bv-td-pos"><span class="bv-rank-badge">#${esc(raceNum || '--')}</span></td>
                   <td class="bv-td-flag">${flagCellHtml}</td>
-                  <td class="bv-driver-cell"><div class="bv-driver-stack"><span class="bv-driver-name-row"><button type="button" class="bv-driver-name-only" data-player-profile="${esc(winner)}" title="Open ${esc(winner)} profile">${esc(winner)}</button>${verifiedSealHtml(prof)}</span><span class="bv-driver-nat-sub">${natSub}</span></div></td>
+                  <td class="bv-driver-cell"><div class="bv-driver-stack"><span class="bv-driver-name-row"><button type="button" class="bv-driver-name-only" data-player-profile="${esc(winner)}" title="Open ${esc(winner)} profile">${esc(winner)}</button>${verifiedSealHtml(prof, winner)}</span><span class="bv-driver-nat-sub">${natSub}</span></div></td>
                   <td class="bv-table-prof-td bv-td-car">${carTdHtml}</td>
                   <td class="bv-mono bv-td-recent-time bv-time-cell">${formatRaceTimeHtml(bestTime)}</td>
                   <td class="bv-mono bv-recent-diff bv-td-recent-time bv-time-cell ${diffClass}">${esc(diffText)}</td>
@@ -4423,7 +4517,7 @@ ${streaksMode
                 return `<tr class="${rank <= 3 ? 'bv-row-' + rank : ''}">
                   <td class="bv-td-pos"><span class="bv-rank-badge ${rankClass(rank)}">${esc('#' + rank)}</span></td>
                   <td class="bv-td-flag">${flagCellHtml}</td>
-                  <td class="bv-driver-cell"><div class="bv-driver-stack"><span class="bv-driver-name-row"><button type="button" class="bv-driver-name-only" data-player-profile="${esc(p.winner)}" title="Open ${esc(p.winner)} profile">${esc(p.winner)}</button>${verifiedSealHtml(prof)}</span><span class="bv-driver-nat-sub">${natSub}</span></div></td>
+                  <td class="bv-driver-cell"><div class="bv-driver-stack"><span class="bv-driver-name-row"><button type="button" class="bv-driver-name-only" data-player-profile="${esc(p.winner)}" title="Open ${esc(p.winner)} profile">${esc(p.winner)}</button>${verifiedSealHtml(prof, p.winner)}</span><span class="bv-driver-nat-sub">${natSub}</span></div></td>
                   <td class="bv-table-prof-td bv-td-car">${carTdHtml}</td>
                   <td class="bv-mono bv-streak-current ${streak.currentStreak ? 'is-active' : ''}">${esc(currentLabel)}</td>
                   <td class="bv-mono bv-streak-best">${esc(bestLabel)}<small>#${esc(streak.recordStartRaceNumber || '—')}–#${esc(streak.recordEndRaceNumber || '—')}</small></td>
@@ -4463,7 +4557,7 @@ ${streaksMode
                 <tr class="${rCls}${!skullsMode && isSoulCollectorName(p.winner, soulState) ? ' is-soul-collector-row' : ''}">
                   <td class="bv-td-pos"><span class="bv-rank-badge ${badgeCls}">${esc('#' + r)}</span></td>
                   <td class="bv-td-flag">${flagCellHtml}</td>
-                  <td class="bv-driver-cell"><div class="bv-driver-stack"><span class="bv-driver-name-row"><button type="button" class="bv-driver-name-only${!skullsMode && isSoulCollectorName(p.winner, soulState) ? ' is-soul-collector' : ''}" data-player-profile="${esc(p.winner)}" title="Open ${esc(p.winner)} profile">${skullsMode ? esc(p.winner) : buildSoulCollectorNameHtml(p.winner, soulState, 'sm')}</button>${verifiedSealHtml(prof)}${collectedChipHtml(p.winner)}</span><span class="bv-driver-nat-sub">${natSub}</span></div></td>
+                  <td class="bv-driver-cell"><div class="bv-driver-stack"><span class="bv-driver-name-row"><button type="button" class="bv-driver-name-only${!skullsMode && isSoulCollectorName(p.winner, soulState) ? ' is-soul-collector' : ''}" data-player-profile="${esc(p.winner)}" title="Open ${esc(p.winner)} profile">${skullsMode ? esc(p.winner) : buildSoulCollectorNameHtml(p.winner, soulState, 'sm')}</button>${verifiedSealHtml(prof, p.winner)}${collectedChipHtml(p.winner)}</span><span class="bv-driver-nat-sub">${natSub}</span></div></td>
                   <td class="bv-table-prof-td bv-td-car">${carTdHtml}</td>
                   ${!skullsMode && !streaksMode ? `<td class="bv-td-wins">
                     <div class="bv-win-trophy-wrap">

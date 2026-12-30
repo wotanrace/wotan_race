@@ -209,15 +209,102 @@
     }
   }
   hydrateInstantCaches();
-  let liveVerifiedSet = null;
-  Promise.all([
+  // [badgekeep-pure:start]
+  // Last-good union helpers (badgekeep1): a partial/empty/late source
+  // never erases a badge, profile field or country that is already
+  // known. Removal only happens on an explicit, complete signal; none
+  // of the current payloads carry one, so merges here only ever add.
+  function badgeKeepKey(n) { return String(n || '').trim().toLowerCase(); }
+  function mergeVerifiedNames(current, verifiedNames, claimedNames) {
+    const out = new Set();
+    (current || []).forEach(n => { const k = badgeKeepKey(n); if (k) out.add(k); });
+    if (!Array.isArray(verifiedNames) || !Array.isArray(claimedNames)) return out;
+    const claimed = new Set(claimedNames.map(badgeKeepKey).filter(Boolean));
+    verifiedNames.forEach(n => {
+      const k = badgeKeepKey(n);
+      if (k && claimed.has(k)) out.add(k);
+    });
+    return out;
+  }
+  function isDiscordSourceProfile(p) {
+    const s = String((p && p.source) || '').trim().toUpperCase();
+    return s === 'DISCORD' || s.startsWith('DISCORD_REG_');
+  }
+  function hasChangeCountryTrigger(p) {
+    if (!p || typeof p !== 'object') return false;
+    if (p.changeCountry === true || p.countryChange === true) return true;
+    const trig = String(p.countryChangeTrigger || p.changeCountryTrigger || '').trim().toUpperCase();
+    return trig === 'CHANGE COUNTRY';
+  }
+  function mergeProfileRecord(current, next) {
+    if (!current || typeof current !== 'object') return next;
+    if (!next || typeof next !== 'object') return current;
+    const curTs = Date.parse(String(current.updatedAt || '')) || 0;
+    const nextTs = Date.parse(String(next.updatedAt || '')) || 0;
+    const curDiscord = isDiscordSourceProfile(current);
+    const nextDiscord = isDiscordSourceProfile(next);
+    const incomingWins = nextTs > curTs || (nextTs === curTs && (nextDiscord || !curDiscord));
+    const merged = Object.assign({}, current);
+    Object.keys(next).forEach(k => {
+      const v = next[k];
+      const empty = v === '' || v === null || v === undefined || (Array.isArray(v) && !v.length);
+      if (empty) return; // a partial record never blanks a known field
+      if (incomingWins || merged[k] === '' || merged[k] === null || merged[k] === undefined) merged[k] = v;
+    });
+    // Country lock (owner rule 2026-12-30): once a country is known it
+    // never changes from a partial/old source. It only changes with the
+    // player's explicit CHANGE COUNTRY trigger, or when a DISCORD
+    // registration record corrects a non-DISCORD claim (Kix_34:
+    // Ukraine/DISCORD must win over Dominica from an in-game chat claim).
+    const knownCountry = String(current.nationality || '').trim();
+    const nextCountry = String(next.nationality || '').trim();
+    if (knownCountry && nextCountry && knownCountry.toLowerCase() !== nextCountry.toLowerCase()
+        && !hasChangeCountryTrigger(next) && !(nextDiscord && !curDiscord)) {
+      merged.nationality = current.nationality;
+      if (current.countryCode) merged.countryCode = current.countryCode;
+      else delete merged.countryCode;
+    }
+    if (nextCountry && (hasChangeCountryTrigger(next) || (nextDiscord && !curDiscord))) {
+      merged.nationality = next.nationality;
+      if (next.countryCode) merged.countryCode = next.countryCode;
+    }
+    if (nextDiscord && !curDiscord) {
+      merged.source = next.source;
+      if (next.discordId) merged.discordId = next.discordId;
+      if (next.discordHandle) merged.discordHandle = next.discordHandle;
+    }
+    // A DISCORD registration identity is never downgraded by a claim.
+    if (curDiscord && !nextDiscord) {
+      merged.source = current.source;
+      if (current.discordId) merged.discordId = current.discordId;
+      if (current.discordHandle) merged.discordHandle = current.discordHandle;
+    }
+    if (current.nickname && !merged.nickname) merged.nickname = current.nickname;
+    merged.updatedAt = nextTs > curTs ? next.updatedAt : current.updatedAt;
+    return merged;
+  }
+  // [badgekeep-pure:end]
+  const VERIFIED_SEED_SET = new Set(['1nfernal','_mono','_toxicvenom_','ali_reigns','amroo_9','anxietyandyou','driffer','el_yahir','firebitek','flyzzz','fsavage972','gimjeongeun','hisokarb','hitoribocchi','itzlordbull','j0gr','jayctrs','kailee','kaishir0u','kh0nshu','kicr3b0s','kire','kix_34','metelow','mrrebel','nastyanismo','negggyyy','nocci_magadavo','noi','santana','scandalouz','scharnhorst','sealicuh','shakespear','skadi','suzuna tsuzuri','toninot','u2br-jackson','wangan_emperor','wotan_race','zinci']);
+  const VERIFIED_CACHE_KEY = 'wotan_bv_verified_drivers_v1';
+  // Seed + last-good cache paint the seal on the first frame; the live
+  // answer only ever adds names (badgekeep1), so the header seal can
+  // never appear and then vanish on a tab switch or reopen.
+  let liveVerifiedSet = new Set(VERIFIED_SEED_SET);
+  try {
+    const cachedVerified = JSON.parse(localStorage.getItem(VERIFIED_CACHE_KEY) || 'null');
+    if (Array.isArray(cachedVerified)) cachedVerified.forEach(n => { const k = badgeKeepKey(n); if (k) liveVerifiedSet.add(k); });
+  } catch (_) {}
+  let verifiedSettled = false;
+  const verifiedReadyPromise = Promise.all([
     fetch('https://quiet-credit-fb04.wotanrace.workers.dev/verified-drivers').then(r => r.ok ? r.json() : null).catch(() => null),
     apiUrl() ? fetch(apiUrl() + '?action=claimedDrivers').then(r => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null)
   ]).then(([ver, cl]) => {
-    if (!ver || !cl || !Array.isArray(cl.claimed)) return;
-    const claimed = new Set(cl.claimed.map(x => String(x || '').trim().toLowerCase()));
-    liveVerifiedSet = new Set((ver.nicknames || []).map(x => String(x || '').trim().toLowerCase()).filter(k => claimed.has(k) && !(window.WotanExcommGuard && window.WotanExcommGuard.isExcommunicado(k)))); /* EXCOMMUNICADO sobrepoe Diamond */
-  }).catch(() => {});
+    verifiedSettled = true;
+    if (!ver || !cl || !Array.isArray(cl.claimed) || !Array.isArray(ver.nicknames)) return;
+    liveVerifiedSet = mergeVerifiedNames(liveVerifiedSet, ver.nicknames, cl.claimed);
+    try { if (liveVerifiedSet.size) localStorage.setItem(VERIFIED_CACHE_KEY, JSON.stringify(Array.from(liveVerifiedSet))); } catch (_) {}
+    document.dispatchEvent(new CustomEvent('wotan-verified-loaded'));
+  }).catch(() => { verifiedSettled = true; });
   const COLD_SEED = {"excomm":{"rules":[{"id":"madkilla","label":"mad_killa","exact":["madkilla","mad_killa","madkilla_yt","killa_mad","mad_123_kill"],"required_groups":[["\\bmad(?:d)?\\b","^mad","mad$"],["\\bkill(?:a|ah|er|z|s)?\\b","(?<!s)killa?(?:er|z|s)?"]],"compound_pairs":[["mad","kill"]],"category":"cheater","goldMultiplier":1},{"id":"tulipsniper","label":"TulipSniper","exact":["tulipsniper","tulipsn1per","tulip_sniper","tulip_sn1per","tulip sniper","tulip sn1per","snipertulip","sn1pertulip","tulipsniper_yt","tulip_sniper_br","tulip1sniper"],"required_groups":[["\\btul[i1l]p(?:s|z)?\\b","tul[i1l]p"],["\\bsn[i1l]p(?:er|3r|ah|a|z|s)?\\b","sn[i1l]p(?:er|3r|a|z|s)?"]],"compound_pairs":[["tulip","snip"],["snip","tulip"]],"category":"cheater","goldMultiplier":1},{"id":"ezragebait","label":"ezragebait","exact":["ezragebait","ez_ragebait","ezrage_bait","ez_rage_bait","ezrageba1t","ezrageb8","ragebait","rage_bait","rageba1t","rageb8","ragebait_ez","ezragebait_yt","ezragebait_br","ez_rage","ezrage"],"required_groups":[["\\brage\\b","r[a4@]g[e3]"],["\\bb[a4@][i1l]t\\b","b[a4@][i1l]t","b8"]],"compound_pairs":[["rage","bait"],["bait","rage"],["ez","rage"]],"category":"cheater","goldMultiplier":1},{"id":"auto_domtore","label":"DOM_TORE","exact":["DOM_TORE","domtore"],"required_groups":[],"compound_pairs":[],"category":"cheater","goldMultiplier":2},{"id":"auto_domt0re","label":"DOM_T0RE","exact":["DOM_T0RE","domt0re"],"required_groups":[],"compound_pairs":[],"category":"cheater","goldMultiplier":2},{"id":"auto_yourdoomt0re","label":"Your_DOOM_T0RE","exact":["Your_DOOM_T0RE","yourdoomt0re"],"required_groups":[],"compound_pairs":[],"category":"cheater","goldMultiplier":2},{"id":"auto_zorayz","label":"Zorayz","exact":["Zorayz","zorayz"],"required_groups":[],"compound_pairs":[],"category":"cheater","goldMultiplier":1},{"id":"auto_mistanugz","label":"Mista__Nugz","exact":["Mista__Nugz","mistanugz"],"required_groups":[],"compound_pairs":[],"category":"cheater","goldMultiplier":3},{"id":"auto_drakkarus","label":"Drakkarus","exact":["Drakkarus","drakkarus"],"required_groups":[],"compound_pairs":[],"category":"cheater","goldMultiplier":2},{"id":"auto_krawella","label":"krawella","exact":["krawella"],"required_groups":[],"compound_pairs":[],"category":"cheater","goldMultiplier":1,"effectiveFromMs":1798476650349},{"id":"auto_sonofagun","label":"Sonofagun","exact":["Sonofagun","sonofagun"],"required_groups":[],"compound_pairs":[],"category":"cheater","goldMultiplier":1,"effectiveFromMs":1798492687790},{"id":"auto_treav0r8507","label":"treav0r8507","exact":["treav0r8507"],"required_groups":[],"compound_pairs":[],"category":"cheater","goldMultiplier":3,"effectiveFromMs":1798527559000}],"nicknames":[]},"claimed":["1312k","1deyan2deisyan","1nfernal","2226","4ndre","_mono","_toxicsmoke_","_toxicvenom_","aasdadsd","ali_reigns","amroo_9","animosity-","antao","anxietyandyou","billy510","blooddamon","btwsm","checkpilot4989","cupsey","don_glug_glug","driffer","el_yahir","f2q2","firebitek","flyzzz","fozer","fsavage972","ghostweed","gimjeongeun","grifon","gt0","hayoss","heenoi","hisokarb","hitman366","hitoribocchi","itzlordbull","j0gr","jasmine_j2k","jayctrs","jeff091506","jon4h","jonta12","jontaa","jose006","k1r","kailee","kaishir0u","kh0nshu","kicr3b0s","kire","kix_34","metelow","mrrebel","nastyanismo","naxitoelbroko","negggyyy","nixyjuppie","nmos","nocci_magadavo","noi","nyvi","perigonw","prabro","r34ct","rickandm0rty","roadrunnermf","rokta","rycooper","sadf","santana","satuu","scandalouz","scharnhorst","sealicuh","senpairakku","shakespear","shirakamifubuki","silverwolf999","skadi","smokeracer3601","smokev2","st0ney","strycandrew","stuart_little","suzuna tsuzuri","tenssi","tequilafestival","test","test4","tiohsonic","toninot","tr herosper","u2br-jackson","v0id","v0id_","venon_systempro","viltrumite","vorcaro","vullnerali","vulnerali","wangan_emperor","wotan__race","wotan_race","xakatonix711","xarelltoo","xthegrezzo","yuurei","zero","zev3","zinci"]};
   if (!excommData) excommData = { rules: COLD_SEED.excomm.rules, nicknames: COLD_SEED.excomm.nicknames, resets: [], _loadedAt: 0 };
   if (!claimedSet) claimedSet = new Set(COLD_SEED.claimed);
@@ -705,8 +792,10 @@
     const baseFetch = fetchLive.then(live => {
       if (live && live.ok && live.seeded && Array.isArray(live.definitions)) {
         const now = Date.now();
-        achievementsData = { definitions: live.definitions, seeded: true, updatedAt: live.updatedAt || '', _loadedAt: now };
-        writeJsonCache(ACH_CACHE_KEY, { at: now, seeded: true, updatedAt: live.updatedAt || '', definitions: live.definitions });
+        if (!achievementsData || live.definitions.length >= (achievementsData.definitions || []).length) {
+          achievementsData = { definitions: live.definitions, seeded: true, updatedAt: live.updatedAt || '', _loadedAt: now };
+          writeJsonCache(ACH_CACHE_KEY, { at: now, seeded: true, updatedAt: live.updatedAt || '', definitions: live.definitions });
+        } else if (achievementsData) achievementsData._loadedAt = now;
         return achievementsData;
       }
       return fetch(fallbackUrl, { cache: forceFresh ? 'no-store' : 'default' })
@@ -714,8 +803,10 @@
         .then(d => {
           if (d && Array.isArray(d.definitions)) {
             const now = Date.now();
-            achievementsData = { definitions: d.definitions, seeded: false, updatedAt: d.updatedAt || '', _loadedAt: now };
-            writeJsonCache(ACH_CACHE_KEY, { at: now, seeded: false, updatedAt: d.updatedAt || '', definitions: d.definitions });
+            if (!achievementsData || d.definitions.length >= (achievementsData.definitions || []).length) {
+              achievementsData = { definitions: d.definitions, seeded: false, updatedAt: d.updatedAt || '', _loadedAt: now };
+              writeJsonCache(ACH_CACHE_KEY, { at: now, seeded: false, updatedAt: d.updatedAt || '', definitions: d.definitions });
+            } else if (achievementsData) achievementsData._loadedAt = now;
             return achievementsData;
           }
           return achievementsData || { definitions: [], _loadedAt: Date.now() };
@@ -2004,7 +2095,8 @@
           .then(r => (r.ok ? r.json() : null))
           .then(d => {
             if (d && d.ok && Array.isArray(d.claimed)) {
-              claimedSet = new Set(d.claimed.map(x => String(x || '').trim().toLowerCase()).filter(Boolean));
+              if (!claimedSet) claimedSet = new Set();
+              d.claimed.forEach(x => { const k = String(x || '').trim().toLowerCase(); if (k) claimedSet.add(k); });
               writeJsonCache(CLAIMED_CACHE_KEY, { at: Date.now(), claimed: Array.from(claimedSet) });
               return claimedSet;
             }
@@ -2056,7 +2148,7 @@
     // Site + Discord cross-checked drivers (2026-12-27): Diamond even while
     // the worker auto-link has not written their discordId yet. Keep in sync
     // with VERIFIED_DRIVERS in page.bayview_live.js.
-    const VERIFIED_SITE_DISCORD = new Set(['1nfernal','_mono','_toxicvenom_','ali_reigns','amroo_9','anxietyandyou','driffer','el_yahir','firebitek','flyzzz','fsavage972','gimjeongeun','hisokarb','hitoribocchi','itzlordbull','j0gr','jayctrs','kailee','kaishir0u','kh0nshu','kicr3b0s','kire','kix_34','metelow','mrrebel','nastyanismo','negggyyy','nocci_magadavo','noi','santana','scandalouz','scharnhorst','sealicuh','shakespear','skadi','suzuna tsuzuri','toninot','u2br-jackson','wangan_emperor','wotan_race','zinci']);
+    const VERIFIED_SITE_DISCORD = VERIFIED_SEED_SET;
     const verifiedSiteDiscord = liveVerifiedSet ? liveVerifiedSet.has(String(p.nickname || name || '').trim().toLowerCase()) : VERIFIED_SITE_DISCORD.has(String(p.nickname || name || '').trim().toLowerCase());
     const hasDiscord = /^\d{17,20}$/.test(discordId) || verifiedSiteDiscord;
     const hasNation = Boolean(nationality);
@@ -4701,6 +4793,18 @@
         hydrateAchievementMedia();
       }
     }).catch(() => {});
+    if (!verifiedSettled || !(window.WotanBadges && window.WotanBadges.isLoaded())) {
+      const refreshSeals = () => {
+        if (!isAlive()) return;
+        if (activeTab === 'overview') renderTab();
+        else refreshPersistentBanner();
+      };
+      verifiedReadyPromise.then(refreshSeals).catch(() => {});
+      document.addEventListener('wotan-badges-loaded', function onBadgesLoaded() {
+        document.removeEventListener('wotan-badges-loaded', onBadgesLoaded);
+        refreshSeals();
+      });
+    }
     loadFastRecords(currentName, false).then(records => {
       if (!isAlive() || !records) return;
       profileRecords = records;

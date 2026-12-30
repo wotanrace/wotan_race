@@ -48,6 +48,29 @@
   var ORDER = ['continental', 'twitch', 'liga'];
   var lists = { continental: new Set(), twitch: new Set(), liga: new Set() };
   var loaded = false;
+  /* [badgekeep-pure:start]
+     Last-good union: a partial/empty badges.json never erases a known
+     seal. Lists seed from the local last-good cache so seals paint on
+     the first frame, and every fetch only ever adds names. */
+  function mergeBadgeLists(current, incoming) {
+    var out = {}, total = 0;
+    ORDER.forEach(function (bk) {
+      out[bk] = new Set(current && current[bk] ? Array.from(current[bk]) : []);
+      var add = incoming && Array.isArray(incoming[bk]) ? incoming[bk] : [];
+      add.forEach(function (n) { var k = key(n); if (k) out[bk].add(k); });
+      total += out[bk].size;
+    });
+    return { lists: out, total: total };
+  }
+  /* [badgekeep-pure:end] */
+  var BADGE_LISTS_CACHE_KEY = 'wotan_badge_lists_v1';
+  try {
+    var cachedLists = JSON.parse(localStorage.getItem(BADGE_LISTS_CACHE_KEY) || 'null');
+    if (cachedLists && typeof cachedLists === 'object') {
+      var seeded = mergeBadgeLists(lists, cachedLists);
+      if (seeded.total > 0) { lists = seeded.lists; loaded = true; }
+    }
+  } catch (e) {}
 
   function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
   function key(nick) { return String(nick || '').trim().toLowerCase(); }
@@ -95,7 +118,15 @@
     var tryNext = function (i) {
       if (i >= urls.length) return Promise.resolve(false);
       return fetch(urls[i]).then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) {
-        ORDER.forEach(function (bk) { lists[bk] = new Set((Array.isArray(j[bk]) ? j[bk] : []).map(key)); });
+        var merged = mergeBadgeLists(lists, j);
+        lists = merged.lists;
+        if (merged.total > 0) {
+          try {
+            var save = {};
+            ORDER.forEach(function (bk) { save[bk] = Array.from(lists[bk]); });
+            localStorage.setItem(BADGE_LISTS_CACHE_KEY, JSON.stringify(save));
+          } catch (e) {}
+        }
         loaded = true;
         document.dispatchEvent(new CustomEvent('wotan-badges-loaded'));
         return true;
