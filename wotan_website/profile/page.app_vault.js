@@ -2764,17 +2764,18 @@
       function soulOverlayRows(state) {
         const rowsRaw = ((state && (state.top100 || state.targets || state.players || state.rows || state.list)) || [])
           .concat(Array.isArray(state && state.immortalsOutsideTop100) ? state.immortalsOutsideTop100 : []);
-        return rowsRaw.map((r, i) => {
+        return rowsRaw.filter(r => !(window.WotanExcommGuard && window.WotanExcommGuard.isExcommunicado(String((r && (r.nickname || r.name || '')) || '')))).map((r, i) => {
           const kind = String((r && (r.immortalKind || r.classification || r.tier || r.status || r.kind)) || '').toUpperCase();
           return {
             name: String((r && (r.nickname || r.name || r.display || r.displayNick || r.target)) || '').trim(),
-            rank: r && r.rank != null ? soulNum(r.rank, i + 1) : null,
+            rank: (r && Number.isInteger(Number(r.rank)) && String(r.rank).trim() !== '' && Number(r.rank) >= 1) ? Number(r.rank) : null,
             wins: soulNum(r && r.wins, 0),
             doomSeasonWins: soulNum(r && r.doomSeasonWins, 0),
             trophies: soulNum(r && r.trophies, 0),
             immortal: Boolean(r && (r.immortal === true || r.isImmortal === true || kind.indexOf('IMMORTAL') !== -1 || kind.indexOf('INFERNAL') !== -1 || kind.indexOf('VALHALLA') !== -1)),
             kind, isSelf: Boolean(r && (r.isSelf || r.isViewer)),
-            collectable: r && typeof r.collectable === 'boolean' ? r.collectable : null
+            collectable: r && typeof r.collectable === 'boolean' ? r.collectable : null,
+            excommunicado: Boolean(window.WotanExcommGuard && window.WotanExcommGuard.isExcommunicado(String((r && (r.nickname || r.name || '')) || '')))
           };
         }).filter(r => r.name);
       }
@@ -2816,14 +2817,7 @@
           if (toggle) { toggle.dataset.soulSim = soulSimMode === 'eligible' ? 'leader' : 'eligible'; toggle.textContent = soulSimMode === 'eligible' ? 'SIMULATE AS LEADER' : 'SIMULATE ELIGIBLE (777)'; }
         }
         const confirm = soulOverlayEl.querySelector('[data-altar-fs-confirm]');
-        if (confirm) {
-          const row = soulConfirmTarget && soulOverlayState
-            ? soulOverlayRows(soulOverlayState).find(r => r.name === soulConfirmTarget && !r.immortal) : null;
-          confirm.style.display = row ? 'flex' : 'none';
-          if (row) confirm.querySelector('[data-altar-fs-confirm-text]').textContent =
-            'COLLECT THE SOUL OF ' + row.name + '? VICTIM TROPHIES: ' + soulFmt(row.trophies)
-            + ' - IRREVERSIBLE. THE FIRST COLLECTION ASCENDS TO INFERNAL.';
-        }
+        if (confirm) confirm.style.display = 'none'; // YES/NO lives in the 3D scene
       }
       function openAltarFullscreen() {
         soulOverlaySuppressed = false;
@@ -2848,7 +2842,7 @@
           + '<button type="button" data-altar-fs-confirm-yes>CONFIRM - COLLECT SOUL</button>'
           + '<button type="button" data-altar-fs-confirm-no>CANCEL</button>'
           + '</div>'
-          + '<iframe id="soulAltarFrame" class="altar-fs-frame" title="Sacrifice Altar — Cemetery of Damned Souls" src="../cemetery/altar.html?v=20261230altaropen1"></iframe>';
+          + '<iframe id="soulAltarFrame" class="altar-fs-frame" title="Sacrifice Altar — Cemetery of Damned Souls" src="../cemetery/?altar=1&v=20261230altarfx1"></iframe>';
         document.body.appendChild(el);
         soulOverlayEl = el;
         document.body.style.overflow = 'hidden';
@@ -2887,7 +2881,7 @@
             const target = String(data.target || '');
             if (!target || !soulOverlayState) return;
             const row = soulOverlayRows(soulOverlayState).find(r => r.name === target && !r.immortal);
-            if (!row || row.isSelf || (row.rank != null && row.rank > 100)) return;
+            if (!row || row.isSelf || row.excommunicado || !(Number.isInteger(row.rank) && row.rank >= 1 && row.rank <= 100)) return;
             const { verdict, worthy } = soulOverlayVerdict(soulOverlayState);
             if (data.type === 'soul-altar-collect' && (!worthy || soulCollectBusy)) {
               paintSoulOverlayBar(soulSimMode
@@ -2900,19 +2894,45 @@
             paintSoulOverlayBar();
             postSoulOverlayState();
           }
+          if (data.type === 'soul-altar-no') {
+            if (soulConfirmTarget === String(data.target || '')) soulConfirmTarget = '';
+            return;
+          }
+          if (data.type === 'soul-altar-infernal-toast') { showInfernalToastParent(String(data.winner || '')); return; }
+          if (data.type === 'soul-altar-confirm-yes') {
+            const target = String(data.target || '');
+            if (soulCollectBusy || soulCollectSettled) return; // duplicate YES silent
+            if (!target || soulConfirmTarget !== target) return; // YES sem confirmacao aberta
+            confirmSoulCollect();
+          }
         });
       }
       async function confirmSoulCollect() {
         if (!soulConfirmTarget || soulCollectBusy || soulCollectSettled || !soulOverlayState) return;
         const { verdict, worthy } = soulOverlayVerdict(soulOverlayState);
+        const postResult = result => {
+          const frame = document.getElementById('soulAltarFrame');
+          if (frame && frame.contentWindow) frame.contentWindow.postMessage(Object.assign({ type: 'soul-altar-result' }, result), window.location.origin);
+        };
+        const winnerName = soulSimMode ? (soulSimLeaderName || '') : String((vaultState.user && vaultState.user.nickname) || '');
+        const targetRow = soulOverlayRows(soulOverlayState).find(r => r.name === soulConfirmTarget && !r.immortal);
         if (soulSimMode) {
+          const target = soulConfirmTarget;
           soulConfirmTarget = '';
-          paintSoulOverlayBar('ADMIN SIMULATION - READ ONLY. NO SOUL WAS COLLECTED. NOTHING WAS SAVED.', false);
-          postSoulOverlayState();
+          soulCollectBusy = true;
+          paintSoulOverlayBar('ADMIN SIMULATION PREVIEW - READ ONLY. NO SOUL WAS COLLECTED. NOTHING WAS SAVED.', false);
+          postResult({ ok: true, preview: true, target, trophies: Math.max(0, Math.floor((targetRow && targetRow.trophies) || 0)), winner: winnerName });
+          window.setTimeout(() => { soulCollectBusy = false; postSoulOverlayState(); }, 9000);
           return;
         }
-        if (!worthy) { soulConfirmTarget = ''; paintSoulOverlayBar(verdict.message, false); postSoulOverlayState(); return; }
+        if (!worthy || !targetRow || targetRow.isSelf || targetRow.excommunicado || !(Number.isInteger(targetRow.rank) && targetRow.rank >= 1 && targetRow.rank <= 100)) {
+          const target = soulConfirmTarget; soulConfirmTarget = '';
+          paintSoulOverlayBar(verdict.message, false);
+          postResult({ ok: false, preview: false, target, error: 'THIS SOUL CANNOT BE COLLECTED BY YOU. NO SOUL WAS COLLECTED.' });
+          postSoulOverlayState(); return;
+        }
         const target = soulConfirmTarget;
+        soulConfirmTarget = ''; // consume before await
         soulCollectBusy = true;
         paintSoulOverlayBar('COLLECTING THE SOUL OF ' + target + '...', true);
         postSoulOverlayState();
@@ -2921,22 +2941,26 @@
           res = await apiPostAction({ action: 'collectSoul', sessionToken: vaultState.sessionToken, target, targetNickname: target });
         } catch (_) { res = null; }
         soulCollectBusy = false;
-        soulConfirmTarget = '';
         soulStateCache = null;
-        if (res && res.ok) {
+        if (res && res.ok === true) {
           soulCollectSettled = true;
-          if (typeof showInfernalToastParent === 'function') showInfernalToastParent(target);
+          const absorbedRaw = [res.trophiesAbsorbed, res.absorbedTrophies, res.trophies].find(x => x != null && Number.isFinite(Number(x)));
+          postResult({ ok: true, preview: false, target, trophies: absorbedRaw != null ? Math.max(0, Math.floor(Number(absorbedRaw))) : Math.max(0, Math.floor(targetRow.trophies || 0)), winner: winnerName });
           paintSoulOverlayBar('SOUL COLLECTED — ' + target + ' HAS BEEN HARVESTED. YOU ASCEND TO INFERNAL.', true);
         } else {
-          paintSoulOverlayBar('COLLECT FAILED — ' + String((res && res.error) || 'THE SERVER REFUSED THE COLLECTION. ANOTHER DOOM MAY HAVE COLLECTED FIRST.'), false);
+          const detail = String((res && res.error) || 'THE SERVER REFUSED THE COLLECTION. ANOTHER DOOM MAY HAVE COLLECTED FIRST.');
+          paintSoulOverlayBar('COLLECT FAILED — ' + detail, false);
+          postResult({ ok: false, preview: false, target, error: 'THE SACRIFICE WAS REFUSED — ' + detail + ' NO SOUL WAS COLLECTED.' });
         }
-        const state = await fetchSoulState().catch(() => null);
-        if (state && state.ok !== false) {
-          soulOverlayState = applySoulSimulation(state);
-          updateAltarTrophyCounters(soulOverlayState);
-          postSoulOverlayState();
-        }
-        paintSoulOverlayBar();
+        window.setTimeout(async () => {
+          const state = await fetchSoulState().catch(() => null);
+          if (state && state.ok !== false) {
+            soulOverlayState = applySoulSimulation(state);
+            updateAltarTrophyCounters(soulOverlayState);
+            postSoulOverlayState();
+          }
+          paintSoulOverlayBar();
+        }, (res && res.ok === true) ? 9500 : 0);
       }
       function enterAltarFlow(btn) {
         if (!vaultState.user || !vaultState.sessionToken) {
