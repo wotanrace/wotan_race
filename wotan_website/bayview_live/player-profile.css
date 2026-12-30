@@ -1777,3 +1777,13 @@ button.bv-featured-car-slot:hover .bv-featured-car-plus{color:#ff4b53}
 .bv-lic-guide-preview .bv-ach-card.is-damned-license:focus-visible{transform:scale(1.104)}
 .bv-lic-guide-card.is-damned{position:relative;overflow:visible}
 @media(prefers-reduced-motion:reduce){.bv-damned-cage-particles i,.bv-damned-cage-particles::before{animation:none!important}.bv-damned-cage-particles::before{opacity:.5}.bv-ach-card.is-damned-license{transition:none}}
+/* CAR RECORDS 3D INSTANT (owner 2026-12-30): prewarmed engine modal is
+   visibility:hidden at final layout size (rAF/WebGL still paint, frame
+   frozen ready); click reveals it same-task. is-loading-3d = car not
+   ready yet: table-only dialog, stage rendered hidden full-size so the
+   engine paints, stage appears only on frame-ready verdict. No black
+   stage, no neon-only scene before the car. */
+#bvCarRankingModal.bv-car-records-prewarm{visibility:hidden!important;pointer-events:none!important}
+.bv-car-records-layout.is-loading-3d{position:relative;grid-template-columns:minmax(0,1fr)}
+.bv-car-records-layout.is-loading-3d .bv-car-records-stage{position:absolute;inset:0;visibility:hidden;border-right:0}
+@media(max-width:860px){.bv-car-records-layout.is-loading-3d{grid-template-rows:minmax(0,1fr)}.bv-car-records-layout.is-loading-3d .bv-car-records-stage{height:auto;min-height:0}}

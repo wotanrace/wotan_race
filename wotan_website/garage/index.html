@@ -41,12 +41,30 @@ e.nid=nativeRAF(function(t){gatePending.delete(id);e.cb(t);});});}}
 /* Parent hides iframe/modal (park, suspend, no-match) => not intersecting
    => rendering pauses with zero frames; showing it resumes the loop. */
 var shellWanted=true; /* embed without car= runs; select/park manage it */
+var frozen=false; /* ready frame held: gate paused, shell stays visible */
 if(typeof IntersectionObserver!=='undefined'){
 new IntersectionObserver(function(entries){
 var vis=entries.some(function(e){return e.isIntersecting;});
-setGatePaused(!vis||!shellWanted);
+setGatePaused(!vis||!shellWanted||frozen);
 }).observe(document.documentElement);}
 var id=String(p.get('car')||'').trim().toUpperCase();window.__wotanGarageWanted=id;
+/* INSTANT (owner 2026-12-30): verdict ok must mean the CAR is painted,
+not just the DEFAULTS card .is-active. The old verdict fired on is-active
+(200ms poll) while GEOMETRY/TEXTURES were still loading/parsing, so the
+parent revealed the empty neon scene and the car popped in after. Track
+model fetches (vault BIN / GLB text) here, before core loads: select()
+only verdicts after is-active + no model fetch in flight + 150ms quiet
++ rendered frames. */
+var modelFetchesPending=0,lastModelActivity=0;
+function isModelUrl(u){return /\/(?:GEOMETRY|TEXTURES)\.BIN(?:\?|$)|\/assets\/cars_3d\/[A-Z0-9_]+\.glb\.b64\.txt(?:\?|$)/.test(u);}
+try{var _trackFetch=window.fetch;window.fetch=function(input,init){
+var u='';try{u=typeof input==='string'?input:(input&&input.url)||String(input);}catch(e){}
+var track=isModelUrl(u);
+if(track){modelFetchesPending++;lastModelActivity=Date.now();}
+var done=function(){if(track){modelFetchesPending=Math.max(0,modelFetchesPending-1);lastModelActivity=Date.now();}};
+return _trackFetch.call(window,input,init).then(function(r){
+if(track){try{var c=r.clone();c.arrayBuffer().then(done,done);}catch(e){done();}}
+return r;},function(err){done();throw err;});};}catch(e){}
 /* F2 wrappers: clean embed only (embed without clean keeps full garage). */
 if(p.get('clean')==='1'){
 /* F2 embed cut: core preloads GLB models "missing from the vault"
@@ -71,46 +89,83 @@ if(typeof v==='string'&&/hell_arm_(?:cluster|open)\.webp|doom_portal_bg\.webp/.t
 return _f2d.set.call(this,v);}});}catch(e){}
 }
 /* --- selection --- */
-var selectToken=0,selectTimer=0;
+var selectToken=0,selectTimer=0,selectObserver=null;
 function postVerdict(ok,id,reason){
 try{parent.postMessage({type:'wotan-garage-car',ok:ok,id:id,reason:reason},location.origin);}catch(e){}}
 function select(rawId){
 var id=String(rawId||'').trim().toUpperCase();window.__wotanGarageWanted=id;
 var token=++selectToken;
-clearInterval(selectTimer);
-shellWanted=true;setGatePaused(false);
+clearInterval(selectTimer);if(selectObserver){selectObserver.disconnect();selectObserver=null;}
+frozen=false;shellWanted=true;setGatePaused(false);
 document.documentElement.classList.add('gr-car-pending');
-var lastClick=0,t0=Date.now(),done=false;
+var lastClick=0,t0=Date.now(),activeSince=0,framesAfterActive=0,done=false;
 function finish(ok,reason){
 if(done||token!==selectToken)return;done=true;clearInterval(selectTimer);
+if(selectObserver){selectObserver.disconnect();selectObserver=null;}
 if(ok)document.documentElement.classList.remove('gr-car-pending');
 postVerdict(ok,id,reason);}
 if(!/^[A-Z0-9]+$/.test(id))return finish(false,'invalid-id');
 var tick=function(){
-if(token!==selectToken){clearInterval(selectTimer);return;}
+if(done||token!==selectToken)return;
 var list=document.getElementById('grDefaultsList');
 var btn=list?list.querySelector('[data-default-car="'+id+'"]'):null;
-if(btn&&btn.classList.contains('is-active'))return finish(true,'selected');
+if(btn&&btn.classList.contains('is-active')){
+if(!activeSince)activeSince=Date.now();
+/* Frame-ready, not card-ready: model data fully arrived, 150ms of
+   fetch quiet (core parse/build), and frames actually rendered with
+   the shell still hidden. 10s active cap = fail-open to old reveal,
+   never a hung black stage. */
+var quiet=Date.now()-Math.max(activeSince,lastModelActivity);
+if((modelFetchesPending===0&&quiet>=150&&framesAfterActive>=3)||Date.now()-activeSince>10000)
+return finish(true,'selected');
+return;}
+activeSince=0;framesAfterActive=0;
 if(btn&&Date.now()-lastClick>2000){lastClick=Date.now();btn.click();return;}
 if(list&&list.children.length>0&&!btn)return finish(false,'no-match');
 if(Date.now()-t0>60000)return finish(false,lastClick?'verify-timeout':'no-button');
 };
-/* Warm path: card already active (same car reopened / resume after
-   profile) verdicts synchronously, no 200ms interval wait. */
+/* No 200ms poll quantization (old swap floor was ~200ms of black):
+   MutationObserver catches the card list / is-active flip, rAF loop
+   counts painted frames and re-checks fetch quiet every frame. */
 tick();
-if(!done)selectTimer=setInterval(tick,200);}
+if(done)return;
+try{
+selectObserver=new MutationObserver(tick);
+selectObserver.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+}catch(e){}
+var rafLoop=function(){
+if(done||token!==selectToken)return;
+if(activeSince)framesAfterActive++;
+tick();
+if(!done)nativeRAF(rafLoop);};
+nativeRAF(rafLoop);
+selectTimer=setInterval(tick,1000); /* safety net if rAF/observer stall */}
 function park(){
 selectToken++;clearInterval(selectTimer);
-shellWanted=false;
+if(selectObserver){selectObserver.disconnect();selectObserver=null;}
+frozen=false;shellWanted=false;
 document.documentElement.classList.add('gr-car-pending');
 setGatePaused(true);}
+/* Freeze: car frame is painted and ready in the hidden prewarmed modal.
+   Pause rendering but keep the shell visible so the retained canvas
+   frame is what the parent reveals on click (same task, no black, no
+   neon-only scene). Resume unpauses the rotation loop. */
+function freeze(){frozen=true;setGatePaused(true);}
+function resume(){frozen=false;shellWanted=true;document.documentElement.classList.remove('gr-car-pending');setGatePaused(false);}
 window.addEventListener('message',function(event){
 if(!event||event.origin!==location.origin||event.source!==window.parent)return;
 var data=event.data;
 if(!data||typeof data!=='object')return;
 if(data.type==='wotan-garage-select')select(data.id);
 else if(data.type==='wotan-garage-park')park();
+else if(data.type==='wotan-garage-freeze')freeze();
+else if(data.type==='wotan-garage-resume')resume();
+else if(data.type==='wotan-garage-frame-ping'){
+var pingId=data.id;
+nativeRAF(function(){nativeRAF(function(){
+try{parent.postMessage({type:'wotan-garage-frame',id:pingId},location.origin);}catch(e){}});});}
 });
+if(p.has('car'))select(p.get('car'));
 /* ESC with focus inside the iframe never reaches the parent: forward it
    so the modal stack closes the top layer exactly like a parent ESC. */
 window.addEventListener('keydown',function(event){

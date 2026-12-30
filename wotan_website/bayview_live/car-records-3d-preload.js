@@ -197,6 +197,8 @@
   var engineQueued = false;
   var packsQueued = false;
   var loaded = false; // window load seen; nothing fetches before it
+  var prewarmToken = 0;
+  var prewarmState = { cycling: false, readyId: '', cycleDone: false };
   var lastInteraction = 0;
 
   function enqueue(item, front) {
@@ -395,7 +397,9 @@
     if (connectionTier().cap === 0) return 'connection';
     try {
       if (root.document && root.document.hidden) return 'hidden';
-      if (root.document && root.document.getElementById('bvCarRankingModal')) return 'modal-open';
+      var cm = root.document && root.document.getElementById('bvCarRankingModal');
+      if (cm && !cm.classList.contains('bv-car-records-parked')
+        && !cm.classList.contains('bv-car-records-prewarm')) return 'modal-open';
     } catch (_) {}
     return '';
   }
@@ -453,6 +457,64 @@
   }
   function kick() { pumpToken++; pumping = false; pump(); }
 
+  // INSTANT engine prewarm (owner 2026-12-30): HTTP cache alone left the
+  // first click booting the whole engine behind a black stage, then the
+  // neon scene, then the car. Now the one garage engine is also booted
+  // hidden in idle (player-profile prewarmCarEngine) and the top cars
+  // are painted there sequentially under the same connection caps, each
+  // frozen frame-ready. Hover/focus/touch selects that car in the hidden
+  // engine immediately, so the click reveal is same-task (~1ms).
+  function prewarmTopCount(tier) {
+    if (tier.name === 'mobile') return 1;
+    if (tier.name === 'mobile-wifi') return 3;
+    if (tier.name === 'desktop') return 5;
+    if (tier.name === 'fast') return 8;
+    return 0; // zero/weak: no engine boot on saveData/2g/weak links
+  }
+  function prewarmApi() {
+    var api = root.WotanCarRecords3DPrewarm;
+    return (api && typeof api.prewarm === 'function') ? api : null;
+  }
+  function prewarmCarNow(carId) {
+    var api = prewarmApi();
+    if (!api || CAR_ORDER.indexOf(carId) === -1) return Promise.resolve(false);
+    if (connectionTier().cap === 0) return Promise.resolve(false);
+    return api.prewarm(carId).then(function (ok) {
+      if (ok) prewarmState.readyId = carId;
+      return ok;
+    }).catch(function () { return false; });
+  }
+  function startPrewarmCycle() {
+    var api = prewarmApi();
+    var tier = connectionTier();
+    var count = prewarmTopCount(tier);
+    if (!api || !count || prewarmState.cycling) return;
+    var token = ++prewarmToken;
+    prewarmState.cycling = true;
+    var ids = CAR_ORDER.slice(0, count);
+    var step = function (i) {
+      if (token !== prewarmToken) { prewarmState.cycling = false; return; }
+      if (i >= ids.length) {
+        // Leave the most popular car frozen ready for the first click.
+        var finish = function () {
+          prewarmState.cycling = false;
+          prewarmState.cycleDone = true;
+        };
+        if (ids.length > 1) prewarmCarNow(ids[0]).then(finish, finish);
+        else finish();
+        return;
+      }
+      if (hardPausedReason() || Date.now() - lastInteraction < INTERACTION_PAUSE_MS) {
+        idle(function () { step(i); });
+        return;
+      }
+      prewarmCarNow(ids[i]).then(function () {
+        idle(function () { step(i + 1); });
+      });
+    };
+    idle(function () { step(0); });
+  }
+
   function startBackground() {
     if (stats.started) return;
     var prefix = siteRootPrefix();
@@ -462,6 +524,7 @@
     queueEngine(prefix);
     CAR_ORDER.forEach(function (carId) { queueCar(prefix, carId); });
     pump();
+    startPrewarmCycle();
   }
 
   // Hover/touch/focus intent: that car next. Never sets stats.started
@@ -486,6 +549,11 @@
       inFlight.controller.abort(); // requeued by runItem's catch
     }
     kick();
+    // Intent beats the idle cycle: paint THIS car in the hidden engine
+    // now, so the click that follows reveals a frozen ready frame.
+    prewarmToken++;
+    prewarmState.cycling = false;
+    if (loaded && !hardPausedReason()) prewarmCarNow(carId);
     return mine.length > 0;
   }
 
@@ -568,7 +636,10 @@
         capBytes: tier.cap,
         bgBytes: bgBytes,
         phase2Allowed: tier.phase2,
-        warmed: Object.keys(warmed).length
+        warmed: Object.keys(warmed).length,
+        prewarmReadyId: prewarmState.readyId,
+        prewarmCycling: prewarmState.cycling,
+        prewarmCycleDone: prewarmState.cycleDone
       };
     }
   };

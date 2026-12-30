@@ -4119,7 +4119,7 @@
       return /^[A-Z0-9]+$/.test(id) ? id : '';
     } catch (_) { return ''; }
   }
-  const CAR_ENGINE_IDLE_MS = 5 * 60 * 1000;
+  const CAR_ENGINE_IDLE_MS = 15 * 60 * 1000; // frozen ready frame held for instant reopen
   const CAR_ENGINE_SWAP_TIMEOUT_MS = 15000;
   let carEngine = null;
   function postToGarage(message) {
@@ -4127,6 +4127,47 @@
     try {
       if (frame && frame.contentWindow) frame.contentWindow.postMessage(message, window.location.origin);
     } catch (_) {}
+  }
+  // INSTANT (owner 2026-12-30): the engine is pre-booted hidden in idle
+  // (prewarmCarEngine, driven by car-records-3d-preload.js) and the ready
+  // car frame is frozen there. Clicking that car reveals the already
+  // painted frame in the same task: no black stage, no neon-only scene.
+  // A car that is not ready yet opens table-only (is-loading-3d: stage
+  // rendered hidden at full size so the engine can paint) and the stage
+  // only appears once the garage verdicts frame-ready.
+  function carModalIsHidden(modal) {
+    return modal.classList.contains('bv-car-records-parked')
+      || modal.classList.contains('bv-car-records-prewarm');
+  }
+  function resolveCarPrewarmWaiters(engine, ok) {
+    const waiters = engine.prewarmWaiters || [];
+    engine.prewarmWaiters = [];
+    waiters.forEach(fn => { try { fn(ok); } catch (_) {} });
+  }
+  // The prewarmed modal sits early in DOM order; a profile opened later
+  // would cover it (all modals share the max z-index) and the old code
+  // destroyed the warm engine for stacking. Instead demote the covering
+  // modals by 1 while the car modal is open (it was opened last, it is
+  // the top layer) and restore them on park/destroy.
+  function raiseCarModal(engine) {
+    restoreDemotedModals(engine);
+    engine.demoted = [];
+    ['bvDriverProfileModal', 'bvAchCard3dModal', 'bvAchGuideModal',
+      'bvLicenseGuideModal', 'bvCountryRankingModal', 'bvFeaturedPickerModal',
+      'bvCompareProfileModal'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el && el !== engine.modal
+        && (engine.modal.compareDocumentPosition(el) & 4)) {
+        engine.demoted.push({ el, prev: el.style.zIndex || '' });
+        el.style.zIndex = '2147483646';
+      }
+    });
+  }
+  function restoreDemotedModals(engine) {
+    (engine.demoted || []).forEach(d => {
+      try { d.el.style.zIndex = d.prev; } catch (_) {}
+    });
+    engine.demoted = [];
   }
   function clearCarEngineTimers(engine) {
     if (engine.idleTimer) { clearTimeout(engine.idleTimer); engine.idleTimer = 0; }
@@ -4138,6 +4179,8 @@
     document.removeEventListener('keydown', closeCarRankingOnEscape, true);
     if (carEngine && modal === carEngine.modal) {
       clearCarEngineTimers(carEngine);
+      restoreDemotedModals(carEngine);
+      resolveCarPrewarmWaiters(carEngine, false);
       stopCarRecords3dProfileWatch();
       window.removeEventListener('message', onCarRecords3dMessage);
       carEngine = null;
@@ -4151,16 +4194,24 @@
     if (!carEngine || modal !== carEngine.modal) { destroyCarRankingModal(modal); return; }
     const engine = carEngine;
     engine.suspended = false;
+    // Normal close with a painted car: freeze the frame (shell stays
+    // visible inside the hidden modal) so reopening the same car is a
+    // same-task reveal. Anything else parks hidden as before.
+    const keepFrame = engine.verdictOk && engine.readyId
+      && engine.readyId === engine.wantedId;
+    if (!keepFrame) engine.readyId = '';
     engine.verdictOk = false;
     stopCarRecords3dProfileWatch();
+    restoreDemotedModals(engine);
     if (engine.watchdog) { clearTimeout(engine.watchdog); engine.watchdog = 0; }
     document.removeEventListener('keydown', closeCarRankingOnEscape, true);
+    modal.classList.remove('bv-car-records-prewarm');
     modal.classList.add('bv-car-records-parked');
-    postToGarage({ type: 'wotan-garage-park' });
+    postToGarage({ type: keepFrame ? 'wotan-garage-freeze' : 'wotan-garage-park' });
     if (engine.idleTimer) clearTimeout(engine.idleTimer);
     engine.idleTimer = setTimeout(() => {
       engine.idleTimer = 0;
-      if (carEngine === engine && modal.classList.contains('bv-car-records-parked')) {
+      if (carEngine === engine && carModalIsHidden(modal)) {
         destroyCarRankingModal(modal);
       }
     }, CAR_ENGINE_IDLE_MS);
@@ -4176,6 +4227,8 @@
     if (!carEngine || modal !== carEngine.modal) return;
     const engine = carEngine;
     engine.verdictOk = false;
+    engine.readyId = '';
+    resolveCarPrewarmWaiters(engine, false);
     // suspended is preserved: collapse must not kill a pending resume.
     engine.collapsedForId = engine.wantedId || '';
     if (engine.watchdog) { clearTimeout(engine.watchdog); engine.watchdog = 0; }
@@ -4226,7 +4279,21 @@
     }
     if (data.type !== 'wotan-garage-car') return;
     if (!engine.wantedId || data.id !== engine.wantedId) return;
-    if (engine.modal.classList.contains('bv-car-records-parked')) return;
+    if (carModalIsHidden(engine.modal)) {
+      // Prewarm verdict while hidden: record the painted car, freeze the
+      // frame, reveal nothing. The click later is a same-task reveal.
+      if (data.ok === true) {
+        engine.readyId = data.id;
+        engine.bootedOnce = true;
+        engine.collapsedForId = '';
+        postToGarage({ type: 'wotan-garage-freeze' });
+        resolveCarPrewarmWaiters(engine, true);
+      } else if (data.ok === false) {
+        engine.readyId = '';
+        resolveCarPrewarmWaiters(engine, false);
+      }
+      return;
+    }
     const layout = engine.modal.querySelector('.bv-car-records-layout');
     if (!layout) return;
     if (layout.classList.contains('is-no-3d')
@@ -4234,14 +4301,19 @@
     if (data.ok === true) {
       // A late ok:true (slow device, verdict after the swap watchdog
       // collapsed the stage) un-collapses and reveals the wanted car.
+      // Verdict now means frame-ready (garage side), so revealing the
+      // stage here never shows black/neon before the car.
       engine.verdictOk = true;
+      engine.readyId = data.id;
       engine.bootedOnce = true;
       engine.collapsedForId = '';
       if (engine.watchdog) { clearTimeout(engine.watchdog); engine.watchdog = 0; }
       const dialog = engine.modal.querySelector('.bv-profile-data-dialog');
       if (dialog) dialog.classList.add('has-car-3d');
       layout.classList.remove('is-no-3d');
+      layout.classList.remove('is-loading-3d');
       if (!engine.suspended) engine.frame.style.visibility = '';
+      resolveCarPrewarmWaiters(engine, true);
     } else if (data.ok === false) {
       collapseCarRecords3d(engine.modal);
     }
@@ -4296,11 +4368,18 @@
     if (!engine.wantedId) return;
     const dialog = engine.modal.querySelector('.bv-profile-data-dialog');
     const layout = engine.modal.querySelector('.bv-car-records-layout');
-    if (dialog) dialog.classList.add('has-car-3d');
-    if (layout) layout.classList.remove('is-no-3d');
     engine.collapsedForId = '';
-    // Same car is still active in the engine: the garage fast-path
-    // verdicts synchronously, so this reveal is effectively instant.
+    if (engine.readyId && engine.readyId === engine.wantedId) {
+      // Painted frame held frozen under the profile: same-task reveal.
+      if (dialog) dialog.classList.add('has-car-3d');
+      if (layout) { layout.classList.remove('is-no-3d'); layout.classList.remove('is-loading-3d'); }
+      engine.verdictOk = true;
+      engine.frame.style.visibility = '';
+      postToGarage({ type: 'wotan-garage-resume' });
+      return;
+    }
+    if (dialog) dialog.classList.remove('has-car-3d');
+    if (layout) { layout.classList.remove('is-no-3d'); layout.classList.add('is-loading-3d'); }
     engine.verdictOk = false;
     engine.frame.style.visibility = 'hidden';
     postToGarage({ type: 'wotan-garage-select', id: engine.wantedId });
@@ -4357,7 +4436,7 @@
     const siblings = ['bvCountryRankingModal', 'bvFeaturedPickerModal', 'bvCompareProfileModal']
       .map(byId).filter(Boolean);
     const carEl = byId('bvCarRankingModal');
-    const car = carEl && !carEl.classList.contains('bv-car-records-parked') ? carEl : null;
+    const car = carEl && !carModalIsHidden(carEl) ? carEl : null;
     // 4 = Node.DOCUMENT_POSITION_FOLLOWING: b comes after a in the DOM
     // (all these modals share the max z-index, so DOM order is visual
     // stacking order).
@@ -4382,8 +4461,108 @@
       topOf(layered).remove();
       return;
     }
+    if (profile && car && isAfter(car, profile)) {
+      // Car modal was opened over the profile (profile demoted by
+      // raiseCarModal): ESC closes the car first, not the profile under.
+      if (event.stopPropagation) event.stopPropagation();
+      closeCarRankingModal(car);
+      return;
+    }
     if (profile) return;
     if (car) closeCarRankingModal(car);
+  }
+
+  // Pre-boot the one garage engine hidden in idle and paint a car there,
+  // frozen, so the click reveal is same-task. Driven by
+  // car-records-3d-preload.js (connection caps live there; saveData/2g
+  // never calls this). Accepts a DEFAULTS id ('COROLLA') or model name.
+  // Returns a Promise<boolean> resolving when that car is frame-ready.
+  // Never hijacks a visible car modal.
+  function prewarmCarEngine(nameOrId) {
+    const raw = String(nameOrId || '').trim();
+    if (!raw) return Promise.resolve(false);
+    let src3d = '';
+    let wantedId = '';
+    if (/^[A-Z0-9]+$/.test(raw) && raw !== 'CORSA') {
+      const prefix = (window.WotanApp && window.WotanApp.getRootPrefix
+        && window.WotanApp.getRootPrefix()) || '../';
+      src3d = prefix + 'garage/?embed=1&clean=1&car=' + encodeURIComponent(raw);
+      wantedId = raw;
+    } else {
+      src3d = carRecords3dSrc(raw);
+      wantedId = src3d ? carRecords3dId(src3d) : '';
+    }
+    if (!src3d || !wantedId) return Promise.resolve(false);
+    const existing = document.getElementById('bvCarRankingModal');
+    if (existing && carEngine && existing === carEngine.modal
+      && document.body.contains(existing)) {
+      const engine = carEngine;
+      if (!carModalIsHidden(existing)) return Promise.resolve(false);
+      if (engine.readyId === wantedId) return Promise.resolve(true);
+      if (engine.idleTimer) { clearTimeout(engine.idleTimer); engine.idleTimer = 0; }
+      // Prewarm modal is visibility:hidden at final layout size (not
+      // display:none): rAF/WebGL paint normally, frame retained frozen.
+      existing.classList.remove('bv-car-records-parked');
+      existing.classList.add('bv-car-records-prewarm');
+      const dialog = existing.querySelector('.bv-profile-data-dialog');
+      const layout = existing.querySelector('.bv-car-records-layout');
+      if (dialog) dialog.classList.add('has-car-3d');
+      if (layout) { layout.classList.remove('is-no-3d'); layout.classList.remove('is-loading-3d'); }
+      engine.frame.style.display = '';
+      engine.frame.style.visibility = '';
+      engine.wantedId = wantedId;
+      engine.readyId = '';
+      engine.verdictOk = false;
+      engine.collapsedForId = '';
+      const ready = new Promise(resolve => {
+        engine.prewarmWaiters = engine.prewarmWaiters || [];
+        engine.prewarmWaiters.push(resolve);
+        setTimeout(() => resolve(engine.readyId === wantedId), 60000);
+      });
+      postToGarage({ type: 'wotan-garage-select', id: wantedId });
+      return ready;
+    }
+    if (existing) return Promise.resolve(false);
+    const modal = document.createElement('div');
+    modal.id = 'bvCarRankingModal';
+    modal.className = 'bv-profile-data-modal bv-car-records-prewarm';
+    modal.setAttribute('aria-hidden', 'true');
+    modal.innerHTML = `<section class="bv-profile-data-dialog has-car-3d" role="dialog" aria-modal="true" aria-label="Car rankings"><header><div><span>CAR RECORDS // TOP 10</span><strong></strong></div><button type="button" data-profile-data-close aria-label="Close">×</button></header><div class="bv-car-records-layout"><div class="bv-car-records-stage"><iframe class="bv-car-records-3d-frame" title="Car 3D" src="${esc(src3d)}"></iframe></div><div class="bv-car-records-main"></div></div></section>`;
+    document.body.appendChild(modal);
+    modal.addEventListener('click', event => { if (event.target === modal || event.target.closest('[data-profile-data-close]')) closeCarRankingModal(modal); });
+    carEngine = {
+      modal,
+      frame: modal.querySelector('iframe.bv-car-records-3d-frame'),
+      wantedId,
+      readyId: '',
+      verdictOk: false,
+      collapsedForId: '',
+      bootedOnce: false,
+      suspended: false,
+      demoted: [],
+      prewarmWaiters: [],
+      fillToken: null,
+      idleTimer: 0,
+      watchdog: 0,
+    };
+    window.addEventListener('message', onCarRecords3dMessage);
+    const engine = carEngine;
+    return new Promise(resolve => {
+      engine.prewarmWaiters.push(resolve);
+      setTimeout(() => resolve(engine.readyId === wantedId), 60000);
+    });
+  }
+  if (typeof window !== 'undefined') {
+    window.WotanCarRecords3DPrewarm = {
+      prewarm: prewarmCarEngine,
+      readyId: () => (carEngine && carEngine.readyId) || '',
+      state: () => ({
+        booted: Boolean(carEngine && carEngine.bootedOnce),
+        wantedId: (carEngine && carEngine.wantedId) || '',
+        readyId: (carEngine && carEngine.readyId) || '',
+        hidden: Boolean(carEngine && carModalIsHidden(carEngine.modal)),
+      }),
+    };
   }
   function openCarRanking(car) {
     const model = String(car || '').trim();
@@ -4397,7 +4576,7 @@
     let modal;
     let token;
     if (existing && carEngine && existing === carEngine.modal
-      && document.body.contains(existing) && !carModalCovered(existing)) {
+      && document.body.contains(existing)) {
       // Warm reuse: same modal, same iframe, swap the car in the engine.
       modal = existing;
       const engine = carEngine;
@@ -4406,6 +4585,9 @@
       stopCarRecords3dProfileWatch();
       engine.suspended = false;
       modal.classList.remove('bv-car-records-parked');
+      modal.classList.remove('bv-car-records-prewarm');
+      modal.removeAttribute('aria-hidden');
+      raiseCarModal(engine);
       document.addEventListener('keydown', closeCarRankingOnEscape, true);
       const dialog = modal.querySelector('.bv-profile-data-dialog');
       const layout = modal.querySelector('.bv-car-records-layout');
@@ -4416,10 +4598,24 @@
       engine.frame.title = `${model} 3D`;
       engine.frame.style.display = '';
       if (main) main.innerHTML = rankingHtml;
-      if (src3d) {
+      if (src3d && engine.readyId === wantedId) {
+        // INSTANT: painted frame frozen in the prewarmed engine.
+        // Reveal in this same task; no select, no black, no neon.
         if (dialog) dialog.classList.add('has-car-3d');
-        if (layout) layout.classList.remove('is-no-3d');
+        if (layout) { layout.classList.remove('is-no-3d'); layout.classList.remove('is-loading-3d'); }
         engine.wantedId = wantedId;
+        engine.verdictOk = true;
+        engine.collapsedForId = '';
+        engine.frame.style.visibility = '';
+        postToGarage({ type: 'wotan-garage-resume' });
+      } else if (src3d) {
+        // Not ready: table-only until frame-ready verdict. The stage
+        // stays rendered hidden (is-loading-3d) so the engine paints
+        // at full size; the user never sees black/neon before the car.
+        if (dialog) dialog.classList.remove('has-car-3d');
+        if (layout) { layout.classList.remove('is-no-3d'); layout.classList.add('is-loading-3d'); }
+        engine.wantedId = wantedId;
+        engine.readyId = '';
         engine.verdictOk = false;
         engine.collapsedForId = '';
         engine.frame.style.visibility = 'hidden';
@@ -4429,8 +4625,9 @@
         // No-match/Corsa: exact no-3D layout, engine hidden + paused,
         // previous car never revealed.
         if (dialog) dialog.classList.remove('has-car-3d');
-        if (layout) layout.classList.add('is-no-3d');
+        if (layout) { layout.classList.add('is-no-3d'); layout.classList.remove('is-loading-3d'); }
         engine.wantedId = '';
+        engine.readyId = '';
         engine.verdictOk = false;
         engine.collapsedForId = '';
         if (engine.watchdog) { clearTimeout(engine.watchdog); engine.watchdog = 0; }
@@ -4443,7 +4640,7 @@
       modal.id = 'bvCarRankingModal';
       modal.className = 'bv-profile-data-modal';
       modal.innerHTML = src3d
-        ? `<section class="bv-profile-data-dialog has-car-3d" role="dialog" aria-modal="true" aria-label="${esc(model)} rankings">${headerHtml}<div class="bv-car-records-layout"><div class="bv-car-records-stage"><iframe class="bv-car-records-3d-frame" title="${esc(model)} 3D" style="visibility:hidden" src="${esc(src3d)}"></iframe></div><div class="bv-car-records-main">${rankingHtml}</div></div></section>`
+        ? `<section class="bv-profile-data-dialog" role="dialog" aria-modal="true" aria-label="${esc(model)} rankings">${headerHtml}<div class="bv-car-records-layout is-loading-3d"><div class="bv-car-records-stage"><iframe class="bv-car-records-3d-frame" title="${esc(model)} 3D" style="visibility:hidden" src="${esc(src3d)}"></iframe></div><div class="bv-car-records-main">${rankingHtml}</div></div></section>`
         : `<section class="bv-profile-data-dialog" role="dialog" aria-modal="true" aria-label="${esc(model)} rankings">${headerHtml}${rankingHtml}</section>`;
       document.body.appendChild(modal);
       modal.addEventListener('click', event => { if (event.target === modal || event.target.closest('[data-profile-data-close]')) closeCarRankingModal(modal); });
@@ -4454,10 +4651,13 @@
           modal,
           frame: modal.querySelector('iframe.bv-car-records-3d-frame'),
           wantedId,
+          readyId: '',
           verdictOk: false,
           collapsedForId: '',
           bootedOnce: false,
           suspended: false,
+          demoted: [],
+          prewarmWaiters: [],
           fillToken: token,
           idleTimer: 0,
           watchdog: 0,
