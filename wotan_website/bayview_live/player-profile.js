@@ -2494,7 +2494,7 @@
     const immortal = Boolean(lic.valhalla || lic.infernal);
     const mortalLabel = lic.collectedCollector ? 'COLLECTED' : (immortal ? 'IMMORTAL' : 'MORTAL');
     if (lic.collectedCollector) {
-      return `<section class="bv-profile-status-box is-clickable is-collected" data-collected-collector="${esc(lic.collectedCollector)}" role="button" tabindex="0" title="Collected by ${esc(lic.collectedCollector)}. Open ${esc(lic.collectedCollector)} garage" aria-label="Status: COLLECTED by ${esc(lic.collectedCollector)}. Click to open ${esc(lic.collectedCollector)} garage"><header class="bv-status-head"><div class="bv-status-title-wrap"><h3>DRIVER LICENSE</h3></div></header>${card}</section>`;
+      return `<section class="bv-profile-status-box is-clickable is-collected" data-collected-collector="${esc(lic.collectedCollector)}" data-license-guide="collected" role="button" tabindex="0" title="Collected by ${esc(lic.collectedCollector)}. Click to read driver license records" aria-label="Driver license: DAMNED SOUL, COLLECTED by ${esc(lic.collectedCollector)}. Click for license records"><header class="bv-status-head"><div class="bv-status-title-wrap"><h3>DRIVER LICENSE</h3></div></header>${card}</section>`;
     }
     return `<section class="bv-profile-status-box is-clickable" data-license-guide="${esc(lic.category === 'trickster' ? 'trickster' : lic.tier)}" role="button" tabindex="0" title="Click to read license hierarchy details" aria-label="Driver license: ${esc(lic.statusLabel)}, ${mortalLabel}. Click for details"><header class="bv-status-head"><div class="bv-status-title-wrap"><h3>DRIVER LICENSE</h3></div></header>${card}</section>`;
   }
@@ -2513,9 +2513,27 @@
       { key: 'infernal', cls: 'is-infernal', tag: 'TIER 7', name: 'INFERNAL', sample: 'LEGEND', code: 'IMMUNE', desc: 'DOOM stays DOOM after the Top 100 sacrifice until the cycle reaches 10,000 races; INFERNAL then switches on by itself: immortal immunity, never collectable, can still claim DOOM again at 777.' },
       { key: 'valhalla', cls: 'is-valhalla', tag: 'TIER 8', name: 'VALHALLA', sample: 'EINHERJAR', code: 'IMMORTAL', desc: 'Supreme Nordic Immortal Gold: requires INFERNAL + 3 distinct collected souls totaling at least 333 absorbed trophies.' },
     ];
+    /* DAMNED-WALLET (owner order 2026-12-30): the white DAMNED SOUL card
+       also lives in the driver-license wallet records, BEFORE the FAULT
+       record (trickster / ATTENTION, 'Big fault'). Harvest-gated: only a
+       collected victim's own profile shows it; collector/cycle/wins come
+       from the recorded harvest, never hardcoded. */
+    const damnedHarvest = damnedHarvestFor(currentName);
+    if (damnedHarvest) {
+      const faultIdx = tiers.findIndex(t => t.key === 'trickster');
+      tiers.splice(faultIdx < 0 ? tiers.length : faultIdx, 0, {
+        key: 'collected', cls: 'is-damned', tag: 'COLLECTED', name: 'DAMNED SOUL',
+        sample: currentName, collector: damnedHarvest.collector,
+        desc: 'Soul collected by ' + damnedHarvest.collector + ' at the altar of sacrifice'
+          + (damnedHarvest.cycle ? ' (cycle #' + damnedHarvest.cycle + ')' : '')
+          + (damnedHarvest.targetWins > 0 ? '. ' + damnedHarvest.targetWins.toLocaleString() + ' wins taken.' : '.')
+          + ' This soul belongs to a demon of the asphalt.',
+        garageHref: damnedCollectorGarageHref(damnedHarvest.collector),
+      });
+    }
     const gridHtml = tiers.map(t => {
       const active = currentTier === t.key;
-      const preview = buildLicenseCardHtml(t.key, { name: t.sample, code: t.code, multTxt: t.multTxt, missingTxt: t.missingTxt });
+      const preview = buildLicenseCardHtml(t.key, { name: t.sample, code: t.code, multTxt: t.multTxt, missingTxt: t.missingTxt, collector: t.collector });
       return `<div class="bv-lic-guide-card ${t.cls}${active ? ' is-current' : ''}">
         <div class="bv-lic-guide-card-top">
           <em>${esc(t.tag)}</em>
@@ -2524,7 +2542,7 @@
         <div class="bv-lic-guide-preview">${preview}</div>
         <strong>${esc(t.name)}</strong>
         <p>${esc(t.desc)}</p>
-        ${t.cta ? '<a class="bv-lic-guide-join" href="https://discord.gg/exwPFsSKb" target="_blank" rel="noopener">JOIN DISCORD ↗</a>' : ''}
+        ${t.garageHref ? `<a class="bv-lic-guide-join is-damned" href="${esc(t.garageHref)}">SEE THE COLLECTOR GARAGE →</a>` : (t.cta ? '<a class="bv-lic-guide-join" href="https://discord.gg/exwPFsSKb" target="_blank" rel="noopener">JOIN DISCORD ↗</a>' : '')}
       </div>`;
     }).join('');
     const rootPrefix = (window.WotanApp && window.WotanApp.getRootPrefix && window.WotanApp.getRootPrefix()) || '../';
@@ -4547,10 +4565,10 @@
     modal.addEventListener('keydown', event => {
       const achCard = event.target.closest && event.target.closest('.bv-ach-tab-grid [data-ach-card-index], .bv-ach-deck [data-ach-deck-index]');
       if (achCard && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); const isDeck = achCard.dataset.achDeckIndex != null; openAchCard3d(isDeck ? achDeckBadges[Number(achCard.dataset.achDeckIndex)] : achTabBadges[Number(achCard.dataset.achCardIndex)], (isDeck ? achDeckName : achTabName) || currentName, achCard); return; }
+      const lic = event.target.closest && event.target.closest('[data-license-guide]');
+      if (lic && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); openLicenseGuide(lic.dataset.licenseGuide || ''); return; }
       const collectedBox = event.target.closest && event.target.closest('section[data-collected-collector]');
       if (collectedBox && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); if (window.WotanBayviewProfilePopup) window.WotanBayviewProfilePopup.open(collectedBox.getAttribute('data-collected-collector') || '', { tab: 'garage' }); return; }
-      const lic = event.target.closest && event.target.closest('[data-license-guide]');
-      if (lic && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); openLicenseGuide(lic.dataset.licenseGuide || ''); }
     });
     modal.addEventListener('click', async event => {
       if (event.target === modal || event.target.closest('.bv-profile-close')) { modal.remove(); clearInterval(profileRefreshTimer); return; }

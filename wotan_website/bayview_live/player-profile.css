@@ -496,6 +496,13 @@
 .bv-lic-guide-card{display:flex;flex-direction:column;align-items:center;gap:9px;padding:11px 6px 12px;border:1px solid #2e3442;border-radius:10px;background:#141720;text-align:center}
 .bv-lic-guide-card.is-current{border-color:#38bdf8;background:#10202e;box-shadow:0 0 18px rgba(56,189,248,.2)}
 .bv-lic-guide-card.is-excomm.is-current{border-color:#f87171;background:#260d11;box-shadow:0 0 18px rgba(239,68,68,.24)}
+.bv-lic-guide-card.is-damned{background:linear-gradient(180deg,#f4f1e6,#e9e5d8);border-color:#cfc9b8}
+.bv-lic-guide-card.is-damned.is-current{border-color:#1d7a35;box-shadow:0 0 18px rgba(29,122,53,.35)}
+.bv-lic-guide-card.is-damned .bv-lic-guide-card-top em{color:#1d7a35}
+.bv-lic-guide-card.is-damned>strong{color:#141720}
+.bv-lic-guide-card.is-damned>p{color:#3c4250}
+.bv-lic-guide-join.is-damned{border-color:#1d7a35;background:rgba(29,122,53,.14);color:#14532d}
+.bv-lic-guide-join.is-damned:hover{background:#1d7a35;color:#fff}
 .bv-lic-guide-card.is-visa.is-current{border-color:#34d399;background:#0d231b;box-shadow:0 0 18px rgba(52,211,153,.2)}
 .bv-lic-guide-card.is-continental.is-current{border-color:#f5d782;background:#1c170b;box-shadow:0 0 20px rgba(212,175,55,.28)}
 .bv-lic-guide-card.is-khan.is-current{border-color:#ffd875;background:linear-gradient(180deg,#2a0910,#15080a);box-shadow:0 0 24px rgba(255,42,66,.38),0 0 10px rgba(255,214,102,.3)}
