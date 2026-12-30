@@ -115,6 +115,21 @@
       "collector": "wotan",
       "collectorDisplay": "Wotan",
       "garageSlug": "razev1960"
+    },
+    {
+      "id": "collection:animosity",
+      "nickname": "Animosity-",
+      "country": "Brazil",
+      "countryCode": "br",
+      "carId": "SKYLINE",
+      "carLabel": "Nissan Skyline GT-R (R34)",
+      "plate": "ANIMOSITY",
+      "rating": 27,
+      "trophies": 427,
+      "collectedAt": "2026-12-30",
+      "collector": "Kireee",
+      "collectorDisplay": "Kireee",
+      "garageSlug": "animosity"
     }
   ]
 }

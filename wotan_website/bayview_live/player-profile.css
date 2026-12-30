@@ -1284,14 +1284,19 @@ button.bv-profile-race-car.is-set:hover{border-color:#35cde8;color:#fff}
 .bv-featured-cars-head h3{margin:0;color:#e8ecf4;font:800 11px Orbitron,sans-serif;letter-spacing:.08em}
 .bv-featured-cars-head span{color:#8b93a5;font:700 10px Orbitron,sans-serif}
 .bv-featured-cars-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.bv-featured-car-slot{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:104px;padding:10px;border:1px dashed #3a4256;border-radius:12px;background:#10131c;color:#aeb6c8;text-align:center;overflow:hidden}
+.bv-featured-car-slot{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:150px;padding:10px;border:1px dashed #3a4256;border-radius:12px;background:#10131c;color:#aeb6c8;text-align:center;overflow:hidden}
 button.bv-featured-car-slot{cursor:pointer;font:inherit}
 button.bv-featured-car-slot:hover{border-color:#e3212a;color:#fff}
 .bv-featured-car-slot.is-filled{border-style:solid;border-color:#2c3448;background:#141926;color:#eef1f8}
 .bv-featured-car-plus{font:300 40px/1 'Exo 2',sans-serif;color:#5b657d}
 button.bv-featured-car-slot:hover .bv-featured-car-plus{color:#ff4b53}
 .bv-featured-car-empty{font:700 8.5px Orbitron,sans-serif;letter-spacing:.1em;color:#77809a}
-.bv-featured-car-img{width:100%;height:62px;object-fit:cover;border-radius:8px}
+.bv-featured-car-img{width:100%;height:94px;object-fit:cover;border-radius:8px}
+.bv-featured-car-slot.is-collected{border-color:#7a1d22;background:linear-gradient(180deg,#1a0d12,#10131c);justify-content:flex-start}
+.bv-featured-car-img.is-collected-car-img{object-fit:cover}
+.bv-collected-car-owner{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;margin-top:auto;padding:6px 8px;border:1px solid #3a4256;border-radius:8px;background:#0b0e16}
+.bv-collected-car-flag{width:26px;height:18px;object-fit:cover;border-radius:3px;flex:0 0 auto}
+.bv-collected-car-owner strong{font:800 11px Orbitron,sans-serif;letter-spacing:.05em;color:#f3f4f6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bv-featured-car-name{font:700 11px 'Exo 2',sans-serif;line-height:1.25}
 .bv-profile-status-box.is-clickable{cursor:pointer}
 .bv-profile-status-box.is-clickable:focus-visible{outline:2px solid #e3212a;outline-offset:2px}
@@ -1308,7 +1313,7 @@ button.bv-featured-car-slot:hover .bv-featured-car-plus{color:#ff4b53}
 .bv-featured-picker-actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px}
 .bv-featured-picker-status{color:#ff8a90;font:600 12px 'Exo 2',sans-serif}
 .bv-featured-picker-save{padding:9px 18px;border:1px solid #c5222c;border-radius:8px;background:#321317;color:#fff;font:800 10px Orbitron,sans-serif;letter-spacing:.08em;cursor:pointer}
-@media(max-width:900px){.bv-featured-cars{margin-top:12px}.bv-featured-car-slot{min-height:88px}}
+@media(max-width:900px){.bv-featured-cars{margin-top:12px}.bv-featured-car-slot{min-height:128px}.bv-featured-car-img{height:76px}}
 
 .bv-license-card.is-twitch{background:linear-gradient(155deg,#e9d5ff 0%,#a970ff 22%,#6441a5 48%,#180a2e 72%,#9146ff 90%,#e9d5ff 100%);box-shadow:0 8px 30px rgba(145,70,255,.55),0 0 18px rgba(169,112,255,.4),inset 0 1px 0 rgba(255,255,255,.85)}
 .bv-license-card.is-twitch .bv-lic-inner{background:radial-gradient(circle at 50% 28%,rgba(169,112,255,.5) 0%,rgba(100,65,165,.6) 40%,#150826 72%,#07020f 100%);border:1px solid rgba(216,180,254,.75);box-shadow:inset 0 0 24px rgba(145,70,255,.4)}
@@ -1685,13 +1690,8 @@ button.bv-featured-car-slot:hover .bv-featured-car-plus{color:#ff4b53}
 @keyframes bvDamnedCageParticle{0%{transform:translate(-50%,-50%) scale(.4);opacity:0}18%{opacity:1}100%{transform:translate(calc(-50% + var(--dx,0px)),calc(-50% + var(--dy,-40px))) scale(1);opacity:0}}
 @keyframes bvDamnedCageCore{0%,100%{transform:translate(-50%,-50%) scale(.82);opacity:.55}50%{transform:translate(-50%,-50%) scale(1.18);opacity:.95}}
 /* License copy of the cage card: centered like the old license card,
-   hover +20% and click 3D exactly like achievements, no text select.
-   flex:none + explicit size (damnedlic2): .bv-ach-card's flex:0 0 132px
-   is a width in the horizontal deck, but inside the column status box
-   it became the height and shrank the license to 132px tall. Restore
-   the original license size, same as every other player: 132x186. */
-.bv-ach-card.is-damned-license{flex:none;width:132px;height:186px;margin:0 auto;cursor:pointer;user-select:none;-webkit-user-select:none;transition:transform .22s ease,box-shadow .22s ease}
-@media(max-width:640px){.bv-ach-card.is-damned-license{width:122px;height:176px}}
+   hover +20% and click 3D exactly like achievements, no text select. */
+.bv-ach-card.is-damned-license{margin:0 auto;cursor:pointer;user-select:none;-webkit-user-select:none;transition:transform .22s ease,box-shadow .22s ease}
 .bv-ach-card.is-damned-license:focus-visible{outline:2px solid #39ff14;outline-offset:3px;transform:scale(1.2);z-index:30}
 @media(hover:hover) and (pointer:fine){
   .bv-ach-card.is-damned-license:hover{transform:scale(1.2);z-index:30;box-shadow:0 18px 42px rgba(0,0,0,.72),0 0 18px rgba(57,255,20,.45)}
