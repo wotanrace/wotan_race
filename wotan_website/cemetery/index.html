@@ -41,6 +41,8 @@
   .altar-table tr.is-selected{background:rgba(255,42,31,.18);outline:1px solid rgba(255,42,31,.65)}
   .altar-table tr.is-immortal{cursor:not-allowed;background:linear-gradient(90deg,rgba(251,191,36,.1),transparent)}
   .altar-table .rank{color:#39ff14;font-weight:900}
+  .altar-table .flag{width:30px;padding-left:2px;padding-right:2px;text-align:center}
+  .altar-table .flag img{display:block;width:24px;height:17px;object-fit:cover;margin:0 auto;border:1px solid rgba(255,255,255,.25)}
   .altar-table .name{color:#fff;font-weight:900;overflow-wrap:normal;word-break:normal;white-space:nowrap}
   .altar-table .num{text-align:right;font-weight:900;color:#fff;white-space:nowrap}
   .altar-table th.num{text-align:right}
@@ -72,7 +74,7 @@
       <span id="altarCount"></span>
     </div>
     <div class="altar-table-wrap"><table class="altar-table" aria-label="Top 100 players and trophies">
-      <thead><tr><th>RANK</th><th>PLAYER</th><th class="num">TROPHIES</th><th class="num">DOOM WINS</th><th>STATUS</th></tr></thead>
+      <thead><tr><th>RANK</th><th class="flag" aria-label="Country flag"></th><th>PLAYER</th><th class="num">TROPHIES</th><th>STATUS</th></tr></thead>
       <tbody id="altarTableBody"><tr><td colspan="5">WAITING FOR THE TOP 100 FROM THE SERVER…</td></tr></tbody>
     </table></div>
     <button type="button" id="altarCollectBtn" disabled>COLLECT SOUL</button>
@@ -118,6 +120,49 @@
     return k.indexOf('INFERNAL') !== -1 ? 'INFERNAL - IMMORTAL'
       : k.indexOf('VALHALLA') !== -1 ? 'VALHALLA - IMMORTAL' : 'IMMORTAL';
   }
+  // Owner 2026-12-30: ONE wins column only, labelled TROPHIES, showing the
+  // player's REAL total wins (backend row.wins; cycle 1 wins == doomSeasonWins,
+  // measured Kireee wins 775 == doomSeasonWins 775, row.trophies 0). No DOOM
+  // WINS column. Flag column right after RANK: flag only, no country name/code
+  // text; unknown country = empty cell, never invented.
+  function totalWins(r) { var w = Number(r && r.wins), d = Number(r && r.doomSeasonWins); return Math.max(Number.isFinite(w) ? w : 0, Number.isFinite(d) ? d : 0, 0); }
+  var ALTAR_COUNTRY_CODES = { 'philippines':'ph','brazil':'br','brasil':'br','turkey':'tr','turquia':'tr','turkiye':'tr','ukraine':'ua','poland':'pl','germany':'de','france':'fr','north korea':'kp','south korea':'kr','korea':'kr','chile':'cl','indonesia':'id','argentina':'ar','martinique':'mq','colombia':'co','hungary':'hu','new zealand':'nz','malaysia':'my','portugal':'pt','sri lanka':'lk','algeria':'dz','serbia':'rs','jordan':'jo','canada':'ca','united kingdom':'gb','uk':'gb','england':'gb','spain':'es','north macedonia':'mk','afghanistan':'af','pakistan':'pk','lebanon':'lb','united states':'us','usa':'us','bulgaria':'bg','netherlands':'nl','holland':'nl','egypt':'eg','australia':'au','romania':'ro','russia':'ru','mexico':'mx','italy':'it','japan':'jp','china':'cn','india':'in','thailand':'th','vietnam':'vn','peru':'pe','venezuela':'ve','ecuador':'ec','bolivia':'bo','paraguay':'py','uruguay':'uy','croatia':'hr','greece':'gr','czech republic':'cz','czechia':'cz','slovakia':'sk','slovenia':'si','bosnia and herzegovina':'ba','bulgaria':'bg','lithuania':'lt','latvia':'lv','estonia':'ee','finland':'fi','sweden':'se','norway':'no','denmark':'dk','ireland':'ie','belgium':'be','switzerland':'ch','austria':'at','morocco':'ma','tunisia':'tn','south africa':'za','nigeria':'ng','kenya':'ke','iran':'ir','iraq':'iq','saudi arabia':'sa','israel':'il','georgia':'ge','armenia':'am','azerbaijan':'az','kazakhstan':'kz','uzbekistan':'uz','mongolia':'mn','nepal':'np','bangladesh':'bd','myanmar':'mm','cambodia':'kh','laos':'la','singapore':'sg','taiwan':'tw','hong kong':'hk' };
+  function altarFlagCode(r) {
+    var code = String((r && (r.countryCode || r.country_code)) || '').trim().toLowerCase();
+    if (/^[a-z]{2}$/.test(code)) return code;
+    var name = String((r && (r.nationality || r.country)) || '').trim().toLowerCase().replace(/^[^a-z]+/, '');
+    if (!name) return '';
+    if (window.WotanApp && window.WotanApp.resolveCountryCode) {
+      var via = String(window.WotanApp.resolveCountryCode(name) || '').trim().toLowerCase();
+      if (/^[a-z]{2}$/.test(via)) return via;
+    }
+    return ALTAR_COUNTRY_CODES[name] || '';
+  }
+  // Real country source (rows carry none today): /data/driver_profiles.json,
+  // the same claimed-profile file bv/profiles uses (nationality+countryCode
+  // per nickname). Fetched once, async: the list paints immediately and
+  // flags appear when the data lands; failure = empty flag cells.
+  var altarFlagByNick = null, altarFlagFetchStarted = false;
+  function loadAltarFlags() {
+    if (altarFlagFetchStarted || typeof fetch !== 'function') return;
+    altarFlagFetchStarted = true;
+    fetch('/data/driver_profiles.json', { cache: 'default' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .then(function (d) {
+        var profiles = (d && d.profiles && typeof d.profiles === 'object') ? d.profiles : {};
+        altarFlagByNick = {};
+        Object.keys(profiles).forEach(function (k) {
+          var prof = profiles[k] || {};
+          var code = altarFlagCode(prof);
+          if (code) altarFlagByNick[String(prof.nickname || k).trim().toLowerCase()] = code;
+        });
+        paint();
+      }).catch(function () { altarFlagByNick = {}; });
+  }
+  function flagCell(r) {
+    var code = altarFlagCode(r) || (altarFlagByNick && altarFlagByNick[String(r.name || '').trim().toLowerCase()]) || '';
+    return '<td class="flag">' + (code ? '<img src="https://flagcdn.com/w40/' + code + '.png" alt="" loading="lazy" onerror="this.remove()">' : '') + '</td>';
+  }
   function visibleRows() {
     return state.rows.filter(function (r) { return r.immortal ? els.immortals.checked : els.mortals.checked; });
   }
@@ -125,6 +170,7 @@
     return state.rows.filter(function (r) { return r.name === state.selected && !r.immortal && !r.excommunicado; })[0] || null;
   }
   function paint() {
+    if (state.rows.length) loadAltarFlags();
     var visible = visibleRows();
     var sel = selectedRow();
     els.status.textContent = ((state.simulated || fx.preview) ? 'PREVIEW - ' : '') + (state.statusText || 'LOADING...');
@@ -133,7 +179,7 @@
     els.count.textContent = state.rows.length ? fmt(visible.length) + ' SHOWN' : 'LOADING';
     var opts = ['<option value="">— SELECT A PLAYER —</option>'];
     visible.forEach(function (r) {
-      var label = (r.rank != null ? '#' + fmt(r.rank) + ' ' : '') + r.name + ' — ' + fmt(r.trophies) + ' TROPHIES — ' + fmt(r.doomSeasonWins) + ' DOOM WINS' + (r.immortal ? ' — ' + immortalLabel(r) + ' — CANNOT BE COLLECTED' : r.excommunicado ? ' — EXCOMMUNICATED — CANNOT BE COLLECTED' : '');
+      var label = (r.rank != null ? '#' + fmt(r.rank) + ' ' : '') + r.name + ' — ' + fmt(totalWins(r)) + ' TROPHIES' + (r.immortal ? ' — ' + immortalLabel(r) + ' — CANNOT BE COLLECTED' : r.excommunicado ? ' — EXCOMMUNICATED — CANNOT BE COLLECTED' : '');
       opts.push('<option value="' + esc(r.name) + '"' + ((r.immortal || r.excommunicado) ? ' disabled' : '') + (sel && sel.name === r.name ? ' selected' : '') + '>' + esc(label) + '</option>');
     });
     els.select.innerHTML = opts.join('');
@@ -145,9 +191,9 @@
         : '<span class="altar-mortal">' + esc(r.isSelf ? 'YOU' : 'MORTAL') + '</span>';
       return '<tr data-altar-row="' + esc(r.name) + '" class="' + (r.immortal ? 'is-immortal' : '') + (sel && sel.name === r.name ? ' is-selected' : '') + '">' +
         '<td class="rank">' + (r.rank != null ? '#' + fmt(r.rank) : '—') + '</td>' +
+        flagCell(r) +
         '<td class="name">' + esc(r.name) + '</td>' +
-        '<td class="num">' + fmt(r.trophies) + '</td>' +
-        '<td class="num">' + fmt(r.doomSeasonWins) + '</td>' +
+        '<td class="num">' + fmt(totalWins(r)) + '</td>' +
         '<td>' + status + '</td></tr>';
     }).join('') : state.rows.length ? '<tr><td colspan="5">NO SOULS MATCH THE SELECTED FILTERS.</td></tr>' : '<tr><td colspan="5">LOADING THE TOP 100...</td></tr>';
     var blocked = !sel || sel.isSelf || sel.collectable === false || sel.excommunicado || !(Number.isInteger(sel.rank) && sel.rank >= 1 && sel.rank <= 100);
@@ -195,6 +241,7 @@
         var kind = String((r && (r.immortalKind || r.classification || r.tier || r.status || r.kind)) || '').toUpperCase();
         return { name: name, rank: (r && Number.isInteger(Number(r.rank)) && Number(r.rank) >= 1) ? Number(r.rank) : null,
           wins: Number(r && r.wins) || 0, doomSeasonWins: Number(r && r.doomSeasonWins) || 0, trophies: Number(r && r.trophies) || 0,
+          countryCode: String((r && (r.countryCode || r.country_code)) || ''), nationality: String((r && (r.nationality || r.country)) || ''),
           immortal: Boolean(r && (r.immortal === true || r.isImmortal === true || kind.indexOf('INFERNAL') !== -1 || kind.indexOf('VALHALLA') !== -1 || kind.indexOf('IMMORTAL') !== -1)),
           kind: kind, isSelf: Boolean(r && (r.isSelf || r.isViewer)),
           collectable: r && typeof r.collectable === 'boolean' ? r.collectable : null,
@@ -210,7 +257,7 @@
         : 'YOU ARE NOT WORTHY. ONLY THE DOOM MAY SACRIFICE. ' + fmt(missing) + (missing === 1 ? ' WIN' : ' WINS') + ' MISSING.';
       state.bannerText = state.statusText;
       var self = state.rows.filter(function (r) { return r.isSelf; })[0];
-      state.myTrophiesText = self ? 'YOUR TROPHIES: ' + fmt(self.trophies) : 'YOUR TROPHIES: NOT IN THE TOP 100 LIST';
+      state.myTrophiesText = self ? 'YOUR TROPHIES: ' + fmt(totalWins(self)) : 'YOUR TROPHIES: NOT IN THE TOP 100 LIST';
       paint();
     });
   }

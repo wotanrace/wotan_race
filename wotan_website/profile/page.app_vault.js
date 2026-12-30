@@ -2730,17 +2730,17 @@
       function soulMyTrophies(state) {
         const me = (state && state.me) || null;
         if (!me) return { value: null, text: 'YOUR TROPHIES: SIGN IN FIRST' };
-        if (me.trophies != null && Number.isFinite(Number(me.trophies))) {
-          const v = soulNum(me.trophies, 0);
-          return { value: v, text: 'YOUR TROPHIES: ' + soulFmt(v) };
-        }
+        // Owner 2026-12-30: TROPHIES = real total wins (row.wins; cycle 1
+        // wins == doomSeasonWins). Backend trophies is 0 for mortals.
+        const meWins = soulNum(me.wins, 0) > 0 ? soulNum(me.wins, 0) : soulNum(me.doomSeasonWins, 0);
+        if (meWins > 0) return { value: meWins, text: 'YOUR TROPHIES: ' + soulFmt(meWins) };
         const rows = [].concat(
           (state && Array.isArray(state.top100)) ? state.top100 : [],
           (state && Array.isArray(state.immortalsOutsideTop100)) ? state.immortalsOutsideTop100 : []);
         const names = [me.rankingNickname, me.nickname].filter(Boolean).map(n => String(n).toLowerCase());
         const self = rows.find(r => r && (r.isSelf || names.indexOf(String(r.nickname || '').toLowerCase()) !== -1));
-        if (self && self.trophies != null) {
-          const v = soulNum(self.trophies, 0);
+        if (self) {
+          const v = soulNum(self.wins, 0) > 0 ? soulNum(self.wins, 0) : soulNum(self.doomSeasonWins, 0);
           return { value: v, text: 'YOUR TROPHIES: ' + soulFmt(v) };
         }
         return { value: null, text: 'YOUR TROPHIES: NOT IN THE TOP 100 LIST' };
@@ -2841,6 +2841,8 @@
             wins: soulNum(r && r.wins, 0),
             doomSeasonWins: soulNum(r && r.doomSeasonWins, 0),
             trophies: soulNum(r && r.trophies, 0),
+            countryCode: String((r && (r.countryCode || r.country_code)) || ''),
+            nationality: String((r && (r.nationality || r.country)) || ''),
             immortal: Boolean(r && (r.immortal === true || r.isImmortal === true || kind.indexOf('IMMORTAL') !== -1 || kind.indexOf('INFERNAL') !== -1 || kind.indexOf('VALHALLA') !== -1)),
             kind, isSelf: Boolean(r && (r.isSelf || r.isViewer)),
             collectable: r && typeof r.collectable === 'boolean' ? r.collectable : null,
@@ -2926,7 +2928,7 @@
           + '</div>'
           + '<iframe id="soulAltarFrame" class="altar-fs-frame" title="Sacrifice Altar" '
           + 'style="flex:1 1 auto;width:100%;height:100%;border:0;display:block;background:#000;" '
-          + 'src="../cemetery/?altar=1&embed=1&v=20261230altarbar11"></iframe>';
+          + 'src="../cemetery/?altar=1&embed=1&v=20261230altarflag1"></iframe>';
         document.body.appendChild(el);
         soulOverlayEl = el;
         document.body.style.overflow = 'hidden';
