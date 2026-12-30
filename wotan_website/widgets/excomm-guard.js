@@ -18,7 +18,7 @@
   var LOCK_KEY = 'wotan_excommunicado_lock_v1';
   var RULES_CACHE_KEY = 'wotan_excomm_rules_v1';
   var OWNER_EMAIL = 'wotanrace@gmail.com';
-  var FALLBACK_RULES = [{"id":"madkilla","label":"mad_killa","exact":["madkilla","mad_killa","madkilla_yt","killa_mad","mad_123_kill"],"required_groups":[["\\bmad(?:d)?\\b","^mad","mad$"],["\\bkill(?:a|ah|er|z|s)?\\b","(?<!s)killa?(?:er|z|s)?"]],"compound_pairs":[["mad","kill"]],"goldMultiplier":1},{"id":"tulipsniper","label":"TulipSniper","exact":["tulipsniper","tulipsn1per","tulip_sniper","tulip_sn1per","tulip sniper","tulip sn1per","snipertulip","sn1pertulip","tulipsniper_yt","tulip_sniper_br","tulip1sniper"],"required_groups":[["\\btul[i1l]p(?:s|z)?\\b","tul[i1l]p"],["\\bsn[i1l]p(?:er|3r|ah|a|z|s)?\\b","sn[i1l]p(?:er|3r|a|z|s)?"]],"compound_pairs":[["tulip","snip"],["snip","tulip"]],"goldMultiplier":1},{"id":"ezragebait","label":"ezragebait","exact":["ezragebait","ez_ragebait","ezrage_bait","ez_rage_bait","ezrageba1t","ezrageb8","ragebait","rage_bait","rageba1t","rageb8","ragebait_ez","ezragebait_yt","ezragebait_br","ez_rage","ezrage"],"required_groups":[["\\brage\\b","r[a4@]g[e3]"],["\\bb[a4@][i1l]t\\b","b[a4@][i1l]t","b8"]],"compound_pairs":[["rage","bait"],["bait","rage"],["ez","rage"]],"goldMultiplier":1},{"id":"auto_domtore","label":"DOM_TORE","exact":["DOM_TORE","domtore"],"required_groups":[],"compound_pairs":[],"goldMultiplier":2},{"id":"auto_domt0re","label":"DOM_T0RE","exact":["DOM_T0RE","domt0re"],"required_groups":[],"compound_pairs":[],"goldMultiplier":2},{"id":"auto_yourdoomt0re","label":"Your_DOOM_T0RE","exact":["Your_DOOM_T0RE","yourdoomt0re"],"required_groups":[],"compound_pairs":[],"goldMultiplier":2},{"id":"auto_zorayz","label":"Zorayz","exact":["Zorayz","zorayz"],"required_groups":[],"compound_pairs":[],"goldMultiplier":1},{"id":"auto_mistanugz","label":"Mista__Nugz","exact":["Mista__Nugz","mistanugz"],"required_groups":[],"compound_pairs":[],"goldMultiplier":3},{"id":"auto_drakkarus","label":"Drakkarus","exact":["Drakkarus","drakkarus"],"required_groups":[],"compound_pairs":[],"goldMultiplier":2},{"id":"auto_krawella","label":"krawella","exact":["krawella"],"required_groups":[],"compound_pairs":[],"goldMultiplier":1,"effectiveFromMs":1798476650349},{"id":"auto_sonofagun","label":"Sonofagun","exact":["Sonofagun","sonofagun"],"required_groups":[],"compound_pairs":[],"goldMultiplier":1,"effectiveFromMs":1798492687790}];
+  var FALLBACK_RULES = [{"id":"madkilla","label":"mad_killa","exact":["madkilla","mad_killa","madkilla_yt","killa_mad","mad_123_kill"],"required_groups":[["\\bmad(?:d)?\\b","^mad","mad$"],["\\bkill(?:a|ah|er|z|s)?\\b","(?<!s)killa?(?:er|z|s)?"]],"compound_pairs":[["mad","kill"]],"category":"cheater","goldMultiplier":1},{"id":"tulipsniper","label":"TulipSniper","exact":["tulipsniper","tulipsn1per","tulip_sniper","tulip_sn1per","tulip sniper","tulip sn1per","snipertulip","sn1pertulip","tulipsniper_yt","tulip_sniper_br","tulip1sniper"],"required_groups":[["\\btul[i1l]p(?:s|z)?\\b","tul[i1l]p"],["\\bsn[i1l]p(?:er|3r|ah|a|z|s)?\\b","sn[i1l]p(?:er|3r|a|z|s)?"]],"compound_pairs":[["tulip","snip"],["snip","tulip"]],"category":"cheater","goldMultiplier":1},{"id":"ezragebait","label":"ezragebait","exact":["ezragebait","ez_ragebait","ezrage_bait","ez_rage_bait","ezrageba1t","ezrageb8","ragebait","rage_bait","rageba1t","rageb8","ragebait_ez","ezragebait_yt","ezragebait_br","ez_rage","ezrage"],"required_groups":[["\\brage\\b","r[a4@]g[e3]"],["\\bb[a4@][i1l]t\\b","b[a4@][i1l]t","b8"]],"compound_pairs":[["rage","bait"],["bait","rage"],["ez","rage"]],"category":"cheater","goldMultiplier":1},{"id":"auto_domtore","label":"DOM_TORE","exact":["DOM_TORE","domtore"],"required_groups":[],"compound_pairs":[],"category":"cheater","goldMultiplier":2},{"id":"auto_domt0re","label":"DOM_T0RE","exact":["DOM_T0RE","domt0re"],"required_groups":[],"compound_pairs":[],"category":"cheater","goldMultiplier":2},{"id":"auto_yourdoomt0re","label":"Your_DOOM_T0RE","exact":["Your_DOOM_T0RE","yourdoomt0re"],"required_groups":[],"compound_pairs":[],"category":"cheater","goldMultiplier":2},{"id":"auto_zorayz","label":"Zorayz","exact":["Zorayz","zorayz"],"required_groups":[],"compound_pairs":[],"category":"cheater","goldMultiplier":1},{"id":"auto_mistanugz","label":"Mista__Nugz","exact":["Mista__Nugz","mistanugz"],"required_groups":[],"compound_pairs":[],"category":"cheater","goldMultiplier":3},{"id":"auto_drakkarus","label":"Drakkarus","exact":["Drakkarus","drakkarus"],"required_groups":[],"compound_pairs":[],"category":"cheater","goldMultiplier":2},{"id":"auto_krawella","label":"krawella","exact":["krawella"],"required_groups":[],"compound_pairs":[],"category":"cheater","goldMultiplier":1,"effectiveFromMs":1798476650349},{"id":"auto_sonofagun","label":"Sonofagun","exact":["Sonofagun","sonofagun"],"required_groups":[],"compound_pairs":[],"category":"cheater","goldMultiplier":1,"effectiveFromMs":1798492687790}];
 
   var rules = FALLBACK_RULES;
   try {
@@ -31,6 +31,9 @@
   /* Matcher: semantica identica a matchExcommunicado() do player-profile.js
      (exact case-insensitive + required_groups + compound_pairs sobre o
      nick "flat" sem pontuacao). */
+  function ruleCategory(rule) {
+    return String((rule && rule.category) || '').trim().toLowerCase() === 'trickster' ? 'trickster' : 'cheater';
+  }
   function matchExcommunicado(name, rulesOverride) {
     var raw = String(name || '').trim();
     if (!raw) return null;
@@ -38,7 +41,7 @@
     var flat = lower.replace(/[^a-z0-9]+/g, '');
     if (flat === 'wotanrace') return null; /* Wotan_Race nunca bloqueia */
     if (/\[BANNED\]/i.test(raw) || raw.indexOf('████') !== -1) {
-      return { matched: true, label: raw, nickname: raw };
+      return { matched: true, label: raw, nickname: raw, category: 'cheater' };
     }
     var list = Array.isArray(rulesOverride) ? rulesOverride : rules;
     for (var i = 0; i < list.length; i++) {
@@ -47,7 +50,7 @@
       var exact = Array.isArray(rule.exact) ? rule.exact : [];
       for (var e = 0; e < exact.length; e++) {
         if (String(exact[e] || '').trim().toLowerCase() === lower) {
-          return { matched: true, label: String(rule.label || raw), nickname: raw };
+          return { matched: true, label: String(rule.label || raw), nickname: raw, category: ruleCategory(rule) };
         }
       }
       var groups = Array.isArray(rule.required_groups) ? rule.required_groups : [];
@@ -58,7 +61,7 @@
             return t && flat.indexOf(t) !== -1;
           });
         });
-        if (allOk) return { matched: true, label: String(rule.label || raw), nickname: raw };
+        if (allOk) return { matched: true, label: String(rule.label || raw), nickname: raw, category: ruleCategory(rule) };
       }
       var pairs = Array.isArray(rule.compound_pairs) ? rule.compound_pairs : [];
       var pairHit = pairs.some(function (pair) {
@@ -67,7 +70,7 @@
           return t && flat.indexOf(t) !== -1;
         });
       });
-      if (pairHit) return { matched: true, label: String(rule.label || raw), nickname: raw };
+      if (pairHit) return { matched: true, label: String(rule.label || raw), nickname: raw, category: ruleCategory(rule) };
     }
     return null;
   }
@@ -133,6 +136,7 @@
 
   var locked = false;
   var lockNick = '';
+  var lockCategory = 'cheater';
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) {
@@ -180,10 +184,16 @@
       '<div class="wx-frame">' +
       '<div class="wx-seal">— CONTINENTAL —</div>' +
       '<div class="wx-nick">' + esc(lockNick) + '</div>' +
-      '<h1>YOU ARE EXCOMMUNICADO</h1>' +
-      '<p class="wx-line">An active bounty order is upon you.</p>' +
-      '<p class="wx-line">No hotel offers you safety. The Continental rules are in effect.</p>' +
-      '<div class="wx-run">RUN.</div>' +
+      (lockCategory === 'trickster'
+        ? '<h1 style="color:#ffd60a;text-shadow:0 0 24px rgba(255,214,10,.55),0 2px 0 #000">TRICKSTER</h1>' +
+          '<p class="wx-line">Yellow card. Big fault.</p>' +
+          '<p class="wx-line">All wins reset to 0. Badges off. License: ATTENTION.</p>' +
+          '<p class="wx-line">One chance: join the Wotan Race Discord. Accept the rules. Say you will not do it again.</p>' +
+          '<p class="wx-line">Do it again = excommunicado forever.</p>'
+        : '<h1>YOU ARE EXCOMMUNICADO</h1>' +
+          '<p class="wx-line">An active bounty order is upon you.</p>' +
+          '<p class="wx-line">No hotel offers you safety. The Continental rules are in effect.</p>' +
+          '<div class="wx-run">RUN.</div>') +
       '</div>';
     return ov;
   }
@@ -225,14 +235,17 @@
     try { var b2 = document.getElementById('wxLogout'); if (b2 && document.activeElement !== b2) b2.focus({ preventScroll: true }); } catch (_) {}
   }
 
-  function lock(nick, label) {
+  function lock(nick, label, category) {
     var cleanNick = String(nick || '').trim() || 'EXCOMMUNICADO';
     if (cleanNick.toLowerCase().replace(/[^a-z0-9]+/g, '') === 'wotanrace') return;
     var s0 = readSession();
     if (s0 && isOwnerUser(s0.user)) { clearLockFlag(); return; }
-    if (locked && lockNick === cleanNick) { assertOverlay(); return; }
+    var cat = String(category || '').trim().toLowerCase() === 'trickster' ? 'trickster' : 'cheater';
+    if (locked && lockNick === cleanNick && lockCategory === cat) { assertOverlay(); return; }
+    if (locked) { var oldOv = document.getElementById('wotanExcommLock'); if (oldOv && oldOv.parentNode) oldOv.parentNode.removeChild(oldOv); }
     locked = true;
     lockNick = cleanNick;
+    lockCategory = cat;
     clearLockFlag();
     wipeSession();
     assertOverlay();
@@ -245,7 +258,7 @@
     if (user && !isOwnerUser(user)) {
       var nick = sessionNick(user);
       var hit = nick && matchExcommunicado(nick);
-      if (hit) { lock(nick, hit.label); return true; }
+      if (hit) { lock(nick, hit.label, hit.category); return true; }
     }
     return false;
   }
@@ -273,7 +286,7 @@
         var v = String(candidates[i] || '').trim();
         if (!v || v.indexOf('@') !== -1) continue;
         var hit = matchExcommunicado(v);
-        if (hit) { lock(v, hit.label); return true; }
+        if (hit) { lock(v, hit.label, hit.category); return true; }
       }
     }
     if (data.sessionToken) return checkSession();
@@ -284,14 +297,14 @@
     if (!authContext) return; /* ver perfil/buscar excommunicado nao tranca o visitante */
     if (!data || typeof data !== 'object') return;
     if (data.excommunicated === true) {
-      lock(data.nickname || lockNick || 'EXCOMMUNICADO', data.label);
+      lock(data.nickname || lockNick || 'EXCOMMUNICADO', data.label, data.category);
       return;
     }
     var user = data.user;
     if (user && !isOwnerUser(user)) {
       var nick = sessionNick(user);
       var hit = nick && matchExcommunicado(nick);
-      if (hit) lock(nick, hit.label);
+      if (hit) lock(nick, hit.label, hit.category);
     }
   }
 
@@ -373,7 +386,7 @@
       var v = String(el.value || '').trim();
       if (!v || v.indexOf('@') !== -1) continue;
       var hit = matchExcommunicado(v);
-      if (hit) { lock(v, hit.label); return true; }
+      if (hit) { lock(v, hit.label, hit.category); return true; }
     }
     return false;
   }
@@ -429,6 +442,9 @@
     window.WotanExcommGuard = {
       match: function (name) { return matchExcommunicado(name); },
       isExcommunicado: function (name) { return Boolean(matchExcommunicado(name)); },
+      category: function (name) { var m = matchExcommunicado(name); return m ? m.category : null; },
+      isTrickster: function (name) { var m = matchExcommunicado(name); return Boolean(m && m.category === 'trickster'); },
+      isCheater: function (name) { var m = matchExcommunicado(name); return Boolean(m && m.category === 'cheater'); },
       lock: lock,
       logout: logout,
       isLocked: function () { return locked; }

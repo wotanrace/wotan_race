@@ -1457,7 +1457,7 @@
           </div>
           <div id="bvRankingBody" class="bv-ranking-body">
             <div id="bvDoombotControls" class="bv-doombot-controls-row" hidden>
-              <p class="bv-doombot-note" role="note"><strong>⚠ DOOMBOT DOES NOT BAN ANYONE.</strong> Forensic statistical analysis by Wotan — it never issues an excommunicado order; it delivers clean data to be analyzed together with the race replays, which are fundamental to every bounty hunt / excommunicado analysis. The % column is the 0–100 index expressed as a percentage (estimated probability by the index, not a literal statistical probability). Same score as the DOOMBOT section inside each driver's profile STATISTICS. Top 100 by wins + 3 excommunicado drivers — named in red here only, as EXCOMMUNICADO records (no competitive position, no last wins, no times); they stay banned, their wins stay redistributed and they never displace a legitimate driver.</p>
+              <p class="bv-doombot-note" role="note"><strong>⚠ DOOMBOT DOES NOT BAN ANYONE.</strong> Forensic statistical analysis by Wotan — it never issues an excommunicado order; it delivers clean data to be analyzed together with the race replays, which are fundamental to every bounty hunt / excommunicado analysis. The % column is the 0–100 index expressed as a percentage (estimated probability by the index, not a literal statistical probability). Same score as the DOOMBOT section inside each driver's profile STATISTICS. Top 100 by wins + excommunicado drivers, named here only (no competitive position, no last wins, no times); they stay banned, their wins stay redistributed and they never displace a legitimate driver. EXCOMMUNICADO has 2 types: CHEATERS (red) and TRICKSTERS (yellow). TRICKSTER = yellow card. Big fault. Start on the right. Left start = trick. All wins reset to 0. Badges off. License: ATTENTION. One chance: join Discord, accept the rules, say you will not do it again. Do it again = excommunicado forever.</p>
               <div class="bv-doombot-controls-bar">
                 <label class="bv-doombot-band-wrap"><span class="bv-filter-prefix"><span class="bv-filter-slash">//</span> BAND</span>
                   <select id="bvDoombotBand" class="bv-doombot-band-select" aria-label="Filter DOOMBOT table by band">
@@ -4448,6 +4448,7 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
           car: drv.mainCar || drv.car || '',
           reading,
           excommunicado: true,
+          category: String(drv.category || '').trim().toLowerCase() === 'trickster' ? 'trickster' : 'cheater',
           coverage: drv.coverage || '',
         });
       });
@@ -4478,7 +4479,8 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
           ? `<span class="bv-doombot-nat">${flagSqHtml(r.nationality, r.countryCode)}<span title="${esc(r.nationality)}">${esc(minifyCountryName(r.nationality, r.countryCode))}</span></span>`
           : '—';
         const carHtml = r.car ? `<span class="bv-table-car-val" title="${esc(r.car)}">${esc(minifyCarName(r.car) || r.car)}</span>` : '—';
-        const nameHtml = `<button type="button" class="bv-driver-name-only${r.excommunicado ? ' is-excommunicado' : ''}" data-player-profile="${esc(r.name)}" title="Open ${esc(r.name)} profile">${esc(r.name)}</button>${r.excommunicado ? `<span class="bv-doombot-excom-chip" title="Excommunicado — named in red, no competitive position, no last wins or times shown${r.coverage ? ' · ' + esc(r.coverage) : ''}">EXCOMMUNICADO</span>` : ''}`;
+        const isTrick = r.excommunicado && r.category === 'trickster';
+        const nameHtml = `<button type="button" class="bv-driver-name-only${r.excommunicado ? (isTrick ? ' is-trickster' : ' is-excommunicado') : ''}" data-player-profile="${esc(r.name)}" title="Open ${esc(r.name)} profile">${esc(r.name)}</button>${r.excommunicado ? `<span class="bv-doombot-excom-chip${isTrick ? ' is-trickster' : ''}" title="${isTrick ? 'TRICKSTER = yellow card. All wins reset to 0. Badges off. License: ATTENTION. One chance in Discord. Do it again = excommunicado forever.' : 'CHEATER = red card. Excommunicado forever. No competitive position, no last wins or times shown'}${r.coverage ? ' · ' + esc(r.coverage) : ''}">${isTrick ? 'TRICKSTER' : 'EXCOMMUNICADO'}</span>` : ''}`;
         if (r.reading.insufficient) {
           return `<tr class="bv-doombot-row is-insufficient">
             <td class="bv-td-pos"><span class="bv-rank-badge">${idx + 1}</span></td>
@@ -4492,8 +4494,8 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
         const bandLabel = r.reading.band[0];
         const bandCls = r.reading.band[1];
         const bgSize = score > 0 ? `${(10000 / score).toFixed(1)}% 100%` : '100% 100%';
-        return `<tr class="bv-doombot-row ${bandCls}${r.excommunicado ? ' is-excommunicado' : ''}">
-          <td class="bv-td-pos"><span class="bv-rank-badge${r.excommunicado ? ' is-excommunicado' : ''}">${idx + 1}</span></td>
+        return `<tr class="bv-doombot-row ${bandCls}${r.excommunicado ? (isTrick ? ' is-trickster' : ' is-excommunicado') : ''}">
+          <td class="bv-td-pos"><span class="bv-rank-badge${r.excommunicado ? (isTrick ? ' is-trickster' : ' is-excommunicado') : ''}">${idx + 1}</span></td>
           <td class="bv-driver-cell">${nameHtml}</td>
           <td class="bv-td-nat">${natHtml}</td>
           <td class="bv-table-prof-td bv-td-car">${carHtml}</td>

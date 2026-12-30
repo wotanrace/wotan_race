@@ -1395,3 +1395,21 @@ button.bv-featured-car-slot:hover .bv-featured-car-plus{color:#ff4b53}
 .bv-player-profile-dialog.is-infernal-tab .bv-profile-persistent-banner{background:radial-gradient(circle at 50% 0%,rgba(68,18,4,.4),#030100 78%)}
 .bv-player-profile-dialog.is-valhalla-tab .bv-profile-persistent-banner{background:radial-gradient(circle at 50% 0%,rgba(74,52,8,.4),#040301 78%)}
 @media(max-width:640px){.bv-profile-persistent-banner{padding:12px 13px 2px}.bv-player-profile-dialog .bv-player-profile-body{padding-top:10px}}
+
+/* TRICKSTER yellow card (2026-12-29) */
+.bv-license-card.is-trickster{background:linear-gradient(155deg,#a16207 0%,#422006 46%,#1a1202 100%);box-shadow:0 6px 22px rgba(255,214,10,.35),inset 0 1px 0 rgba(255,230,120,.4),inset 0 -1px 0 rgba(0,0,0,.65)}
+.bv-license-card.is-trickster .bv-lic-inner{background:radial-gradient(circle at 50% 34%,rgba(255,214,10,.26) 0%,#2a1f02 60%,#120d01 100%);border:1px solid rgba(255,214,10,.55)}
+.bv-license-card.is-trickster .bv-lic-watermark{color:#ffd60a;opacity:.13}
+.bv-license-card.is-trickster .bv-lic-title{color:#fef9c3}
+.bv-license-card.is-trickster .bv-lic-emblem{color:#ffd60a;filter:drop-shadow(0 0 11px rgba(255,214,10,.7))}
+.bv-license-card.is-trickster .bv-lic-pill{border:1px solid #ffd60a;background:rgba(202,138,4,.36);color:#fefce8}
+.bv-license-card.is-trickster .bv-lic-code{color:#fde68a}
+.bv-license-card.is-trickster .bv-lic-footer{color:#fde68a}
+.bv-lic-guide-card.is-trickster.is-current{border-color:#ffd60a;background:#261f02;box-shadow:0 0 18px rgba(255,214,10,.24)}
+.bv-lic-guide-card.is-trickster .bv-lic-guide-card-top em{color:#fde68a}
+.bv-status-head span.is-trickster{border-color:#a16207;background:#332701;color:#ffd60a;box-shadow:0 0 8px rgba(255,214,10,.35)}
+.bv-trickster-name{color:#ffd60a!important}
+.bv-trickster-chip-inline{display:inline-flex;vertical-align:middle;margin-left:8px;padding:2px 8px;border:1px solid rgba(255,214,10,.85);border-radius:999px;background:rgba(255,214,10,.16);color:#ffd60a;font:800 9px Orbitron,sans-serif;letter-spacing:.08em}
+.bv-excom-banner.is-trickster{border-color:rgba(255,214,10,.65);background:linear-gradient(90deg,rgba(255,214,10,.18),rgba(255,214,10,.05));color:#fef3c7}
+.bv-excom-banner.is-trickster strong{color:#ffd60a}
+.bv-ach-card.is-trickster{border-color:rgba(255,214,10,.7);box-shadow:0 6px 22px rgba(255,214,10,.3)}

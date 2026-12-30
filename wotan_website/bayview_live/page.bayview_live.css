@@ -6515,3 +6515,10 @@ button.bv-flag-sq.bv-country-flag-btn:hover,button.bv-flag-sq.bv-country-flag-bt
 }
 
 @media(max-width:640px){.bv-country-modal{padding:7px}.bv-country-dialog{width:100%;height:95vh;max-height:95vh;padding:13px}}
+
+/* TRICKSTER yellow in DOOMBOT table (2026-12-29) */
+.bv-doombot-row.is-trickster{background:linear-gradient(90deg,rgba(255,214,10,.14),rgba(255,214,10,.03) 55%,transparent);box-shadow:inset 3px 0 0 #ffd60a}
+.bv-doombot-row.is-trickster:hover{background:linear-gradient(90deg,rgba(255,214,10,.2),rgba(255,214,10,.05) 55%,transparent)}
+.bv-driver-name-only.is-trickster{color:#ffd60a}
+.bv-rank-badge.is-trickster{color:#ffd60a;border-color:rgba(255,214,10,.7)}
+.bv-doombot-excom-chip.is-trickster{border-color:rgba(255,214,10,.8);background:rgba(255,214,10,.14);color:#ffd60a;text-shadow:0 0 8px rgba(255,214,10,.55)}

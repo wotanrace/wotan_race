@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <script src="/widgets/excomm-guard.js?v=20261228excomm2"></script>
+  <script src="/widgets/excomm-guard.js?v=20261229trickster1"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>WOTAN DMV // Driver License Hierarchy</title>
@@ -14,7 +14,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&family=Orbitron:wght@700;800;900&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../bayview_live/page.style.v20261209textconfig1.css?v=20261222codeauth3">
   <link rel="stylesheet" href="../bayview_live/page.auth_reg_complete.css?v=20261217pages1">
-  <link rel="stylesheet" href="../bayview_live/player-profile.css?v=20261229banner1">
+  <link rel="stylesheet" href="../bayview_live/player-profile.css?v=20261229trickster1">
   <link rel="stylesheet" href="licenses.css?v=20261224val3">
 </head>
 <body class="lic-page" data-page="licenses" data-depth="1">
@@ -42,6 +42,7 @@
       <p>Every racer profile on Bayview Live displays a live credential under <strong>STATUS</strong>. Licenses follow a strict progression from basic Discord verification up to full Khandestine League 2027 CSV telemetry — while <strong>EXCOMMUNICADO</strong> acts as a global override for banned accounts.</p>
       <nav class="lic-jump-nav" aria-label="License sections">
         <a class="lic-jump-chip is-excomm" href="#excommunicado">EXCOMMUNICADO</a>
+        <a class="lic-jump-chip" href="#trickster" style="border-color:rgba(255,214,10,.8);color:#ffd60a">ATTENTION · TRICKSTER</a>
         <a class="lic-jump-chip" href="#unregistered">TIER 0 · UNREGISTERED</a>
         <a class="lic-jump-chip is-visa" href="#visa">TIER 1 · VISA</a>
         <a class="lic-jump-chip is-diamond" href="#diamond">TIER 2 · DIAMOND</a>
@@ -93,6 +94,7 @@
         <div class="lic-tier-copy">
           <div class="lic-tier-meta"><span class="lic-tier-tag">GLOBAL OVERRIDE</span><span class="lic-tier-tag">CONTINENTAL RULES</span></div>
           <h2>EXCOMMUNICADO</h2>
+          <p><strong>EXCOMMUNICADO has 2 types: CHEATERS and TRICKSTERS.</strong> This red card is the CHEATER. The yellow card below is the TRICKSTER.</p>
           <p>Assigned to accounts banned by Wotan Race for cheating. Once marked Excommunicado, <strong>Bounty Hunt</strong> is automatically enabled over any match they join, overriding Visa, Diamond, Continental, and KHAN credentials.</p>
           <div class="lic-cols">
             <div class="lic-info-box">
@@ -117,6 +119,42 @@
             <div class="lic-perk"><span class="lic-perk-tag">RANKINGS</span><strong>WIPED FROM BOARD</strong><small>Stripped from Top 100, car &amp; country records.</small></div>
             <div class="lic-perk"><span class="lic-perk-tag">BEAT 'EM</span><strong>GOLD SKULLS</strong><small>Faster racers collect Gold Skulls (2× when flagged).</small></div>
             <div class="lic-perk"><span class="lic-perk-tag">SAME LOBBY</span><strong>SILVER SKULLS</strong><small>Slower finishers in the match claim Silver Skulls.</small></div>
+          </div>
+        </div>
+      </article>
+
+      <!-- TRICKSTER -->
+      <article id="trickster" class="lic-tier-section">
+        <div class="lic-card-stage"><div class="lic-card-scale">
+          <article class="bv-license-card is-trickster">
+            <span class="bv-ach-slot" aria-hidden="true"></span>
+            <div class="bv-lic-inner">
+              <div class="bv-lic-title">ATTENTION</div>
+              <div class="bv-lic-emblem"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6L58 54H6z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M32 24v16" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="47" r="3" fill="currentColor"/></svg></div>
+              <div class="bv-lic-name">TRICKSTER</div>
+              <div class="bv-lic-pill">TRICKSTER</div>
+              <div class="bv-lic-code">YELLOW CARD</div>
+            </div>
+            <div class="bv-lic-footer">ONE CHANCE</div>
+          </article>
+        </div></div>
+        <div class="lic-tier-copy">
+          <div class="lic-tier-meta"><span class="lic-tier-tag">YELLOW CARD</span><span class="lic-tier-tag">ONE CHANCE</span></div>
+          <h2>ATTENTION — TRICKSTER</h2>
+          <p>TRICKSTER = yellow card. Big fault. Use a trick = same as cheat.</p>
+          <div class="lic-cols">
+            <div class="lic-info-box"><h3>THE RULE</h3><ul>
+              <li>Start on the right. Left start = trick.</li>
+              <li>Left start = TRICKSTER, direct.</li>
+              <li>All wins reset to 0.</li>
+              <li>Badges off. License: ATTENTION.</li>
+            </ul></div>
+            <div class="lic-info-box"><h3>ONE CHANCE</h3><ul>
+              <li>Join the Wotan Race Discord.</li>
+              <li>Accept the rules.</li>
+              <li>Say you will not do it again.</li>
+              <li>Do it again = excommunicado forever.</li>
+            </ul></div>
           </div>
         </div>
       </article>

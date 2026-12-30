@@ -214,7 +214,7 @@
     const claimed = new Set(cl.claimed.map(x => String(x || '').trim().toLowerCase()));
     liveVerifiedSet = new Set((ver.nicknames || []).map(x => String(x || '').trim().toLowerCase()).filter(k => claimed.has(k) && !(window.WotanExcommGuard && window.WotanExcommGuard.isExcommunicado(k)))); /* EXCOMMUNICADO sobrepoe Diamond */
   }).catch(() => {});
-  const COLD_SEED = {"excomm":{"rules":[{"id":"madkilla","label":"mad_killa","exact":["madkilla","mad_killa","madkilla_yt","killa_mad","mad_123_kill"],"required_groups":[["\\bmad(?:d)?\\b","^mad","mad$"],["\\bkill(?:a|ah|er|z|s)?\\b","(?<!s)killa?(?:er|z|s)?"]],"compound_pairs":[["mad","kill"]],"goldMultiplier":1},{"id":"tulipsniper","label":"TulipSniper","exact":["tulipsniper","tulipsn1per","tulip_sniper","tulip_sn1per","tulip sniper","tulip sn1per","snipertulip","sn1pertulip","tulipsniper_yt","tulip_sniper_br","tulip1sniper"],"required_groups":[["\\btul[i1l]p(?:s|z)?\\b","tul[i1l]p"],["\\bsn[i1l]p(?:er|3r|ah|a|z|s)?\\b","sn[i1l]p(?:er|3r|a|z|s)?"]],"compound_pairs":[["tulip","snip"],["snip","tulip"]],"goldMultiplier":1},{"id":"ezragebait","label":"ezragebait","exact":["ezragebait","ez_ragebait","ezrage_bait","ez_rage_bait","ezrageba1t","ezrageb8","ragebait","rage_bait","rageba1t","rageb8","ragebait_ez","ezragebait_yt","ezragebait_br","ez_rage","ezrage"],"required_groups":[["\\brage\\b","r[a4@]g[e3]"],["\\bb[a4@][i1l]t\\b","b[a4@][i1l]t","b8"]],"compound_pairs":[["rage","bait"],["bait","rage"],["ez","rage"]],"goldMultiplier":1},{"id":"auto_domtore","label":"DOM_TORE","exact":["DOM_TORE","domtore"],"required_groups":[],"compound_pairs":[],"goldMultiplier":2},{"id":"auto_domt0re","label":"DOM_T0RE","exact":["DOM_T0RE","domt0re"],"required_groups":[],"compound_pairs":[],"goldMultiplier":2},{"id":"auto_yourdoomt0re","label":"Your_DOOM_T0RE","exact":["Your_DOOM_T0RE","yourdoomt0re"],"required_groups":[],"compound_pairs":[],"goldMultiplier":2},{"id":"auto_zorayz","label":"Zorayz","exact":["Zorayz","zorayz"],"required_groups":[],"compound_pairs":[],"goldMultiplier":1},{"id":"auto_mistanugz","label":"Mista__Nugz","exact":["Mista__Nugz","mistanugz"],"required_groups":[],"compound_pairs":[],"goldMultiplier":3},{"id":"auto_drakkarus","label":"Drakkarus","exact":["Drakkarus","drakkarus"],"required_groups":[],"compound_pairs":[],"goldMultiplier":2},{"id":"auto_krawella","label":"krawella","exact":["krawella"],"required_groups":[],"compound_pairs":[],"goldMultiplier":1,"effectiveFromMs":1798476650349},{"id":"auto_sonofagun","label":"Sonofagun","exact":["Sonofagun","sonofagun"],"required_groups":[],"compound_pairs":[],"goldMultiplier":1,"effectiveFromMs":1798492687790},{"id":"auto_treav0r8507","label":"treav0r8507","exact":["treav0r8507"],"required_groups":[],"compound_pairs":[],"goldMultiplier":3,"effectiveFromMs":1798527559000}],"nicknames":[]},"claimed":["1312k","1deyan2deisyan","1nfernal","2226","4ndre","_mono","_toxicsmoke_","_toxicvenom_","aasdadsd","ali_reigns","amroo_9","animosity-","antao","anxietyandyou","billy510","blooddamon","btwsm","checkpilot4989","cupsey","don_glug_glug","driffer","el_yahir","f2q2","firebitek","flyzzz","fozer","fsavage972","ghostweed","gimjeongeun","grifon","gt0","hayoss","heenoi","hisokarb","hitman366","hitoribocchi","itzlordbull","j0gr","jasmine_j2k","jayctrs","jeff091506","jon4h","jonta12","jontaa","jose006","k1r","kailee","kaishir0u","kh0nshu","kicr3b0s","kire","kix_34","metelow","mrrebel","nastyanismo","naxitoelbroko","negggyyy","nixyjuppie","nmos","nocci_magadavo","noi","nyvi","perigonw","prabro","r34ct","rickandm0rty","roadrunnermf","rokta","rycooper","sadf","santana","satuu","scandalouz","scharnhorst","sealicuh","senpairakku","shakespear","shirakamifubuki","silverwolf999","skadi","smokeracer3601","smokev2","st0ney","strycandrew","stuart_little","suzuna tsuzuri","tenssi","tequilafestival","test","test4","tiohsonic","toninot","tr herosper","u2br-jackson","v0id","v0id_","venon_systempro","viltrumite","vorcaro","vullnerali","vulnerali","wangan_emperor","wotan__race","wotan_race","xakatonix711","xarelltoo","xthegrezzo","yuurei","zero","zev3","zinci"]};
+  const COLD_SEED = {"excomm":{"rules":[{"id":"madkilla","label":"mad_killa","exact":["madkilla","mad_killa","madkilla_yt","killa_mad","mad_123_kill"],"required_groups":[["\\bmad(?:d)?\\b","^mad","mad$"],["\\bkill(?:a|ah|er|z|s)?\\b","(?<!s)killa?(?:er|z|s)?"]],"compound_pairs":[["mad","kill"]],"category":"cheater","goldMultiplier":1},{"id":"tulipsniper","label":"TulipSniper","exact":["tulipsniper","tulipsn1per","tulip_sniper","tulip_sn1per","tulip sniper","tulip sn1per","snipertulip","sn1pertulip","tulipsniper_yt","tulip_sniper_br","tulip1sniper"],"required_groups":[["\\btul[i1l]p(?:s|z)?\\b","tul[i1l]p"],["\\bsn[i1l]p(?:er|3r|ah|a|z|s)?\\b","sn[i1l]p(?:er|3r|a|z|s)?"]],"compound_pairs":[["tulip","snip"],["snip","tulip"]],"category":"cheater","goldMultiplier":1},{"id":"ezragebait","label":"ezragebait","exact":["ezragebait","ez_ragebait","ezrage_bait","ez_rage_bait","ezrageba1t","ezrageb8","ragebait","rage_bait","rageba1t","rageb8","ragebait_ez","ezragebait_yt","ezragebait_br","ez_rage","ezrage"],"required_groups":[["\\brage\\b","r[a4@]g[e3]"],["\\bb[a4@][i1l]t\\b","b[a4@][i1l]t","b8"]],"compound_pairs":[["rage","bait"],["bait","rage"],["ez","rage"]],"category":"cheater","goldMultiplier":1},{"id":"auto_domtore","label":"DOM_TORE","exact":["DOM_TORE","domtore"],"required_groups":[],"compound_pairs":[],"category":"cheater","goldMultiplier":2},{"id":"auto_domt0re","label":"DOM_T0RE","exact":["DOM_T0RE","domt0re"],"required_groups":[],"compound_pairs":[],"category":"cheater","goldMultiplier":2},{"id":"auto_yourdoomt0re","label":"Your_DOOM_T0RE","exact":["Your_DOOM_T0RE","yourdoomt0re"],"required_groups":[],"compound_pairs":[],"category":"cheater","goldMultiplier":2},{"id":"auto_zorayz","label":"Zorayz","exact":["Zorayz","zorayz"],"required_groups":[],"compound_pairs":[],"category":"cheater","goldMultiplier":1},{"id":"auto_mistanugz","label":"Mista__Nugz","exact":["Mista__Nugz","mistanugz"],"required_groups":[],"compound_pairs":[],"category":"cheater","goldMultiplier":3},{"id":"auto_drakkarus","label":"Drakkarus","exact":["Drakkarus","drakkarus"],"required_groups":[],"compound_pairs":[],"category":"cheater","goldMultiplier":2},{"id":"auto_krawella","label":"krawella","exact":["krawella"],"required_groups":[],"compound_pairs":[],"category":"cheater","goldMultiplier":1,"effectiveFromMs":1798476650349},{"id":"auto_sonofagun","label":"Sonofagun","exact":["Sonofagun","sonofagun"],"required_groups":[],"compound_pairs":[],"category":"cheater","goldMultiplier":1,"effectiveFromMs":1798492687790},{"id":"auto_treav0r8507","label":"treav0r8507","exact":["treav0r8507"],"required_groups":[],"compound_pairs":[],"category":"cheater","goldMultiplier":3,"effectiveFromMs":1798527559000}],"nicknames":[]},"claimed":["1312k","1deyan2deisyan","1nfernal","2226","4ndre","_mono","_toxicsmoke_","_toxicvenom_","aasdadsd","ali_reigns","amroo_9","animosity-","antao","anxietyandyou","billy510","blooddamon","btwsm","checkpilot4989","cupsey","don_glug_glug","driffer","el_yahir","f2q2","firebitek","flyzzz","fozer","fsavage972","ghostweed","gimjeongeun","grifon","gt0","hayoss","heenoi","hisokarb","hitman366","hitoribocchi","itzlordbull","j0gr","jasmine_j2k","jayctrs","jeff091506","jon4h","jonta12","jontaa","jose006","k1r","kailee","kaishir0u","kh0nshu","kicr3b0s","kire","kix_34","metelow","mrrebel","nastyanismo","naxitoelbroko","negggyyy","nixyjuppie","nmos","nocci_magadavo","noi","nyvi","perigonw","prabro","r34ct","rickandm0rty","roadrunnermf","rokta","rycooper","sadf","santana","satuu","scandalouz","scharnhorst","sealicuh","senpairakku","shakespear","shirakamifubuki","silverwolf999","skadi","smokeracer3601","smokev2","st0ney","strycandrew","stuart_little","suzuna tsuzuri","tenssi","tequilafestival","test","test4","tiohsonic","toninot","tr herosper","u2br-jackson","v0id","v0id_","venon_systempro","viltrumite","vorcaro","vullnerali","vulnerali","wangan_emperor","wotan__race","wotan_race","xakatonix711","xarelltoo","xthegrezzo","yuurei","zero","zev3","zinci"]};
   if (!excommData) excommData = { rules: COLD_SEED.excomm.rules, nicknames: COLD_SEED.excomm.nicknames, resets: [], _loadedAt: 0 };
   if (!claimedSet) claimedSet = new Set(COLD_SEED.claimed);
   if (!continentalData) continentalData = { players: {}, _loadedAt: 0 };
@@ -741,6 +741,8 @@
     };
   }
   function getPlayerAchievements(name, winsOverride) {
+    const exm = matchExcommunicado(name, null);
+    if (exm && exm.category === 'trickster') return [tricksterAchievementCard(name)]; /* badges off, only TRICKSTER */
     const key = String(name || '').trim().toLowerCase();
     const defs = getMergedAchievementDefs();
     if (!key || !defs.length) return [];
@@ -830,7 +832,7 @@
     const isFeatured = featured.length > 0;
     const shown = isFeatured ? featured : badges.slice().sort(() => Math.random() - 0.5).slice(0, 3);
     const modeLabel = isFeatured ? 'FEATURED' : 'SHUFFLE';
-    const ownerBtn = social && social.isOwner ? `<button type="button" class="bv-featured-choose" data-featured-achievements>CHOOSE 3</button>` : '';
+    const ownerBtn = (social && social.isOwner && !(badges.length === 1 && badges[0].id === 'trickster')) ? `<button type="button" class="bv-featured-choose" data-featured-achievements>CHOOSE 3</button>` : '';
     const body = badges.length
       ? `<div class="bv-ach-deck">${shown.map(b => buildAchCardMarkup(b, name)).join('')}</div>`
       : `<div class="bv-ach-empty"><span>${achievementsData ? 'NO ACHIEVEMENTS YET' : 'LOADING ACHIEVEMENTS…'}</span><small>${achievementsData ? 'Win 11+ Bayview races or join events to unlock badges.' : ''}</small></div>`;
@@ -1096,39 +1098,48 @@
       cars, carTimes,
     };
   }
+  function excommCategoryOf(src) {
+    return String((src && src.category) || '').trim().toLowerCase() === 'trickster' ? 'trickster' : 'cheater';
+  }
+  function tricksterAchievementCard(name) {
+    return { id: 'trickster', title: 'TRICKSTER', subtitle: 'Yellow card. Big fault.', badgeLabel: 'YELLOW CARD',
+      metricLabel: '', metricValue: 'ALL WINS RESET TO 0', image: '', imageKey: '', bgImage: '', bgImageKey: '',
+      frameImage: '', frameImageKey: '', icon: 'shield', style: 'trickster', color: '#3a2f00', accent: '#ffd60a',
+      frameColor: '#ffd60a', footer: 'ATTENTION', order: 0, displayName: String(name || '') };
+  }
   function matchExcommunicado(name, profile) {
     const raw = String(name || '').trim();
     const lower = raw.toLowerCase();
     const flat = lower.replace(/[^a-z0-9]+/g, '');
-    if (/\[BANNED\]/i.test(raw) || raw.includes('████')) return { matched: true, label: raw, goldMultiplier: 1 };
+    if (/\[BANNED\]/i.test(raw) || raw.includes('████')) return { matched: true, label: raw, goldMultiplier: 1, category: 'cheater' };
     if (profile && (profile.banned === true || profile.excommunicado === true)) {
-      return { matched: true, label: String(profile.nickname || raw), goldMultiplier: Math.max(1, Number(profile.goldMultiplier) || 1) };
+      return { matched: true, label: String(profile.nickname || raw), goldMultiplier: Math.max(1, Number(profile.goldMultiplier) || 1), category: excommCategoryOf(profile) };
     }
     if (social && social.excommunicado === true) {
-      return { matched: true, label: raw, goldMultiplier: 1 };
+      return { matched: true, label: raw, goldMultiplier: 1, category: excommCategoryOf(social) };
     }
     if (!excommData) return null;
     for (const nk of (excommData.nicknames || [])) {
-      if (String(nk || '').trim().toLowerCase() === lower) return { matched: true, label: raw, goldMultiplier: 1 };
+      if (String(nk || '').trim().toLowerCase() === lower) return { matched: true, label: raw, goldMultiplier: 1, category: 'cheater' };
     }
     for (const rule of (excommData.rules || [])) {
       if (!rule || typeof rule !== 'object') continue;
       const mult = Math.max(1, Number(rule.goldMultiplier) || 1);
       if (Array.isArray(rule.exact) && rule.exact.some(ex => String(ex || '').trim().toLowerCase() === lower)) {
-        return { matched: true, label: String(rule.label || raw), goldMultiplier: mult };
+        return { matched: true, label: String(rule.label || raw), goldMultiplier: mult, category: excommCategoryOf(rule) };
       }
       if (Array.isArray(rule.required_groups) && rule.required_groups.length) {
         const allOk = rule.required_groups.every(grp => Array.isArray(grp) && grp.some(tok => {
           const t = String(tok || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
           return t && flat.includes(t);
         }));
-        if (allOk) return { matched: true, label: String(rule.label || raw), goldMultiplier: mult };
+        if (allOk) return { matched: true, label: String(rule.label || raw), goldMultiplier: mult, category: excommCategoryOf(rule) };
       }
       if (Array.isArray(rule.compound_pairs) && rule.compound_pairs.some(pair => Array.isArray(pair) && pair.length >= 2 && pair.every(tok => {
         const t = String(tok || '').toLowerCase().replace(/[^a-z0-9]+/g, '');
         return t && flat.includes(t);
       }))) {
-        return { matched: true, label: String(rule.label || raw), goldMultiplier: mult };
+        return { matched: true, label: String(rule.label || raw), goldMultiplier: mult, category: excommCategoryOf(rule) };
       }
     }
     return null;
@@ -1301,12 +1312,14 @@
     const p = profile && typeof profile === 'object' ? profile : {};
     const excomm = matchExcommunicado(name, p);
     if (excomm && excomm.matched) {
+      const isTrick = excomm.category === 'trickster';
       return {
-        tier: 'excommunicado',
+        tier: isTrick ? 'trickster' : 'excommunicado',
+        category: isTrick ? 'trickster' : 'cheater',
         issued: true,
-        statusLabel: 'EXCOMM',
+        statusLabel: isTrick ? 'ATTENTION' : 'EXCOMM',
         goldMultiplier: excomm.goldMultiplier || 1,
-        code: 'BOUNTY',
+        code: isTrick ? 'YELLOW CARD' : 'BOUNTY',
         name: String(p.nickname || name || ''),
         missing: [],
         discordId: '',
@@ -1369,6 +1382,21 @@
             <div class="bv-lic-code">${esc(multTxt)}</div>
           </div>
           <div class="bv-lic-footer">WANTED // DQ</div>
+        </article>`;
+    }
+    if (tier === 'trickster') {
+      const svg = '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6L58 54H6z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M32 24v16" stroke="currentColor" stroke-width="5" stroke-linecap="round"/><circle cx="32" cy="47" r="3" fill="currentColor"/></svg>';
+      return `<article class="bv-license-card is-trickster"${tip ? ` title="${esc(tip)}"` : ''}>
+          <span class="bv-ach-slot" aria-hidden="true"></span>
+          <div class="bv-lic-inner">
+            <span class="bv-lic-watermark" aria-hidden="true">${svg}</span>
+            <div class="bv-lic-title">ATTENTION</div>
+            <div class="bv-lic-emblem">${svg}</div>
+            <div class="bv-lic-name">${esc(labelName)}</div>
+            <div class="bv-lic-pill">TRICKSTER</div>
+            <div class="bv-lic-code">YELLOW CARD</div>
+          </div>
+          <div class="bv-lic-footer">ONE CHANCE</div>
         </article>`;
     }
     if (tier === 'doom') {
@@ -1559,6 +1587,12 @@
         multTxt,
         tooltip: `Excommunicado — Under Continental Rules. Bounty Hunt ENABLED (${multTxt}).`,
       });
+    } else if (lic.tier === 'trickster') {
+      badgeCls = 'is-trickster';
+      card = buildLicenseCardHtml('trickster', {
+        name: lic.name || name,
+        tooltip: 'TRICKSTER = yellow card. Big fault. All wins reset to 0. Badges off. License: ATTENTION. One chance: join Discord, accept the rules, say you will not do it again. Do it again = excommunicado forever.',
+      });
     } else if (lic.tier === 'doom') {
       badgeCls = 'is-doom';
       card = buildLicenseCardHtml('doom', {
@@ -1621,7 +1655,8 @@
   function openLicenseGuide(currentTier) {
     document.getElementById('bvLicenseGuideModal')?.remove();
     const tiers = [
-      { key: 'excommunicado', cls: 'is-excomm', tag: 'OVERRIDE', name: 'EXCOMMUNICADO', sample: 'CHEATER', multTxt: '2X GOLD SKULLS', desc: 'Banned under Continental Rules. Bounty Hunt active; overrides all tiers.' },
+      { key: 'excommunicado', cls: 'is-excomm', tag: 'OVERRIDE', name: 'EXCOMMUNICADO', sample: 'CHEATER', multTxt: '2X GOLD SKULLS', desc: 'EXCOMMUNICADO has 2 types: CHEATERS and TRICKSTERS. CHEATER = red card. Cheat = excommunicado forever.' },
+      { key: 'trickster', cls: 'is-trickster', tag: 'YELLOW CARD', name: 'ATTENTION', sample: 'TRICKSTER', desc: 'TRICKSTER = yellow card. Big fault. Start on the right. Left start = trick. All wins reset to 0. Badges off. One chance: join Discord, accept the rules. Do it again = excommunicado forever.', cta: true },
       { key: 'pending', cls: 'is-pending', tag: 'TIER 0', name: 'UNREGISTERED', sample: '', missingTxt: 'DISCORD + CAR', desc: 'Not verified on Discord yet. Sync nationality + car to unlock Visa.', cta: true },
       { key: 'racer', cls: 'is-visa', tag: 'TIER 1', name: 'VISA', sample: 'RACER', code: 'WR-4076', desc: 'Discord verified with nationality + car synced. Official WR-XXXX ID.' },
       { key: 'diamond', cls: 'is-diamond', tag: 'TIER 2', name: 'DIAMOND', sample: 'CHAMP', code: 'WR-4544', desc: 'Discord verified + password reset & profile managed on WotanRace.org.' },
@@ -1913,7 +1948,7 @@
     const exDrv = doombotExcomDriver(name);
     const resetDrv = resetDriverFor(name);
     const profile = Object.assign({}, provider && provider.getProfile(name) || {},
-      exDrv ? { nickname: exDrv.name, nationality: exDrv.nationality, countryCode: exDrv.countryCode, car: exDrv.car, excommunicado: true, banned: true, goldMultiplier: exDrv.goldMultiplier } : {});
+      exDrv ? { nickname: exDrv.name, nationality: exDrv.nationality, countryCode: exDrv.countryCode, car: exDrv.car, excommunicado: true, banned: true, goldMultiplier: exDrv.goldMultiplier, category: excommCategoryOf(exDrv) } : {});
     const rankingList = provider && provider.getData().ranking || [];
     const rankIndex = rankingList.findIndex(row => String(row.winner || '').trim().toLowerCase() === name.trim().toLowerCase());
     const ranking = rankIndex >= 0 ? rankingList[rankIndex] : null;
@@ -1936,9 +1971,11 @@
     const avgDay = avgTimePerDay(name, races);
     const activeHeaderCar = carSummary.latestRaceCar || (profileRecords && profileRecords.lastObservedCar) || profile.car || (profileRecords && profileRecords.car) || '';
     const carLabel = activeHeaderCar || 'Car not set';
-    const rankBadgeText = exDrv ? 'EXCOMMUNICADO' : (rank ? '#' + rank : 'UNRANKED');
-    return `<div class="bv-profile-content-columns"><section class="bv-profile-left-column"><div class="bv-profile-identity${flagCode ? ' has-flag-bg' : ''}">${flagBg}${profilePhoto}<div class="bv-profile-identity-main"><div class="bv-profile-title-line"><h2${exDrv ? ' class="bv-excom-name"' : ''}>${esc(name)}${exDrv ? ' <span class="bv-excom-chip-inline">EXCOMMUNICADO</span>' : ''}</h2>${window.WotanBadges ? window.WotanBadges.htmlFor(name, { verified: (window.WotanExcommGuard && window.WotanExcommGuard.isExcommunicado(name)) ? false : (liveVerifiedSet ? liveVerifiedSet.has(String(name).trim().toLowerCase()) : undefined) }) : ''}<i class="bv-profile-status-dot" aria-hidden="true"></i>${(()=>{const _lic=getDriverLicense(name,profile);const _imm=Boolean(_lic.valhalla||_lic.infernal);return `<span class="bv-mortal-chip ${_imm?'is-immortal':'is-mortal'}">${_imm?'IMMORTAL':'MORTAL'}</span>`;})()}<strong class="bv-profile-top-wins${exDrv ? ' is-excommunicado' : ''}">${shownWins.toLocaleString()} ${exDrv ? 'HISTORICAL WINS' : 'WINS'}</strong><strong class="bv-profile-rank${exDrv ? ' is-excommunicado' : ''}">${esc(rankBadgeText)}</strong>${exDrv ? `<strong class="bv-profile-best is-excommunicado" title="Last time this driver played — no last wins or times are shown">LAST PLAYED ${esc(exDrv.stats && exDrv.stats.last ? new Date(Number(exDrv.stats.last)).toLocaleDateString('en-GB') + ' ' + new Date(Number(exDrv.stats.last)).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '—')}</strong>` : `<strong class="bv-profile-best" title="Personal Best">BEST ${esc(bestTime)}</strong><strong class="bv-profile-avg" title="Avg. Race Time / Active Day">AVG ${esc(avgDay)}</strong>`}</div><div class="bv-profile-car-line"><p><button type="button" class="bv-profile-car-link bv-profile-identity-country" data-profile-country="${esc(profile.nationality || social && social.nationality || '')}" ${profile.nationality || social && social.nationality ? '' : 'disabled'}>${esc(profile.nationality || social && social.nationality || 'Nationality not set')}</button><span>//</span> <button type="button" class="bv-profile-car-link" data-profile-car="${esc(activeHeaderCar)}" ${activeHeaderCar ? '' : 'disabled'}>${esc(carLabel)}</button></p>${reportControl}</div></div>${renderReactionInline(name)}</div>
-      ${exDrv ? `<section class="bv-excom-banner" role="note"><strong>💀 EXCOMMUNICADO</strong><span>Banned under Continental Rules. Wins stay redistributed to legitimate drivers — no competitive position, no last wins and no times are shown for this driver.</span></section>` : renderDoomSeasonSliderFrame(name, profile, ranking, totalWins)}
+    const exMatch = matchExcommunicado(name, profile);
+    const isTrickster = Boolean(exMatch && exMatch.category === 'trickster');
+    const rankBadgeText = exDrv ? 'EXCOMMUNICADO' : (isTrickster ? 'TRICKSTER' : (rank ? '#' + rank : 'UNRANKED'));
+    return `<div class="bv-profile-content-columns"><section class="bv-profile-left-column"><div class="bv-profile-identity${flagCode ? ' has-flag-bg' : ''}">${flagBg}${profilePhoto}<div class="bv-profile-identity-main"><div class="bv-profile-title-line"><h2${exDrv ? ' class="bv-excom-name"' : (isTrickster ? ' class="bv-trickster-name"' : '')}>${esc(name)}${exDrv ? ' <span class="bv-excom-chip-inline">EXCOMMUNICADO</span>' : (isTrickster ? ' <span class="bv-trickster-chip-inline">TRICKSTER</span>' : '')}</h2>${window.WotanBadges ? window.WotanBadges.htmlFor(name, { verified: (window.WotanExcommGuard && window.WotanExcommGuard.isExcommunicado(name)) ? false : (liveVerifiedSet ? liveVerifiedSet.has(String(name).trim().toLowerCase()) : undefined) }) : ''}<i class="bv-profile-status-dot" aria-hidden="true"></i>${(()=>{const _lic=getDriverLicense(name,profile);const _imm=Boolean(_lic.valhalla||_lic.infernal);return `<span class="bv-mortal-chip ${_imm?'is-immortal':'is-mortal'}">${_imm?'IMMORTAL':'MORTAL'}</span>`;})()}<strong class="bv-profile-top-wins${exDrv ? ' is-excommunicado' : ''}">${shownWins.toLocaleString()} ${exDrv ? 'HISTORICAL WINS' : 'WINS'}</strong><strong class="bv-profile-rank${exDrv ? ' is-excommunicado' : ''}">${esc(rankBadgeText)}</strong>${exDrv ? `<strong class="bv-profile-best is-excommunicado" title="Last time this driver played — no last wins or times are shown">LAST PLAYED ${esc(exDrv.stats && exDrv.stats.last ? new Date(Number(exDrv.stats.last)).toLocaleDateString('en-GB') + ' ' + new Date(Number(exDrv.stats.last)).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '—')}</strong>` : `<strong class="bv-profile-best" title="Personal Best">BEST ${esc(bestTime)}</strong><strong class="bv-profile-avg" title="Avg. Race Time / Active Day">AVG ${esc(avgDay)}</strong>`}</div><div class="bv-profile-car-line"><p><button type="button" class="bv-profile-car-link bv-profile-identity-country" data-profile-country="${esc(profile.nationality || social && social.nationality || '')}" ${profile.nationality || social && social.nationality ? '' : 'disabled'}>${esc(profile.nationality || social && social.nationality || 'Nationality not set')}</button><span>//</span> <button type="button" class="bv-profile-car-link" data-profile-car="${esc(activeHeaderCar)}" ${activeHeaderCar ? '' : 'disabled'}>${esc(carLabel)}</button></p>${reportControl}</div></div>${renderReactionInline(name)}</div>
+      ${exDrv ? `<section class="bv-excom-banner" role="note"><strong>💀 EXCOMMUNICADO</strong><span>Banned under Continental Rules. Wins stay redistributed to legitimate drivers — no competitive position, no last wins and no times are shown for this driver.</span></section>` : (isTrickster ? `<section class="bv-excom-banner is-trickster" role="note"><strong>⚠ TRICKSTER</strong><span>Yellow card. Big fault. All wins reset to 0. Badges off. License: ATTENTION. One chance: join the Wotan Race Discord, accept the rules, say you will not do it again. Do it again = excommunicado forever.</span></section>` : renderDoomSeasonSliderFrame(name, profile, ranking, totalWins))}
       <div class="bv-profile-credentials-row">${renderStatusLicenseCard(name, profile)}${renderAchievementsSection(name, totalWins)}</div>
       ${social && social.reflection ? `<section class="bv-profile-reflection"><span>PERSONAL REFLECTION</span><p>${esc(social.reflection)}</p></section>` : ''}
       ${renderFeaturedCars(name, profile, carSummary)}
