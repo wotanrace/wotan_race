@@ -59,17 +59,17 @@
   // 10,000-race cycle means THE APOCALYPSE HAS HAPPENED and the player is
   // CURSED until the sacrifice (1 Top 100 soul). Every new win while cursed
   // costs 7 wins, so the cursed player can fall below 777 - the clock must
-  // NOT un-awaken. Sources, in order:
-  //   1. overall.json "doomCursed": [{nickname, cycle, awakenedAtRace}]
-  //      published by the tracker (persists below 777; entry stays until
-  //      the cycle resets or the sacrifice closes the event).
-  //   2. data/doom.json "players": {key: {display, cycle, harvested}}
-  //      (existing static source) and "harvests": [{collector, cycle}].
-  //   3. overall.json "doomHarvest": {collector, cycle} (tracker, optional).
-  //   4. ranking rows at/above the trigger (immediate, before 1/2 publish).
-  // A harvest in the current cycle closes the event: nobody stays CURSED,
-  // the collector ascended to INFERNAL. Banned/excommunicated names never
-  // appear. Pure (no DOM) so it can be unit-tested by extracting this block.
+  // NOT un-awaken. Primary source (tracker contract, frente C):
+  //   overall.json "doomCurse": {version, cycle, triggerWins, decayPerWin,
+  //     eventOpen, awakened: [{nickname, awakenedAtRace, doomSeasonWins,
+  //     cursed, sacrificed, eventClosed}], harvest: null | {cycle,
+  //     collector, target, totalRacesAtCollect, collectedAt}}
+  //   cursed:true + eventOpen:true = cursed (persists below 777);
+  //   harvest set / eventOpen:false = event closed, collector is INFERNAL.
+  // Fallbacks, only when doomCurse is absent (recorder not restarted yet):
+  //   data/doom.json "players"/"harvests", overall.json "doomHarvest",
+  //   ranking rows at/above the trigger. Banned/excommunicated names never
+  //   appear; other cycles are ignored. Pure (no DOM) for unit tests.
   function resolveDoomCurse(input) {
     const overall = (input && input.overall) || null;
     const doom = (input && input.doom) || null;
@@ -79,6 +79,67 @@
     const isBanned = (input && typeof input.isBanned === 'function') ? input.isBanned : function () { return false; };
     const sameCycle = c => c == null || Number(c) === cycleNum;
     const clean = n => String(n || '').trim();
+    const finish = (cursed, harvest) => {
+      const awakened = cursed.length > 0 || Boolean(harvest);
+      const activeCursed = harvest ? [] : cursed;
+      let headline = '';
+      let subline = '';
+      if (awakened) {
+        headline = 'THE APOCALYPSE HAS HAPPENED';
+        if (activeCursed.length) {
+          subline = activeCursed.map(n => n + ' IS CURSED').join(' · ')
+            + ' - EVERY NEW WIN COSTS 7 WINS UNTIL THE SACRIFICE';
+        } else if (harvest && harvest.collector) {
+          subline = harvest.collector + ' COLLECTED A SOUL AND IS NOW INFERNAL';
+        } else {
+          subline = 'THE SOUL WAS COLLECTED - DOOM IS SEALED THIS CYCLE';
+        }
+      }
+      return { awakened: awakened, cursed: activeCursed, harvest: harvest, headline: headline, subline: subline };
+    };
+    const dedupe = names => {
+      const seen = {};
+      const out = [];
+      names.forEach(n => {
+        const name = clean(n);
+        if (!name || isBanned(name)) return;
+        const k = name.toLowerCase();
+        if (seen[k]) return;
+        seen[k] = true;
+        out.push(name);
+      });
+      return out;
+    };
+
+    // Primary: tracker doomCurse object for this cycle.
+    const dc = (overall && overall.doomCurse && typeof overall.doomCurse === 'object'
+      && sameCycle(overall.doomCurse.cycle)) ? overall.doomCurse : null;
+    if (dc) {
+      const awakenedEntries = (Array.isArray(dc.awakened) ? dc.awakened : [])
+        .filter(e => e && typeof e === 'object' && clean(e.nickname) && !isBanned(clean(e.nickname)));
+      if (!awakenedEntries.length) return finish([], null);
+      let harvest = null;
+      if (dc.harvest && typeof dc.harvest === 'object' && sameCycle(dc.harvest.cycle)) {
+        const col = clean(dc.harvest.collector);
+        harvest = { collector: (col && !isBanned(col)) ? col : '', target: clean(dc.harvest.target) };
+      }
+      const closed = Boolean(harvest) || dc.eventOpen === false
+        || awakenedEntries.some(e => e.eventClosed === true);
+      if (closed) {
+        if (!harvest) {
+          const sac = awakenedEntries.find(e => e.sacrificed === true);
+          harvest = { collector: sac ? clean(sac.nickname) : '', target: '' };
+        }
+        return finish([], harvest);
+      }
+      const cursedNames = dedupe(awakenedEntries
+        .filter(e => e.cursed === true)
+        .map(e => e.nickname));
+      return finish(cursedNames.length ? cursedNames
+        : dedupe(awakenedEntries.map(e => e.nickname)), null);
+    }
+
+    // Fallbacks (doomCurse absent): doom.json, doomHarvest, ranking >= 777.
     let harvest = null;
     const noteHarvest = (collector, target) => {
       const col = clean(collector);
@@ -96,50 +157,18 @@
       });
     }
     const cursed = [];
-    const seen = {};
-    const addCursed = name => {
-      const n = clean(name);
-      if (!n || isBanned(n)) return;
-      const k = n.toLowerCase();
-      if (seen[k]) return;
-      seen[k] = true;
-      cursed.push(n);
-    };
-    if (overall && Array.isArray(overall.doomCursed)) {
-      overall.doomCursed.forEach(e => {
-        if (typeof e === 'string') { addCursed(e); return; }
-        if (!e || typeof e !== 'object' || !sameCycle(e.cycle)) return;
-        if (e.harvested) { noteHarvest(e.display || e.nickname || e.winner, e.target); return; }
-        addCursed(e.display || e.nickname || e.winner || e.name);
-      });
-    }
     if (doom && doom.players && typeof doom.players === 'object') {
       Object.keys(doom.players).forEach(k => {
         const info = (doom.players[k] && typeof doom.players[k] === 'object') ? doom.players[k] : {};
         if (!sameCycle(info.cycle)) return;
         if (info.harvested) { noteHarvest(info.display || k, info.target); return; }
-        addCursed(info.display || k);
+        cursed.push(info.display || k);
       });
     }
     ranking.forEach(r => {
-      if (r && Number(r.wins) >= trigger) addCursed(r.name);
+      if (r && Number(r.wins) >= trigger) cursed.push(r.name);
     });
-    const awakened = cursed.length > 0 || Boolean(harvest);
-    const activeCursed = harvest ? [] : cursed;
-    let headline = '';
-    let subline = '';
-    if (awakened) {
-      headline = 'THE APOCALYPSE HAS HAPPENED';
-      if (activeCursed.length) {
-        subline = activeCursed.map(n => n + ' IS CURSED').join(' · ')
-          + ' - EVERY NEW WIN COSTS 7 WINS UNTIL THE SACRIFICE';
-      } else if (harvest && harvest.collector) {
-        subline = harvest.collector + ' COLLECTED A SOUL AND IS NOW INFERNAL';
-      } else {
-        subline = 'THE SOUL WAS COLLECTED - DOOM IS SEALED THIS CYCLE';
-      }
-    }
-    return { awakened: awakened, cursed: activeCursed, harvest: harvest, headline: headline, subline: subline };
+    return finish(dedupe(cursed), harvest);
   }
   // [doom-curse-pure:end]
 

@@ -10,7 +10,7 @@
   'use strict';
   var SEARCH_API = 'https://wotan-profiles-search.wotan-khan-live.workers.dev';
   var TRACKER_RAW_BASE = 'https://raw.githubusercontent.com/wotanrace/wotan_race/main/RACE_TRACKER';
-  var POPUP_SRC = '/bayview_live/player-profile.js?v=20261229curse1';
+  var POPUP_SRC = '/bayview_live/player-profile.js?v=20261229curse2';
   var MIN_CHARS = 2;
   var MAX_RESULTS = 30;
   var DEBOUNCE_MS = 300;
