@@ -2696,18 +2696,21 @@
       { key: 'infernal', cls: 'is-infernal', tag: 'TIER 7', name: 'INFERNAL', sample: 'LEGEND', code: 'IMMUNE', desc: 'DOOM stays DOOM after the Top 100 sacrifice until the cycle reaches 10,000 races; INFERNAL then switches on by itself: immortal immunity, never collectable, can still claim DOOM again at 777.' },
       { key: 'valhalla', cls: 'is-valhalla', tag: 'TIER 8', name: 'VALHALLA', sample: 'EINHERJAR', code: 'IMMORTAL', desc: 'Supreme Nordic Immortal Gold: requires INFERNAL + 3 distinct collected souls totaling at least 333 absorbed trophies.' },
     ];
-    /* DAMNED-WALLET + DAMNED-DMV (owner order 2026-12-30): the white
-       DAMNED SOUL cage card is a driver license tier in this hierarchy,
-       BEFORE the FAULT record (trickster / ATTENTION, 'Big fault'), same
-       order as the wallet records: EXCOMMUNICADO > DAMNED SOUL >
-       ATTENTION. It is ALWAYS listed here, on every profile; only the
-       personal data (victim name, collector, cycle, wins taken, garage
-       link) is harvest-gated, from the recorded harvest, never
-       hardcoded. No harvest = generic sample card, no garage link. */
+    /* DAMNED-WALLET + DAMNED-DMV + DAMNED-TIERC (owner order
+       2026-12-30): the white DAMNED SOUL cage card is TIER C
+       (COLLECTED) in this hierarchy, AFTER TIER 0 UNREGISTERED and
+       before TIER 1 VISA - not an override, not before ATTENTION.
+       Order: EXCOMMUNICADO (OVERRIDE) > ATTENTION (YELLOW CARD) >
+       TIER 0 UNREGISTERED > TIER C DAMNED SOUL > TIER 1 VISA ..
+       TIER 8 VALHALLA. It is ALWAYS listed here, on every profile;
+       only the personal data (victim name, collector, cycle, wins
+       taken, garage link) is harvest-gated, from the recorded
+       harvest, never hardcoded. No harvest = generic sample card,
+       no garage link. */
     const damnedHarvest = damnedHarvestFor(currentName);
-    const faultIdx = tiers.findIndex(t => t.key === 'trickster');
-    tiers.splice(faultIdx < 0 ? tiers.length : faultIdx, 0, damnedHarvest ? {
-      key: 'collected', cls: 'is-damned', tag: 'COLLECTED', name: 'DAMNED SOUL',
+    const visaIdx = tiers.findIndex(t => t.key === 'racer');
+    tiers.splice(visaIdx < 0 ? tiers.length : visaIdx, 0, damnedHarvest ? {
+      key: 'collected', cls: 'is-damned', tag: 'TIER C', name: 'DAMNED SOUL',
       sample: currentName, collector: damnedHarvest.collector, harvest: damnedHarvest,
       desc: 'Driver license of a collected soul. The cage card is the license now. Soul collected by ' + damnedHarvest.collector + ' at the altar of sacrifice'
         + (damnedHarvest.cycle ? ' (cycle #' + damnedHarvest.cycle + ')' : '')
@@ -2715,7 +2718,7 @@
         + ' Status: COLLECTED. This soul belongs to a demon of the asphalt.',
       garageHref: damnedCollectorGarageHref(damnedHarvest.collector),
     } : {
-      key: 'collected', cls: 'is-damned', tag: 'COLLECTED', name: 'DAMNED SOUL',
+      key: 'collected', cls: 'is-damned', tag: 'TIER C', name: 'DAMNED SOUL',
       sample: 'DAMNED', collector: 'DOOM',
       desc: 'Driver license of a collected soul. The DOOM collects 1 Top 100 soul at the altar of sacrifice and takes all the victim wins. Status: COLLECTED. The cage card is the license now.',
     });
