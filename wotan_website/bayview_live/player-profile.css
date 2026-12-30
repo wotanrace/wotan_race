@@ -1571,6 +1571,12 @@ button.bv-featured-car-slot:hover .bv-featured-car-plus{color:#ff4b53}
 .bv-friend-state{font:800 12px Orbitron,sans-serif;letter-spacing:.08em;color:#fbbf24}
 .bv-friend-state.is-friends{color:#39ff14}
 .bv-friend-error{flex-basis:100%;color:#fca5a5;font-size:12px;font-weight:700}
+/* ADD FRIEND beside AVG (friendavg1): inline chip in the title line,
+   same metrics as BEST/AVG, no extra row under the car line. */
+.bv-profile-title-line .bv-friend-action{display:inline-flex;flex-wrap:nowrap;gap:6px;align-items:center;margin:0}
+.bv-profile-title-line .bv-friend-btn{display:inline-flex;align-items:center;min-height:24px;padding:4px 8px;font-size:9px;border-radius:5px;white-space:nowrap}
+.bv-profile-title-line .bv-friend-state{font-size:9px;white-space:nowrap}
+.bv-profile-title-line .bv-friend-error{flex-basis:auto;font-size:9px}
 
 /* DAMNED SOUL (2026-12-30): collected victim profile. White bone
    achievement, talking skull on the 3D card back, pale/fetid/dead
