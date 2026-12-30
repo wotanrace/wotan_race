@@ -1569,7 +1569,7 @@
     const isDamned = b.id === 'damned-soul' && b.damnedCollector;
     if (isDamned) {
       rows.push(`<div class="bv-damned-speech"><span class="bv-damned-speech-skull" aria-hidden="true">${achievementIconSvg('skull')}</span><p class="bv-damned-speech-text">${esc(b.logicNote)}</p></div>`);
-      rows.push(`<a class="bv-damned-collector-link" data-damned-collector="${esc(b.damnedCollector)}" href="${esc(damnedCollectorHref(b.damnedCollector))}">SEE THE INFERNAL ${esc(b.damnedCollector)} \u2192</a>`);
+      rows.push(`<a class="bv-damned-collector-link" data-damned-collector="${esc(b.damnedCollector)}" href="${esc(damnedCollectorHref(b.damnedCollector))}">GO TO ${esc(b.damnedCollector)} PROFILE \u2192</a>`);
     } else {
       if (b.subtitle) rows.push(`<p class="bv-ach3d-back-sub">${esc(b.subtitle)}</p>`);
       if (b.logicNote) rows.push(`<p class="bv-ach3d-back-note">${esc(b.logicNote)}</p>`);
@@ -1699,8 +1699,16 @@
       /* Collected victim, main profile (owner order 2026-12-30): the
          achievements deck is removed here - driver license + the white
          DAMNED SOUL achievement only. Every badge still lives in the
-         ACHIEVEMENTS tab (renderAchievementsTabHtml, untouched). */
-      return `<section class="bv-profile-achievements is-damned-only"><header class="bv-ach-head"><div class="bv-status-title-wrap"><h3>DAMNED SOUL</h3></div><span>COLLECTED</span></header><div class="bv-ach-deck is-damned-only">${buildAchCardMarkup(damnedOnly, name)}</div></section>`;
+         ACHIEVEMENTS tab (renderAchievementsTabHtml, untouched).
+         DAMNEDFLOW (owner order 2026-12-30 17:38): this ACHIEVEMENT
+         card opens the drag-to-turn 3D card like every achievement;
+         the GO TO <collector> PROFILE link lives only on the 3D back.
+         The driver license next to it opens the DMV list instead. */
+      achDeckBadges = [damnedOnly];
+      achDeckName = name;
+      const damnedAchCard = buildAchCardMarkup(damnedOnly, name)
+        .replace('<article ', '<article data-ach-deck-index="0" tabindex="0" role="button" aria-haspopup="dialog" aria-label="DAMNED SOUL achievement. Open the 3D card" ');
+      return `<section class="bv-profile-achievements is-damned-only"><header class="bv-ach-head"><div class="bv-status-title-wrap"><h3>DAMNED SOUL</h3></div><span>COLLECTED</span></header><div class="bv-ach-deck is-damned-only">${damnedAchCard}</div></section>`;
     }
     const featuredIds = (social && Array.isArray(social.featuredAchievements)) ? social.featuredAchievements : [];
     const featured = featuredIds.map(id => badges.find(b => String(b.id) === String(id))).filter(Boolean).slice(0, 3);
@@ -2525,9 +2533,13 @@
          exact same builder as the achievement (same title, cage art,
          green cage particles, name, SOUL COLLECTED pill, wins taken,
          footer). Generic: collector/cycle/wins from the recorded
-         harvest (damnedHarvestFor), never hardcoded. Hover +20% and
-         click opens the same drag-to-turn 3D card as achievements
-         (data-damned-license-card handlers). */
+         harvest (damnedHarvestFor), never hardcoded. Hover +20% stays.
+         DAMNEDFLOW (owner order 2026-12-30 17:38): as a LICENSE this
+         card is not a 3D button and never jumps to the collector -
+         clicking it (main profile) opens the DMV driver license list
+         via the status box data-license-guide, and the DMV preview
+         copy is plain. The 3D card + collector profile link belong
+         to the DAMNED SOUL achievement only. */
       const harvest = o.harvest || damnedHarvestFor(labelName);
       const card = damnedSoulCard(labelName, harvest) || {
         id: 'damned-soul', title: 'DAMNED SOUL',
@@ -2542,8 +2554,7 @@
         damnedCollector: o.collector || '', damnedCycle: 0, damnedTargetWins: 0,
       };
       return buildAchCardMarkup(card, labelName)
-        .replace('bv-ach-card is-damned-soul', 'bv-ach-card is-damned-soul is-damned-license')
-        .replace('<article ', '<article data-damned-license-card="1" tabindex="0" role="button" aria-haspopup="dialog" aria-label="DAMNED SOUL driver license. Open the 3D card" ');
+        .replace('bv-ach-card is-damned-soul', 'bv-ach-card is-damned-soul is-damned-license');
     }
     if (tier === 'loading') {
       return `<article class="bv-license-card is-loading" aria-busy="true" aria-label="Loading license status">
@@ -2661,7 +2672,12 @@
     const immortal = Boolean(lic.valhalla || lic.infernal);
     const mortalLabel = lic.collectedCollector ? 'COLLECTED' : (immortal ? 'IMMORTAL' : 'MORTAL');
     if (lic.collectedCollector) {
-      return `<section class="bv-profile-status-box is-clickable is-collected" data-collected-collector="${esc(lic.collectedCollector)}" data-license-guide="collected" role="button" tabindex="0" title="Collected by ${esc(lic.collectedCollector)}. Click the card to turn it in 3D. Click outside the card for driver license records" aria-label="Driver license: DAMNED SOUL, COLLECTED by ${esc(lic.collectedCollector)}. Click outside the card for license records"><header class="bv-status-head"><div class="bv-status-title-wrap"><h3>DRIVER LICENSE</h3></div></header>${card}</section>`;
+      /* DAMNEDFLOW: no data-collected-collector here - that attr is
+         the chip/pill shortcut to the collector garage and the global
+         capture handler hijacked every license click with it. The
+         license opens the DMV list (data-license-guide), like every
+         other driver license. */
+      return `<section class="bv-profile-status-box is-clickable is-collected" data-license-guide="collected" role="button" tabindex="0" title="Collected by ${esc(lic.collectedCollector)}. Click to open the driver license list" aria-label="Driver license: DAMNED SOUL, COLLECTED by ${esc(lic.collectedCollector)}. Click to open the driver license list"><header class="bv-status-head"><div class="bv-status-title-wrap"><h3>DRIVER LICENSE</h3></div></header>${card}</section>`;
     }
     return `<section class="bv-profile-status-box is-clickable" data-license-guide="${esc(lic.category === 'trickster' ? 'trickster' : lic.tier)}" role="button" tabindex="0" title="Click to read license hierarchy details" aria-label="Driver license: ${esc(lic.statusLabel)}, ${mortalLabel}. Click for details"><header class="bv-status-head"><div class="bv-status-title-wrap"><h3>DRIVER LICENSE</h3></div></header>${card}</section>`;
   }
@@ -2723,14 +2739,12 @@
     modal.className = 'bv-profile-data-modal';
     modal.innerHTML = `<section class="bv-profile-data-dialog bv-lic-guide-dialog" role="dialog" aria-modal="true" aria-label="License hierarchy details"><header><div><span>WOTAN DMV // LICENSE HIERARCHY</span><strong>STATUS &amp; CREDENTIAL TIERS</strong></div><button type="button" data-profile-data-close aria-label="Close">×</button></header><div class="bv-profile-data-body"><div class="bv-lic-guide-grid">${gridHtml}</div><div class="bv-lic-guide-footer"><a class="bv-lic-read-more" href="${esc(rootPrefix)}licenses/">READ MORE →</a></div></div></section>`;
     document.body.appendChild(modal);
+    /* DAMNEDFLOW: the DAMNED SOUL preview in this list is a license
+       record, not an achievement - no 3D, no collector jump from the
+       preview card. SEE THE COLLECTOR GARAGE below it stays: it is a
+       deliberate click inside the already-open list. */
     modal.addEventListener('click', ev => {
-      const damnedCard = ev.target.closest && ev.target.closest('[data-damned-license-card]');
-      if (damnedCard) { openAchCard3d(damnedSoulCard(currentName, damnedHarvest), currentName, damnedCard); return; }
       if (ev.target === modal || ev.target.closest('[data-profile-data-close]')) modal.remove();
-    });
-    modal.addEventListener('keydown', ev => {
-      const damnedCard = ev.target.closest && ev.target.closest('[data-damned-license-card]');
-      if (damnedCard && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); openAchCard3d(damnedSoulCard(currentName, damnedHarvest), currentName, damnedCard); }
     });
   }
   window.WotanAchievements = {
@@ -4753,12 +4767,8 @@
     modal.addEventListener('keydown', event => {
       const achCard = event.target.closest && event.target.closest('.bv-ach-tab-grid [data-ach-card-index], .bv-ach-deck [data-ach-deck-index]');
       if (achCard && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); const isDeck = achCard.dataset.achDeckIndex != null; openAchCard3d(isDeck ? achDeckBadges[Number(achCard.dataset.achDeckIndex)] : achTabBadges[Number(achCard.dataset.achCardIndex)], (isDeck ? achDeckName : achTabName) || currentName, achCard); return; }
-      const damnedLicCard = event.target.closest && event.target.closest('[data-damned-license-card]');
-      if (damnedLicCard && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); openAchCard3d(damnedSoulCard(currentName), currentName, damnedLicCard); return; }
       const lic = event.target.closest && event.target.closest('[data-license-guide]');
       if (lic && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); openLicenseGuide(lic.dataset.licenseGuide || ''); return; }
-      const collectedBox = event.target.closest && event.target.closest('section[data-collected-collector]');
-      if (collectedBox && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); if (window.WotanBayviewProfilePopup) window.WotanBayviewProfilePopup.open(collectedBox.getAttribute('data-collected-collector') || '', { tab: 'garage' }); return; }
     });
     modal.addEventListener('click', async event => {
       if (event.target === modal || event.target.closest('.bv-profile-close')) { modal.remove(); clearInterval(profileRefreshTimer); return; }
@@ -4768,8 +4778,6 @@
       if (tab) { activeTab = tab.dataset.profileTab; renderTab(); return; }
       if (event.target.closest('[data-featured-cars]')) { openFeaturedPicker('cars'); return; }
       if (event.target.closest('[data-featured-achievements]')) { openFeaturedPicker('achievements'); return; }
-      const damnedLicCard = event.target.closest('[data-damned-license-card]');
-      if (damnedLicCard) { openAchCard3d(damnedSoulCard(currentName), currentName, damnedLicCard); return; }
       const licGuideBtn = event.target.closest('[data-license-guide]');
       if (licGuideBtn && !event.target.closest('a')) { openLicenseGuide(licGuideBtn.dataset.licenseGuide || ''); return; }
       if (event.target.closest('[data-ach-guide]')) { openAchievementsGuide(currentName); return; }
@@ -5061,7 +5069,7 @@
   // Ranking rows are rebuilt during live refreshes. Capture at document level so
   // profile buttons keep working regardless of which dashboard container owns them.
   document.addEventListener('click', event => {
-    const collectedEl = event.target && event.target.closest ? event.target.closest('[data-collected-collector]') : null;
+    const collectedEl = event.target && event.target.closest ? event.target.closest('a[data-collected-collector]') : null; /* DAMNEDFLOW: chip/pill anchors only - the driver license section opens the DMV list, never the collector garage */
     if (collectedEl && window.WotanBayviewProfilePopup) {
       event.preventDefault();
       event.stopPropagation();
