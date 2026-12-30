@@ -2824,54 +2824,17 @@
           if (toggle) { toggle.dataset.soulSim = soulSimMode === 'eligible' ? 'leader' : 'eligible'; toggle.textContent = soulSimMode === 'eligible' ? 'SIMULATE AS LEADER' : 'SIMULATE ELIGIBLE (777)'; }
         }
       }
-
-      // Owner 02:39: ONLY the top site nav above the game. Hero/banner/
-      // menu/content are explicitly hidden while fullscreen is open
-      // (z-index alone lost to the real hero), restored on close.
-      let soulHiddenEls = [];
-      function soulHidePageChrome() {
-        soulShowPageChrome();
-        const nav = document.querySelector('nav, .site-nav, #site-nav, header.site-header, .top-nav, .main-nav');
-        document.querySelectorAll('body > *:not(#altarFullscreen)').forEach(el => {
-          if (nav && (el === nav || el.contains(nav))) return;
-          soulHiddenEls.push([el, el.style.display]);
-          el.style.setProperty('display', 'none', 'important');
-        });
-        document.querySelectorAll('.hero-card, .home-hero-card, [class*="hero-"], [class*="-hero"], .profile-banner, .parallax-banner').forEach(el => {
-          if (nav && nav.contains(el)) {
-            soulHiddenEls.push([el, el.style.display]);
-            el.style.setProperty('display', 'none', 'important');
-          }
-        });
-
-        // Owner 02:44: WOTAN ENGINE tag / hero texts still over the game.
-        // Hide ANY element carrying those texts and any fixed/sticky
-        // chrome that is not the top nav or the overlay itself.
-        const killTexts = ['WOTAN ENGINE', 'PILOT PROFILE', 'LIVE COMPILED', 'EDITAR PERFIL', 'Configure your driver'];
-        document.querySelectorAll('body *').forEach(el => {
-          if (el.closest('#altarFullscreen')) return;
-          const cs = window.getComputedStyle(el);
-          const isFixed = cs.position === 'fixed' || cs.position === 'sticky';
-          const txt = (el.children.length === 0 && el.textContent) ? el.textContent : '';
-          const hasKill = killTexts.some(t => txt.indexOf(t) !== -1);
-          if (!hasKill && !isFixed) return;
-          if (nav && nav.contains(el) && !hasKill) return;
-          if (el === nav) return;
-          const target = hasKill ? (el.closest('[class*="hero"], [class*="banner"], [class*="tag"], [class*="badge"], header, section, div') || el) : el;
-          if (target.closest('#altarFullscreen')) return;
-          if (nav && target.contains(nav)) { soulHiddenEls.push([el, el.style.display]); el.style.setProperty('display', 'none', 'important'); return; }
-          if (soulHiddenEls.some(([e]) => e === target)) return;
-          soulHiddenEls.push([target, target.style.display]);
-          target.style.setProperty('display', 'none', 'important');
-        });
-      }
-      function soulShowPageChrome() {
-        soulHiddenEls.forEach(([el, v]) => { el.style.display = v || ''; });
-        soulHiddenEls = [];
-      }
       function openAltarFullscreen() {
         soulOverlaySuppressed = false;
         soulAltarEntered = true;
+        // Owner print 02:39: the profile hero copy carries
+        // z-index:2147483000 !important (page.style.css .hero-card
+        // .hero-copy, parent deliberately not trapping it), so it beats
+        // the overlay z-index and paints over the game. No z-index race:
+        // explicitly hide hero/banner/sidebar/content while fullscreen
+        // (social-settings.css body.altar-fullscreen-open rules). Only
+        // the fixed site nav stays above the overlay.
+        document.body.classList.add('altar-fullscreen-open');
         if (soulOverlayEl && document.body.contains(soulOverlayEl)) { paintSoulOverlayBar(); return; }
         soulOverlayScrollY = window.scrollY || 0;
         const el = document.createElement('div');
@@ -2898,7 +2861,6 @@
           + 'src="../cemetery/?altar=1&v=20261230altarfx4"></iframe>';
         document.body.appendChild(el);
         soulOverlayEl = el;
-        soulHidePageChrome();
         document.body.style.overflow = 'hidden';
         el.querySelector('[data-altar-fs-close]').addEventListener('click', closeAltarFullscreen);
         el.addEventListener('click', event => {
@@ -2915,7 +2877,7 @@
         soulAltarEntered = false;
         soulConfirmTarget = '';
         if (soulOverlayEl) { soulOverlayEl.remove(); soulOverlayEl = null; }
-        soulShowPageChrome();
+        document.body.classList.remove('altar-fullscreen-open');
         document.body.style.overflow = '';
         window.scrollTo(0, soulOverlayScrollY);
       }
