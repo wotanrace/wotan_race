@@ -10,7 +10,7 @@
   'use strict';
   var SEARCH_API = 'https://wotan-profiles-search.wotan-khan-live.workers.dev';
   var TRACKER_RAW_BASE = 'https://raw.githubusercontent.com/wotanrace/wotan_race/main/RACE_TRACKER';
-  var POPUP_SRC = '/bayview_live/player-profile.js?v=20261230damned6';
+  var POPUP_SRC = '/bayview_live/player-profile.js?v=20261230doomfrz1';
   var deepTab = ''; /* ?tab=garage deep link (COLLECTED -> collector garage) */
   var MIN_CHARS = 2;
   var MAX_RESULTS = 30;
@@ -128,7 +128,9 @@
           doomTriggerWins: Number(overall.doomTriggerWins || 777),
           doomCycleNumber: Number(overall.doomCycleNumber || 1),
           doomCycleStartRace: Number(overall.doomCycleStartRace || 1),
-          doomCycleEndRace: Number(overall.doomCycleEndRace || 10000)
+          doomCycleEndRace: Number(overall.doomCycleEndRace || 10000),
+          doomCurse: (overall.doomCurse && typeof overall.doomCurse === 'object')
+            ? overall.doomCurse : undefined
         };
       }
       return drivers;

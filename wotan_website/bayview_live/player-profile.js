@@ -751,6 +751,7 @@
       out.push({
         collector, target, cycle,
         targetWins: winsRaw ? Math.floor(winsRaw) : 0,
+        totalRacesAtCollect: Math.max(0, Number(h.totalRacesAtCollect || h.collectRace || 0)),
         collectedAt: String(h.collectedAt || h.at || '').trim(),
       });
     });
@@ -2497,6 +2498,187 @@
     return `<span class="bv-doom-skull-stage is-${sz}${cls}"${titleStr} aria-hidden="true"><img class="bv-doom-skull-img" src="${esc(getDoomSkullAssetUrl(sz === 'xs' ? 'sm' : sz))}" alt="" decoding="async"><span class="bv-doom-eye-smoke is-left"><i class="bv-doom-eye-ember"></i>${plumesHtml}</span><span class="bv-doom-eye-smoke is-right"><i class="bv-doom-eye-ember"></i>${plumesHtml}</span></span>`;
   }
 
+
+  /* DOOM-BAR-FROZEN (owner order 2026-12-30): once a soul harvest closes
+     the DOOM event for the current cycle, every player's DOOM bar stays
+     frozen at the DOOM value it had when the event closed - it never
+     advances again until the cycle reset. The tracker doomSeasonWins
+     keeps counting post-harvest wins (collector 777 at the collect race,
+     then 781), so the frozen value is derived from real data, never
+     hardcoded: live doomSeasonWins minus that player's wins in races
+     after doomCurse.harvest.totalRacesAtCollect, counted from the race
+     history already loaded (archive / board races / driver records).
+     The victim was zeroed by the harvest itself, so her bar stays 0 the
+     same way; post-harvest wins subtract back out. Exact derivations
+     (history reaches back to the collect race, or the player has not
+     won since before it) are persisted per player+cycle+collectRace so
+     the value stays frozen even after the recent-races window slides
+     past the collect race. Total WINS and WIN % are untouched: only
+     the DOOM value freezes, and only while the event is closed inside
+     its cycle - at the cycle reset the new season counts live again. */
+  // [doom-frozen-pure:start]
+  function doomFrozenEvent(data, harvests) {
+    const d = data || {};
+    const totalRaces = Math.max(0, Number(d.totalRaces || 0));
+    const cycleSize = Math.max(100, Number(d.doomCycleSize || 10000));
+    const cycleNum = Math.max(1, Number(d.doomCycleNumber ||
+      (totalRaces > 0 ? Math.floor((totalRaces - 1) / cycleSize) + 1 : 1)));
+    const cycleEnd = Math.max(cycleSize, Number(d.doomCycleEndRace || 0) || cycleNum * cycleSize);
+    const candidates = [];
+    const curse = d.doomCurse;
+    if (curse && typeof curse === 'object') {
+      const h = curse.harvest;
+      if (h && typeof h === 'object' && (h.collector || h.collectorKey || h.target)) {
+        candidates.push({ cycle: Number(h.cycle || curse.cycle) || 0,
+          collectRace: Math.max(0, Number(h.totalRacesAtCollect || h.collectRace || 0)),
+          collector: String(h.collector || h.collectorKey || '').trim(),
+          target: String(h.target || '').trim() });
+      } else if (curse.eventOpen === false && Array.isArray(curse.awakened)) {
+        const sac = curse.awakened.find(a => a && a.sacrificed && a.nickname);
+        if (sac) candidates.push({ cycle: Number(curse.cycle) || 0, collectRace: 0,
+          collector: String(sac.nickname).trim(), target: '' });
+      }
+    }
+    (Array.isArray(harvests) ? harvests : []).forEach(h => {
+      if (!h || typeof h !== 'object') return;
+      const collector = String(h.collectorDisplay || h.collector || h.collectorKey || '').trim();
+      const target = String(h.targetDisplay || h.target || h.targetKey || '').trim();
+      if (!collector && !target) return;
+      candidates.push({ cycle: Number(h.cycle) || 0,
+        collectRace: Math.max(0, Number(h.totalRacesAtCollect || h.collectRace || 0)),
+        collector, target });
+    });
+    const current = candidates
+      .filter(c => !c.cycle || c.cycle === cycleNum)
+      .sort((a, b) => (b.collectRace > 0) - (a.collectRace > 0))[0] || null;
+    if (!current) return null;
+    if (totalRaces > 0 && totalRaces >= cycleEnd) return null;
+    return { closed: true, cycle: cycleNum, cycleSize, cycleEnd, totalRaces,
+             collectRace: current.collectRace, collector: current.collector,
+             target: current.target };
+  }
+  function doomFrozenWins(name, liveWins, event, races, lastRaceNumber, stored) {
+    if (!event || !event.closed) return null;
+    const live = Math.max(0, Math.floor(Number(liveWins) || 0));
+    const key = String(name || '').trim().toLowerCase();
+    const storedOk = Boolean(stored && Number(stored.cycle) === event.cycle &&
+      event.collectRace > 0 && Number(stored.collectRace) === event.collectRace &&
+      Number.isFinite(Number(stored.value)));
+    if (!(event.collectRace > 0)) {
+      return storedOk
+        ? { value: Math.min(live, Math.max(0, Math.floor(Number(stored.value)))),
+            exact: false, stored: true, pending: false, postWins: null }
+        : { value: live, exact: false, stored: false, pending: true, postWins: null };
+    }
+    const seen = new Set();
+    let postWins = 0;
+    let minNum = Infinity;
+    (Array.isArray(races) ? races : []).forEach(r => {
+      const num = Math.floor(Number(r && r.num) || 0);
+      if (!(num > 0) || seen.has(num)) return;
+      seen.add(num);
+      if (num < minNum) minNum = num;
+      if (num > event.collectRace &&
+          String((r && r.winner) || '').trim().toLowerCase() === key) postWins += 1;
+    });
+    const last = Math.floor(Number(lastRaceNumber) || 0);
+    const exact = minNum <= event.collectRace || (last > 0 && last <= event.collectRace);
+    if (!exact && storedOk) {
+      return { value: Math.min(live, Math.max(0, Math.floor(Number(stored.value)))),
+               exact: false, stored: true, pending: false, postWins };
+    }
+    return { value: Math.max(0, Math.min(live, live - postWins)),
+             exact, stored: false, pending: false, postWins };
+  }
+  // [doom-frozen-pure:end]
+  const DOOM_FROZEN_STORE_KEY = 'bv-doom-frozen-v1';
+  function doomFrozenStoreRead() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(DOOM_FROZEN_STORE_KEY) || 'null');
+      return raw && typeof raw === 'object' ? raw : {};
+    } catch (_) { return {}; }
+  }
+  function applyDoomFrozen(name, liveWins, event, races, lastRaceNumber) {
+    if (!event) return null;
+    const key = String(name || '').trim().toLowerCase();
+    const store = doomFrozenStoreRead();
+    const result = doomFrozenWins(name, liveWins, event, races, lastRaceNumber, store[key]);
+    if (result && result.exact && event.collectRace > 0) {
+      const prev = store[key];
+      if (!prev || Number(prev.cycle) !== event.cycle ||
+          Number(prev.collectRace) !== event.collectRace ||
+          Number(prev.value) !== result.value) {
+        store[key] = { cycle: event.cycle, collectRace: event.collectRace, value: result.value };
+        try { localStorage.setItem(DOOM_FROZEN_STORE_KEY, JSON.stringify(store)); } catch (_) {}
+      }
+    }
+    return result;
+  }
+
+  let doomFrozenOverall = null;
+  let doomFrozenOverallPromise = null;
+  function doomFrozenEventFor() {
+    let data = {};
+    try { data = (provider && typeof provider.getData === 'function' ? provider.getData() : null) || {}; } catch (_) {}
+    if ((!data.doomCurse || typeof data.doomCurse !== 'object') && doomFrozenOverall) {
+      data = Object.assign({}, data, {
+        doomCurse: doomFrozenOverall.doomCurse,
+        totalRaces: Math.max(Number(data.totalRaces || 0), Number(doomFrozenOverall.totalRaces || 0)),
+        doomCycleNumber: Number(data.doomCycleNumber || doomFrozenOverall.doomCycleNumber || 0) || undefined,
+        doomCycleSize: Number(data.doomCycleSize || doomFrozenOverall.doomCycleSize || 0) || undefined,
+        doomCycleEndRace: Number(data.doomCycleEndRace || doomFrozenOverall.doomCycleEndRace || 0) || undefined,
+      });
+    }
+    return doomFrozenEvent(data, normalizeSoulHarvests(soulHarvestPool()));
+  }
+  /* Profiles page provider carries no doomCurse: when a current-cycle
+     harvest is known but its collect race is not, fetch overall.json
+     once (memoized) so the frozen value can be derived, then refresh. */
+  function ensureDoomFrozenCollectRace() {
+    const event = doomFrozenEventFor();
+    if (!event || event.collectRace > 0 || doomFrozenOverall) return Promise.resolve(false);
+    if (!doomFrozenOverallPromise) {
+      doomFrozenOverallPromise = fetch(TRACKER_RAW_BASE + '/overall.json')
+        .then(r => (r.ok ? r.json() : null))
+        .then(overall => {
+          if (overall && overall.doomCurse && typeof overall.doomCurse === 'object') {
+            doomFrozenOverall = overall;
+            return true;
+          }
+          return false;
+        })
+        .catch(() => false);
+    }
+    return doomFrozenOverallPromise;
+  }
+  function doomFrozenRacePool(name, rec) {
+    const races = [];
+    const pushExpanded = race => {
+      if (!race || race.final === false) return;
+      races.push({ num: Number(race.raceNumber || race.number) || 0,
+                   winner: String(race.winner || '').trim() });
+    };
+    let data = {};
+    try { data = (provider && typeof provider.getData === 'function' ? provider.getData() : null) || {}; } catch (_) {}
+    try { ((provider && provider.getArchive && provider.getArchive()) || []).forEach(pushExpanded); } catch (_) {}
+    [].concat(data.races || [], data.recentRaces || [], data.lastRace ? [data.lastRace] : [])
+      .forEach(pushExpanded);
+    if (rec) {
+      (Array.isArray(rec.recentRaces) ? rec.recentRaces : []).forEach(r => {
+        if (!r) return;
+        races.push({ num: Number(r.raceNumber || r.number) || 0,
+                     winner: typeof r.winner === 'string' ? r.winner.trim()
+                       : (r.winner === true || String(r.position != null ? r.position : r.pos) === '1' ? name : '') });
+      });
+      (Array.isArray(rec.latest) ? rec.latest : []).forEach(r => {
+        if (!r) return;
+        races.push({ num: Number(r.number || r.raceNumber) || 0,
+                     winner: (r.winner === true || String(r.pos) === '1') ? name : '' });
+      });
+    }
+    return races;
+  }
+
   function resolveDoomSeasonInfo(name, profile, ranking, totalWins) {
     const data = (provider && typeof provider.getData === 'function' ? provider.getData() : null) || {};
     const totalRaces = Math.max(0, Number(data.totalRaces || 0));
@@ -2516,11 +2698,23 @@
     } else if (cycleNum === 1) {
       seasonWins = Math.max(0, Number(totalWins || 0));
     }
+    let frozen = null;
+    const frozenEvent = doomFrozenEventFor();
+    if (frozenEvent && frozenEvent.cycle === cycleNum) {
+      const applied = applyDoomFrozen(name, seasonWins, frozenEvent,
+        doomFrozenRacePool(name, rec),
+        Number((rec && rec.lastRaceNumber) || (ranking && ranking.lastRaceNumber) || 0));
+      if (applied) {
+        seasonWins = applied.value;
+        frozen = { collectRace: frozenEvent.collectRace, cycle: frozenEvent.cycle,
+                   exact: applied.exact, pending: applied.pending };
+      }
+    }
     const ratio = Math.max(0, Math.min(1, seasonWins / triggerWins));
     const pct = ratio * 100;
     const remaining = Math.max(0, triggerWins - seasonWins);
     const tier = ratio >= 0.85 ? 5 : ratio >= 0.65 ? 4 : ratio >= 0.45 ? 3 : ratio >= 0.22 ? 2 : seasonWins > 0 ? 1 : 0;
-    return { cycleNum, cycleSize, cycleStart, cycleEnd, triggerWins, seasonWins, ratio, pct, remaining, tier };
+    return { cycleNum, cycleSize, cycleStart, cycleEnd, triggerWins, seasonWins, ratio, pct, remaining, tier, frozen };
   }
 
   function buildDoomSliderParticlesHtml(pct, ratio) {
@@ -2598,11 +2792,15 @@
     const isInf = Boolean(hasInfernalStatus(name, profile) || (arc && arc.infInfo) || (cs && cs.harvests.length));
     const isVal = Boolean(hasValhallaStatus(name, profile));
     const particlesHtml = buildDoomSliderParticlesHtml(info.pct, info.ratio);
-    const prob = computePlayerSeasonProbInfo(name, info, isDoom, ranking);
+    const prob = (info.frozen && !info.frozen.pending)
+      ? { probPct: info.pct, label: 'FROZEN', need: info.remaining, rem: 0, muRate: 0, reqRate: 0, hasArchive: false }
+      : computePlayerSeasonProbInfo(name, info, isDoom, ranking);
     const probTierCls = prob.probPct >= 15 ? 'is-prob-high' : (prob.probPct >= 1 ? 'is-prob-mid' : 'is-prob-low');
     const probGlow = Math.max(0.08, Math.min(1, prob.probPct / 35));
     const formNote = prob.muRate > 0 ? ` · pace: ${(prob.muRate * 100).toFixed(1)}%/race vs ${(prob.reqRate * 100).toFixed(1)}% needed` : '';
-    const tooltipText = `DOOM Season Probability for ${name}: ${prob.label} chance to reach ${info.triggerWins} wins first in Cycle #${info.cycleNum} (${info.seasonWins.toLocaleString()}/${info.triggerWins} wins · ${prob.rem ? prob.rem.toLocaleString() + ' races left in cycle' : ''}${formNote}${isInf ? ' · Infernal Re-Claim' : ''})`;
+    const tooltipText = (info.frozen && !info.frozen.pending)
+      ? `DOOM Season frozen for ${name}: the event closed at race ${info.frozen.collectRace.toLocaleString()} and this bar no longer advances until the cycle reset (${info.seasonWins.toLocaleString()}/${info.triggerWins} DOOM wins${isInf ? ' · Infernal Re-Claim' : ''})`
+      : `DOOM Season Probability for ${name}: ${prob.label} chance to reach ${info.triggerWins} wins first in Cycle #${info.cycleNum} (${info.seasonWins.toLocaleString()}/${info.triggerWins} wins · ${prob.rem ? prob.rem.toLocaleString() + ' races left in cycle' : ''}${formNote}${isInf ? ' · Infernal Re-Claim' : ''})`;
     const fillVisualPct = info.seasonWins > 0 ? Math.max(2.5, info.pct) : 0;
     const soulsCaptured = arc && Array.isArray(arc.souls) ? arc.souls.length : 0;
     const trophiesAbsorbed = arc ? buildDoomArchivesHtml(name, arc).totalAbsorbed : 0;
@@ -2617,7 +2815,7 @@
         ${info.seasonWins > 0 ? `<span class="bv-doom-slider-thumb" style="left:${fillVisualPct.toFixed(2)}%" aria-hidden="true"></span>` : ''}
         <div class="bv-doom-inbar-content" aria-hidden="true">
           <span class="bv-doom-inbar-left"><span class="bv-doom-sf-dot"></span><strong class="bv-doom-inbar-label">DOOM SEASON</strong><strong class="bv-doom-inbar-label is-retired">RETIRED</strong><strong class="bv-doom-inbar-label is-infernal-label">INFERNAL</strong></span><span class="bv-doom-inbar-center is-souls">${soulsCaptured.toLocaleString()} SOULS CAPTURED</span><span class="bv-doom-inbar-center is-trophies">${trophiesAbsorbed.toLocaleString()} / 333 TROPHIES ABSORBED</span>
-          <span class="bv-doom-inbar-right"><strong>${info.seasonWins.toLocaleString()}</strong><span>/ ${info.triggerWins}</span><strong class="bv-doom-inbar-prob ${probTierCls}" title="Estimated Cycle #${info.cycleNum} DOOM win probability">${esc(prob.label)}</strong></span>
+          <span class="bv-doom-inbar-right"><strong>${info.seasonWins.toLocaleString()}</strong><span>/ ${info.triggerWins}</span><strong class="bv-doom-inbar-prob ${probTierCls}" title="${info.frozen && !info.frozen.pending ? `DOOM bar frozen at race ${info.frozen.collectRace.toLocaleString()} - event closed` : `Estimated Cycle #${info.cycleNum} DOOM win probability`}">${esc(prob.label)}</strong></span>
         </div>
       </div>
       ${buildDoomSkullStageHtml('md', 'bv-doom-slider-skull', tooltipText)}
@@ -4343,7 +4541,9 @@
           const tw = Number(profileRecords && profileRecords.wins != null ? profileRecords.wins : (rk && rk.wins || 0));
           const info = resolveDoomSeasonInfo(currentName, (provider && provider.getProfile(currentName)) || {}, rk, tw);
           const arc = getPlayerDoomArchive(currentName);
-          const prob = computePlayerSeasonProbInfo(currentName, info, Boolean(arc && arc.activeInfo), rk);
+          const prob = (info.frozen && !info.frozen.pending)
+            ? { probPct: info.pct, label: 'FROZEN' }
+            : computePlayerSeasonProbInfo(currentName, info, Boolean(arc && arc.activeInfo), rk);
           probEl.textContent = prob.label;
           probEl.className = `bv-doom-inbar-prob ${prob.probPct >= 15 ? 'is-prob-high' : (prob.probPct >= 1 ? 'is-prob-mid' : 'is-prob-low')}`;
           frame.style.setProperty('--doom-prob-glow', Math.max(0.08, Math.min(1, prob.probPct / 35)).toFixed(3));
@@ -4398,6 +4598,11 @@
     loadSoulHarvests().then(() => {
       if (!isAlive()) return;
       applyDamnedTheme(modal, currentName);
+      ensureDoomFrozenCollectRace().then(changed => {
+        if (!isAlive() || !changed) return;
+        if (activeTab === 'overview') patchOverviewRaces();
+        else refreshPersistentBanner();
+      }).catch(() => {});
       if (JSON.stringify([damnedHarvestFor(currentName), collectorSoulState(currentName)]) === soulStateBeforeLoad) return;
       if (activeTab === 'overview' || activeTab === 'achievements' || activeTab === 'doom' || activeTab === 'infernal' || activeTab === 'valhalla') renderTab();
       else refreshPersistentBanner();

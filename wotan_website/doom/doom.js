@@ -174,15 +174,157 @@
     </svg>`;
   }
 
+/* DOOM-BAR-FROZEN (owner order 2026-12-30): once a soul harvest closes
+     the DOOM event for the current cycle, every player's DOOM bar stays
+     frozen at the DOOM value it had when the event closed - it never
+     advances again until the cycle reset. The tracker doomSeasonWins
+     keeps counting post-harvest wins (collector 777 at the collect race,
+     then 781), so the frozen value is derived from real data, never
+     hardcoded: live doomSeasonWins minus that player's wins in races
+     after doomCurse.harvest.totalRacesAtCollect, counted from the race
+     history already loaded (archive / board races / driver records).
+     The victim was zeroed by the harvest itself, so her bar stays 0 the
+     same way; post-harvest wins subtract back out. Exact derivations
+     (history reaches back to the collect race, or the player has not
+     won since before it) are persisted per player+cycle+collectRace so
+     the value stays frozen even after the recent-races window slides
+     past the collect race. Total WINS and WIN % are untouched: only
+     the DOOM value freezes, and only while the event is closed inside
+     its cycle - at the cycle reset the new season counts live again. */
+  // [doom-frozen-pure:start]
+  function doomFrozenEvent(data, harvests) {
+    const d = data || {};
+    const totalRaces = Math.max(0, Number(d.totalRaces || 0));
+    const cycleSize = Math.max(100, Number(d.doomCycleSize || 10000));
+    const cycleNum = Math.max(1, Number(d.doomCycleNumber ||
+      (totalRaces > 0 ? Math.floor((totalRaces - 1) / cycleSize) + 1 : 1)));
+    const cycleEnd = Math.max(cycleSize, Number(d.doomCycleEndRace || 0) || cycleNum * cycleSize);
+    const candidates = [];
+    const curse = d.doomCurse;
+    if (curse && typeof curse === 'object') {
+      const h = curse.harvest;
+      if (h && typeof h === 'object' && (h.collector || h.collectorKey || h.target)) {
+        candidates.push({ cycle: Number(h.cycle || curse.cycle) || 0,
+          collectRace: Math.max(0, Number(h.totalRacesAtCollect || h.collectRace || 0)),
+          collector: String(h.collector || h.collectorKey || '').trim(),
+          target: String(h.target || '').trim() });
+      } else if (curse.eventOpen === false && Array.isArray(curse.awakened)) {
+        const sac = curse.awakened.find(a => a && a.sacrificed && a.nickname);
+        if (sac) candidates.push({ cycle: Number(curse.cycle) || 0, collectRace: 0,
+          collector: String(sac.nickname).trim(), target: '' });
+      }
+    }
+    (Array.isArray(harvests) ? harvests : []).forEach(h => {
+      if (!h || typeof h !== 'object') return;
+      const collector = String(h.collectorDisplay || h.collector || h.collectorKey || '').trim();
+      const target = String(h.targetDisplay || h.target || h.targetKey || '').trim();
+      if (!collector && !target) return;
+      candidates.push({ cycle: Number(h.cycle) || 0,
+        collectRace: Math.max(0, Number(h.totalRacesAtCollect || h.collectRace || 0)),
+        collector, target });
+    });
+    const current = candidates
+      .filter(c => !c.cycle || c.cycle === cycleNum)
+      .sort((a, b) => (b.collectRace > 0) - (a.collectRace > 0))[0] || null;
+    if (!current) return null;
+    if (totalRaces > 0 && totalRaces >= cycleEnd) return null;
+    return { closed: true, cycle: cycleNum, cycleSize, cycleEnd, totalRaces,
+             collectRace: current.collectRace, collector: current.collector,
+             target: current.target };
+  }
+  function doomFrozenWins(name, liveWins, event, races, lastRaceNumber, stored) {
+    if (!event || !event.closed) return null;
+    const live = Math.max(0, Math.floor(Number(liveWins) || 0));
+    const key = String(name || '').trim().toLowerCase();
+    const storedOk = Boolean(stored && Number(stored.cycle) === event.cycle &&
+      event.collectRace > 0 && Number(stored.collectRace) === event.collectRace &&
+      Number.isFinite(Number(stored.value)));
+    if (!(event.collectRace > 0)) {
+      return storedOk
+        ? { value: Math.min(live, Math.max(0, Math.floor(Number(stored.value)))),
+            exact: false, stored: true, pending: false, postWins: null }
+        : { value: live, exact: false, stored: false, pending: true, postWins: null };
+    }
+    const seen = new Set();
+    let postWins = 0;
+    let minNum = Infinity;
+    (Array.isArray(races) ? races : []).forEach(r => {
+      const num = Math.floor(Number(r && r.num) || 0);
+      if (!(num > 0) || seen.has(num)) return;
+      seen.add(num);
+      if (num < minNum) minNum = num;
+      if (num > event.collectRace &&
+          String((r && r.winner) || '').trim().toLowerCase() === key) postWins += 1;
+    });
+    const last = Math.floor(Number(lastRaceNumber) || 0);
+    const exact = minNum <= event.collectRace || (last > 0 && last <= event.collectRace);
+    if (!exact && storedOk) {
+      return { value: Math.min(live, Math.max(0, Math.floor(Number(stored.value)))),
+               exact: false, stored: true, pending: false, postWins };
+    }
+    return { value: Math.max(0, Math.min(live, live - postWins)),
+             exact, stored: false, pending: false, postWins };
+  }
+  // [doom-frozen-pure:end]
+  const DOOM_FROZEN_STORE_KEY = 'bv-doom-frozen-v1';
+  function doomFrozenStoreRead() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(DOOM_FROZEN_STORE_KEY) || 'null');
+      return raw && typeof raw === 'object' ? raw : {};
+    } catch (_) { return {}; }
+  }
+  function applyDoomFrozen(name, liveWins, event, races, lastRaceNumber) {
+    if (!event) return null;
+    const key = String(name || '').trim().toLowerCase();
+    const store = doomFrozenStoreRead();
+    const result = doomFrozenWins(name, liveWins, event, races, lastRaceNumber, store[key]);
+    if (result && result.exact && event.collectRace > 0) {
+      const prev = store[key];
+      if (!prev || Number(prev.cycle) !== event.cycle ||
+          Number(prev.collectRace) !== event.collectRace ||
+          Number(prev.value) !== result.value) {
+        store[key] = { cycle: event.cycle, collectRace: event.collectRace, value: result.value };
+        try { localStorage.setItem(DOOM_FROZEN_STORE_KEY, JSON.stringify(store)); } catch (_) {}
+      }
+    }
+    return result;
+  }
+
+  function doomFrozenRawPool(archive, current) {
+    const races = [];
+    [archive, current].forEach(src => {
+      if (!src || typeof src !== 'object') return;
+      const names = Array.isArray(src.d) ? src.d : [];
+      const pushRec = rec => {
+        if (!Array.isArray(rec)) return;
+        const wIdx = rec[3] != null ? Number(rec[3]) : -1;
+        races.push({ num: Number(rec[0]) || 0,
+                     winner: wIdx >= 0 && wIdx < names.length ? names[wIdx] : '' });
+      };
+      (Array.isArray(src.r) ? src.r : []).forEach(pushRec);
+      if (src.lr) pushRec(src.lr);
+    });
+    return races;
+  }
+
   function renderClock(overall, doom) {
     const mount = document.getElementById('dmClockMount');
     if (!mount) return;
     const totalRaces = Number((overall && overall.totalRaces) || 0);
     const cycleNum = Math.floor(Math.max(0, totalRaces > 0 ? totalRaces - 1 : 0) / CYCLE_RACES) + 1;
+    const frozenEvent = doomFrozenEvent(overall,
+      doom && Array.isArray(doom.harvests) ? doom.harvests : []);
+    const frozenPool = frozenEvent
+      ? doomFrozenRawPool(calcState.archive, calcState.current) : [];
     const seasonWinsOf = (row) => {
       if (!row) return 0;
-      if (row.doomSeasonWins != null && Number.isFinite(Number(row.doomSeasonWins))) return Math.max(0, Number(row.doomSeasonWins));
-      return cycleNum === 1 ? Math.max(0, Number(row.wins || 0)) : 0;
+      let live;
+      if (row.doomSeasonWins != null && Number.isFinite(Number(row.doomSeasonWins))) live = Math.max(0, Number(row.doomSeasonWins));
+      else live = cycleNum === 1 ? Math.max(0, Number(row.wins || 0)) : 0;
+      if (!frozenEvent) return live;
+      const applied = applyDoomFrozen(row.winner || row.nickname || '', live,
+        frozenEvent, frozenPool, Number(row.lastRaceNumber || 0));
+      return applied ? applied.value : live;
     };
     const ranking = (overall && Array.isArray(overall.ranking))
       ? overall.ranking.slice().sort((a, b) => seasonWinsOf(b) - seasonWinsOf(a) || Number(b.wins || 0) - Number(a.wins || 0))
@@ -810,6 +952,7 @@
       if (ar && Array.isArray(ar.r)) {
         calcState.archive = ar;
         telemetryStats = buildTelemetryStats(calcState.overall, calcState.current, calcState.archive);
+        renderClock(calcState.overall, calcState.doom);
         syncControlsFromLive();
         renderCalculatorResults();
       }
@@ -821,6 +964,7 @@
           if (ar && Array.isArray(ar.r)) {
             calcState.archive = ar;
             telemetryStats = buildTelemetryStats(calcState.overall, calcState.current, calcState.archive);
+            renderClock(calcState.overall, calcState.doom);
             syncControlsFromLive();
             renderCalculatorResults();
           }
