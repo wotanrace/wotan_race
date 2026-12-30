@@ -1473,7 +1473,7 @@
                   <button type="button" class="bv-doombot-sort-btn is-active" data-doombot-sort="suspect" aria-pressed="true">MOST SUSPECT FIRST</button>
                   <button type="button" class="bv-doombot-sort-btn" data-doombot-sort="clean" aria-pressed="false">CLEANEST FIRST</button>
                 </div>
-                <span id="bvDoombotCount" class="bv-doombot-count" aria-live="polite">— / 104</span>
+                <span id="bvDoombotCount" class="bv-doombot-count" aria-live="polite">—</span>
               </div>
             </div>
             <div class="bv-table-wrap">
@@ -3799,7 +3799,7 @@
       if (rankingTableEl) rankingTableEl.classList.toggle('bv-doombot-rank-table', doombotMode);
       if (doombotMode) {
         if (searchInput) searchInput.placeholder = 'Search driver...';
-        if (rankingTitleEl) rankingTitleEl.innerHTML = 'DOOMBOT <span class="hud-header-accent">//</span> FORENSIC TABLE · TOP 100 + 3 EXCOMMUNICADO';
+        if (rankingTitleEl) rankingTitleEl.innerHTML = 'DOOMBOT <span class="hud-header-accent">//</span> FORENSIC TABLE · TOP 100 + EXCOMMUNICADO';
         if (rankingHeadRow) {
           rankingHeadRow.innerHTML = `
             <th class="bv-th-pos">#</th><th class="bv-th-driver">NICKNAME</th>
@@ -4412,11 +4412,11 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
       const doombotTbody = rankingTbody;
       if (doombotLoadError) {
         doombotTbody.innerHTML = '<tr><td colspan="8" class="bv-empty">DOOMBOT could not read the official history right now. Reload the page to try again.</td></tr>';
-        if (doombotCountEl) doombotCountEl.textContent = '— / 103';
+        if (doombotCountEl) doombotCountEl.textContent = '—';
         return;
       }
       if (!doombotData || doombotExcomRows === null || !window.WotanDoombot) {
-        doombotTbody.innerHTML = '<tr><td colspan="8" class="bv-empty">DOOMBOT IS READING THE OFFICIAL HISTORY… loading every registered race to score the top 100 + 3 excommunicado. This can take a few seconds.</td></tr>';
+        doombotTbody.innerHTML = '<tr><td colspan="8" class="bv-empty">DOOMBOT IS READING THE OFFICIAL HISTORY… loading every registered race to score the top 100 + excommunicado. This can take a few seconds.</td></tr>';
         return;
       }
       const top = doombotTop100();

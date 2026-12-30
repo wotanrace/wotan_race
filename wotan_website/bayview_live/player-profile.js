@@ -155,7 +155,7 @@
   let claimedPromise = null;
   const CLAIMED_CACHE_KEY = 'wotan_bv_claimed_drivers_v1';
   const ACH_CACHE_KEY = 'wotan_bv_ach_cache_v2';
-  const EXCOMM_CACHE_KEY = 'wotan_bv_excomm_v1';
+  const EXCOMM_CACHE_KEY = 'wotan_bv_excomm_v2';
   const CONT_CACHE_KEY = 'wotan_bv_cont_v1';
   const KHAN_CACHE_KEY = 'wotan_bv_khan_v1';
   const DOOM_CACHE_KEY = 'wotan_bv_doom_v1';
@@ -743,6 +743,7 @@
   function getPlayerAchievements(name, winsOverride) {
     const exm = matchExcommunicado(name, null);
     if (exm && exm.category === 'trickster') return [tricksterAchievementCard(name)]; /* badges off, only TRICKSTER */
+    if (exm) return []; /* cheater: no achievements, excommunicado overrides all */
     const key = String(name || '').trim().toLowerCase();
     const defs = getMergedAchievementDefs();
     if (!key || !defs.length) return [];
@@ -983,7 +984,8 @@
     return req;
   }
   function isDoombotExcomName(name) {
-    return DOOMBOT_EXCOM_NAMES.has(String(name || '').trim().toLowerCase());
+    const k = String(name || '').trim().toLowerCase();
+    return DOOMBOT_EXCOM_NAMES.has(k) || Boolean(doombotExcomData && doombotExcomData.has(k));
   }
   function loadDoombotExcom() {
     if (doombotExcomData) return Promise.resolve(doombotExcomData);
@@ -995,7 +997,7 @@
       .then(d => {
         const map = new Map();
         (d && Array.isArray(d.drivers) ? d.drivers : []).forEach(drv => {
-          if (drv && drv.name && DOOMBOT_EXCOM_NAMES.has(String(drv.name).trim().toLowerCase())) {
+          if (drv && drv.name) { /* allowlist = drivers in doombot_excommunicado.json, category cheater|trickster */
             map.set(String(drv.name).trim().toLowerCase(), drv);
           }
         });
@@ -1010,7 +1012,6 @@
     return doombotExcomData.get(String(name || '').trim().toLowerCase()) || null;
   }
   async function loadDoombotExcomDriver(name) {
-    if (!isDoombotExcomName(name)) return null;
     await loadDoombotExcom();
     return doombotExcomDriver(name);
   }
@@ -1314,7 +1315,7 @@
     if (excomm && excomm.matched) {
       const isTrick = excomm.category === 'trickster';
       return {
-        tier: isTrick ? 'trickster' : 'excommunicado',
+        tier: 'excommunicado',
         category: isTrick ? 'trickster' : 'cheater',
         issued: true,
         statusLabel: isTrick ? 'ATTENTION' : 'EXCOMM',
@@ -1579,7 +1580,7 @@
     if (lic.tier === 'loading') {
       badgeCls = 'is-loading';
       card = buildLicenseCardHtml('loading', {});
-    } else if (lic.tier === 'excommunicado') {
+    } else if (lic.tier === 'excommunicado' && lic.category !== 'trickster') {
       badgeCls = 'is-excomm';
       const multTxt = lic.goldMultiplier > 1 ? (lic.goldMultiplier + 'X GOLD SKULLS') : 'CONTINENTAL RULES';
       card = buildLicenseCardHtml('excommunicado', {
@@ -1587,7 +1588,7 @@
         multTxt,
         tooltip: `Excommunicado — Under Continental Rules. Bounty Hunt ENABLED (${multTxt}).`,
       });
-    } else if (lic.tier === 'trickster') {
+    } else if (lic.tier === 'excommunicado') {
       badgeCls = 'is-trickster';
       card = buildLicenseCardHtml('trickster', {
         name: lic.name || name,
@@ -1650,7 +1651,7 @@
     }
     const immortal = Boolean(lic.valhalla || lic.infernal);
     const mortalLabel = immortal ? 'IMMORTAL' : 'MORTAL';
-    return `<section class="bv-profile-status-box is-clickable" data-license-guide="${esc(lic.tier)}" role="button" tabindex="0" title="Click to read license hierarchy details" aria-label="Driver license: ${esc(lic.statusLabel)}, ${mortalLabel}. Click for details"><header class="bv-status-head"><div class="bv-status-title-wrap"><h3>DRIVER LICENSE</h3></div></header>${card}</section>`;
+    return `<section class="bv-profile-status-box is-clickable" data-license-guide="${esc(lic.category === 'trickster' ? 'trickster' : lic.tier)}" role="button" tabindex="0" title="Click to read license hierarchy details" aria-label="Driver license: ${esc(lic.statusLabel)}, ${mortalLabel}. Click for details"><header class="bv-status-head"><div class="bv-status-title-wrap"><h3>DRIVER LICENSE</h3></div></header>${card}</section>`;
   }
   function openLicenseGuide(currentTier) {
     document.getElementById('bvLicenseGuideModal')?.remove();
@@ -1958,7 +1959,7 @@
     const observedBest = races.filter(r => r.winner && timeMs(r.time)).map(r => r.time).sort((a,b) => timeMs(a)-timeMs(b))[0] || '';
     const overallBestTime = String((profileRecords && profileRecords.bestTime) || (ranking && ranking.bestTime) || observedBest || '—');
     const carSummary = buildDynamicCarBreakdown(races);
-    const shownWins = totalWins;
+    const shownWins = totalWins; /* trickster zeroed below via exMatch */
     const bestTime = overallBestTime;
     const flagCode = profile.countryCode || (window.WotanApp && window.WotanApp.resolveCountryCode ? window.WotanApp.resolveCountryCode(profile.nationality) : '');
     const flagBg = flagCode ? `<img class="bv-profile-flag-bg" src="https://flagcdn.com/w640/${esc(String(flagCode).toLowerCase())}.png" alt="" aria-hidden="true">` : '';
@@ -1974,7 +1975,7 @@
     const exMatch = matchExcommunicado(name, profile);
     const isTrickster = Boolean(exMatch && exMatch.category === 'trickster');
     const rankBadgeText = exDrv ? 'EXCOMMUNICADO' : (isTrickster ? 'TRICKSTER' : (rank ? '#' + rank : 'UNRANKED'));
-    return `<div class="bv-profile-content-columns"><section class="bv-profile-left-column"><div class="bv-profile-identity${flagCode ? ' has-flag-bg' : ''}">${flagBg}${profilePhoto}<div class="bv-profile-identity-main"><div class="bv-profile-title-line"><h2${exDrv ? ' class="bv-excom-name"' : (isTrickster ? ' class="bv-trickster-name"' : '')}>${esc(name)}${exDrv ? ' <span class="bv-excom-chip-inline">EXCOMMUNICADO</span>' : (isTrickster ? ' <span class="bv-trickster-chip-inline">TRICKSTER</span>' : '')}</h2>${window.WotanBadges ? window.WotanBadges.htmlFor(name, { verified: (window.WotanExcommGuard && window.WotanExcommGuard.isExcommunicado(name)) ? false : (liveVerifiedSet ? liveVerifiedSet.has(String(name).trim().toLowerCase()) : undefined) }) : ''}<i class="bv-profile-status-dot" aria-hidden="true"></i>${(()=>{const _lic=getDriverLicense(name,profile);const _imm=Boolean(_lic.valhalla||_lic.infernal);return `<span class="bv-mortal-chip ${_imm?'is-immortal':'is-mortal'}">${_imm?'IMMORTAL':'MORTAL'}</span>`;})()}<strong class="bv-profile-top-wins${exDrv ? ' is-excommunicado' : ''}">${shownWins.toLocaleString()} ${exDrv ? 'HISTORICAL WINS' : 'WINS'}</strong><strong class="bv-profile-rank${exDrv ? ' is-excommunicado' : ''}">${esc(rankBadgeText)}</strong>${exDrv ? `<strong class="bv-profile-best is-excommunicado" title="Last time this driver played — no last wins or times are shown">LAST PLAYED ${esc(exDrv.stats && exDrv.stats.last ? new Date(Number(exDrv.stats.last)).toLocaleDateString('en-GB') + ' ' + new Date(Number(exDrv.stats.last)).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '—')}</strong>` : `<strong class="bv-profile-best" title="Personal Best">BEST ${esc(bestTime)}</strong><strong class="bv-profile-avg" title="Avg. Race Time / Active Day">AVG ${esc(avgDay)}</strong>`}</div><div class="bv-profile-car-line"><p><button type="button" class="bv-profile-car-link bv-profile-identity-country" data-profile-country="${esc(profile.nationality || social && social.nationality || '')}" ${profile.nationality || social && social.nationality ? '' : 'disabled'}>${esc(profile.nationality || social && social.nationality || 'Nationality not set')}</button><span>//</span> <button type="button" class="bv-profile-car-link" data-profile-car="${esc(activeHeaderCar)}" ${activeHeaderCar ? '' : 'disabled'}>${esc(carLabel)}</button></p>${reportControl}</div></div>${renderReactionInline(name)}</div>
+    return `<div class="bv-profile-content-columns"><section class="bv-profile-left-column"><div class="bv-profile-identity${flagCode ? ' has-flag-bg' : ''}">${flagBg}${profilePhoto}<div class="bv-profile-identity-main"><div class="bv-profile-title-line"><h2${exDrv ? ' class="bv-excom-name"' : (isTrickster ? ' class="bv-trickster-name"' : '')}>${esc(name)}${exDrv ? ' <span class="bv-excom-chip-inline">EXCOMMUNICADO</span>' : (isTrickster ? ' <span class="bv-trickster-chip-inline">TRICKSTER</span>' : '')}</h2>${window.WotanBadges ? window.WotanBadges.htmlFor(name, { verified: (window.WotanExcommGuard && window.WotanExcommGuard.isExcommunicado(name)) ? false : (liveVerifiedSet ? liveVerifiedSet.has(String(name).trim().toLowerCase()) : undefined) }) : ''}<i class="bv-profile-status-dot" aria-hidden="true"></i>${(()=>{const _lic=getDriverLicense(name,profile);const _imm=Boolean(_lic.valhalla||_lic.infernal);return `<span class="bv-mortal-chip ${_imm?'is-immortal':'is-mortal'}">${_imm?'IMMORTAL':'MORTAL'}</span>`;})()}<strong class="bv-profile-top-wins${exDrv ? ' is-excommunicado' : ''}">${(isTrickster ? 0 : shownWins).toLocaleString()} ${exDrv ? 'HISTORICAL WINS' : 'WINS'}</strong><strong class="bv-profile-rank${exDrv ? ' is-excommunicado' : ''}">${esc(rankBadgeText)}</strong>${exDrv ? `<strong class="bv-profile-best is-excommunicado" title="Last time this driver played — no last wins or times are shown">LAST PLAYED ${esc(exDrv.stats && exDrv.stats.last ? new Date(Number(exDrv.stats.last)).toLocaleDateString('en-GB') + ' ' + new Date(Number(exDrv.stats.last)).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '—')}</strong>` : (isTrickster ? `<strong class="bv-profile-best is-trickster" title="All wins reset to 0">ALL WINS RESET TO 0</strong>` : `<strong class="bv-profile-best" title="Personal Best">BEST ${esc(bestTime)}</strong><strong class="bv-profile-avg" title="Avg. Race Time / Active Day">AVG ${esc(avgDay)}</strong>`)}</div><div class="bv-profile-car-line"><p><button type="button" class="bv-profile-car-link bv-profile-identity-country" data-profile-country="${esc(profile.nationality || social && social.nationality || '')}" ${profile.nationality || social && social.nationality ? '' : 'disabled'}>${esc(profile.nationality || social && social.nationality || 'Nationality not set')}</button><span>//</span> <button type="button" class="bv-profile-car-link" data-profile-car="${esc(activeHeaderCar)}" ${activeHeaderCar ? '' : 'disabled'}>${esc(carLabel)}</button></p>${reportControl}</div></div>${renderReactionInline(name)}</div>
       ${exDrv ? `<section class="bv-excom-banner" role="note"><strong>💀 EXCOMMUNICADO</strong><span>Banned under Continental Rules. Wins stay redistributed to legitimate drivers — no competitive position, no last wins and no times are shown for this driver.</span></section>` : (isTrickster ? `<section class="bv-excom-banner is-trickster" role="note"><strong>⚠ TRICKSTER</strong><span>Yellow card. Big fault. All wins reset to 0. Badges off. License: ATTENTION. One chance: join the Wotan Race Discord, accept the rules, say you will not do it again. Do it again = excommunicado forever.</span></section>` : renderDoomSeasonSliderFrame(name, profile, ranking, totalWins))}
       <div class="bv-profile-credentials-row">${renderStatusLicenseCard(name, profile)}${renderAchievementsSection(name, totalWins)}</div>
       ${social && social.reflection ? `<section class="bv-profile-reflection"><span>PERSONAL REFLECTION</span><p>${esc(social.reflection)}</p></section>` : ''}
