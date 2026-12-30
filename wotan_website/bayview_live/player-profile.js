@@ -3082,9 +3082,10 @@
       doombot: '<svg class="bv-tab-ico is-doombot" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="8" width="14" height="11" rx="2"/><path d="M12 8V4M8 4h8"/><circle cx="9.5" cy="13" r=".6" fill="currentColor"/><circle cx="14.5" cy="13" r=".6" fill="currentColor"/><path d="M9 16.5h6"/></svg>',
       statistics: '<svg class="bv-tab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>',
     };
-    modal.innerHTML = `<section class="bv-player-profile-dialog" role="dialog" aria-modal="true" aria-label="${esc(currentName)} profile"><header><div><span>WOTAN RACE // DRIVER PROFILE</span><a class="bv-profile-community-link" href="${esc((window.WotanApp && window.WotanApp.getRootPrefix && window.WotanApp.getRootPrefix()) || '../')}community/">COMMUNITY CHAT</a><button type="button" class="bv-profile-close" aria-label="Close profile">×</button></div><nav role="tablist"><button type="button" data-profile-tab="overview" class="active">${tabIcons.overview}<span>PROFILE</span></button><button type="button" data-profile-tab="statistics">${tabIcons.statistics}<span>STATS</span></button><button type="button" data-profile-tab="doom" class="bv-profile-doom-tab">${tabIcons.doom}<span>DOOM</span></button><button type="button" data-profile-tab="infernal" class="bv-profile-infernal-tab">${tabIcons.infernal}<span>INFERNAL</span></button><button type="button" data-profile-tab="valhalla" class="bv-profile-valhalla-tab">${tabIcons.valhalla}<span>VALHALLA</span></button><button type="button" data-profile-tab="achievements">${tabIcons.achievements}<span>ACHIEVEMENTS</span></button><button type="button" data-profile-tab="mural">${tabIcons.mural}<span>MURAL</span></button><button type="button" data-profile-tab="garage">${tabIcons.garage}<span>GARAGE</span></button></nav></header><div id="bvProfilePanel" class="bv-player-profile-body">${profileSkeletonHtml(currentName)}</div><div id="bvProfileStatus" class="bv-profile-status" role="status" aria-live="polite"></div></section>`;
+    modal.innerHTML = `<section class="bv-player-profile-dialog" role="dialog" aria-modal="true" aria-label="${esc(currentName)} profile"><header><div><span>WOTAN RACE // DRIVER PROFILE</span><a class="bv-profile-community-link" href="${esc((window.WotanApp && window.WotanApp.getRootPrefix && window.WotanApp.getRootPrefix()) || '../')}community/">COMMUNITY CHAT</a><button type="button" class="bv-profile-close" aria-label="Close profile">×</button></div><nav role="tablist"><button type="button" data-profile-tab="overview" class="active">${tabIcons.overview}<span>PROFILE</span></button><button type="button" data-profile-tab="statistics">${tabIcons.statistics}<span>STATS</span></button><button type="button" data-profile-tab="doom" class="bv-profile-doom-tab">${tabIcons.doom}<span>DOOM</span></button><button type="button" data-profile-tab="infernal" class="bv-profile-infernal-tab">${tabIcons.infernal}<span>INFERNAL</span></button><button type="button" data-profile-tab="valhalla" class="bv-profile-valhalla-tab">${tabIcons.valhalla}<span>VALHALLA</span></button><button type="button" data-profile-tab="achievements">${tabIcons.achievements}<span>ACHIEVEMENTS</span></button><button type="button" data-profile-tab="mural">${tabIcons.mural}<span>MURAL</span></button><button type="button" data-profile-tab="garage">${tabIcons.garage}<span>GARAGE</span></button></nav></header><div id="bvProfileBanner" class="bv-profile-persistent-banner"></div><div id="bvProfilePanel" class="bv-player-profile-body">${profileSkeletonHtml(currentName)}</div><div id="bvProfileStatus" class="bv-profile-status" role="status" aria-live="polite"></div></section>`;
     document.body.appendChild(modal);
     const panel = modal.querySelector('#bvProfilePanel');
+    const banner = modal.querySelector('#bvProfileBanner');
     const status = modal.querySelector('#bvProfileStatus');
     const isAlive = () => myToken === openToken && document.body.contains(modal);
     const syncTabButtons = () => modal.querySelectorAll('[data-profile-tab]').forEach(b=>b.classList.toggle('active',b.dataset.profileTab===activeTab));
@@ -3108,13 +3109,40 @@
       if (social && social.profilePhotoKey) keys.push(social.profilePhotoKey);
       if (!keys.length) return;
       const media = await mediaUrl(keys);
-      if (!isAlive() || (activeTab !== 'overview' && activeTab !== 'garage')) return;
-      panel.querySelectorAll('[data-profile-car-key]').forEach(img=>{ const u=media[img.dataset.profileCarKey]; if(u){ if(img.getAttribute('src')!==u) img.src=u; } else img.parentElement.innerHTML='<span>COMING<br>SOON</span>'; });
-      panel.querySelectorAll('[data-featured-car-key]').forEach(img=>{ const u=media[img.dataset.featuredCarKey]; if(u){ img.src=u; img.style.display=''; } else img.remove(); });
-      panel.querySelectorAll('[data-profile-photo-key]').forEach(img=>{ const u=media[img.dataset.profilePhotoKey]; if(u){ if(img.getAttribute('src')!==u) img.src=u; } else img.remove(); });
+      if (!isAlive()) return;
+      modal.querySelectorAll('[data-profile-car-key]').forEach(img=>{ const u=media[img.dataset.profileCarKey]; if(u){ if(img.getAttribute('src')!==u) img.src=u; } else img.parentElement.innerHTML='<span>COMING<br>SOON</span>'; });
+      modal.querySelectorAll('[data-featured-car-key]').forEach(img=>{ const u=media[img.dataset.featuredCarKey]; if(u){ img.src=u; img.style.display=''; } else img.remove(); });
+      modal.querySelectorAll('[data-profile-photo-key]').forEach(img=>{ const u=media[img.dataset.profilePhotoKey]; if(u){ if(img.getAttribute('src')!==u) img.src=u; } else img.remove(); });
     }
     async function hydrateOverviewMedia() {
       await Promise.all([hydrateCarAndPhotoMedia(), hydrateAchievementMedia()]);
+    }
+    // Persistent driver banner (identity + DOOM SEASON skull bar): lives outside
+    // the tab panel, so it stays identical on every profile tab. Tab widgets
+    // render below it in the panel.
+    function extractBannerNodes(rootEl) {
+      if (!rootEl) return [];
+      const identity = rootEl.querySelector('.bv-profile-identity');
+      const doomBar = rootEl.querySelector('.bv-profile-doom-slider-frame, .bv-excom-banner');
+      return [identity, doomBar].filter(Boolean);
+    }
+    function setPersistentBanner(nodes) {
+      if (!banner || !nodes.length) return;
+      const oldPhoto = banner.querySelector('[data-profile-photo-key]');
+      const oldSrc = oldPhoto && oldPhoto.getAttribute('src');
+      banner.replaceChildren(...nodes);
+      const newPhoto = banner.querySelector('[data-profile-photo-key]');
+      if (newPhoto && oldSrc && !newPhoto.getAttribute('src')) newPhoto.src = oldSrc;
+      syncDoomSkullCenter(modal);
+      requestAnimationFrame(() => { if (isAlive()) syncDoomSkullCenter(modal); });
+    }
+    function refreshPersistentBanner() {
+      const keepCar = selectedProfileCar;
+      const tmp = document.createElement('div');
+      tmp.innerHTML = profileHtml(currentName);
+      selectedProfileCar = keepCar;
+      setPersistentBanner(extractBannerNodes(tmp));
+      hydrateCarAndPhotoMedia();
     }
     function patchOverviewSocial() {
       const left = panel.querySelector('.bv-profile-left-column');
@@ -3122,6 +3150,7 @@
       if (!left || !right) return renderTab();
       const tmp = document.createElement('div');
       tmp.innerHTML = profileHtml(currentName);
+      setPersistentBanner(extractBannerNodes(tmp));
       const nextLeft = tmp.querySelector('.bv-profile-left-column');
       const curFrame = right.querySelector('.bv-profile-spotify iframe');
       const nextRight = tmp.querySelector('.bv-profile-right-column');
@@ -3133,8 +3162,8 @@
         if (curFrame && nextFrame && curFrame.getAttribute('src') === nextFrame.getAttribute('src')) nextFrame.replaceWith(curFrame);
         left.replaceChildren(...Array.from(nextLeft.childNodes));
       }
-      syncDoomSkullCenter(panel);
-      requestAnimationFrame(() => { if (isAlive()) syncDoomSkullCenter(panel); });
+      syncDoomSkullCenter(modal);
+      requestAnimationFrame(() => { if (isAlive()) syncDoomSkullCenter(modal); });
       return hydrateOverviewMedia();
     }
     function patchOverviewRaces() {
@@ -3143,6 +3172,7 @@
       if (!left || !right) return renderTab();
       const tmp = document.createElement('div');
       tmp.innerHTML = profileHtml(currentName);
+      setPersistentBanner(extractBannerNodes(tmp));
       const nextLeft = tmp.querySelector('.bv-profile-left-column');
       if (nextLeft) {
         left.replaceChildren(...Array.from(nextLeft.childNodes));
@@ -3150,14 +3180,15 @@
       const frame = right.querySelector('.bv-profile-race-frame');
       const nextRaceFrame = tmp.querySelector('.bv-profile-race-frame');
       if (frame && nextRaceFrame) frame.outerHTML = nextRaceFrame.outerHTML;
-      syncDoomSkullCenter(panel);
-      requestAnimationFrame(() => { if (isAlive()) syncDoomSkullCenter(panel); });
+      syncDoomSkullCenter(modal);
+      requestAnimationFrame(() => { if (isAlive()) syncDoomSkullCenter(modal); });
       return hydrateOverviewMedia();
     }
     async function renderTab() {
       renderTabRef = renderTab;
       if (!isAlive()) return;
       syncTabButtons();
+      if (activeTab !== 'overview' && banner && !banner.querySelector('.bv-profile-identity')) refreshPersistentBanner();
       const dlg = modal.querySelector('.bv-player-profile-dialog');
       if (dlg) {
         dlg.classList.toggle('is-doom-tab', activeTab === 'doom');
@@ -3166,8 +3197,7 @@
       }
       if (activeTab === 'overview') {
         panel.innerHTML = profileHtml(currentName);
-        syncDoomSkullCenter(panel);
-        requestAnimationFrame(() => { if (isAlive()) syncDoomSkullCenter(panel); });
+        setPersistentBanner(extractBannerNodes(panel));
         await hydrateOverviewMedia();
       } else if (activeTab === 'doom') {
         panel.innerHTML = renderDoomTabHtml(currentName);
@@ -3290,7 +3320,7 @@
       if (reaction) {
         const state = authState();
         if (!state || !state.sessionToken) { window.WotanApp?.openAuthModal(null,'Sign in to react to driver profiles.'); return; }
-        try { const targetId = (reaction.dataset.profileReaction === 'dislike' ? 'driver-dislike:' : 'driver:') + currentName.toLowerCase(); const result = await window.WotanApp.apiPostAction({action:'toggleLike',targetId:targetId,sessionToken:state.sessionToken}); if (!result || !result.ok) throw new Error((result && result.error) || 'Reaction failed.'); invalidateSocial(currentName); await getProfileSocial(true); if (activeTab === 'overview') await patchOverviewSocial(); else await renderTab(); }
+        try { const targetId = (reaction.dataset.profileReaction === 'dislike' ? 'driver-dislike:' : 'driver:') + currentName.toLowerCase(); const result = await window.WotanApp.apiPostAction({action:'toggleLike',targetId:targetId,sessionToken:state.sessionToken}); if (!result || !result.ok) throw new Error((result && result.error) || 'Reaction failed.'); invalidateSocial(currentName); await getProfileSocial(true); if (activeTab === 'overview') await patchOverviewSocial(); else { refreshPersistentBanner(); await renderTab(); } }
         catch(error) { status.textContent = error.message || 'Reaction failed.'; }
         return;
       }
@@ -3345,12 +3375,12 @@
     };
     const onResizeSync = () => {
       if (!isAlive()) { window.removeEventListener('resize', onResizeSync); return; }
-      if (activeTab === 'overview') syncDoomSkullCenter(panel);
+      syncDoomSkullCenter(modal);
     };
     const onArchiveReady = () => {
       if (!isAlive()) { window.removeEventListener('wotan:doom-archive-ready', onArchiveReady); return; }
-      if (activeTab === 'overview' && currentName) {
-        const frame = panel.querySelector('.bv-profile-doom-slider-frame');
+      if (currentName) {
+        const frame = modal.querySelector('.bv-profile-doom-slider-frame');
         const probEl = frame && frame.querySelector('.bv-doom-inbar-prob');
         if (frame && probEl) {
           const rList = (provider && provider.getData().ranking) || [];
@@ -3410,25 +3440,27 @@
       if (!isAlive() || !records) return;
       profileRecords = records;
       if (activeTab === 'overview') patchOverviewRaces();
-      else if (activeTab === 'achievements' || activeTab === 'statistics') renderTab();
+      else { refreshPersistentBanner(); if (activeTab === 'achievements' || activeTab === 'statistics') renderTab(); }
     }).catch(() => {});
     if (isDoombotExcomName(currentName)) {
       loadDoombotExcom().then(() => {
         if (!isAlive()) return;
         if (activeTab === 'overview') patchOverviewRaces();
-        else if (activeTab === 'statistics') renderTab();
+        else { refreshPersistentBanner(); if (activeTab === 'statistics') renderTab(); }
       }).catch(() => {});
     }
     if (!socialLoaded) {
       getProfileSocial(false).then(() => {
         if (!isAlive()) return;
         if (activeTab === 'overview') return patchOverviewSocial();
+        refreshPersistentBanner();
         if (activeTab === 'mural' || activeTab === 'garage') return renderTab();
       }).catch(() => {
         if (!isAlive()) return;
         social = { comments: [], commentsCount: 0, likes: 0, dislikes: 0, userReaction: null };
         socialLoaded = true;
         if (activeTab === 'overview') return patchOverviewSocial();
+        refreshPersistentBanner();
         if (activeTab === 'mural' || activeTab === 'garage') return renderTab();
       });
     }

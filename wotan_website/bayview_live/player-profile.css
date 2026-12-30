@@ -1380,3 +1380,18 @@ button.bv-featured-car-slot:hover .bv-featured-car-plus{color:#ff4b53}
 .bv-excom-banner strong{color:#ff4040;font-family:Orbitron,sans-serif;letter-spacing:.06em;white-space:nowrap}
 .bv-profile-race-frame.is-excommunicado .bv-excom-simple-head,.bv-profile-race-frame.is-excommunicado .bv-excom-race-simple{grid-template-columns:20px 52px 118px minmax(44px,1fr) 62px 118px;gap:5px}
 .bv-playwin-car.is-excommunicado strong{color:#ff5a5a}
+
+/* Persistent driver banner: identity + DOOM SEASON bar stay above every
+   profile tab (PROFILE/STATS/DOOM/INFERNAL/VALHALLA/ACHIEVEMENTS/MURAL/GARAGE);
+   each tab's widgets render below it in the panel. */
+.bv-profile-persistent-banner{flex:0 0 auto;padding:14px 20px 2px}
+.bv-profile-persistent-banner:empty{display:none}
+.bv-profile-persistent-banner .bv-profile-identity{width:100%;box-sizing:border-box}
+.bv-profile-persistent-banner .bv-profile-doom-slider-frame{margin:10px 0 6px}
+.bv-profile-persistent-banner .bv-excom-banner{margin:10px 0 6px}
+.bv-player-profile-dialog .bv-player-profile-body{padding-top:12px}
+.bv-profile-left-column>.bv-profile-credentials-row:first-child{margin-top:0}
+.bv-player-profile-dialog.is-doom-tab .bv-profile-persistent-banner{background:radial-gradient(circle at 50% 0%,rgba(12,42,16,.35),#010201 78%)}
+.bv-player-profile-dialog.is-infernal-tab .bv-profile-persistent-banner{background:radial-gradient(circle at 50% 0%,rgba(68,18,4,.4),#030100 78%)}
+.bv-player-profile-dialog.is-valhalla-tab .bv-profile-persistent-banner{background:radial-gradient(circle at 50% 0%,rgba(74,52,8,.4),#040301 78%)}
+@media(max-width:640px){.bv-profile-persistent-banner{padding:12px 13px 2px}.bv-player-profile-dialog .bv-player-profile-body{padding-top:10px}}
