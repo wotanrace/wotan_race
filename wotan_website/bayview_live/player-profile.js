@@ -14,6 +14,8 @@
   let achievementsData = null;
   let achTabBadges = [];
   let achTabName = '';
+  let achDeckBadges = [];
+  let achDeckName = '';
   let achievementsPromise = null;
   let excommData = null;
   let excommPromise = null;
@@ -878,8 +880,8 @@
       badgeLabel: 'SOUL COLLECTED',
       metricLabel: '', metricValue: h.targetWins > 0 ? h.targetWins.toLocaleString() + ' WINS TAKEN' : 'SOUL TAKEN',
       image: '', imageKey: '', bgImage: '', bgImageKey: '', frameImage: '', frameImageKey: '',
-      icon: 'skull', style: 'damned-soul',
-      color: '#f4f1e6', accent: '#3a3d33', frameColor: '#e9e5d8',
+      icon: 'damned-soul', style: 'damned-soul',
+      color: '#f4f1e6', accent: '#1d7a35', frameColor: '#e9e5d8',
       footer: 'DAMNED SOUL', order: -1,
       logicNote: 'COLLECTED BY THE INFERNAL ' + h.collector + '. THIS SOUL BELONGS TO A DEMON OF THE ASPHALT.',
       displayName: String(name || h.target || ''),
@@ -915,13 +917,236 @@
     soulHarvestsPromise = req;
     return req;
   }
+  /* DAMNED-VULTURES:BEGIN (owner order 2026-12-30, frente B)
+     Carrion vultures over the collected victim profile: layered SVG
+     birds on a CSS-3D overlay ABOVE the whole dialog (perspective,
+     translateZ depth, wing flap, circling flight, cast shadows).
+     The overlay and every child are pointer-events:none, so tabs,
+     COLLECTED, license and close stay clickable through the birds.
+     Generic: only rendered when damnedHarvestFor(name) exists; the
+     soul artwork itself is untouched (frente C). */
+  function damnedVultureSvg(uid, perched) {
+    const g = 'bvVult' + uid;
+    if (perched) {
+      return `<svg class="bv-vulture-svg is-perched" viewBox="0 0 180 224" aria-hidden="true" focusable="false">
+        <defs>
+          <linearGradient id="${g}Body" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4a4038"/><stop offset=".45" stop-color="#241d18"/><stop offset="1" stop-color="#0d0a08"/></linearGradient>
+          <linearGradient id="${g}Wing" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5b4c3e"/><stop offset=".55" stop-color="#2c231c"/><stop offset="1" stop-color="#120d0a"/></linearGradient>
+          <radialGradient id="${g}Head" cx=".38" cy=".3" r=".85"><stop offset="0" stop-color="#e8c9b8"/><stop offset=".55" stop-color="#b98d78"/><stop offset="1" stop-color="#7d5a4a"/></radialGradient>
+        </defs>
+        <path d="M62 150 L34 214 L58 218 L78 172 L88 220 L108 216 L96 158 Z" fill="#171210"/>
+        <path d="M96 44 C58 52 40 92 46 134 C50 168 72 192 102 194 C134 196 152 168 148 128 C144 88 128 40 96 44 Z" fill="url(#${g}Body)"/>
+        <g class="bv-vulture-folded">
+          <path d="M70 66 C48 92 44 132 58 166 C74 150 92 146 108 154 C104 112 94 82 70 66 Z" fill="url(#${g}Wing)"/>
+          <path d="M64 84 C54 108 54 134 62 156 M78 78 C68 106 68 132 76 152 M92 80 C84 106 84 130 90 148" fill="none" stroke="#0a0705" stroke-width="3" stroke-linecap="round" opacity=".65"/>
+          <path d="M58 166 l10-14 8 16 10-18 9 18 11-14 2 20 c-18 8-36 6-50-8Z" fill="#1c1511"/>
+        </g>
+        <path d="M84 58 C92 44 112 38 126 46 C118 54 118 62 124 70 C108 78 90 74 84 58Z" fill="#d8d2c2"/>
+        <path d="M88 62 q10 8 22 6 M92 70 q10 6 20 4" fill="none" stroke="#9b9480" stroke-width="2.4" stroke-linecap="round"/>
+        <g class="bv-vulture-head">
+          <path d="M112 18 C128 12 144 24 143 40 C142 54 130 64 116 61 C102 58 96 42 102 30 C104 24 107 20 112 18Z" fill="url(#${g}Head)"/>
+          <path d="M104 34 q12-8 26-4 M103 44 q13-6 27-2" fill="none" stroke="#8a6552" stroke-width="2" stroke-linecap="round" opacity=".8"/>
+          <path d="M140 34 C154 38 160 50 152 62 C150 52 144 48 136 48 C132 42 134 36 140 34Z" fill="#3d3833"/>
+          <path d="M136 48 C144 48 150 52 152 62 C146 58 140 56 134 56Z" fill="#191512"/>
+          <circle cx="126" cy="36" r="5.2" fill="#f2b33d"/><circle cx="126" cy="36" r="2.6" fill="#090604"/><circle cx="127.6" cy="34.4" r="1.1" fill="#fff8e6"/>
+          <path d="M116 29 q11-6 20-1" fill="none" stroke="#5d4034" stroke-width="3.4" stroke-linecap="round"/>
+        </g>
+        <path d="M78 190 v16 M112 192 v14" stroke="#8d7a5c" stroke-width="5" stroke-linecap="round"/>
+        <path d="M66 208 q12-8 24 0 M72 214 q7-9 14-1 M100 208 q12-8 24 0 M106 214 q7-9 14-1" fill="none" stroke="#c9b083" stroke-width="3.4" stroke-linecap="round"/>
+      </svg>`;
+    }
+    return `<svg class="bv-vulture-svg is-flying" viewBox="0 0 280 176" aria-hidden="true" focusable="false">
+      <defs>
+        <linearGradient id="${g}WingL" x1="1" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5d4d3d"/><stop offset=".5" stop-color="#2b211a"/><stop offset="1" stop-color="#100b08"/></linearGradient>
+        <linearGradient id="${g}WingR" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#655442"/><stop offset=".5" stop-color="#30251d"/><stop offset="1" stop-color="#120d0a"/></linearGradient>
+        <radialGradient id="${g}Body" cx=".5" cy=".3" r=".9"><stop offset="0" stop-color="#57483a"/><stop offset=".55" stop-color="#2a2019"/><stop offset="1" stop-color="#0e0a07"/></radialGradient>
+        <radialGradient id="${g}Head" cx=".38" cy=".28" r=".9"><stop offset="0" stop-color="#eed2c0"/><stop offset=".55" stop-color="#c0967e"/><stop offset="1" stop-color="#7d5a4a"/></radialGradient>
+      </defs>
+      <path d="M116 118 L92 164 L114 158 L128 172 L140 156 L164 166 L150 116 C140 126 126 126 116 118Z" fill="#17110d"/>
+      <g class="bv-vulture-wing is-left">
+        <path d="M126 74 C92 42 48 24 6 30 C22 44 30 52 30 62 C18 60 10 62 4 68 C20 76 34 84 44 94 C34 94 26 98 22 104 C52 112 92 108 122 96 Z" fill="url(#${g}WingL)"/>
+        <path d="M118 80 C88 56 52 42 20 42 M112 90 C82 72 50 62 24 64 M104 98 C78 88 52 84 34 88" fill="none" stroke="#080504" stroke-width="3" stroke-linecap="round" opacity=".6"/>
+        <path d="M44 94 l-8 14 20-6 M66 100 l-4 15 18-9 M90 102 l0 15 15-11" fill="none" stroke="#241a13" stroke-width="5" stroke-linecap="round"/>
+      </g>
+      <g class="bv-vulture-wing is-right">
+        <path d="M154 74 C188 42 232 24 274 30 C258 44 250 52 250 62 C262 60 270 62 276 68 C260 76 246 84 236 94 C246 94 254 98 258 104 C228 112 188 108 158 96 Z" fill="url(#${g}WingR)"/>
+        <path d="M162 80 C192 56 228 42 260 42 M168 90 C198 72 230 62 256 64 M176 98 C202 88 228 84 246 88" fill="none" stroke="#080504" stroke-width="3" stroke-linecap="round" opacity=".6"/>
+        <path d="M236 94 l8 14-20-6 M214 100 l4 15-18-9 M190 102 l0 15-15-11" fill="none" stroke="#241a13" stroke-width="5" stroke-linecap="round"/>
+      </g>
+      <path d="M140 58 C118 66 108 92 116 118 C122 138 132 148 140 148 C148 148 158 138 164 118 C172 92 162 66 140 58Z" fill="url(#${g}Body)"/>
+      <path d="M124 92 q16 10 32 0 M122 106 q18 12 36 0 M126 120 q14 9 28 0" fill="none" stroke="#0b0705" stroke-width="2.6" stroke-linecap="round" opacity=".55"/>
+      <path d="M116 66 C124 50 156 50 164 66 C156 78 124 78 116 66Z" fill="#ddd6c6"/>
+      <path d="M122 68 q18 8 36 0 M128 74 q12 5 24 0" fill="none" stroke="#9b9480" stroke-width="2.2" stroke-linecap="round"/>
+      <g class="bv-vulture-head">
+        <path d="M140 22 C154 22 163 34 160 48 C157 60 148 67 140 67 C132 67 123 60 120 48 C117 34 126 22 140 22Z" fill="url(#${g}Head)"/>
+        <path d="M124 38 q16-8 32 0 M125 48 q15-6 30 0" fill="none" stroke="#8a6552" stroke-width="1.8" stroke-linecap="round" opacity=".75"/>
+        <path d="M132 52 C136 64 144 64 148 52 C144 70 136 70 132 52Z" fill="#332e2a"/>
+        <path d="M140 60 C143 66 143 72 140 78 C137 72 137 66 140 60Z" fill="#141110"/>
+        <circle cx="130" cy="41" r="4.6" fill="#f2b33d"/><circle cx="130" cy="41" r="2.3" fill="#090604"/><circle cx="131.4" cy="39.6" r=".95" fill="#fff8e6"/>
+        <circle cx="150" cy="41" r="4.6" fill="#f2b33d"/><circle cx="150" cy="41" r="2.3" fill="#090604"/><circle cx="151.4" cy="39.6" r=".95" fill="#fff8e6"/>
+        <path d="M121 34 q9-6 17-2 M142 32 q8-4 17 2" fill="none" stroke="#5d4034" stroke-width="3.2" stroke-linecap="round"/>
+      </g>
+      <path d="M126 140 q-8 12-18 14 M154 140 q8 12 18 14" fill="none" stroke="#c9b083" stroke-width="3.6" stroke-linecap="round"/>
+    </svg>`;
+  }
+  function damnedVulturesOverlayHtml() {
+    return `<div class="bv-damned-vultures" aria-hidden="true">`
+      + `<span class="bv-damned-miasma"></span><span class="bv-damned-fog is-a"></span><span class="bv-damned-fog is-b"></span>`
+      + `<span class="bv-vulture is-hero">${damnedVultureSvg('Hero', false)}</span>`
+      + `<span class="bv-vulture is-circling">${damnedVultureSvg('Circle', false)}</span>`
+      + `<span class="bv-vulture is-distant">${damnedVultureSvg('Far', false)}</span>`
+      + `<span class="bv-vulture is-perched">${damnedVultureSvg('Perch', true)}</span>`
+      + `<i class="bv-damned-fly"></i><i class="bv-damned-fly"></i><i class="bv-damned-fly"></i><i class="bv-damned-fly"></i><i class="bv-damned-fly"></i><i class="bv-damned-fly"></i>`
+      + `</div>`;
+  }
   function applyDamnedTheme(modalEl, name) {
     const dlg = modalEl && modalEl.querySelector('.bv-player-profile-dialog');
-    if (dlg) dlg.classList.toggle('is-damned-soul', Boolean(damnedHarvestFor(name)));
+    if (!dlg) return;
+    const damned = Boolean(damnedHarvestFor(name));
+    dlg.classList.toggle('is-damned-soul', damned);
+    let overlay = dlg.querySelector(':scope > .bv-damned-vultures');
+    if (damned && !overlay) {
+      dlg.insertAdjacentHTML('beforeend', damnedVulturesOverlayHtml());
+      overlay = dlg.querySelector(':scope > .bv-damned-vultures');
+    } else if (!damned && overlay) {
+      overlay.remove();
+    }
   }
+  /* DAMNED-VULTURES:END */
   /* DAMNED-SOUL:END */
+  let damnedSoulSvgSeq = 0;
   function achievementIconSvg(iconName) {
     const k = String(iconName || 'shield').toLowerCase();
+    if (k === 'damned-soul') {
+      /* Captured soul (owner order 2026-12-30): the damned soul
+         imprisoned in a chained, padlocked cage, green with white.
+         Shroud/face adapted from the altar soul (cemetery ghostSVG).
+         Unique gradient ids per instance (front/watermark/back). */
+      const u = 'bvds' + (++damnedSoulSvgSeq);
+      return `<svg viewBox="0 0 120 120" aria-hidden="true" focusable="false">
+<defs>
+<radialGradient id="${u}aura" cx=".5" cy=".42" r=".58">
+<stop offset="0" stop-color="#ffffff" stop-opacity=".95"/>
+<stop offset=".34" stop-color="#c9ffc9" stop-opacity=".6"/>
+<stop offset=".62" stop-color="#39ff14" stop-opacity=".26"/>
+<stop offset=".84" stop-color="#39ff14" stop-opacity=".07"/>
+<stop offset="1" stop-color="#39ff14" stop-opacity="0"/>
+</radialGradient>
+<linearGradient id="${u}body" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#ffffff"/>
+<stop offset=".3" stop-color="#eaffea"/>
+<stop offset=".52" stop-color="#7fe889"/>
+<stop offset=".8" stop-color="#22b843"/>
+<stop offset="1" stop-color="#0e7a2e"/>
+</linearGradient>
+<linearGradient id="${u}core" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#0a3d1c" stop-opacity=".34"/>
+<stop offset=".55" stop-color="#0d5c27" stop-opacity=".2"/>
+<stop offset="1" stop-color="#39ff14" stop-opacity="0"/>
+</linearGradient>
+<linearGradient id="${u}iron" x1="0" y1="0" x2="1" y2="0">
+<stop offset="0" stop-color="#061f10"/>
+<stop offset=".38" stop-color="#1d5c31"/>
+<stop offset=".55" stop-color="#eaffea"/>
+<stop offset=".72" stop-color="#14532a"/>
+<stop offset="1" stop-color="#04150a"/>
+</linearGradient>
+<linearGradient id="${u}lock" x1="0" y1="0" x2="0" y2="1">
+<stop offset="0" stop-color="#ffffff"/>
+<stop offset=".42" stop-color="#c9ffc9"/>
+<stop offset=".78" stop-color="#57d95e"/>
+<stop offset="1" stop-color="#0e7a2e"/>
+</linearGradient>
+<filter id="${u}soft" x="-40%" y="-40%" width="180%" height="180%">
+<feGaussianBlur stdDeviation="2.1"/>
+</filter>
+</defs>
+<ellipse cx="60" cy="57" rx="54" ry="55" fill="url(#${u}aura)"/>
+<ellipse cx="60" cy="112" rx="42" ry="5.5" fill="#04150a" opacity=".28" filter="url(#${u}soft)"/>
+<g fill="#39ff14">
+<path d="M12 34l1.8 4.6L18.4 40l-4.6 1.8L12 46.4l-1.8-4.6L5.6 40l4.6-1.4z" opacity=".85"/>
+<path d="M108 28l1.5 3.9 3.9 1.2-3.9 1.5-1.5 3.9-1.5-3.9-3.9-1.5 3.9-1.2z" opacity=".8"/>
+<path d="M104 62l1.1 5.5 4.4 1.5-4.4 1.4-1.1 5.6-1.1-5.6-4.4-1.4 4.4-1.5z" fill="#ffffff" opacity=".85"/>
+<circle cx="15" cy="62" r="1.7" fill="#ffffff" opacity=".85"/>
+<circle cx="108" cy="88" r="1.5" opacity=".75"/>
+<circle cx="10" cy="86" r="1.3" opacity=".7"/>
+</g>
+<!-- captured soul: tattered shroud adapted from the altar soul (cemetery ghostSVG) -->
+<g>
+<path fill="#57d95e" opacity=".9" stroke="#0e7a2e" stroke-width="1.2" d="M45 60C34 63 27 71 25 82l6-5-1 11 6-7 1 10 5-8c1-8 4-15 9-19z"/>
+<path fill="#57d95e" opacity=".9" stroke="#0e7a2e" stroke-width="1.2" d="M75 60c11 3 18 11 20 22l-6-5 1 11-6-7-1 10-5-8c-1-8-4-15-9-19z"/>
+<path fill="url(#${u}body)" stroke="#0e7a2e" stroke-opacity=".55" stroke-width="1.4" d="M60 21c13 0 21 10 21.5 24 .3 9-2.5 14 2.5 22 4.5 7.5 3 15 6.5 24l-7.5-5 3 12-8.5-7 1 14-7.5-9-2 16-5.5-12-5 13-4-13-7 10 1-13-8 7 3-12-7 5c3-8 1-14 4-21 2.5-6 1-11 1.5-18C41 31 48 21 60 21z"/>
+<path fill="url(#${u}core)" d="M60 29c9.5 0 15 7.5 15.5 18 .3 7-2 11 1.5 17.5 3.2 6 2 12 4.5 19l-5.5-4 2 10-6.5-5.5.5 11-5.5-7-1.5 12-4-9.5-3.5 10-3-10-5 7.5.5-10-6 5.5 2-9.5-5 4c2-6.5.5-11 3-16.5 2-4.5.8-8.5 1.2-14C48.5 36 53 29 60 29z"/>
+<g fill="none" stroke="#0e7a2e" stroke-opacity=".38" stroke-width="1.6" stroke-linecap="round">
+<path d="M47 72q13 6 26 0"/><path d="M46 80q14 7 28 0"/><path d="M48 88q12 6 24 0"/>
+</g>
+<g fill="none" stroke="#0e7a2e" stroke-opacity=".45" stroke-width="2" stroke-linecap="round">
+<path d="M44 34c-3 12-1 22-4 34"/><path d="M76 34c3 12 1 22 4 34"/>
+<path d="M49 27c-2 8-1 14-3 21"/><path d="M71 27c2 8 1 14 3 21"/>
+</g>
+<ellipse cx="60" cy="47" rx="12.5" ry="16.5" fill="#02120a" opacity=".94"/>
+<g fill="#39ff14">
+<path d="M49 43q5.5-4.5 10-1-4.5 4-10 1z"/>
+<path d="M71 43q-5.5-4.5-10-1 4.5 4 10 1z"/>
+</g>
+<g fill="#ffffff"><circle cx="54.6" cy="42.2" r="1.15"/><circle cx="65.4" cy="42.2" r="1.15"/></g>
+<ellipse cx="60" cy="57.5" rx="4.2" ry="8.5" fill="#000"/>
+<ellipse cx="60" cy="59.5" rx="1.9" ry="5" fill="#39ff14" opacity=".4" filter="url(#${u}soft)"/>
+<g fill="none" stroke="#39ff14" stroke-opacity=".55" stroke-width="1.3" stroke-linecap="round">
+<path d="M51.5 48c-.8 5-.5 8.5-1.8 12.5"/><path d="M68.5 48c.8 5 .5 8.5 1.8 12.5"/>
+</g>
+<g fill="none" stroke="#a9f7a0" stroke-linecap="round" filter="url(#${u}soft)">
+<path d="M50 94c-4 6 1 10-3 15" stroke-opacity=".55" stroke-width="3.4"/>
+<path d="M70 94c4 6-1 10 3 15" stroke-opacity=".55" stroke-width="3.4"/>
+</g>
+</g>
+<!-- prison cage in front of the soul -->
+<g fill="none" stroke="url(#${u}iron)" stroke-linecap="round">
+<path d="M22 101V54c0-22 16-37 38-37s38 15 38 37v47" stroke-width="5"/>
+<path d="M34.5 101V50c0-17 8-28.5 18-32.5" stroke-width="4"/>
+<path d="M85.5 101V50c0-17-8-28.5-18-32.5" stroke-width="4"/>
+<path d="M47 101V38c0-10 3-17 7.5-20.5" stroke-width="3.6"/>
+<path d="M73 101V38c0-10-3-17-7.5-20.5" stroke-width="3.6"/>
+<path d="M60 101V17" stroke-width="3.1"/>
+<path d="M23 42q37-10 74 0" stroke-width="3.6"/>
+<path d="M22 72h76" stroke-width="3.6"/>
+</g>
+<g fill="none" stroke="#ffffff" stroke-opacity=".5" stroke-linecap="round" transform="translate(-1.3 0)">
+<path d="M22 101V54c0-22 16-37 38-37s38 15 38 37v47" stroke-width="1.1"/>
+<path d="M34.5 101V50c0-17 8-28.5 18-32.5" stroke-width="1"/>
+<path d="M85.5 101V50c0-17-8-28.5-18-32.5" stroke-width="1"/>
+<path d="M47 101V38c0-10 3-17 7.5-20.5" stroke-width="1"/>
+<path d="M73 101V38c0-10-3-17-7.5-20.5" stroke-width="1"/>
+</g>
+<circle cx="60" cy="10.5" r="6" fill="none" stroke="url(#${u}iron)" stroke-width="4"/>
+<circle cx="60" cy="17" r="3.4" fill="#0b2e18" stroke="#c9ffc9" stroke-width="1.2"/>
+<!-- chains to the padlock -->
+<g fill="none" stroke="#0b2e18" stroke-width="3">
+<ellipse cx="29" cy="79" rx="5.2" ry="3.2" transform="rotate(28 29 79)"/>
+<ellipse cx="38" cy="85" rx="5.2" ry="3.2" transform="rotate(28 38 85)"/>
+<ellipse cx="47" cy="91" rx="5.2" ry="3.2" transform="rotate(28 47 91)"/>
+<ellipse cx="91" cy="79" rx="5.2" ry="3.2" transform="rotate(-28 91 79)"/>
+<ellipse cx="82" cy="85" rx="5.2" ry="3.2" transform="rotate(-28 82 85)"/>
+<ellipse cx="73" cy="91" rx="5.2" ry="3.2" transform="rotate(-28 73 91)"/>
+</g>
+<g fill="none" stroke="#eaffea" stroke-opacity=".75" stroke-width="1">
+<ellipse cx="28.2" cy="78.2" rx="5.2" ry="3.2" transform="rotate(28 28.2 78.2)"/>
+<ellipse cx="37.2" cy="84.2" rx="5.2" ry="3.2" transform="rotate(28 37.2 84.2)"/>
+<ellipse cx="46.2" cy="90.2" rx="5.2" ry="3.2" transform="rotate(28 46.2 90.2)"/>
+<ellipse cx="90.2" cy="78.2" rx="5.2" ry="3.2" transform="rotate(-28 90.2 78.2)"/>
+<ellipse cx="81.2" cy="84.2" rx="5.2" ry="3.2" transform="rotate(-28 81.2 84.2)"/>
+<ellipse cx="72.2" cy="90.2" rx="5.2" ry="3.2" transform="rotate(-28 72.2 90.2)"/>
+</g>
+<!-- cage base + padlock -->
+<path d="M15 101h90l-5 11H20z" fill="url(#${u}iron)" stroke="#04150a" stroke-width="1.4"/>
+<rect x="13" y="98.5" width="94" height="6" rx="3" fill="#0b2e18" stroke="#c9ffc9" stroke-opacity=".65" stroke-width="1"/>
+<path d="M52 93v-4.5a8 8 0 0 1 16 0V93" fill="none" stroke="#0b2e18" stroke-width="4.6" stroke-linecap="round"/>
+<rect x="48.5" y="92" width="23" height="19" rx="4.5" fill="url(#${u}lock)" stroke="#0b2e18" stroke-width="2.2"/>
+<circle cx="60" cy="99.5" r="3.1" fill="#02120a"/>
+<path d="M60 101.5v4.6" stroke="#02120a" stroke-width="3" stroke-linecap="round"/>
+<path d="M52 95.5h7" stroke="#ffffff" stroke-opacity=".85" stroke-width="1.6" stroke-linecap="round"/>
+</svg>`;
+    }
     if (k === 'skull') {
       return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5a8 8 0 0 0-5 14.25V20a1.5 1.5 0 0 0 1.5 1.5h7A1.5 1.5 0 0 0 17 20v-3.25A8 8 0 0 0 12 2.5Z" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9.4" cy="11.7" r="1.7" fill="currentColor"/><circle cx="14.6" cy="11.7" r="1.7" fill="currentColor"/><path d="M12 13.6l1 2.2h-2l1-2.2Z" fill="currentColor"/><path d="M9.8 18.4v2M12 18.4v2.1M14.2 18.4v2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
     }
@@ -1155,6 +1380,7 @@
     if (sourceCard) {
       const front = sourceCard.cloneNode(true);
       front.removeAttribute('data-ach-card-index');
+      front.removeAttribute('data-ach-deck-index');
       front.removeAttribute('tabindex');
       front.removeAttribute('role');
       front.removeAttribute('aria-haspopup');
@@ -1228,6 +1454,14 @@
   }
   function renderAchievementsSection(name, winsOverride) {
     const badges = getPlayerAchievements(name, winsOverride);
+    const damnedOnly = badges.find(b => b.id === 'damned-soul') || null;
+    if (damnedOnly) {
+      /* Collected victim, main profile (owner order 2026-12-30): the
+         achievements deck is removed here - driver license + the white
+         DAMNED SOUL achievement only. Every badge still lives in the
+         ACHIEVEMENTS tab (renderAchievementsTabHtml, untouched). */
+      return `<section class="bv-profile-achievements is-damned-only"><header class="bv-ach-head"><div class="bv-status-title-wrap"><h3>DAMNED SOUL</h3></div><span>COLLECTED</span></header><div class="bv-ach-deck is-damned-only">${buildAchCardMarkup(damnedOnly, name)}</div></section>`;
+    }
     const featuredIds = (social && Array.isArray(social.featuredAchievements)) ? social.featuredAchievements : [];
     const featured = featuredIds.map(id => badges.find(b => String(b.id) === String(id))).filter(Boolean).slice(0, 3);
     const isFeatured = featured.length > 0;
@@ -1238,8 +1472,10 @@
         : badges.slice().sort(() => Math.random() - 0.5).slice(0, 3));
     const modeLabel = isFeatured ? 'FEATURED' : 'SHUFFLE';
     const ownerBtn = (social && social.isOwner && !(badges.length === 1 && badges[0].id === 'trickster')) ? `<button type="button" class="bv-featured-choose" data-featured-achievements>CHOOSE 3</button>` : '';
+    achDeckBadges = shown;
+    achDeckName = name;
     const body = badges.length
-      ? `<div class="bv-ach-deck">${shown.map(b => buildAchCardMarkup(b, name)).join('')}</div>`
+      ? `<div class="bv-ach-deck">${shown.map((b, i) => buildAchCardMarkup(b, name).replace('<article ', `<article data-ach-deck-index="${i}" tabindex="0" role="button" aria-haspopup="dialog" `)).join('')}</div>`
       : `<div class="bv-ach-empty"><span>${achievementsData ? 'NO ACHIEVEMENTS YET' : 'LOADING ACHIEVEMENTS…'}</span><small>${achievementsData ? 'Win 11+ Bayview races or join events to unlock badges.' : ''}</small></div>`;
     return `<section class="bv-profile-achievements"><header class="bv-ach-head"><div class="bv-status-title-wrap"><h3>ACHIEVEMENTS</h3><span class="bv-ach-mode ${isFeatured ? 'is-featured' : 'is-shuffle'}">${modeLabel}</span>${ownerBtn}</div><span>${badges.length} ${badges.length === 1 ? 'BADGE' : 'BADGES'}</span></header>${body}</section>`;
   }
@@ -3943,8 +4179,8 @@
       }
     });
     modal.addEventListener('keydown', event => {
-      const achCard = event.target.closest && event.target.closest('.bv-ach-tab-grid [data-ach-card-index]');
-      if (achCard && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); openAchCard3d(achTabBadges[Number(achCard.dataset.achCardIndex)], achTabName || currentName, achCard); return; }
+      const achCard = event.target.closest && event.target.closest('.bv-ach-tab-grid [data-ach-card-index], .bv-ach-deck [data-ach-deck-index]');
+      if (achCard && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); const isDeck = achCard.dataset.achDeckIndex != null; openAchCard3d(isDeck ? achDeckBadges[Number(achCard.dataset.achDeckIndex)] : achTabBadges[Number(achCard.dataset.achCardIndex)], (isDeck ? achDeckName : achTabName) || currentName, achCard); return; }
       const collectedBox = event.target.closest && event.target.closest('section[data-collected-collector]');
       if (collectedBox && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); if (window.WotanBayviewProfilePopup) window.WotanBayviewProfilePopup.open(collectedBox.getAttribute('data-collected-collector') || '', { tab: 'garage' }); return; }
       const lic = event.target.closest && event.target.closest('[data-license-guide]');
@@ -3952,8 +4188,8 @@
     });
     modal.addEventListener('click', async event => {
       if (event.target === modal || event.target.closest('.bv-profile-close')) { modal.remove(); clearInterval(profileRefreshTimer); return; }
-      const achCard = event.target.closest('.bv-ach-tab-grid [data-ach-card-index]');
-      if (achCard && activeTab === 'achievements') { openAchCard3d(achTabBadges[Number(achCard.dataset.achCardIndex)], achTabName || currentName, achCard); return; }
+      const achCard = event.target.closest('.bv-ach-tab-grid [data-ach-card-index], .bv-ach-deck [data-ach-deck-index]');
+      if (achCard && (achCard.dataset.achDeckIndex != null || activeTab === 'achievements')) { const isDeck = achCard.dataset.achDeckIndex != null; openAchCard3d(isDeck ? achDeckBadges[Number(achCard.dataset.achDeckIndex)] : achTabBadges[Number(achCard.dataset.achCardIndex)], (isDeck ? achDeckName : achTabName) || currentName, achCard); return; }
       const tab = event.target.closest('[data-profile-tab]');
       if (tab) { activeTab = tab.dataset.profileTab; renderTab(); return; }
       if (event.target.closest('[data-featured-cars]')) { openFeaturedPicker('cars'); return; }

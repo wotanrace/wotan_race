@@ -15,7 +15,6 @@
   let latestCurrent = null;
   let latestArchive = null;
   let latestDoom = null;
-  let latestProfiles = null;
   let lastArchiveTotal = -1;
   let mountEl = null;
   // Live-quick optimistic overlay: +1 win shown before overall.json
@@ -184,26 +183,38 @@
     return Boolean(popup && typeof popup.isBanned === 'function' && popup.isBanned(raw));
   }
 
-  function flagCodeFor(nick) {
-    const prof = latestProfiles && latestProfiles[String(nick || '').trim().toLowerCase()];
-    if (!prof) return '';
-    if (prof.countryCode && /^[a-z]{2}$/i.test(String(prof.countryCode).trim())) return String(prof.countryCode).trim().toLowerCase();
-    if (window.WotanApp && typeof window.WotanApp.resolveCountryCode === 'function') {
-      return window.WotanApp.resolveCountryCode(prof.nationality) || '';
+  // [apoc-pure:start]
+  // Owner order 2026-12-30: no flags on the lower rank cards (rank, name
+  // and trophies only) and the collected victim's name is a hyperlink to
+  // their profile wherever it appears in this block. Generic via the
+  // harvest target, no hardcoded nickname.
+  function profileHref(nick) {
+    return '../bv/profiles/?player=' + encodeURIComponent(String(nick || '').trim());
+  }
+  function linkifyPlayerNames(text, names) {
+    const raw = String(text || '');
+    const wanted = (Array.isArray(names) ? names : [])
+      .map(n => String(n || '').trim()).filter(Boolean)
+      .sort((a, b) => b.length - a.length);
+    if (!raw || !wanted.length) return esc(raw);
+    let out = '';
+    let rest = raw;
+    while (rest) {
+      let hit = null;
+      let hitAt = -1;
+      wanted.forEach(name => {
+        const at = rest.toLowerCase().indexOf(name.toLowerCase());
+        if (at >= 0 && (hitAt < 0 || at < hitAt)) { hit = name; hitAt = at; }
+      });
+      if (!hit) { out += esc(rest); break; }
+      out += esc(rest.slice(0, hitAt));
+      const shown = rest.slice(hitAt, hitAt + hit.length);
+      out += `<a href="${esc(profileHref(shown))}" title="Open ${esc(shown)} profile">${esc(shown)}</a>`;
+      rest = rest.slice(hitAt + hit.length);
     }
-    const cfg = window.WOTAN_CONFIG || {};
-    const needle = String(prof.nationality || '').trim().toLowerCase();
-    const hit = (Array.isArray(cfg.COUNTRIES) ? cfg.COUNTRIES : []).find(c => c && String(c.name || '').trim().toLowerCase() === needle);
-    return hit && hit.code ? String(hit.code).toLowerCase() : '';
+    return out;
   }
-
-  // Waving flag behind the frame, left-to-right gradient fade pulled
-  // to black-green, same treatment as the LAST WINNER podium.
-  function flagBackdropHtml(nick, idx) {
-    const code = flagCodeFor(nick);
-    if (!code) return '';
-    return `<span class="bv-dc-flag-wave" aria-hidden="true" style="--bv-flag:url('https://flagcdn.com/w640/${esc(code)}.png');--dc-delay:${(idx * 0.7).toFixed(1)}s"><span class="bv-dc-flag-img"></span><span class="bv-dc-flag-shade"></span></span>`;
-  }
+  // [apoc-pure:end]
 
   function fmtNum(n) {
     return Number(n || 0).toLocaleString('en-US');
@@ -321,21 +332,27 @@
     const headlineTxt = awakened
       ? curse.headline
       : `${fmtNum(remaining)} WINS TO DOOM`;
+    const sublineNames = (curse.cursed || []).concat(
+      curse.harvest ? [curse.harvest.collector, curse.harvest.target] : []);
     const cursedLineHtml = awakened && curse.subline
-      ? `<div class="bv-dc-cursed-line" style="color:#ff6b5e;font:900 12px Orbitron,sans-serif;letter-spacing:0.08em;line-height:1.35;text-shadow:0 0 10px rgba(255,60,40,.45)">${esc(curse.subline)}</div>`
+      ? `<div class="bv-dc-cursed-line" style="color:#ff6b5e;font:900 12px Orbitron,sans-serif;letter-spacing:0.08em;line-height:1.35;text-align:center;text-shadow:0 0 10px rgba(255,60,40,.45)">${linkifyPlayerNames(curse.subline, sublineNames)}</div>`
       : '';
 
     const trophySvg = `<svg class="bv-dc-trophy-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v2h3v3c0 2.2-1.8 4-4 4h-.3A5 5 0 0 1 13 16.9V19h3v2H8v-2h3v-2.1A5 5 0 0 1 8.3 13H8c-2.2 0-4-1.8-4-4V6h3V4Zm-1 4v1c0 1.1.9 2 2 2h.1A6 6 0 0 1 7 8H6Zm12 0h-1a6 6 0 0 1-1.1 3H16c1.1 0 2-.9 2-2V8Z"/></svg>`;
 
+    const victimNick = curse.harvest ? String(curse.harvest.target || '').trim() : '';
     const rankCardsHtml = top5.map((r, idx) => {
       const nick = String(r.winner || r.nickname || '');
       const w = seasonWinsOf(r);
-      return `<button type="button" class="bv-dc-rank-card${idx === 0 ? ' is-p1' : ''}" data-dc-nick="${esc(nick)}" title="Open ${esc(nick)} profile">
-        ${flagBackdropHtml(nick, idx)}
+      const inner = `
         <span class="bv-dc-pos">#${idx + 1}</span>
         <strong class="bv-dc-nick">${esc(nick)}</strong>
         <span class="bv-dc-trophies">${trophySvg}<em>${fmtNum(w)}</em></span>
-      </button>`;
+      `;
+      if (victimNick && nick.trim().toLowerCase() === victimNick.toLowerCase()) {
+        return `<a class="bv-dc-rank-card is-profile-link${idx === 0 ? ' is-p1' : ''}" href="${esc(profileHref(nick))}" title="Open ${esc(nick)} profile">${inner}</a>`;
+      }
+      return `<button type="button" class="bv-dc-rank-card${idx === 0 ? ' is-p1' : ''}" data-dc-nick="${esc(nick)}" title="Open ${esc(nick)} profile">${inner}</button>`;
     }).join('');
 
     let probTxt = awakened ? '100.0%' : '...';
@@ -472,16 +489,14 @@
       : null;
 
     try {
-      const [ovR, cuR, dmR, pfR] = await Promise.allSettled([
+      const [ovR, cuR, dmR] = await Promise.allSettled([
         fetch(`${OVERALL_URL}?_=${ts}`, { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)),
         fetch(`${CURRENT_URL}?_=${ts}`, { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)),
         fetch(`${DOOM_URL}?_=${ts}`, { cache: 'no-store' }).then(r => (r.ok ? r.json() : null)),
-        latestProfiles ? Promise.resolve(null) : fetch(`../data/driver_profiles.json?_=${Math.floor(Date.now() / 60000)}`, { cache: 'default' }).then(r => (r.ok ? r.json() : null)),
       ]);
       if (ovR.status === 'fulfilled' && ovR.value && Array.isArray(ovR.value.ranking)) latestData = ovR.value;
       if (cuR.status === 'fulfilled' && cuR.value && Array.isArray(cuR.value.r)) latestCurrent = cuR.value;
       if (dmR.status === 'fulfilled' && dmR.value) latestDoom = dmR.value;
-      if (pfR.status === 'fulfilled' && pfR.value && pfR.value.profiles) latestProfiles = pfR.value.profiles;
       if (ENG && typeof ENG.setSharedSnapshot === 'function') ENG.setSharedSnapshot(latestData, latestCurrent, latestArchive);
     } catch (_) {}
     render();
