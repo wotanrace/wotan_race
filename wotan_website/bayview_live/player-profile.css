@@ -138,6 +138,14 @@
 .bv-car-records-3d-frame{position:absolute;inset:0;display:block;width:100%;height:100%;border:0;background:#020304}
 .bv-car-records-main{display:flex;flex-direction:column;min-width:0;min-height:0}
 .bv-car-records-main .bv-profile-data-body{flex:1;min-height:0}
+/* CAR RECORDS 3D warm engine: parked modal keeps the one garage iframe
+   alive hidden in place (moving it would reload the engine); is-no-3d is
+   the no-match/Corsa morph of the warm modal (stage gone, dialog back to
+   its original size, previous car never shown). */
+#bvCarRankingModal.bv-car-records-parked{display:none!important}
+.bv-car-records-layout.is-no-3d{grid-template-columns:minmax(0,1fr)}
+.bv-car-records-layout.is-no-3d .bv-car-records-stage{display:none}
+@media(max-width:860px){.bv-car-records-layout.is-no-3d{grid-template-rows:minmax(0,1fr)}}
 /* CAR RECORDS 3D mobile/perf (D1): stage on top, table scrolls on its own.
    Touch rotate is confined to the stage (OrbitControls already sets
    touch-action:none on the garage canvas; the frame rule below stops the

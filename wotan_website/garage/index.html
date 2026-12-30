@@ -1,25 +1,131 @@
 <!DOCTYPE html><html lang="en"><head>
-  <script src="/widgets/excomm-guard.js?v=20261228excomm2"></script><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>3D GARAGE // Wotan Race</title><script>(function(){try{var p=new URLSearchParams(location.search);if(p.get('embed')==='1'){var d=document.documentElement;d.classList.add('is-embed');if(p.get('clean')==='1')d.classList.add('is-clean-embed');}}catch(e){}})();</script><style>[hidden]{display:none!important}html.is-embed,html.is-embed body{margin:0;overflow:hidden;background:#020304}html.is-embed #garageNavMount,html.is-embed .gr-topbar,html.is-embed .gr-right-rail,html.is-embed #grStatusLine,html.is-embed .gr-drop-overlay{display:none!important}html.is-clean-embed .gr-hud-tl,html.is-clean-embed .gr-hud-bottom{display:none!important}</style><style>html.gr-car-pending .gr-shell{visibility:hidden!important}</style><script>/* CAR RECORDS 3D selection: ?embed=1&clean=1&car=<DEFAULTS id, e.g. COROLLA>.
-Embed-only on purpose: standalone ?car=<soul slug> links (cturix, hummer) and
-no-param visits stay byte-for-byte the old behavior. With embed+car the shell
-stays hidden (garage boots on a DOOM soul car) until the requested DEFAULTS
-card is .is-active; invalid id stays hidden and notifies the parent. */
+  <script src="/widgets/excomm-guard.js?v=20261228excomm2"></script><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>3D GARAGE // Wotan Race</title><script>(function(){try{var p=new URLSearchParams(location.search);if(p.get('embed')==='1'){var d=document.documentElement;d.classList.add('is-embed');if(p.get('clean')==='1')d.classList.add('is-clean-embed');}}catch(e){}})();</script><style>[hidden]{display:none!important}html.is-embed,html.is-embed body{margin:0;overflow:hidden;background:#020304}html.is-embed #garageNavMount,html.is-embed .gr-topbar,html.is-embed .gr-right-rail,html.is-embed #grStatusLine,html.is-embed .gr-drop-overlay{display:none!important}html.is-clean-embed .gr-hud-tl,html.is-clean-embed .gr-hud-bottom{display:none!important}</style><style>html.gr-car-pending .gr-shell{visibility:hidden!important}</style><script>/* CAR RECORDS 3D warm engine (owner order 2026-12-30): the parent modal
+keeps ONE garage iframe alive between opens/car swaps instead of reloading
+the whole engine per car. Embed-only on purpose: standalone ?car=<soul slug>
+links (cturix, hummer) and no-param visits stay byte-for-byte the old
+behavior (no rAF gate, no listener).
+Protocol (same-origin parent only):
+  in  {type:'wotan-garage-select',id:'<DEFAULTS id>'} swap car in place:
+      shell hides until that DEFAULTS card is .is-active, then verdict.
+      A newer select supersedes a pending one (its verdict never posts).
+  in  {type:'wotan-garage-park'} hide shell + pause rendering (modal
+      closed / no-match car / profile on top): previous car never shows.
+  out {type:'wotan-garage-car',ok,id,reason} selection verdict, as before.
+Initial ?embed=1&clean=1&car=<ID> runs the same select() once at boot.
+Pause: display:none does NOT stop rAF inside an iframe (measured), so the
+embed installs an rAF gate before core.min.js loads: while paused, frame
+callbacks are held (not fired, not dropped) and resume in order. Pausing is
+driven by IntersectionObserver (parent hides the iframe/modal => not
+intersecting => paused, zero GPU) and by the park/select messages. */
 (function(){try{
 var p=new URLSearchParams(location.search);
-if(p.get('embed')!=='1'||!p.has('car'))return;
-var id=String(p.get('car')||'').trim().toUpperCase();
-document.documentElement.classList.add('gr-car-pending');
-var done=false,lastClick=0,t0=Date.now();
-function finish(ok,reason){if(done)return;done=true;clearInterval(iv);
-if(ok)document.documentElement.classList.remove('gr-car-pending');
+if(p.get('embed')!=='1'||window.parent===window)return;
+/* --- rAF gate (embed only, installed before the core module) --- */
+var nativeRAF=window.requestAnimationFrame.bind(window);
+var nativeCancel=window.cancelAnimationFrame.bind(window);
+var gatePaused=false,gateNextId=0,gatePending=new Map();
+window.requestAnimationFrame=function(cb){
+var id=++gateNextId;
+if(gatePaused){gatePending.set(id,{cb:cb,nid:0});}
+else{var nid=nativeRAF(function(t){gatePending.delete(id);cb(t);});
+gatePending.set(id,{cb:cb,nid:nid});}
+return id;};
+window.cancelAnimationFrame=function(id){
+var e=gatePending.get(id);if(!e)return;
+if(e.nid)nativeCancel(e.nid);gatePending.delete(id);};
+function setGatePaused(paused){
+if(paused===gatePaused)return;gatePaused=paused;
+if(paused){gatePending.forEach(function(e){if(e.nid){nativeCancel(e.nid);e.nid=0;}});}
+else{gatePending.forEach(function(e,id){
+e.nid=nativeRAF(function(t){gatePending.delete(id);e.cb(t);});});}}
+/* Parent hides iframe/modal (park, suspend, no-match) => not intersecting
+   => rendering pauses with zero frames; showing it resumes the loop. */
+var shellWanted=true; /* embed without car= runs; select/park manage it */
+if(typeof IntersectionObserver!=='undefined'){
+new IntersectionObserver(function(entries){
+var vis=entries.some(function(e){return e.isIntersecting;});
+setGatePaused(!vis||!shellWanted);
+}).observe(document.documentElement);}
+var id=String(p.get('car')||'').trim().toUpperCase();window.__wotanGarageWanted=id;
+/* F2 wrappers: clean embed only (embed without clean keeps full garage). */
+if(p.get('clean')==='1'){
+/* F2 embed cut: core preloads GLB models "missing from the vault"
+   (assets/cars_3d/*.glb.b64.txt, e.g. CORSA 2x256581B opening an AE86).
+   In embed/clean/car mode refuse models that are not the requested car (or its
+   _TUNED) with a plain 404 - same answer a missing model gets. Requested
+   car and everything else pass through untouched (excomm-guard wrapper
+   underneath stays in the chain). */
+try{var _f2fetch=window.fetch;window.fetch=function(input,init){try{
+var u=typeof input==='string'?input:(input&&input.url)||String(input);
+var m=/\/assets\/cars_3d\/([A-Z0-9_]+)\.glb\.b64\.txt(?:\?|$)/.exec(u);
+var wid=String(window.__wotanGarageWanted||id||'').toUpperCase();if(m&&m[1]!==wid&&m[1]!==wid+'_TUNED')return Promise.resolve(new Response('',{status:404,statusText:'Not Found'}));
+}catch(e){}return _f2fetch.call(window,input,init);};}catch(e){}
+/* F2 embed cut: hell_arm and doom_portal_bg webps (148518B) are soul/portal FX
+   textures the core preloads as images; none is visible in the clean
+   DEFAULTS car scene (checked against F1/AA1 scene prints, no DOM img).
+   Swap those three URLs for a 1x1 transparent PNG so onload still fires
+   and the core never waits on them. Standalone keeps the real FX. */
+try{var _f2d=Object.getOwnPropertyDescriptor(HTMLImageElement.prototype,'src');
+if(_f2d&&_f2d.set)Object.defineProperty(HTMLImageElement.prototype,'src',{configurable:true,enumerable:_f2d.enumerable,get:_f2d.get,set:function(v){
+if(typeof v==='string'&&/hell_arm_(?:cluster|open)\.webp|doom_portal_bg\.webp/.test(v))v='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8Xw8AAwMCAO+ip1sAAAAASUVORK5CYII=';
+return _f2d.set.call(this,v);}});}catch(e){}
+}
+/* --- selection --- */
+var selectToken=0,selectTimer=0;
+function postVerdict(ok,id,reason){
 try{parent.postMessage({type:'wotan-garage-car',ok:ok,id:id,reason:reason},location.origin);}catch(e){}}
-var iv=setInterval(function(){
+function select(rawId){
+var id=String(rawId||'').trim().toUpperCase();window.__wotanGarageWanted=id;
+var token=++selectToken;
+clearInterval(selectTimer);
+shellWanted=true;setGatePaused(false);
+document.documentElement.classList.add('gr-car-pending');
+var lastClick=0,t0=Date.now(),done=false;
+function finish(ok,reason){
+if(done||token!==selectToken)return;done=true;clearInterval(selectTimer);
+if(ok)document.documentElement.classList.remove('gr-car-pending');
+postVerdict(ok,id,reason);}
 if(!/^[A-Z0-9]+$/.test(id))return finish(false,'invalid-id');
+var tick=function(){
+if(token!==selectToken){clearInterval(selectTimer);return;}
 var list=document.getElementById('grDefaultsList');
 var btn=list?list.querySelector('[data-default-car="'+id+'"]'):null;
 if(btn&&btn.classList.contains('is-active'))return finish(true,'selected');
 if(btn&&Date.now()-lastClick>2000){lastClick=Date.now();btn.click();return;}
 if(list&&list.children.length>0&&!btn)return finish(false,'no-match');
 if(Date.now()-t0>60000)return finish(false,lastClick?'verify-timeout':'no-button');
-},200);
-}catch(e){}})();</script><meta name="theme-color" content="#39ff14"><meta property="og:title" content="3D GARAGE // Wotan Race"><meta property="og:description" content="Wotan Race 3D Car Vault & DOOM Death Relics Garage."><meta property="og:url" content="https://www.wotanrace.org/garage/"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&family=Orbitron:wght@700;800;900&display=swap" rel="stylesheet"><link rel="stylesheet" href="../bayview_live/page.style.v20261209textconfig1.css?v=20261222codeauth3"><link rel="stylesheet" href="../bayview_live/page.auth_reg_complete.css?v=20261217pages1"><link rel="stylesheet" href="garage.min.css?v=20261228gr35"><script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head><body class="garage-page" data-page="garage" data-depth="1"><div id="garageNavMount"></div><main class="gr-shell"><header class="gr-topbar"><div class="gr-title-wrap"><div class="gr-owner-heading"><img id="grTitleSkull" class="gr-title-skull" src="../assets/licenses/doom_skull_sm.webp" alt="DOOM" width="28" height="28"><h1 id="grCarTitle">CturiX</h1><img id="grTitleFlag" class="gr-title-flag" src="" alt="" hidden></div><small id="grCarSubtitle">NISSAN SKYLINE GT-R (R34) · CTX008</small></div><div class="gr-topbar-actions"><div id="grSlotPicker" class="gr-slot-picker" hidden><button type="button" class="gr-slot-btn is-active" data-upload-slot="principal">PRINCIPAL</button><button type="button" class="gr-slot-btn" data-upload-slot="garage">GARAGE</button></div><button type="button" class="gr-btn is-primary" id="grImportBtn">LOGIN TO UPLOAD</button><button type="button" class="gr-btn" id="grPickFolderBtn" hidden>NFSU2 FOLDER</button><button type="button" class="gr-btn" id="grPickGlbTopBtn" hidden>.GLB</button><button type="button" class="gr-btn" id="grLoadDemoBtn" hidden>WOTAN</button><a class="gr-btn is-accent" href="../bayview_live/">BAYVIEW →</a></div><input type="file" id="grBuildFile" accept=".json,.nfsbuild" hidden><input type="file" id="grGlbFile" accept=".glb,.gltf" hidden><input type="file" id="grGlobalFile" accept=".bun,.lzc" hidden><input type="file" id="grGeomFile" accept=".bin,.lzc" hidden><input type="file" id="grTexFile" accept=".bin,.lzc" hidden><input type="file" id="grVinylBinFile" accept=".bin,.lzc" hidden><input type="file" id="grCustomVinylFile" accept="image/png,image/webp,image/jpeg,image/svg+xml" hidden><input type="file" id="grFolderInput" webkitdirectory multiple hidden></header><div id="grStatusLine" class="gr-status-line" role="status" hidden></div><div class="gr-grid"><div><section id="grStageCard" class="gr-stage-card" aria-label="3D Car Showroom"><div class="gr-hud-tl"><span id="grOwnerPill" class="gr-pill is-captured"><img class="gr-pill-skull" src="../assets/licenses/doom_skull_sm.webp" alt="" width="14" height="14">DOOM COLLECTION</span><span id="grPlatePill" class="gr-pill is-plate">CTX008</span><span id="grModePill" class="gr-pill" hidden></span><span id="grCarPill" class="gr-pill" hidden></span><span id="grModeMetaPill" class="gr-pill" hidden></span></div><div id="grViewport" class="gr-viewport"></div><div class="gr-drop-overlay">DROP .NFSBUILD.JSON (MEMBERS ONLY · PRINCIPAL / GARAGE)</div><div class="gr-hud-bottom"><div class="gr-cam-row" aria-label="Camera Presets"><button type="button" class="gr-mini-btn" data-cam="hero">3/4</button><button type="button" class="gr-mini-btn" data-cam="front">FRONT</button><button type="button" class="gr-mini-btn" data-cam="side">SIDE</button><button type="button" class="gr-mini-btn" data-cam="rear">REAR</button><button type="button" class="gr-mini-btn" data-cam="top">TOP</button></div><div class="gr-fx-row" aria-label="Showroom Effects"><button type="button" class="gr-mini-btn is-on" data-fx="rotate">ROTATE</button><button type="button" class="gr-mini-btn is-on" data-fx="carefx">CAR.EFX</button><button type="button" class="gr-mini-btn is-on" data-fx="lights">LIGHTS</button><button type="button" class="gr-mini-btn is-on" data-fx="neon">NEON</button><button type="button" class="gr-mini-btn is-on" data-fx="bloom">BLOOM</button><button type="button" class="gr-mini-btn" data-fx="purge">PURGE</button><button type="button" class="gr-mini-btn" data-fx="hydraulics">HYDR</button><button type="button" class="gr-mini-btn is-on" data-fx="abduct" id="grAbductBtn" hidden>PORTAL</button><button type="button" class="gr-mini-btn" data-fx="wireframe">WIRE</button></div></div></section></div><div class="gr-right-rail"><section id="grSoulsPanel" class="gr-souls-panel" aria-label="DOOM Collection"><div class="gr-panel-tabs" role="tablist" aria-label="Garage cars"><button type="button" class="gr-panel-tab is-active" data-gr-panel-tab="collection" role="tab" aria-selected="true">DOOM COLLECTION <span id="grSoulsCountBadge" class="gr-souls-badge">3</span></button><button type="button" class="gr-panel-tab" data-gr-panel-tab="defaults" role="tab" aria-selected="false">DEFAULTS <span class="gr-souls-badge">32</span></button></div><div id="grSoulsList" class="gr-souls-list"></div><div id="grDefaultsList" class="gr-defaults-list" hidden></div><div id="grMyCarsWrap" class="gr-my-cars" hidden></div><nav class="gr-souls-links" aria-label="DOOM Ascension Tiers"><a class="gr-soul-link is-doom" href="../doom/">DOOM</a><a class="gr-soul-link is-cemetery" href="../cemetery/">CEMETERY</a><a class="gr-soul-link is-infernal" href="../infernal/">INFERNAL</a><a class="gr-soul-link is-valhalla" href="../valhalla/">VALHALLA</a></nav></section><details id="grStatsDrawer" class="gr-stats-drawer"><summary class="gr-stats-summary"><span>STATS</span><em id="grStatsQuick">27/27 · $58,600</em></summary><section class="gr-kpi-strip" aria-label="Blueprint Telemetry"><div class="gr-kpi"><small>RATING</small><strong id="grKpiPerf">27/27 (100%)</strong></div><div class="gr-kpi is-cyan"><small>PARTS</small><strong id="grKpiParts">36</strong></div><div class="gr-kpi is-gold"><small>VISUAL</small><strong id="grKpiVisual">16</strong></div><div class="gr-kpi is-red"><small>VALUE</small><strong id="grKpiSpend">$58,600</strong></div></section><aside class="gr-inspector" aria-label="Car Build Inspector"><nav class="gr-tabs" role="tablist"><button type="button" class="gr-tab-btn is-active" data-gr-tab="perf">ENGINE</button><button type="button" class="gr-tab-btn" data-gr-tab="vinyls">VINYLS</button><button type="button" class="gr-tab-btn" data-gr-tab="paints">PAINTS</button><button type="button" class="gr-tab-btn" data-gr-tab="visual">VISUAL</button><button type="button" class="gr-tab-btn" data-gr-tab="byoc">BYOC</button><button type="button" class="gr-tab-btn" data-gr-tab="json">JSON</button></nav><div id="grTabBody" class="gr-tab-body"></div></aside></details></div></div></main><script src="../widgets/site-nav.js?v=20261224seq1"></script><script type="module" src="core.min.js?v=20261230animosity2"></script></body></html>
+};
+/* Warm path: card already active (same car reopened / resume after
+   profile) verdicts synchronously, no 200ms interval wait. */
+tick();
+if(!done)selectTimer=setInterval(tick,200);}
+function park(){
+selectToken++;clearInterval(selectTimer);
+shellWanted=false;
+document.documentElement.classList.add('gr-car-pending');
+setGatePaused(true);}
+window.addEventListener('message',function(event){
+if(!event||event.origin!==location.origin||event.source!==window.parent)return;
+var data=event.data;
+if(!data||typeof data!=='object')return;
+if(data.type==='wotan-garage-select')select(data.id);
+else if(data.type==='wotan-garage-park')park();
+});
+/* ESC with focus inside the iframe never reaches the parent: forward it
+   so the modal stack closes the top layer exactly like a parent ESC. */
+window.addEventListener('keydown',function(event){
+if(event&&event.key==='Escape'){
+try{parent.postMessage({type:'wotan-garage-esc'},location.origin);}catch(e){}}});
+if(p.has('car'))select(p.get('car'));
+}catch(e){}})();</script>
+<meta name="theme-color" content="#39ff14"><meta property="og:title" content="3D GARAGE // Wotan Race"><meta property="og:description" content="Wotan Race 3D Car Vault & DOOM Death Relics Garage."><meta property="og:url" content="https://www.wotanrace.org/garage/"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&family=Orbitron:wght@700;800;900&display=swap" rel="stylesheet"><script>/* F2 embed cut: page.style (195084B) + auth CSS (4575B) style the site nav/auth
+   UI, which is display:none in embed/clean/car. Load them everywhere else,
+   in the same place/order as before. */
+(function(){try{var p=new URLSearchParams(location.search);
+if(p.get('embed')==='1'&&p.get('clean')==='1'&&p.has('car'))return;}catch(e){}
+document.write('<link rel="stylesheet" href="../bayview_live/page.style.v20261209textconfig1.css?v=20261222codeauth3"><link rel="stylesheet" href="../bayview_live/page.auth_reg_complete.css?v=20261217pages1">');})();</script><link rel="stylesheet" href="garage.min.css?v=20261228gr35"><script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script></head><body class="garage-page" data-page="garage" data-depth="1"><div id="garageNavMount"></div><main class="gr-shell"><header class="gr-topbar"><div class="gr-title-wrap"><div class="gr-owner-heading"><img id="grTitleSkull" class="gr-title-skull" src="../assets/licenses/doom_skull_sm.webp" alt="DOOM" width="28" height="28"><h1 id="grCarTitle">CturiX</h1><img id="grTitleFlag" class="gr-title-flag" src="" alt="" hidden></div><small id="grCarSubtitle">NISSAN SKYLINE GT-R (R34) · CTX008</small></div><div class="gr-topbar-actions"><div id="grSlotPicker" class="gr-slot-picker" hidden><button type="button" class="gr-slot-btn is-active" data-upload-slot="principal">PRINCIPAL</button><button type="button" class="gr-slot-btn" data-upload-slot="garage">GARAGE</button></div><button type="button" class="gr-btn is-primary" id="grImportBtn">LOGIN TO UPLOAD</button><button type="button" class="gr-btn" id="grPickFolderBtn" hidden>NFSU2 FOLDER</button><button type="button" class="gr-btn" id="grPickGlbTopBtn" hidden>.GLB</button><button type="button" class="gr-btn" id="grLoadDemoBtn" hidden>WOTAN</button><a class="gr-btn is-accent" href="../bayview_live/">BAYVIEW →</a></div><input type="file" id="grBuildFile" accept=".json,.nfsbuild" hidden><input type="file" id="grGlbFile" accept=".glb,.gltf" hidden><input type="file" id="grGlobalFile" accept=".bun,.lzc" hidden><input type="file" id="grGeomFile" accept=".bin,.lzc" hidden><input type="file" id="grTexFile" accept=".bin,.lzc" hidden><input type="file" id="grVinylBinFile" accept=".bin,.lzc" hidden><input type="file" id="grCustomVinylFile" accept="image/png,image/webp,image/jpeg,image/svg+xml" hidden><input type="file" id="grFolderInput" webkitdirectory multiple hidden></header><div id="grStatusLine" class="gr-status-line" role="status" hidden></div><div class="gr-grid"><div><section id="grStageCard" class="gr-stage-card" aria-label="3D Car Showroom"><div class="gr-hud-tl"><span id="grOwnerPill" class="gr-pill is-captured"><img class="gr-pill-skull" src="../assets/licenses/doom_skull_sm.webp" alt="" width="14" height="14">DOOM COLLECTION</span><span id="grPlatePill" class="gr-pill is-plate">CTX008</span><span id="grModePill" class="gr-pill" hidden></span><span id="grCarPill" class="gr-pill" hidden></span><span id="grModeMetaPill" class="gr-pill" hidden></span></div><div id="grViewport" class="gr-viewport"></div><div class="gr-drop-overlay">DROP .NFSBUILD.JSON (MEMBERS ONLY · PRINCIPAL / GARAGE)</div><div class="gr-hud-bottom"><div class="gr-cam-row" aria-label="Camera Presets"><button type="button" class="gr-mini-btn" data-cam="hero">3/4</button><button type="button" class="gr-mini-btn" data-cam="front">FRONT</button><button type="button" class="gr-mini-btn" data-cam="side">SIDE</button><button type="button" class="gr-mini-btn" data-cam="rear">REAR</button><button type="button" class="gr-mini-btn" data-cam="top">TOP</button></div><div class="gr-fx-row" aria-label="Showroom Effects"><button type="button" class="gr-mini-btn is-on" data-fx="rotate">ROTATE</button><button type="button" class="gr-mini-btn is-on" data-fx="carefx">CAR.EFX</button><button type="button" class="gr-mini-btn is-on" data-fx="lights">LIGHTS</button><button type="button" class="gr-mini-btn is-on" data-fx="neon">NEON</button><button type="button" class="gr-mini-btn is-on" data-fx="bloom">BLOOM</button><button type="button" class="gr-mini-btn" data-fx="purge">PURGE</button><button type="button" class="gr-mini-btn" data-fx="hydraulics">HYDR</button><button type="button" class="gr-mini-btn is-on" data-fx="abduct" id="grAbductBtn" hidden>PORTAL</button><button type="button" class="gr-mini-btn" data-fx="wireframe">WIRE</button></div></div></section></div><div class="gr-right-rail"><section id="grSoulsPanel" class="gr-souls-panel" aria-label="DOOM Collection"><div class="gr-panel-tabs" role="tablist" aria-label="Garage cars"><button type="button" class="gr-panel-tab is-active" data-gr-panel-tab="collection" role="tab" aria-selected="true">DOOM COLLECTION <span id="grSoulsCountBadge" class="gr-souls-badge">3</span></button><button type="button" class="gr-panel-tab" data-gr-panel-tab="defaults" role="tab" aria-selected="false">DEFAULTS <span class="gr-souls-badge">32</span></button></div><div id="grSoulsList" class="gr-souls-list"></div><div id="grDefaultsList" class="gr-defaults-list" hidden></div><div id="grMyCarsWrap" class="gr-my-cars" hidden></div><nav class="gr-souls-links" aria-label="DOOM Ascension Tiers"><a class="gr-soul-link is-doom" href="../doom/">DOOM</a><a class="gr-soul-link is-cemetery" href="../cemetery/">CEMETERY</a><a class="gr-soul-link is-infernal" href="../infernal/">INFERNAL</a><a class="gr-soul-link is-valhalla" href="../valhalla/">VALHALLA</a></nav></section><details id="grStatsDrawer" class="gr-stats-drawer"><summary class="gr-stats-summary"><span>STATS</span><em id="grStatsQuick">27/27 · $58,600</em></summary><section class="gr-kpi-strip" aria-label="Blueprint Telemetry"><div class="gr-kpi"><small>RATING</small><strong id="grKpiPerf">27/27 (100%)</strong></div><div class="gr-kpi is-cyan"><small>PARTS</small><strong id="grKpiParts">36</strong></div><div class="gr-kpi is-gold"><small>VISUAL</small><strong id="grKpiVisual">16</strong></div><div class="gr-kpi is-red"><small>VALUE</small><strong id="grKpiSpend">$58,600</strong></div></section><aside class="gr-inspector" aria-label="Car Build Inspector"><nav class="gr-tabs" role="tablist"><button type="button" class="gr-tab-btn is-active" data-gr-tab="perf">ENGINE</button><button type="button" class="gr-tab-btn" data-gr-tab="vinyls">VINYLS</button><button type="button" class="gr-tab-btn" data-gr-tab="paints">PAINTS</button><button type="button" class="gr-tab-btn" data-gr-tab="visual">VISUAL</button><button type="button" class="gr-tab-btn" data-gr-tab="byoc">BYOC</button><button type="button" class="gr-tab-btn" data-gr-tab="json">JSON</button></nav><div id="grTabBody" class="gr-tab-body"></div></aside></details></div></div></main><script>/* F2 embed cut: site-nav.js (31645B) renders the hidden nav and runs the page
+   tracker (Apps Script join/heartbeat + api.country.is); the parent page
+   already tracks the visit. Load it everywhere except embed/clean/car. */
+(function(){try{var p=new URLSearchParams(location.search);
+if(p.get('embed')==='1'&&p.get('clean')==='1'&&p.has('car'))return;}catch(e){}
+document.write('<script src="../widgets/site-nav.js?v=20261224seq1"><\/script>');})();</script><script type="module" src="core.min.js?v=20261230animosity2"></script></body></html>
