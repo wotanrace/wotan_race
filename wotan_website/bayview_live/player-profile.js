@@ -342,6 +342,56 @@
   }
 
   function authState() { return window.WotanApp && window.WotanApp.getVaultState ? window.WotanApp.getVaultState() : {}; }
+
+  // FRIENDS (owner order 2026-12-30): visible "+ ADD FRIEND" button in
+  // the driver identity (rides with the persistent banner to every tab).
+  // Relation is server state (Apps Script Friendships sheet), resolved
+  // from the session nickname server-side. States: guest (sign in),
+  // none (+ ADD FRIEND), outgoing (REQUEST SENT / cancel), incoming
+  // (ACCEPT REQUEST / DECLINE), friends (FRIENDS / remove), self (none).
+  let friendState = { forName: '', relation: 'guest', busy: false, error: '' };
+  function friendSelfKey() {
+    const st = authState();
+    const nick = String((st && st.user && (st.user.nickname || st.user.displayNick)) || '').trim();
+    return nick && nick.indexOf('@') === -1 ? nick.toLowerCase() : '';
+  }
+  function renderFriendActionHtml(name) {
+    const key = String(name || '').trim().toLowerCase();
+    if (!key) return '';
+    if (social && social.isOwner) return '';
+    if (friendSelfKey() && friendSelfKey() === key) return '';
+    const st = authState();
+    const logged = Boolean(st && st.sessionToken);
+    const rel = friendState.forName === key ? friendState.relation : (logged ? 'loading' : 'guest');
+    if (rel === 'self') return '';
+    const busy = friendState.forName === key && friendState.busy;
+    const dis = busy ? ' disabled' : '';
+    let buttons = '';
+    if (rel === 'guest') {
+      buttons = `<button type="button" class="bv-friend-btn is-add" data-friend-action="login">+ ADD FRIEND</button>`;
+    } else if (rel === 'loading') {
+      buttons = `<button type="button" class="bv-friend-btn is-add" data-friend-action="send" disabled>+ ADD FRIEND</button>`;
+    } else if (rel === 'outgoing') {
+      buttons = `<span class="bv-friend-state">REQUEST SENT</span><button type="button" class="bv-friend-btn is-cancel" data-friend-action="cancel"${dis}>CANCEL REQUEST</button>`;
+    } else if (rel === 'incoming') {
+      buttons = `<button type="button" class="bv-friend-btn is-accept" data-friend-action="accept"${dis}>ACCEPT REQUEST</button><button type="button" class="bv-friend-btn is-decline" data-friend-action="decline"${dis}>DECLINE</button>`;
+    } else if (rel === 'friends') {
+      buttons = `<span class="bv-friend-state is-friends">FRIENDS</span><button type="button" class="bv-friend-btn is-remove" data-friend-action="remove"${dis}>REMOVE</button>`;
+    } else {
+      buttons = `<button type="button" class="bv-friend-btn is-add" data-friend-action="send"${dis}>+ ADD FRIEND</button>`;
+    }
+    const err = friendState.forName === key && friendState.error
+      ? `<span class="bv-friend-error" role="status">${esc(friendState.error)}</span>` : '';
+    return `<div class="bv-friend-action" data-friend-action-wrap>${buttons}${err}</div>`;
+  }
+  function updateFriendActionDom(scopeEl) {
+    const wrap = scopeEl && scopeEl.querySelector('[data-friend-action-wrap]');
+    if (!wrap) return;
+    const tmp = document.createElement('div');
+    tmp.innerHTML = renderFriendActionHtml(currentName);
+    const next = tmp.querySelector('[data-friend-action-wrap]');
+    if (next) wrap.replaceWith(next); else wrap.remove();
+  }
   function getRaceList(name) {
     if (!provider) return [];
     const key = String(name || '').trim().toLowerCase();
@@ -2089,7 +2139,7 @@
     const exMatch = matchExcommunicado(name, profile);
     const isTrickster = Boolean(exMatch && exMatch.category === 'trickster');
     const rankBadgeText = exDrv ? 'EXCOMMUNICADO' : (isTrickster ? 'TRICKSTER' : (rank ? '#' + rank : 'UNRANKED'));
-    return `<div class="bv-profile-content-columns"><section class="bv-profile-left-column"><div class="bv-profile-identity${flagCode ? ' has-flag-bg' : ''}">${flagBg}${profilePhoto}<div class="bv-profile-identity-main"><div class="bv-profile-title-line"><h2${exDrv ? ' class="bv-excom-name"' : (isTrickster ? ' class="bv-trickster-name"' : '')}>${esc(name)}${exDrv ? ' <span class="bv-excom-chip-inline">EXCOMMUNICADO</span>' : (isTrickster ? ' <span class="bv-trickster-chip-inline">TRICKSTER</span>' : '')}</h2>${window.WotanBadges ? window.WotanBadges.htmlFor(name, { verified: (window.WotanExcommGuard && window.WotanExcommGuard.isExcommunicado(name)) ? false : (liveVerifiedSet ? liveVerifiedSet.has(String(name).trim().toLowerCase()) : undefined) }) : ''}<i class="bv-profile-status-dot" aria-hidden="true"></i>${(()=>{const _lic=getDriverLicense(name,profile);const _imm=Boolean(_lic.valhalla||_lic.infernal);return `<span class="bv-mortal-chip ${_imm?'is-immortal':'is-mortal'}">${_imm?'IMMORTAL':'MORTAL'}</span>`;})()}<strong class="bv-profile-top-wins${exDrv ? ' is-excommunicado' : ''}">${(isTrickster ? 0 : shownWins).toLocaleString()} ${exDrv ? 'HISTORICAL WINS' : 'WINS'}</strong><strong class="bv-profile-rank${exDrv ? ' is-excommunicado' : ''}">${esc(rankBadgeText)}</strong>${exDrv ? `<strong class="bv-profile-best is-excommunicado" title="Last time this driver played — no last wins or times are shown">LAST PLAYED ${esc(exDrv.stats && exDrv.stats.last ? new Date(Number(exDrv.stats.last)).toLocaleDateString('en-GB') + ' ' + new Date(Number(exDrv.stats.last)).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '—')}</strong>` : (isTrickster ? `<strong class="bv-profile-best is-trickster" title="All wins reset to 0">ALL WINS RESET TO 0</strong>` : `<strong class="bv-profile-best" title="Personal Best">BEST ${esc(bestTime)}</strong><strong class="bv-profile-avg" title="Avg. Race Time / Active Day">AVG ${esc(avgDay)}</strong>`)}</div><div class="bv-profile-car-line"><p><button type="button" class="bv-profile-car-link bv-profile-identity-country" data-profile-country="${esc(profile.nationality || social && social.nationality || '')}" ${profile.nationality || social && social.nationality ? '' : 'disabled'}>${esc(profile.nationality || social && social.nationality || 'Nationality not set')}</button><span>//</span> <button type="button" class="bv-profile-car-link" data-profile-car="${esc(activeHeaderCar)}" ${activeHeaderCar ? '' : 'disabled'}>${esc(carLabel)}</button></p>${reportControl}</div></div>${renderReactionInline(name)}</div>
+    return `<div class="bv-profile-content-columns"><section class="bv-profile-left-column"><div class="bv-profile-identity${flagCode ? ' has-flag-bg' : ''}">${flagBg}${profilePhoto}<div class="bv-profile-identity-main"><div class="bv-profile-title-line"><h2${exDrv ? ' class="bv-excom-name"' : (isTrickster ? ' class="bv-trickster-name"' : '')}>${esc(name)}${exDrv ? ' <span class="bv-excom-chip-inline">EXCOMMUNICADO</span>' : (isTrickster ? ' <span class="bv-trickster-chip-inline">TRICKSTER</span>' : '')}</h2>${window.WotanBadges ? window.WotanBadges.htmlFor(name, { verified: (window.WotanExcommGuard && window.WotanExcommGuard.isExcommunicado(name)) ? false : (liveVerifiedSet ? liveVerifiedSet.has(String(name).trim().toLowerCase()) : undefined) }) : ''}<i class="bv-profile-status-dot" aria-hidden="true"></i>${(()=>{const _lic=getDriverLicense(name,profile);const _imm=Boolean(_lic.valhalla||_lic.infernal);return `<span class="bv-mortal-chip ${_imm?'is-immortal':'is-mortal'}">${_imm?'IMMORTAL':'MORTAL'}</span>`;})()}<strong class="bv-profile-top-wins${exDrv ? ' is-excommunicado' : ''}">${(isTrickster ? 0 : shownWins).toLocaleString()} ${exDrv ? 'HISTORICAL WINS' : 'WINS'}</strong><strong class="bv-profile-rank${exDrv ? ' is-excommunicado' : ''}">${esc(rankBadgeText)}</strong>${exDrv ? `<strong class="bv-profile-best is-excommunicado" title="Last time this driver played — no last wins or times are shown">LAST PLAYED ${esc(exDrv.stats && exDrv.stats.last ? new Date(Number(exDrv.stats.last)).toLocaleDateString('en-GB') + ' ' + new Date(Number(exDrv.stats.last)).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '—')}</strong>` : (isTrickster ? `<strong class="bv-profile-best is-trickster" title="All wins reset to 0">ALL WINS RESET TO 0</strong>` : `<strong class="bv-profile-best" title="Personal Best">BEST ${esc(bestTime)}</strong><strong class="bv-profile-avg" title="Avg. Race Time / Active Day">AVG ${esc(avgDay)}</strong>`)}</div><div class="bv-profile-car-line"><p><button type="button" class="bv-profile-car-link bv-profile-identity-country" data-profile-country="${esc(profile.nationality || social && social.nationality || '')}" ${profile.nationality || social && social.nationality ? '' : 'disabled'}>${esc(profile.nationality || social && social.nationality || 'Nationality not set')}</button><span>//</span> <button type="button" class="bv-profile-car-link" data-profile-car="${esc(activeHeaderCar)}" ${activeHeaderCar ? '' : 'disabled'}>${esc(carLabel)}</button></p>${reportControl}</div>${renderFriendActionHtml(name)}</div>${renderReactionInline(name)}</div>
       ${exDrv ? `<section class="bv-excom-banner" role="note"><strong>💀 EXCOMMUNICADO</strong><span>Banned under Continental Rules. Wins stay redistributed to legitimate drivers — no competitive position, no last wins and no times are shown for this driver.</span></section>` : (isTrickster ? `<section class="bv-excom-banner is-trickster" role="note"><strong>⚠ TRICKSTER</strong><span>Yellow card. Big fault. All wins reset to 0. Badges off. License: ATTENTION. One chance: join the Wotan Race Discord, accept the rules, say you will not do it again. Do it again = excommunicado forever.</span></section>` : renderDoomSeasonSliderFrame(name, profile, ranking, totalWins))}
       <div class="bv-profile-credentials-row">${renderStatusLicenseCard(name, profile)}${renderAchievementsSection(name, totalWins)}</div>
       ${social && social.reflection ? `<section class="bv-profile-reflection"><span>PERSONAL REFLECTION</span><p>${esc(social.reflection)}</p></section>` : ''}
@@ -3307,6 +3357,7 @@
     const session = (state && state.sessionToken) || '';
     const cachedSoc = socialCache.get(currentName.toLowerCase() + '|' + (session ? 'auth' : 'pub'));
     activeTab = 'overview';
+    friendState = { forName: currentName.toLowerCase(), relation: session ? 'loading' : 'guest', busy: false, error: '' };
     profileRaceMode = 'latest';
     selectedProfileCar = '';
     garageUploadFeedback = { slot: '', type: '', text: '' };
@@ -3646,6 +3697,43 @@
       const rankingButton = event.target.closest('[data-car-ranking],[data-country-sort]');
       if (rankingButton) return;
       if (event.target.closest('[data-profile-compare]')) { openCompareWithMe(); return; }
+      const friendBtn = event.target.closest('[data-friend-action]');
+      if (friendBtn) {
+        const friendAction = friendBtn.dataset.friendAction;
+        const state = authState();
+        if (friendAction === 'login' || !state || !state.sessionToken) {
+          window.WotanApp?.openAuthModal(null, 'Sign in to add friends.');
+          return;
+        }
+        if (friendState.busy) return;
+        const actionMap = { send: 'sendFriendRequest', accept: 'acceptFriendRequest', decline: 'declineFriendRequest', cancel: 'cancelFriendRequest', remove: 'removeFriend' };
+        const serverAction = actionMap[friendAction];
+        if (!serverAction) return;
+        friendState = { forName: currentName.toLowerCase(), relation: friendState.relation, busy: true, error: '' };
+        updateFriendActionDom(modal);
+        try {
+          const result = await window.WotanApp.apiPostAction({ action: serverAction, sessionToken: state.sessionToken, target: currentName });
+          if (result && result.relation) {
+            friendState = { forName: currentName.toLowerCase(), relation: result.relation, busy: false, error: result.ok ? '' : (result.error || '') };
+          } else if (result && result.authRequired) {
+            friendState = { forName: currentName.toLowerCase(), relation: 'guest', busy: false, error: '' };
+            window.WotanApp?.openAuthModal(null, 'Sign in to add friends.');
+          } else {
+            friendState = { forName: currentName.toLowerCase(), relation: friendState.relation, busy: false, error: (result && result.error) || 'Friends action failed.' };
+          }
+          if (result && result.ok) {
+            status.textContent = friendAction === 'send' ? 'Friend request sent to ' + currentName + '.'
+              : friendAction === 'accept' ? 'You and ' + currentName + ' are now friends.'
+              : friendAction === 'decline' ? 'Friend request declined.'
+              : friendAction === 'cancel' ? 'Friend request cancelled.'
+              : currentName + ' removed from your friends.';
+          }
+        } catch (error) {
+          friendState = { forName: currentName.toLowerCase(), relation: friendState.relation, busy: false, error: error.message || 'Friends action failed.' };
+        }
+        if (isAlive()) updateFriendActionDom(modal);
+        return;
+      }
       const reaction = event.target.closest('[data-profile-reaction]');
       if (reaction) {
         const state = authState();
@@ -3734,6 +3822,26 @@
     window.addEventListener('resize', onResizeSync);
     window.addEventListener('wotan:doom-archive-ready', onArchiveReady);
     renderTab();
+    if (session && window.WotanApp && window.WotanApp.apiPostAction) {
+      const friendName = currentName;
+      window.WotanApp.apiPostAction({ action: 'getFriendsState', sessionToken: session, target: friendName })
+        .then(res => {
+          if (!isAlive() || currentName !== friendName) return;
+          if (res && res.ok && res.relation) {
+            friendState = { forName: friendName.toLowerCase(), relation: res.relation, busy: false, error: '' };
+          } else if (res && res.authRequired) {
+            friendState = { forName: friendName.toLowerCase(), relation: 'guest', busy: false, error: '' };
+          } else {
+            friendState = { forName: friendName.toLowerCase(), relation: 'none', busy: false, error: (res && res.error) || '' };
+          }
+          updateFriendActionDom(modal);
+        })
+        .catch(() => {
+          if (!isAlive() || currentName !== friendName) return;
+          friendState = { forName: friendName.toLowerCase(), relation: 'none', busy: false, error: 'Friends unavailable right now.' };
+          updateFriendActionDom(modal);
+        });
+    }
     loadClaimedDrivers(false).then(() => {
       if (!isAlive() || activeTab !== 'overview') return;
       const stEl = modal.querySelector('.bv-profile-status-box');

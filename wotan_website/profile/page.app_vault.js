@@ -2382,22 +2382,24 @@
             <button type="button" class="admin-tab-btn" data-prof-tab="carcards">04 // CAR'ds (5)</button>
             <button type="button" class="admin-tab-btn" data-prof-tab="avatar">05 // AVATAR</button>
             <button type="button" class="admin-tab-btn" data-prof-tab="tuning">07 // NFS MW TUNING</button>
+            <button type="button" class="admin-tab-btn" data-prof-tab="doom">08 // DOOM</button>
             <button type="button" class="admin-tab-btn" data-prof-tab="notifications">09 // 🔔 NOTIFICAÇÕES <span id="profNotifBadge" style="display:none;background:#dc2626;color:#fff;border-radius:999px;padding:0 7px;font-size:11px;font-weight:900;"></span></button>
+            <button type="button" class="admin-tab-btn" data-prof-tab="soul-collector">10 // SOUL COLLECTOR</button>
+            ${canEditOwnAvatar(vaultState.user) ? '<button type="button" class="admin-tab-btn" data-prof-tab="friends">11 // FRIENDS <span id="profFriendsBadge" style="display:none;background:#dc2626;color:#fff;border-radius:999px;padding:0 7px;font-size:11px;font-weight:900;"></span></button>' : ''}
             <div class="profile-menu-shop">
               <a class="admin-action-btn" href="${linkBase}inventory/">VER LOJA FANTASMA &amp; INVENTÁRIO &gt;&gt;&gt;</a>
             </div>
           </div>
             </aside>
             <div class="profile-content-col">
-          <section id="altarEntryBar" class="altar-header-bar" aria-label="Sacrifice Altar">
-            <div class="altar-header-title-row">
-              <button type="button" class="altar-header-title" data-altar-open-tab title="Open the SOUL COLLECTOR tab">SOUL COLLECTOR // SACRIFICE ALTAR</button>
-              <span class="altar-status-pill" data-altar-status-pill role="status"><span class="altar-status-dot" aria-hidden="true"></span><span data-altar-status-text>…</span></span>
-            </div>
-            <span class="altar-header-sub">Everyone may enter the 3D altar and look. Only the DOOM who reaches 777 DOOM wins in this cycle is worthy to sacrifice one soul from the Top 100.</span>
-            <div class="altar-header-actions">
-              <strong data-altar-trophies class="altar-header-trophies">YOUR TROPHIES: …</strong>
-              <button type="button" data-altar-enter class="altar-header-enter">ENTER THE ALTAR OF SACRIFICE</button>
+          <section id="altarEntryBar" aria-label="Sacrifice Altar" style="margin-top:14px;border:1px solid rgba(225,6,0,.55);border-radius:7px;background:rgba(20,22,31,.9);padding:14px 16px;">
+            <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;">
+              <div style="min-width:min(420px,100%);">
+                <strong style="display:block;color:#fff;font-family:var(--font-display,'Orbitron',sans-serif);font-size:.82rem;letter-spacing:.08em;">SOUL COLLECTOR // SACRIFICE ALTAR</strong>
+                <span style="display:block;margin-top:4px;color:#cbd5e1;font-size:.86rem;line-height:1.45;">Everyone may enter the 3D altar and look. Only the DOOM who reaches 777 DOOM wins in this cycle is worthy to sacrifice one soul from the Top 100.</span>
+                <strong data-altar-trophies style="display:block;margin-top:8px;color:#fbbf24;font-family:var(--font-display,'Orbitron',sans-serif);font-size:.82rem;letter-spacing:.08em;">YOUR TROPHIES: …</strong>
+              </div>
+              <button type="button" data-altar-enter style="display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:40px;padding:10px 16px;border:1px solid rgba(225,6,0,.55);border-radius:7px;background:rgba(20,22,31,.9);color:#ff8a7a;font-family:var(--font-display,'Orbitron',sans-serif);font-size:.74rem;font-weight:800;letter-spacing:.06em;line-height:1.2;cursor:pointer;">ENTER THE ALTAR OF SACRIFICE</button>
             </div>
             <div data-altar-gate-msg role="status" style="display:none;margin-top:12px;border:1px solid rgba(251,191,36,.55);background:rgba(251,191,36,.09);color:#fde68a;padding:12px 14px;font-weight:800;"></div>
             <div id="soulSimBannerSlot"></div>
@@ -2444,6 +2446,15 @@
               </article>`;
 
       const tabBody = document.getElementById('profileTabBody');
+      if (canEditOwnAvatar(vaultState.user)) {
+        apiPostAction({ action: 'getFriendsState', sessionToken: vaultState.sessionToken })
+          .then(res => {
+            const badge = document.getElementById('profFriendsBadge');
+            const pending = (res && res.ok && Number(res.pendingIncoming)) || 0;
+            if (badge && pending > 0) { badge.textContent = String(pending); badge.style.display = 'inline-block'; }
+          })
+          .catch(() => null);
+      }
       if (vaultState.user && vaultState.sessionToken) {
         Promise.all([
           apiPostAction({ action: 'getNotifications', sessionToken: vaultState.sessionToken }).catch(() => null),
@@ -2461,9 +2472,10 @@
         : (window.location.hash === '#avatar' ? 'avatar'
         : (window.location.hash === '#tuning' ? 'tuning'
         : (window.location.hash === '#doom' ? 'doom'
+        : (window.location.hash === '#friends' && canEditOwnAvatar(vaultState.user) ? 'friends'
         : (window.location.hash === '#soul-collector' ? 'soul-collector'
         : (window.location.hash === '#notifications' ? 'notifications'
-        : (window.location.hash === '#photos' && isOwnerAdmin(vaultState.user) ? 'photos' : 'info'))))))));
+        : (window.location.hash === '#photos' && isOwnerAdmin(vaultState.user) ? 'photos' : 'info')))))))));
       let lastProfEmail = (vaultState.user && vaultState.user.email) || '';
       let lastProfSig = JSON.stringify((vaultState.user && vaultState.user.avatarConfig) || null);
       let lastProfAuth = canEditOwnAvatar(vaultState.user);
@@ -2599,22 +2611,6 @@
       function updateAltarTrophyCounters(state) {
         soulMyTrophiesText = soulMyTrophies(state).text;
         document.querySelectorAll('[data-altar-trophies]').forEach(el => { el.textContent = soulMyTrophiesText; });
-        const pill = document.querySelector('[data-altar-status-pill]');
-        if (pill) {
-          const nick = String((vaultState.user && vaultState.user.nickname) || '');
-          const excommunicated = Boolean(!soulSimMode && nick && window.WotanExcommGuard && window.WotanExcommGuard.isExcommunicado(nick));
-          const verdict = altarGateVerdict(state, { excommunicated });
-          const me = (state && state.me) || null;
-          let label = 'NOT WORTHY';
-          if (!me) label = 'SIGN IN FIRST';
-          else if (verdict.worthy) label = 'YOU ARE THE DOOM';
-          else if (verdict.missing != null) label = soulFmt(verdict.missing) + (verdict.missing === 1 ? ' WIN' : ' WINS') + ' MISSING';
-          else if (me.isInfernal || me.isValhalla) label = 'IMMORTAL';
-          else if (state && (state.harvestThisCycle || state.harvest)) label = 'SOUL COLLECTED';
-          const textEl = pill.querySelector('[data-altar-status-text]');
-          if (textEl) textEl.textContent = label;
-          pill.classList.toggle('is-doom', Boolean(verdict.worthy));
-        }
         return soulMyTrophiesText;
       }
       function showAltarGateMessage(message, isOpen) {
@@ -2711,15 +2707,6 @@
       appEl.addEventListener('click', event => {
         const enterBtn = event.target && event.target.closest ? event.target.closest('[data-altar-enter]') : null;
         if (enterBtn) { enterAltarFlow(enterBtn); return; }
-        const openTabBtn = event.target && event.target.closest ? event.target.closest('[data-altar-open-tab]') : null;
-        if (openTabBtn) {
-          if (activeProfTab !== 'soul-collector') {
-            activeProfTab = 'soul-collector';
-            window.location.hash = '#soul-collector';
-          }
-          renderProfileTabView();
-          return;
-        }
         const simBtn = event.target && event.target.closest ? event.target.closest('[data-soul-sim]') : null;
         if (simBtn) setSoulSimulation(simBtn.dataset.soulSim);
       });
@@ -2732,8 +2719,6 @@
       } else {
         soulMyTrophiesText = 'YOUR TROPHIES: SIGN IN FIRST';
         document.querySelectorAll('[data-altar-trophies]').forEach(el => { el.textContent = soulMyTrophiesText; });
-        const pillText = document.querySelector('[data-altar-status-text]');
-        if (pillText) pillText.textContent = 'SIGN IN FIRST';
       }
 
       function saveUserAvatarAction(avatarCfg, statusEl) {
@@ -3372,6 +3357,101 @@
           return;
         }
 
+
+        if (activeProfTab === 'friends') {
+          if (!canEditOwnAvatar(user)) { activeProfTab = 'info'; renderProfileTabView(); return; }
+          const friendsCss = `<style>
+            .friends-tab{border:1px solid rgba(54,215,245,.42);background:linear-gradient(180deg,rgba(6,14,20,.96),rgba(5,5,8,.98));color:#e2f4fb;padding:20px}
+            .friends-tab h3{margin:4px 0 8px;font-size:clamp(1.5rem,4vw,2.6rem);letter-spacing:.08em;color:#fff}
+            .friends-kicker{color:#36d7f5;font-weight:900;letter-spacing:.16em;font-size:.78rem}
+            .friends-sub{color:#b8d4de;max-width:860px;line-height:1.55}
+            .friends-status{border:1px solid rgba(251,191,36,.55);background:rgba(251,191,36,.09);color:#fde68a;padding:12px 14px;font-weight:800;margin:14px 0}
+            .friends-status.is-error{border-color:rgba(255,42,31,.7);background:rgba(255,42,31,.1);color:#fecaca}
+            .friends-status.is-ok{border-color:rgba(57,255,20,.65);background:rgba(57,255,20,.1);color:#bbf7a8}
+            .friends-group{margin-top:20px}
+            .friends-group h4{margin:0 0 10px;letter-spacing:.12em;color:#7dd3fc}
+            .friends-list{display:grid;gap:8px}
+            .friends-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border:1px solid rgba(255,255,255,.13);background:rgba(255,255,255,.035);padding:11px 12px}
+            .friends-name{font-weight:900;color:#fff;text-decoration:none;overflow-wrap:anywhere}
+            .friends-name:hover{color:#36d7f5;text-decoration:underline}
+            .friends-meta{display:block;color:#9fb8c4;font-size:.82rem;margin-top:2px}
+            .friends-actions{display:flex;gap:8px;flex-wrap:wrap}
+            .friends-btn{border:1px solid rgba(54,215,245,.65);background:rgba(54,215,245,.12);color:#bdf3ff;padding:9px 13px;font-weight:900;letter-spacing:.07em;cursor:pointer}
+            .friends-btn:hover:not(:disabled){background:rgba(54,215,245,.24);color:#fff}
+            .friends-btn:disabled{opacity:.5;cursor:wait}
+            .friends-btn.is-accept{border-color:rgba(57,255,20,.65);background:rgba(57,255,20,.14);color:#d6ffc9}
+            .friends-btn.is-quiet{border-color:rgba(255,255,255,.3);background:transparent;color:#cbd5e1}
+            .friends-empty{border:1px dashed rgba(255,255,255,.25);padding:20px;text-align:center;color:#b8d4de}
+          </style>`;
+          const friendsShell = inner => `<section class="friends-tab" aria-label="Friends">${friendsCss}<div class="friends-kicker">11 // FRIENDS</div><h3>YOUR FRIENDS</h3>${inner}</section>`;
+          tabBody.innerHTML = friendsShell(`<div class="friends-status">LOADING FRIENDS…</div>`);
+          let friendsState = null;
+          try {
+            friendsState = await apiPostAction({ action: 'getFriendsState', sessionToken: vaultState.sessionToken });
+          } catch (_) { friendsState = null; }
+          if (activeProfTab !== 'friends' || !document.body.contains(tabBody)) return;
+          const renderFriends = (state, notice, noticeKind) => {
+            const profileHref = nick => linkBase + 'bv/profiles/?player=' + encodeURIComponent(nick);
+            const rowHtml = (entry, actionsHtml) => `
+              <div class="friends-row">
+                <div><a class="friends-name" href="${escapeHtml(profileHref(entry.nickname))}">${escapeHtml(entry.nickname)}</a>
+                <span class="friends-meta">${entry.createdAt ? escapeHtml(String(entry.createdAt).slice(0, 10)) : ''}</span></div>
+                <div class="friends-actions">${actionsHtml}</div>
+              </div>`;
+            const groupHtml = (title, list, actionsFor, emptyText) => `
+              <div class="friends-group"><h4>${title} (${list.length})</h4>
+              ${list.length ? `<div class="friends-list">${list.map(e => rowHtml(e, actionsFor(e))).join('')}</div>` : `<div class="friends-empty">${emptyText}</div>`}
+              </div>`;
+            const btn = (action, nick, label, cls) => `<button type="button" class="friends-btn ${cls || ''}" data-friend-vault-action="${action}" data-friend-nick="${escapeHtml(nick)}">${label}</button>`;
+            tabBody.innerHTML = friendsShell(`
+              <p class="friends-sub">Friend requests and your friends list. Open another racer's profile and press <strong>+ ADD FRIEND</strong> to send a request.</p>
+              ${notice ? `<div class="friends-status ${noticeKind === 'error' ? 'is-error' : 'is-ok'}">${escapeHtml(notice)}</div>` : ''}
+              ${groupHtml('REQUESTS FOR YOU', state.incoming || [], e => btn('accept', e.nickname, 'ACCEPT', 'is-accept') + btn('decline', e.nickname, 'DECLINE', 'is-quiet'), 'No friend requests waiting for you.')}
+              ${groupHtml('REQUESTS YOU SENT', state.outgoing || [], e => btn('cancel', e.nickname, 'CANCEL REQUEST', 'is-quiet'), 'You have no pending sent requests.')}
+              ${groupHtml('FRIENDS', state.friends || [], e => btn('remove', e.nickname, 'REMOVE', 'is-quiet'), 'No friends yet.')}
+            `);
+            const badge = document.getElementById('profFriendsBadge');
+            if (badge) {
+              const pending = Number(state.pendingIncoming) || 0;
+              badge.textContent = pending > 0 ? String(pending) : '';
+              badge.style.display = pending > 0 ? 'inline-block' : 'none';
+            }
+            tabBody.querySelectorAll('[data-friend-vault-action]').forEach(el => {
+              el.addEventListener('click', async () => {
+                const actionMap = { accept: 'acceptFriendRequest', decline: 'declineFriendRequest', cancel: 'cancelFriendRequest', remove: 'removeFriend' };
+                const nick = el.dataset.friendNick || '';
+                tabBody.querySelectorAll('[data-friend-vault-action]').forEach(b => { b.disabled = true; });
+                let result = null;
+                try {
+                  result = await apiPostAction({ action: actionMap[el.dataset.friendVaultAction], sessionToken: vaultState.sessionToken, target: nick });
+                } catch (_) { result = null; }
+                if (activeProfTab !== 'friends' || !document.body.contains(tabBody)) return;
+                if (result && result.ok) {
+                  const doneText = el.dataset.friendVaultAction === 'accept' ? 'You and ' + nick + ' are now friends.'
+                    : el.dataset.friendVaultAction === 'decline' ? 'Friend request from ' + nick + ' declined.'
+                    : el.dataset.friendVaultAction === 'cancel' ? 'Friend request to ' + nick + ' cancelled.'
+                    : nick + ' removed from your friends.';
+                  renderFriends(result, doneText, 'ok');
+                } else {
+                  renderFriends(state, (result && result.error) || 'Friends action failed. Try again.', 'error');
+                }
+              });
+            });
+          };
+          if (!friendsState || friendsState.ok === false) {
+            const detail = friendsState && friendsState.error ? String(friendsState.error) : '';
+            tabBody.innerHTML = friendsShell(`
+              <div class="friends-status is-error">FRIENDS UNAVAILABLE — THE SERVER DID NOT RETURN YOUR FRIENDS.</div>
+              <p class="friends-sub">${detail ? 'Server message: ' + escapeHtml(detail) : 'Try again in a moment.'}</p>
+              <button type="button" id="friendsRetryBtn" class="friends-btn">RETRY</button>`);
+            const retry = document.getElementById('friendsRetryBtn');
+            if (retry) retry.addEventListener('click', () => renderProfileTabView());
+            return;
+          }
+          renderFriends(friendsState, '', '');
+          return;
+        }
+
         if (activeProfTab === 'soul-collector') {
           const seq = ++soulRenderSeq;
           const soulCss = `<style>
@@ -3797,7 +3877,7 @@
       document.querySelectorAll('[data-prof-tab]').forEach(btn => {
         btn.addEventListener('click', () => {
           activeProfTab = btn.dataset.profTab;
-          window.location.hash = ['spotify','avatar','tuning','doom','soul-collector','photos','notifications','carcards','garage'].includes(activeProfTab) ? '#' + activeProfTab : '';
+          window.location.hash = ['spotify','avatar','tuning','doom','soul-collector','friends','photos','notifications','carcards','garage'].includes(activeProfTab) ? '#' + activeProfTab : '';
           renderProfileTabView();
         });
       });

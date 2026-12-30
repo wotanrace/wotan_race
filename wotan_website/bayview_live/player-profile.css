@@ -1539,3 +1539,14 @@ button.bv-featured-car-slot:hover .bv-featured-car-plus{color:#ff4b53}
   .bv-ach3d-shadow{width:240px}
 }
 @media(prefers-reduced-motion:reduce){.bv-ach3d-stage{animation:none}.bv-ach3d-card{transition:none}}
+/* FRIENDS (2026-12-30): visible + ADD FRIEND button in the driver identity */
+.bv-friend-action{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px}
+.bv-friend-btn{border:1px solid rgba(54,215,245,.65);background:rgba(54,215,245,.12);color:#bdf3ff;padding:8px 14px;font:800 12px Orbitron,sans-serif;letter-spacing:.08em;cursor:pointer;border-radius:6px}
+.bv-friend-btn:hover:not(:disabled){background:rgba(54,215,245,.24);color:#fff}
+.bv-friend-btn:disabled{opacity:.55;cursor:wait}
+.bv-friend-btn.is-accept{border-color:rgba(57,255,20,.65);background:rgba(57,255,20,.14);color:#d6ffc9}
+.bv-friend-btn.is-decline,.bv-friend-btn.is-cancel,.bv-friend-btn.is-remove{border-color:rgba(255,255,255,.3);background:transparent;color:#cbd5e1}
+.bv-friend-btn.is-decline:hover:not(:disabled),.bv-friend-btn.is-cancel:hover:not(:disabled),.bv-friend-btn.is-remove:hover:not(:disabled){border-color:rgba(255,42,31,.7);color:#fecaca;background:rgba(255,42,31,.1)}
+.bv-friend-state{font:800 12px Orbitron,sans-serif;letter-spacing:.08em;color:#fbbf24}
+.bv-friend-state.is-friends{color:#39ff14}
+.bv-friend-error{flex-basis:100%;color:#fca5a5;font-size:12px;font-weight:700}
