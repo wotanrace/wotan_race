@@ -10,7 +10,8 @@
   'use strict';
   var SEARCH_API = 'https://wotan-profiles-search.wotan-khan-live.workers.dev';
   var TRACKER_RAW_BASE = 'https://raw.githubusercontent.com/wotanrace/wotan_race/main/RACE_TRACKER';
-  var POPUP_SRC = '/bayview_live/player-profile.js?v=20261230collectedframe1';
+  var POPUP_SRC = '/bayview_live/player-profile.js?v=20261230carrecords3d1';
+  var RESOLVER_SRC = '/bayview_live/car-records-3d-resolver.js?v=20261230carrecords3d1';
   var deepTab = ''; /* ?tab=garage deep link (COLLECTED -> collector garage) */
   var MIN_CHARS = 2;
   var MAX_RESULTS = 30;
@@ -191,9 +192,32 @@
     });
   }
 
+  /* CAR RECORDS 3D resolver, loaded lazily in parallel with the popup
+     (nothing extra on page open, same moment the 397 KB popup is fetched).
+     The profile popup's car click opens the CAR RECORDS modal here too,
+     so without this the modal would never show the 3D car on this page.
+     Failure is ignored on purpose: the modal then renders without 3D
+     (fail-closed) and the profile still opens. */
+  function ensureCarRecordsResolver() {
+    if (window.WotanCarRecords3D) return Promise.resolve();
+    return new Promise(function (resolve) {
+      var done = false;
+      var finish = function () { if (!done) { done = true; resolve(); } };
+      var s = document.createElement('script');
+      s.src = RESOLVER_SRC;
+      s.onload = finish;
+      s.onerror = finish;
+      /* A hung request fires neither load nor error: never let it block
+         the profile from opening (fail-open, modal just has no 3D). */
+      setTimeout(finish, 3000);
+      document.head.appendChild(s);
+    });
+  }
+
   function ensurePopup() {
     if (window.WotanBayviewProfilePopup) return Promise.resolve(window.WotanBayviewProfilePopup);
     if (popupPromise) return popupPromise;
+    var resolverReady = ensureCarRecordsResolver();
     popupPromise = new Promise(function (resolve, reject) {
       var s = document.createElement('script');
       s.src = POPUP_SRC;
@@ -214,7 +238,9 @@
           },
           getCarRanking: function () { return []; }
         });
-        resolve(window.WotanBayviewProfilePopup);
+        /* Open only after the resolver settled, so a car click inside the
+           popup can never race ahead of it and miss the 3D. */
+        resolverReady.then(function () { resolve(window.WotanBayviewProfilePopup); });
       };
       s.onerror = function () { popupPromise = null; reject(new Error('Profile popup failed to load.')); };
       document.head.appendChild(s);

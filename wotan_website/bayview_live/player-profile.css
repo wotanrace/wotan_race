@@ -129,6 +129,36 @@
 .bv-profile-data-table-wrap tbody th{color:#42dafa;font-weight:700}.bv-profile-data-table-wrap tbody tr:hover{background:#1b1e26}
 .bv-profile-data-note,.bv-profile-data-empty{margin:12px 4px 2px;color:#aeb4c0;font-size:12px}.bv-profile-data-empty{display:grid;min-height:120px;place-items:center;text-align:center}
 @media(max-width:600px){.bv-profile-data-modal{padding:8px}.bv-profile-data-dialog{width:100%;max-height:91vh}.bv-profile-data-table-wrap th,.bv-profile-data-table-wrap td{padding:8px 5px;font-size:9px}.bv-profile-data-table-wrap thead th{font-size:6px}}
+/* CAR RECORDS 3D: garage-engine car beside the TOP 10 table (PC first).
+   Only present when the car has a confirmed garage match (.has-car-3d);
+   without a match the dialog keeps its original size and layout. */
+.bv-profile-data-dialog.has-car-3d{width:min(1180px,96vw);max-height:min(88vh,760px)}
+.bv-car-records-layout{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(340px,.85fr);flex:1;min-height:0}
+.bv-car-records-stage{position:relative;min-height:min(440px,54vh);background:#020304;border-right:1px solid #343946}
+.bv-car-records-3d-frame{position:absolute;inset:0;display:block;width:100%;height:100%;border:0;background:#020304}
+.bv-car-records-main{display:flex;flex-direction:column;min-width:0;min-height:0}
+.bv-car-records-main .bv-profile-data-body{flex:1;min-height:0}
+/* CAR RECORDS 3D mobile/perf (D1): stage on top, table scrolls on its own.
+   Touch rotate is confined to the stage (OrbitControls already sets
+   touch-action:none on the garage canvas; the frame rule below stops the
+   gesture from scrolling the page behind). Scrolling starts from the
+   tabs/table area, which keeps its own momentum scroll. No backdrop blur
+   over a live WebGL canvas on small screens (full-screen GPU filter). */
+.bv-car-records-3d-frame{touch-action:none}
+.bv-car-records-stage{overscroll-behavior:contain}
+@media(max-width:860px){
+.bv-profile-data-modal:has(.has-car-3d){padding:8px;background:#000d;backdrop-filter:none}
+.bv-profile-data-dialog.has-car-3d{width:100%;max-height:94dvh}
+.bv-car-records-layout{grid-template-columns:1fr;grid-template-rows:auto minmax(0,1fr);overflow:hidden}
+.bv-car-records-stage{min-height:220px;height:min(34dvh,300px);border-right:0;border-bottom:1px solid #343946}
+.bv-car-records-main{min-height:0}
+.bv-car-records-main .bv-profile-data-body{overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.bv-car-records-main .bv-profile-data-table-wrap{overflow-x:auto}
+}
+@media(max-width:960px) and (max-height:500px){
+.bv-car-records-layout{grid-template-columns:minmax(0,1.1fr) minmax(280px,.9fr);grid-template-rows:minmax(0,1fr)}
+.bv-car-records-stage{min-height:0;height:auto;border-right:1px solid #343946;border-bottom:0}
+}
 .bv-profile-photo{width:92px;height:92px;flex-basis:92px;object-fit:cover;border:2px solid #e3212a;border-radius:50%;background:#17191e}.bv-profile-status-dot{display:inline-block;width:8px;height:8px;flex:0 0 8px;margin:0 2px;border:1px solid #8affc4;border-radius:50%;background:#26cf7a;box-shadow:0 0 8px #26cf7a99}.bv-profile-title-line .bv-profile-status-dot{align-self:center}.bv-profile-identity-country{color:#c5d2df}.bv-profile-identity-main>p{display:flex;align-items:center;flex-wrap:wrap;gap:7px}
 .bv-profile-photo-placeholder{display:grid;place-items:center;color:#e7edf6;font:800 30px Orbitron,sans-serif;background:linear-gradient(145deg,#252a34,#101218)}
 .bv-profile-comment-form{position:relative;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:start}.bv-profile-comment-form textarea{min-width:0}.bv-profile-comment-form button:disabled,.bv-mural-like:disabled{opacity:.6;cursor:wait}.bv-profile-comment-status{grid-column:1/-1;min-height:14px;color:#8e99a8;font-size:10px}.bv-profile-comment-loading{display:grid;min-height:180px;place-content:center;justify-items:center;gap:11px;color:#9ba4b2;font-size:12px}.bv-profile-comment-loading i{width:min(340px,70vw);height:13px;border-radius:6px;background:linear-gradient(90deg,#20232b 25%,#30343e 45%,#20232b 65%);background-size:300% 100%;animation:bvMuralPulse 1.3s ease-in-out infinite}.bv-profile-comment-loading i:nth-child(1){width:min(260px,60vw)}@keyframes bvMuralPulse{to{background-position:-150% 0}}
@@ -1298,8 +1328,7 @@ button.bv-featured-car-slot:hover .bv-featured-car-plus{color:#ff4b53}
 .bv-featured-car-img.is-collected-car-img{object-fit:cover}
 .bv-collected-car-owner{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;margin-top:auto;padding:6px 8px;border:1px solid #3a4256;border-radius:8px;background:#0b0e16}
 .bv-collected-car-flag{width:26px;height:18px;object-fit:cover;border-radius:3px;flex:0 0 auto}
-.bv-collected-car-owner strong{font:800 11px Orbitron,sans-serif;letter-spacing:.05em;color:#f3f4f6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
-.bv-collected-car-trophies{flex:0 0 auto;font:800 10px Orbitron,sans-serif;letter-spacing:.05em;color:#ffd95e;white-space:nowrap}
+.bv-collected-car-owner strong{font:800 11px Orbitron,sans-serif;letter-spacing:.05em;color:#f3f4f6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bv-featured-car-name{font:700 11px 'Exo 2',sans-serif;line-height:1.25}
 .bv-profile-status-box.is-clickable{cursor:pointer}
 .bv-profile-status-box.is-clickable:focus-visible{outline:2px solid #e3212a;outline-offset:2px}
