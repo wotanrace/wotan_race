@@ -2373,16 +2373,16 @@
 
           <div class="checkered-strip" aria-hidden="true"></div>
 
-          <div class="admin-tabs" role="tablist" style="margin-top:16px;">
+          <div class="admin-tabs profile-tab-row" role="tablist" style="margin-top:16px;">
             <button type="button" class="admin-tab-btn" data-prof-tab="info">01 // PERFIL</button>
             ${canEditOwnAvatar(vaultState.user) ? '<button type="button" class="admin-tab-btn" data-prof-tab="spotify">02 // SPOTIFY</button>' : ''}
             <button type="button" class="admin-tab-btn" data-prof-tab="garage">03 // GARAGE (2)</button>
-            <button type="button" class="admin-tab-btn" data-prof-tab="carcards" style="color:#fde047;border-color:rgba(234,179,8,.48);">04 // CAR'ds (5)</button>
+            <button type="button" class="admin-tab-btn" data-prof-tab="carcards">04 // CAR'ds (5)</button>
             <button type="button" class="admin-tab-btn" data-prof-tab="avatar">05 // AVATAR</button>
             <button type="button" class="admin-tab-btn" data-prof-tab="tuning">07 // NFS MW TUNING</button>
-            <button type="button" class="admin-tab-btn" data-prof-tab="doom" style="color:#7dff68;border-color:rgba(57,255,20,.48);">08 // DOOM</button>
-            <button type="button" class="admin-tab-btn" data-prof-tab="notifications" style="color:#fbbf24;border-color:rgba(251,191,36,.48);">09 // 🔔 NOTIFICAÇÕES <span id="profNotifBadge" style="display:none;background:#dc2626;color:#fff;border-radius:999px;padding:0 7px;font-size:11px;font-weight:900;"></span></button>
-            <button type="button" class="admin-tab-btn" data-prof-tab="soul-collector" style="color:#ff6b5e;border-color:rgba(255,42,31,.55);">10 // SOUL COLLECTOR</button>
+            <button type="button" class="admin-tab-btn" data-prof-tab="doom">08 // DOOM</button>
+            <button type="button" class="admin-tab-btn" data-prof-tab="notifications">09 // 🔔 NOTIFICAÇÕES <span id="profNotifBadge" style="display:none;background:#dc2626;color:#fff;border-radius:999px;padding:0 7px;font-size:11px;font-weight:900;"></span></button>
+            <button type="button" class="admin-tab-btn" data-prof-tab="soul-collector">10 // SOUL COLLECTOR</button>
             <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
               <a class="admin-action-btn" href="${linkBase}inventory/">VER LOJA FANTASMA &amp; INVENTÁRIO &gt;&gt;&gt;</a>
             </div>
