@@ -10,7 +10,6 @@
    (owner order 2026-12-30). No per-tab colors; active = theme red. */
 .profile-tab-row{align-items:stretch}
 .profile-tab-row .admin-tab-btn,.profile-tab-row .admin-action-btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;box-sizing:border-box;min-height:40px;padding:10px 16px;border:1px solid rgba(255,255,255,.14);border-radius:7px;background:rgba(20,22,31,.9);color:#cbd5e1;font-family:var(--font-display,'Orbitron',sans-serif);font-size:.74rem;font-weight:800;letter-spacing:.06em;line-height:1.2;text-decoration:none;cursor:pointer;transition:background .15s ease,border-color .15s ease,color .15s ease,transform .15s ease,box-shadow .15s ease}
-.profile-tab-row .admin-action-btn{border-color:rgba(225,6,0,.55);color:#ff8a7a}
 .profile-tab-row .admin-tab-btn:hover,.profile-tab-row .admin-action-btn:hover{border-color:rgba(255,110,100,.55);background:rgba(225,6,0,.12);color:#fff;transform:translateY(-1px);box-shadow:0 0 18px rgba(225,6,0,.22)}
 .profile-tab-row .admin-tab-btn.active{background:linear-gradient(135deg,#e10600,#a30400);border-color:rgba(255,110,100,.7);color:#fff}
 .profile-tab-row .admin-tab-btn:focus-visible,.profile-tab-row .admin-action-btn:focus-visible{outline:2px solid rgba(255,110,100,.85);outline-offset:2px}
