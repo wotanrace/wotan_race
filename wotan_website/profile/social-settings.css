@@ -82,7 +82,11 @@ body[data-page="profile"] .page-shell{max-width:1460px}
    site nav stays above the game. */
 body.altar-fullscreen-open .page-shell>*:not(.top-nav),
 body.altar-fullscreen-open .hero-card,
-body.altar-fullscreen-open .hero-card .hero-copy,
+body.altar-fullscreen-open .hero-copy,
+body.altar-fullscreen-open .hero-badge,
+body.altar-fullscreen-open .hero-inner,
+body.altar-fullscreen-open .hero-logo-wrap,
+body.altar-fullscreen-open #profAdminDotWrap,
 body.altar-fullscreen-open .checkered-strip,
 body.altar-fullscreen-open #altarEntryBar,
 body.altar-fullscreen-open .profile-layout,
@@ -94,4 +98,4 @@ body.altar-fullscreen-open .site-footer{display:none!important;visibility:hidden
 .altar-fs-controls{position:absolute;top:8px;right:10px;z-index:2;display:flex;gap:8px;align-items:center}
 .altar-fs-controls button{border:1px solid rgba(57,255,20,.65);border-radius:7px;background:rgba(10,26,14,.95);color:#39ff14;font-family:var(--font-display,'Orbitron',sans-serif);font-size:11px;font-weight:800;letter-spacing:.06em;padding:7px 12px;cursor:pointer;white-space:nowrap}
 .soul-doorway{border:1px solid rgba(57,255,20,.42);background:rgba(5,10,6,.96);color:#e8ffe2;padding:22px;text-align:center;font-weight:800}
-@media(max-width:640px){.altar-fs-status{font-size:10px;flex-basis:100%}.altar-fs-close{margin-left:0}}
+@media(max-width:640px){.altar-fs-status{font-size:10px;flex-basis:100%}}

@@ -2828,6 +2828,7 @@
       let soulOverlayEl = null;
       let soulOverlaySuppressed = false; // user closed it: tab must not reopen
       let soulOverlayScrollY = 0;
+      let soulHiddenEls = []; // inline-hidden profile chrome, restored on ESC close
       let soulOverlayState = null; // last view state posted to the altar
       function soulOverlayRows(state) {
         const rowsRaw = ((state && (state.top100 || state.targets || state.players || state.rows || state.list)) || [])
@@ -2894,6 +2895,17 @@
         // (social-settings.css body.altar-fullscreen-open rules). Only
         // the fixed site nav stays above the overlay.
         document.body.classList.add('altar-fullscreen-open');
+        // Owner 02:49: no hero tag/badge may paint over the game. The
+        // profile badge (PILOT PROFILE) lives in .hero-copy/.hero-card;
+        // hide every profile chrome node inline too, so even a stale
+        // social-settings.css edge cannot uncover it. Only the fixed
+        // site nav (.top-nav) stays. Restored exactly on ESC close.
+        if (!soulHiddenEls.length) {
+          document.querySelectorAll('.page-shell > *:not(.top-nav), .hero-card, .hero-copy, .hero-badge, .hero-inner, .hero-logo-wrap, #profAdminDotWrap').forEach(node => {
+            soulHiddenEls.push({ node, display: node.style.display, visibility: node.style.visibility });
+            node.style.display = 'none'; node.style.visibility = 'hidden';
+          });
+        }
         if (soulOverlayEl && document.body.contains(soulOverlayEl)) { paintSoulOverlayBar(); return; }
         soulOverlayScrollY = window.scrollY || 0;
         const el = document.createElement('div');
@@ -2911,23 +2923,26 @@
           + '<span data-altar-fs-sim style="display:none;gap:8px;">'
           + '<button type="button" data-soul-sim-toggle data-soul-sim="eligible">SIMULATE ELIGIBLE (777)</button>'
           + '<button type="button" data-soul-sim="exit">EXIT SIMULATION</button></span>'
-          + '<button type="button" class="altar-fs-close" data-altar-fs-close aria-label="Close the altar" '
-          + 'style="border:1px solid rgba(57,255,20,.65);border-radius:7px;background:rgba(10,26,14,.95);color:#39ff14;'
-          + 'font-family:var(--font-display,\'Orbitron\',sans-serif);font-size:11px;font-weight:800;letter-spacing:.06em;padding:7px 12px;cursor:pointer;">CLOSE \u2715</button>'
           + '</div>'
           + '<iframe id="soulAltarFrame" class="altar-fs-frame" title="Sacrifice Altar" '
           + 'style="flex:1 1 auto;width:100%;height:100%;border:0;display:block;background:#000;" '
-          + 'src="../cemetery/?altar=1&v=20261230altarfx5"></iframe>';
+          + 'src="../cemetery/?altar=1&embed=1&v=20261230altarbar11"></iframe>';
         document.body.appendChild(el);
         soulOverlayEl = el;
         document.body.style.overflow = 'hidden';
-        el.querySelector('[data-altar-fs-close]').addEventListener('click', closeAltarFullscreen);
         el.addEventListener('click', event => {
           const simBtn = event.target && event.target.closest ? event.target.closest('[data-soul-sim]') : null;
           if (simBtn) setSoulSimulation(simBtn.dataset.soulSim);
         });
         const frame = el.querySelector('#soulAltarFrame');
-        frame.addEventListener('load', postSoulOverlayState);
+        frame.addEventListener('load', () => {
+          postSoulOverlayState();
+          try {
+            frame.contentDocument.addEventListener('keydown', event => {
+              if (event.key === 'Escape' && soulOverlayEl) closeAltarFullscreen();
+            });
+          } catch (_) { /* cross-origin guard: parent ESC listener remains */ }
+        });
         paintSoulOverlayBar();
         postSoulOverlayState();
       }
@@ -2937,6 +2952,8 @@
         soulConfirmTarget = '';
         if (soulOverlayEl) { soulOverlayEl.remove(); soulOverlayEl = null; }
         document.body.classList.remove('altar-fullscreen-open');
+        soulHiddenEls.forEach(({ node, display, visibility }) => { node.style.display = display; node.style.visibility = visibility; });
+        soulHiddenEls = [];
         document.body.style.overflow = '';
         window.scrollTo(0, soulOverlayScrollY);
       }
