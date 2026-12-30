@@ -300,12 +300,28 @@
      victim loses them (Kireee 777+427=1204, Animosity- max(0,427-427)=0).
      Display-only overlay: ranking rows / overall.json / snapshot cache are
      never mutated, so re-rendering or re-reading can never double-count.
-     Amount comes from the recorded harvest (backend getSoulCollectorState
-     harvests[]; overall.json doomCurse.harvest carries no amount, and the
-     victim current wins would wrongly eat her future wins). Deduped by
-     cycle+collector+target. Victim wins after the collect count again:
-     430 raw wins -> 3 displayed. DOOM column untouched. */
+     Authoritative amount comes from the recorded harvest (backend
+     getSoulCollectorState harvests[]), but that call measured ~21s and a
+     first visit (no localStorage cache) rendered raw wins until it landed
+     (owner print 2026-12-30 04:07: Kireee 777 / Animosity- 427).
+     Fix (mainwins2): seed synchronously from the overall.json already
+     fetched in fetchSnapshot, before render. overall doomCurse.harvest
+     {cycle, collector, target} carries no amount; the frozen amount is
+     the victim row wins - doomSeasonWins (427-0=427; post-collect wins
+     raise both, so 430-3 stays 427), seeded only when harvest exists and
+     amount > 0. Backend refresh stays authoritative: base harvests are
+     applied first and deduped by cycle+collector+target, so the backend
+     entry overwrites the seed for the same harvest and never sums with
+     it; the seed only fills a harvest the backend has not delivered yet.
+     Victim wins after the collect count again: 430 raw wins -> 3
+     displayed. DOOM column untouched. WIN % is a statistic and never
+     uses the overlay (owner rule 2026-12-30): Kireee shows 1204 WINS
+     with WIN % from his 777 real wins, Animosity- shows 0 with WIN %
+     from her 427 real wins. */
   let soulMainWinsAdjust = {};
+  let soulHarvestBase = [];    // localStorage cache, then backend harvests
+  let soulSeedHarvest = null;  // synchronous seed from overall doomCurse
+  let soulCollectedBy = {};
   function soulHarvestAmount(h) {
     if (!h) return 0;
     const fields = ['trophiesAbsorbed', 'absorbedTrophies', 'targetTrophies',
@@ -316,6 +332,13 @@
     }
     return 0;
   }
+  function soulHarvestKey(h) {
+    if (!h) return '';
+    const ck = String(h.collectorKey || h.collector || '').trim().toLowerCase();
+    const tk = String(h.targetKey || h.target || '').trim().toLowerCase();
+    if (!ck || !tk || ck === tk) return '';
+    return String(h.cycle) + '|' + ck + '|' + tk;
+  }
   function soulMainWinsAdjustFrom(harvests) {
     const out = {};
     const seen = {};
@@ -323,8 +346,8 @@
       if (!h) return;
       const ck = String(h.collectorKey || h.collector || '').trim().toLowerCase();
       const tk = String(h.targetKey || h.target || '').trim().toLowerCase();
-      const dedupe = String(h.cycle) + '|' + ck + '|' + tk;
-      if (!ck || !tk || ck === tk || seen[dedupe]) return;
+      const dedupe = soulHarvestKey(h);
+      if (!dedupe || seen[dedupe]) return;
       seen[dedupe] = true;
       const amount = soulHarvestAmount(h);
       if (!amount) return;
@@ -420,14 +443,91 @@
         (Number(a.rank || 9999) - Number(b.rank || 9999)))
       .map((player, index) => ({ ...player, rank: index + 1 }));
   }
-  function setSoulHarvests(harvests) {
-    const next = soulMainWinsAdjustFrom(harvests);
-    const nextRecords = soulHarvestRecordsFrom(harvests);
+  function applySoulHarvests() {
+    // Base first: the cache/backend entry wins the cycle+collector+target
+    // dedupe, the overall seed only fills a harvest not delivered yet.
+    // One pool feeds wins adjust, collector records and COLLECTED chip,
+    // so a first visit (seed only) already shows all three.
+    const pool = [].concat(soulHarvestBase,
+      soulSeedHarvest ? [soulSeedHarvest] : []);
+    const next = soulMainWinsAdjustFrom(pool);
+    const nextRecords = soulHarvestRecordsFrom(pool);
+    const nextCollected = soulCollectedFrom(pool);
     const changed = JSON.stringify(next) !== JSON.stringify(soulMainWinsAdjust) ||
-      JSON.stringify(nextRecords) !== JSON.stringify(soulHarvestRecords);
+      JSON.stringify(nextRecords) !== JSON.stringify(soulHarvestRecords) ||
+      JSON.stringify(nextCollected) !== JSON.stringify(soulCollectedBy);
     soulMainWinsAdjust = next;
     soulHarvestRecords = nextRecords;
+    soulCollectedBy = nextCollected;
     return changed;
+  }
+  /* COLLECTED status on the TOTAL RANKING (owner order 2026-12-30): the
+     table has no status column, so the harvested victim carries a
+     COLLECTED chip in her driver cell; clicking it opens the collector
+     profile on the GARAGE tab (player-profile.js handles the click,
+     href is the fallback). Latest cycle wins; excommunicado overrides. */
+  function soulCollectedFrom(harvests) {
+    const out = {};
+    (Array.isArray(harvests) ? harvests : []).forEach(h => {
+      if (!h) return;
+      const collector = String(h.collectorDisplay || h.collector || '').trim();
+      const target = String(h.targetDisplay || h.target || '').trim();
+      if (!collector || !target || collector.toLowerCase() === target.toLowerCase()) return;
+      const cycle = Number(h.cycle) > 0 ? Math.floor(Number(h.cycle)) : 1;
+      const key = target.toLowerCase();
+      if (!out[key] || cycle >= out[key].cycle) out[key] = { collector, cycle };
+    });
+    return out;
+  }
+  function collectedCollectorFor(name) {
+    const key = String(name || '').trim().toLowerCase();
+    if (!key) return '';
+    if (window.WotanExcommGuard && window.WotanExcommGuard.isExcommunicado(name)) return '';
+    const hit = soulCollectedBy[key];
+    return hit ? hit.collector : '';
+  }
+  function collectedChipHtml(name) {
+    const collector = collectedCollectorFor(name);
+    if (!collector) return '';
+    const prefix = (window.WotanApp && typeof window.WotanApp.getRootPrefix === 'function' && window.WotanApp.getRootPrefix()) || '../';
+    const href = prefix + 'bv/profiles/?player=' + encodeURIComponent(collector) + '&tab=garage';
+    return `<a class="bv-collected-chip" data-collected-collector="${esc(collector)}" href="${esc(href)}" title="Collected by ${esc(collector)}. Open ${esc(collector)} garage">COLLECTED</a>`;
+  }
+  function setSoulHarvests(harvests) {
+    soulHarvestBase = Array.isArray(harvests) ? harvests.slice() : [];
+    return applySoulHarvests();
+  }
+  function seedSoulHarvestFromOverall(overall) {
+    if (!overall || !overall.doomCurse || typeof overall.doomCurse !== 'object') return false;
+    const harvest = overall.doomCurse.harvest;
+    if (!harvest || typeof harvest !== 'object') {
+      if (!soulSeedHarvest) return false;
+      soulSeedHarvest = null;
+      return applySoulHarvests();
+    }
+    const collector = String(harvest.collector || '').trim();
+    const target = String(harvest.target || '').trim();
+    if (!collector || !target || collector.toLowerCase() === target.toLowerCase()) return false;
+    const cycle = harvest.cycle != null ? harvest.cycle
+      : (overall.doomCurse.cycle != null ? overall.doomCurse.cycle : overall.doomCycleNumber);
+    const ranking = Array.isArray(overall.ranking) ? overall.ranking : [];
+    const row = ranking.find(player => player &&
+      String(player.winner || player.nickname || '').trim().toLowerCase() === target.toLowerCase());
+    if (!row || row.doomSeasonWins == null || !Number.isFinite(Number(row.doomSeasonWins))) return false;
+    const amount = Math.floor(Number(row.wins || 0) - Number(row.doomSeasonWins || 0));
+    if (!(amount > 0)) {
+      if (soulSeedHarvest &&
+          soulHarvestKey(soulSeedHarvest) === soulHarvestKey({ cycle, collector, target })) {
+        soulSeedHarvest = null;
+        return applySoulHarvests();
+      }
+      return false;
+    }
+    const seed = { cycle, collector, target, targetWins: amount, seededFromOverall: true };
+    if (soulSeedHarvest && soulHarvestKey(soulSeedHarvest) === soulHarvestKey(seed) &&
+        soulHarvestAmount(soulSeedHarvest) === amount) return false;
+    soulSeedHarvest = seed;
+    return applySoulHarvests();
   }
   /* MAIN-WINS-TRANSFER:END */
   const SOUL_HARVESTS_CACHE_KEY = 'bv-soul-harvests-v1';
@@ -1454,8 +1554,12 @@
         if (payload.totalRaces > lqBoardTotalRaces) lqBoardTotalRaces = payload.totalRaces;
         payload.revision = Math.max(lastCurrentRev, lastOverallRev, lastWinnerRev);
 
+        // MAIN-WINS seed: synchronous, before this snapshot renders, so a
+        // first visit (no cache, backend pending) already shows the
+        // transferred wins instead of raw collector/victim values.
+        const seedChanged = seedSoulHarvestFromOverall(lastValidOverall);
         const displayedKey = `${raceIdentityKey(newestFinal)}|${Number(newestFinal && (newestFinal.updatedAt || newestFinal.finishedAt) || 0)}|${payload.totalRaces}`;
-        const changed = acceptedAnyNewer || payload.revision !== lastRevision || displayedKey !== lastDisplayedRaceKey;
+        const changed = seedChanged || acceptedAnyNewer || payload.revision !== lastRevision || displayedKey !== lastDisplayedRaceKey;
         if (changed) {
           onData(payload, 'github', null, Date.now());
           lastRevision = payload.revision;
@@ -1505,6 +1609,7 @@
           };
         }
         if (Number(cached.totalRaces) > lqBoardTotalRaces) lqBoardTotalRaces = Number(cached.totalRaces);
+        seedSoulHarvestFromOverall(cached);
         onData(cached, 'cache', null, Date.now());
         onStatus('updating', 'UPDATING · SHOWING SAVED SCOREBOARD');
       }
@@ -3660,7 +3765,7 @@
       podiumMount.innerHTML = top3.length
         ? `<div class="bv-podium-grid ${MOBILE_PODIUM_VERTICAL ? 'is-mob-vertical' : 'is-mob-horizontal'}">${top3.map(p => {
             const rCls = rankClass(p.rank);
-            const pct = totalRacesCount > 0 ? ((realMainWins(p) / totalRacesCount) * 100).toFixed(0) : '0';
+            const pct = totalRacesCount > 0 ? ((realMainWins(p) / totalRacesCount) * 100).toFixed(0) : '0'; // WIN % = real wins, never the harvest overlay
             const prof = getDriverProfile(p.winner);
             const flagHtml = prof && (prof.nationality || prof.countryCode) ? renderFlagBadgeHtml(prof.nationality, prof.countryCode) : '?';
             const natCell = (prof && prof.nationality)
@@ -4169,7 +4274,7 @@ ${streaksMode
               const doomTier = doomRatio >= 0.85 ? 5 : doomRatio >= 0.65 ? 4 : doomRatio >= 0.45 ? 3 : doomRatio >= 0.22 ? 2 : doomWins > 0 ? 1 : 0;
               const doomSparksHtml = r <= 10 ? renderDoomTableSparks(doomFillW, doomRatio) : '';
               const showDoomSkull = top3DoomProbSet.has(String(p.winner || '').trim().toLowerCase());
-              const sharePct = totalRacesCount > 0 ? ((realMainWins(p) / totalRacesCount) * 100).toFixed(1) + '%' : '--';
+              const sharePct = totalRacesCount > 0 ? ((realMainWins(p) / totalRacesCount) * 100).toFixed(1) + '%' : '--'; // WIN % = real wins, never the harvest overlay
               const skullCounts = getSkullCounts(p.winner);
               const prof = getDriverProfile(p.winner);
               const flagBadge = prof && (prof.nationality || prof.countryCode)
@@ -4191,7 +4296,7 @@ ${streaksMode
                 <tr class="${rCls}${!skullsMode && isSoulCollectorName(p.winner, soulState) ? ' is-soul-collector-row' : ''}">
                   <td class="bv-td-pos"><span class="bv-rank-badge ${badgeCls}">${esc('#' + r)}</span></td>
                   <td class="bv-td-flag">${flagCellHtml}</td>
-                  <td class="bv-driver-cell"><div class="bv-driver-stack"><span class="bv-driver-name-row"><button type="button" class="bv-driver-name-only${!skullsMode && isSoulCollectorName(p.winner, soulState) ? ' is-soul-collector' : ''}" data-player-profile="${esc(p.winner)}" title="Open ${esc(p.winner)} profile">${skullsMode ? esc(p.winner) : buildSoulCollectorNameHtml(p.winner, soulState, 'sm')}</button>${verifiedSealHtml(prof)}</span><span class="bv-driver-nat-sub">${natSub}</span></div></td>
+                  <td class="bv-driver-cell"><div class="bv-driver-stack"><span class="bv-driver-name-row"><button type="button" class="bv-driver-name-only${!skullsMode && isSoulCollectorName(p.winner, soulState) ? ' is-soul-collector' : ''}" data-player-profile="${esc(p.winner)}" title="Open ${esc(p.winner)} profile">${skullsMode ? esc(p.winner) : buildSoulCollectorNameHtml(p.winner, soulState, 'sm')}</button>${verifiedSealHtml(prof)}${collectedChipHtml(p.winner)}</span><span class="bv-driver-nat-sub">${natSub}</span></div></td>
                   <td class="bv-table-prof-td bv-td-car">${carTdHtml}</td>
                   ${!skullsMode && !streaksMode ? `<td class="bv-td-wins">
                     <div class="bv-win-trophy-wrap">
@@ -4323,7 +4428,7 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
                   <div class="bv-mob-rank-row ${rCls}${!skullsMode && isSoulCollectorName(p.winner, soulState) ? ' is-soul-collector-row' : ''}">
                     <span class="bv-mob-pos"><span class="bv-rank-badge ${rCls}">${esc('#' + r)}</span></span>
                     <span class="bv-mob-nat">${flagDotHtml}</span>
-                    <button type="button" class="bv-mob-driver bv-player-profile-trigger${!skullsMode && isSoulCollectorName(p.winner, soulState) ? ' is-soul-collector' : ''}" data-player-profile="${esc(p.winner)}" title="Open ${esc(p.winner)} profile">${skullsMode ? esc(p.winner) : buildSoulCollectorNameHtml(p.winner, soulState, 'xs')}</button>
+                    <span class="bv-mob-driver-wrap"><button type="button" class="bv-mob-driver bv-player-profile-trigger${!skullsMode && isSoulCollectorName(p.winner, soulState) ? ' is-soul-collector' : ''}" data-player-profile="${esc(p.winner)}" title="Open ${esc(p.winner)} profile">${skullsMode ? esc(p.winner) : buildSoulCollectorNameHtml(p.winner, soulState, 'xs')}</button>${collectedChipHtml(p.winner)}</span>
                     <span class="bv-mob-car-col">${carCellHtml}</span>
                     ${skullsMode ? `<span class="bv-mob-skull is-gold"><span class="bv-skull-emoji is-gold" aria-hidden="true">💀</span> ${esc(displaySkullCount(skullCounts.goldSkulls))}</span><span class="bv-mob-skull is-silver"><span class="bv-skull-emoji is-silver" aria-hidden="true">💀</span> ${esc(displaySkullCount(skullCounts.silverSkulls))}</span><span class="bv-mob-skull is-bronze"><span class="bv-skull-emoji is-bronze" aria-hidden="true">💀</span> ${esc(displaySkullCount(skullCounts.bronzeSkulls))}</span>` : `<span class="bv-mob-wins bv-mono">${esc(displayMainWins(p))}${buildRankTrophyHtml(r, true, !skullsMode && isSoulCollectorName(p.winner, soulState))}</span>${hideDoomColumn ? '' : `<span class="bv-mob-doom bv-mono" style="--doom-prox:${mDoomRatio.toFixed(3)}"><em>${esc(mDoomWins)}</em>${showMobDoomSkull ? buildTableDoomSkullHtml('xs') : ''}</span>`}`}
                     <span class="bv-mob-time bv-mono">${formatRaceTimeHtml(p.bestTime)}</span>
