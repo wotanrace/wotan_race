@@ -213,7 +213,7 @@
       if (!hit) { out += esc(rest); break; }
       out += esc(rest.slice(0, hitAt));
       const shown = rest.slice(hitAt, hitAt + hit.length);
-      out += `<a href="${esc(profileHref(shown))}" title="Open ${esc(shown)} profile">${esc(shown)}</a>`;
+      out += `<a href="${esc(profileHref(shown))}" data-player-profile="${esc(shown)}" title="Open ${esc(shown)} profile">${esc(shown)}</a>`;
       rest = rest.slice(hitAt + hit.length);
     }
     return out;
@@ -495,7 +495,7 @@
         <span class="bv-dc-trophies">${trophySvg}<em>${fmtNum(w)}</em></span>
       `;
       if (victimNick && nick.trim().toLowerCase() === victimNick.toLowerCase()) {
-        return `<a class="bv-dc-rank-card is-profile-link${idx === 0 ? ' is-p1' : ''}" href="${esc(profileHref(nick))}" title="Open ${esc(nick)} profile">${inner}</a>`;
+        return `<a class="bv-dc-rank-card is-profile-link${idx === 0 ? ' is-p1' : ''}" href="${esc(profileHref(nick))}" data-player-profile="${esc(nick)}" title="Open ${esc(nick)} profile">${inner}</a>`;
       }
       return `<button type="button" class="bv-dc-rank-card${idx === 0 ? ' is-p1' : ''}" data-dc-nick="${esc(nick)}" title="Open ${esc(nick)} profile">${inner}</button>`;
     }).join('');

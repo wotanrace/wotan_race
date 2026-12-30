@@ -352,6 +352,33 @@
   // none (+ ADD FRIEND), outgoing (REQUEST SENT / cancel), incoming
   // (ACCEPT REQUEST / DECLINE), friends (FRIENDS / remove), self (none).
   let friendState = { forName: '', relation: 'guest', busy: false, error: '' };
+  // Server exceptions (Apps Script lock/sheet races) must never reach the
+  // screen raw or in Portuguese: transient errors retry, then a short
+  // English message. Real English validation errors stay visible.
+  function isTransientServerError(msg) {
+    return /server error|exception|tempo limite|bloqueio|j\u00e1 existe|ja existe|already exists|lock|timeout|timed out|SERVER_BUSY|SERVER_ERROR/i.test(String(msg || ''));
+  }
+  function cleanFriendError(msg, fallback) {
+    const raw = String(msg || '').trim();
+    if (!raw || isTransientServerError(raw)) return fallback || 'Friends unavailable right now. Try again.';
+    return raw;
+  }
+  async function friendPostWithRetry(payload) {
+    let last = null;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      if (attempt) await new Promise(r => window.setTimeout(r, attempt === 1 ? 600 : 1500));
+      try {
+        last = await window.WotanApp.apiPostAction(payload);
+      } catch (err) {
+        last = { ok: false, error: (err && err.message) || 'Friends unavailable right now. Try again.' };
+        if (!isTransientServerError(last.error) && !/fetch|network|did not respond/i.test(last.error)) return last;
+        continue;
+      }
+      if (!last || last.ok || last.authRequired || last.relation) return last;
+      if (!isTransientServerError(last.error)) return last;
+    }
+    return last;
+  }
   function friendSelfKey() {
     const st = authState();
     const nick = String((st && st.user && (st.user.nickname || st.user.displayNick)) || '').trim();
@@ -383,7 +410,7 @@
       buttons = `<button type="button" class="bv-friend-btn is-add" data-friend-action="send"${dis}>+ ADD FRIEND</button>`;
     }
     const err = friendState.forName === key && friendState.error
-      ? `<span class="bv-friend-error" role="status">${esc(friendState.error)}</span>` : '';
+      ? `<span class="bv-friend-error" role="status">${esc(cleanFriendError(friendState.error))}</span>` : '';
     return `<div class="bv-friend-action" data-friend-action-wrap>${buttons}${err}</div>`;
   }
   function updateFriendActionDom(scopeEl) {
@@ -4097,7 +4124,7 @@
       const res = await fetch(apiUrl() + '?' + query.toString(), { cache: forceFresh ? 'no-store' : 'default' });
       if (!res.ok) throw new Error('Profile social data unavailable.');
       const p = await res.json();
-      if (!p || !p.ok) throw new Error((p && p.error) || 'Profile social data unavailable.');
+      if (!p || !p.ok) throw new Error(cleanFriendError(p && p.error, 'Profile social data unavailable.'));
       if (p.media && typeof p.media === 'object') storeMedia(p.media);
       const data = {
         ok: true, claimed: Boolean(p.claimed),
@@ -4491,14 +4518,14 @@
         friendState = { forName: currentName.toLowerCase(), relation: friendState.relation, busy: true, error: '' };
         updateFriendActionDom(modal);
         try {
-          const result = await window.WotanApp.apiPostAction({ action: serverAction, sessionToken: state.sessionToken, target: currentName });
+          const result = await friendPostWithRetry({ action: serverAction, sessionToken: state.sessionToken, target: currentName });
           if (result && result.relation) {
-            friendState = { forName: currentName.toLowerCase(), relation: result.relation, busy: false, error: result.ok ? '' : (result.error || '') };
+            friendState = { forName: currentName.toLowerCase(), relation: result.relation, busy: false, error: result.ok ? '' : cleanFriendError(result.error, 'Friends action failed. Try again.') };
           } else if (result && result.authRequired) {
             friendState = { forName: currentName.toLowerCase(), relation: 'guest', busy: false, error: '' };
             window.WotanApp?.openAuthModal(null, 'Sign in to add friends.');
           } else {
-            friendState = { forName: currentName.toLowerCase(), relation: friendState.relation, busy: false, error: (result && result.error) || 'Friends action failed.' };
+            friendState = { forName: currentName.toLowerCase(), relation: friendState.relation, busy: false, error: cleanFriendError(result && result.error, 'Friends action failed. Try again.') };
           }
           if (result && result.ok) {
             status.textContent = friendAction === 'send' ? 'Friend request sent to ' + currentName + '.'
@@ -4508,7 +4535,7 @@
               : currentName + ' removed from your friends.';
           }
         } catch (error) {
-          friendState = { forName: currentName.toLowerCase(), relation: friendState.relation, busy: false, error: error.message || 'Friends action failed.' };
+          friendState = { forName: currentName.toLowerCase(), relation: friendState.relation, busy: false, error: cleanFriendError(error && error.message, 'Friends action failed. Try again.') };
         }
         if (isAlive()) updateFriendActionDom(modal);
         return;
@@ -4605,7 +4632,7 @@
     renderTab();
     if (session && window.WotanApp && window.WotanApp.apiPostAction) {
       const friendName = currentName;
-      window.WotanApp.apiPostAction({ action: 'getFriendsState', sessionToken: session, target: friendName })
+      friendPostWithRetry({ action: 'getFriendsState', sessionToken: session, target: friendName })
         .then(res => {
           if (!isAlive() || currentName !== friendName) return;
           if (res && res.ok && res.relation) {
@@ -4613,7 +4640,7 @@
           } else if (res && res.authRequired) {
             friendState = { forName: friendName.toLowerCase(), relation: 'guest', busy: false, error: '' };
           } else {
-            friendState = { forName: friendName.toLowerCase(), relation: 'none', busy: false, error: (res && res.error) || '' };
+            friendState = { forName: friendName.toLowerCase(), relation: 'none', busy: false, error: cleanFriendError(res && res.error) };
           }
           updateFriendActionDom(modal);
         })

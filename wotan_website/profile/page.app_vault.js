@@ -3847,11 +3847,27 @@
             .friends-btn.is-quiet{border-color:rgba(255,255,255,.3);background:transparent;color:#cbd5e1}
             .friends-empty{border:1px dashed rgba(255,255,255,.25);padding:20px;text-align:center;color:#b8d4de}
           </style>`;
+          const cleanFriendsError = (msg, fallback) => {
+            const raw = String(msg || '').trim();
+            if (!raw || /server error|exception|tempo limite|bloqueio|j\u00e1 existe|ja existe|already exists|lock|timeout|timed out|SERVER_BUSY|SERVER_ERROR/i.test(raw)) return fallback || 'Friends unavailable right now. Try again.';
+            return raw;
+          };
+          const friendsPostWithRetry = async payload => {
+            let last = null;
+            for (let attempt = 0; attempt < 3; attempt++) {
+              if (attempt) await new Promise(r => window.setTimeout(r, attempt === 1 ? 600 : 1500));
+              try { last = await apiPostAction(payload); }
+              catch (err) { last = { ok: false, error: (err && err.message) || '' }; }
+              if (!last || last.ok || last.authRequired) return last;
+              if (cleanFriendsError(last.error, '') === String(last.error || '').trim() && last.error) return last;
+            }
+            return last;
+          };
           const friendsShell = inner => `<section class="friends-tab" aria-label="Friends">${friendsCss}<div class="friends-kicker">11 // FRIENDS</div><h3>YOUR FRIENDS</h3>${inner}</section>`;
           tabBody.innerHTML = friendsShell(`<div class="friends-status">LOADING FRIENDS…</div>`);
           let friendsState = null;
           try {
-            friendsState = await apiPostAction({ action: 'getFriendsState', sessionToken: vaultState.sessionToken });
+            friendsState = await friendsPostWithRetry({ action: 'getFriendsState', sessionToken: vaultState.sessionToken });
           } catch (_) { friendsState = null; }
           if (activeProfTab !== 'friends' || !document.body.contains(tabBody)) return;
           const renderFriends = (state, notice, noticeKind) => {
@@ -3887,7 +3903,7 @@
                 tabBody.querySelectorAll('[data-friend-vault-action]').forEach(b => { b.disabled = true; });
                 let result = null;
                 try {
-                  result = await apiPostAction({ action: actionMap[el.dataset.friendVaultAction], sessionToken: vaultState.sessionToken, target: nick });
+                  result = await friendsPostWithRetry({ action: actionMap[el.dataset.friendVaultAction], sessionToken: vaultState.sessionToken, target: nick });
                 } catch (_) { result = null; }
                 if (activeProfTab !== 'friends' || !document.body.contains(tabBody)) return;
                 if (result && result.ok) {
@@ -3897,16 +3913,16 @@
                     : nick + ' removed from your friends.';
                   renderFriends(result, doneText, 'ok');
                 } else {
-                  renderFriends(state, (result && result.error) || 'Friends action failed. Try again.', 'error');
+                  renderFriends(state, cleanFriendsError(result && result.error, 'Friends action failed. Try again.'), 'error');
                 }
               });
             });
           };
           if (!friendsState || friendsState.ok === false) {
-            const detail = friendsState && friendsState.error ? String(friendsState.error) : '';
+            const detail = cleanFriendsError(friendsState && friendsState.error, '');
             tabBody.innerHTML = friendsShell(`
               <div class="friends-status is-error">FRIENDS UNAVAILABLE — THE SERVER DID NOT RETURN YOUR FRIENDS.</div>
-              <p class="friends-sub">${detail ? 'Server message: ' + escapeHtml(detail) : 'Try again in a moment.'}</p>
+              <p class="friends-sub">${detail ? escapeHtml(detail) : 'Try again in a moment.'}</p>
               <button type="button" id="friendsRetryBtn" class="friends-btn">RETRY</button>`);
             const retry = document.getElementById('friendsRetryBtn');
             if (retry) retry.addEventListener('click', () => renderProfileTabView());
