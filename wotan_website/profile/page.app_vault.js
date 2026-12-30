@@ -630,7 +630,7 @@
           'past-winners-khandestine':{upperText:'KHANDESTINE LEAGUE',upperEnabled:true,lowerText:'PAST SEASON WINNERS',lowerEnabled:true},
           'infamous-bayview':{upperText:'BAYVIEW STREET RECORDS',upperEnabled:true,lowerText:'THE INFAMOUS BOOK OF THE STREETS',lowerEnabled:true},
           'infamous-rockport':{upperText:'ROCKPORT STREET RECORDS',upperEnabled:true,lowerText:'THE INFAMOUS BOOK OF THE STREETS',lowerEnabled:true},
-          profile:{upperText:'PILOT PROFILE // AVATAR & GARAGE',upperEnabled:true,lowerText:'Configure your driver profile and garage.',lowerEnabled:true},
+          profile:{upperText:'PILOT PROFILE',upperEnabled:true,lowerText:'Manage your profile across Wotan Race Multiverse',lowerEnabled:true},
           inventory:{upperText:'PILOT VAULT // INVENTORY',upperEnabled:true,lowerText:'Your race items and rewards.',lowerEnabled:true}
         };
         const pageHeaderText = Object.assign({}, defaultHeaderCopy[pageKey] || {upperText:'',upperEnabled:false,lowerText:'',lowerEnabled:false}, pageHeaderConfig, adminState.pageHeaderTextDraft[pageKey] || {});
@@ -2355,7 +2355,7 @@
       appEl.innerHTML = `
         <div class="page-shell">
           ${renderNav('profile', root)}
-          <header class="hero-card">
+          <header class="hero-card profile-hero-card">
             <div class="hero-bg-art" style="background-image:url('${root}assets/header_league2027.jpg')"></div>
             <span id="profAdminDotWrap"></span>
             <div class="hero-inner">
@@ -2363,10 +2363,8 @@
                 <img src="${root}assets/logo_league2027.jpg" alt="Wotan Pilot Profile">
               </div>
               <div class="hero-copy">
-                <div class="hero-badge"><span class="dot"></span><span>PILOT PROFILE // AVATAR &amp; GARAGE</span></div>
-                <h1 class="hero-title">PILOT <span class="accent">PROFILE</span></h1>
-                <div class="hero-kicker">EDITAR PERFIL • CUSTOMIZAR AVATAR • BANDEIRA • CARROS NFSU2</div>
-                <p class="hero-sub">Configure your driver nickname, Elo profile, 2D Parallax Avatar, country flag shirt, and garage cars.</p>
+                <div class="hero-badge"><span class="dot"></span><span>PILOT PROFILE</span></div>
+                <p class="hero-sub">Manage your profile across Wotan Race Multiverse</p>
               </div>
             </div>
           </header>
