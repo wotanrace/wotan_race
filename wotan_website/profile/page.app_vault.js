@@ -2834,18 +2834,18 @@
         const nav = document.querySelector('nav, .site-nav, #site-nav, header.site-header, .top-nav, .main-nav');
         document.querySelectorAll('body > *:not(#altarFullscreen)').forEach(el => {
           if (nav && (el === nav || el.contains(nav))) return;
-          soulHiddenEls.push([el, el.style.visibility]);
-          el.style.setProperty('visibility', 'hidden', 'important');
+          soulHiddenEls.push([el, el.style.display]);
+          el.style.setProperty('display', 'none', 'important');
         });
         document.querySelectorAll('.hero-card, .home-hero-card, [class*="hero-"], [class*="-hero"], .profile-banner, .parallax-banner').forEach(el => {
           if (nav && nav.contains(el)) {
-            soulHiddenEls.push([el, el.style.visibility]);
-            el.style.setProperty('visibility', 'hidden', 'important');
+            soulHiddenEls.push([el, el.style.display]);
+            el.style.setProperty('display', 'none', 'important');
           }
         });
       }
       function soulShowPageChrome() {
-        soulHiddenEls.forEach(([el, v]) => { el.style.visibility = v || ''; });
+        soulHiddenEls.forEach(([el, v]) => { el.style.display = v || ''; });
         soulHiddenEls = [];
       }
       function openAltarFullscreen() {
