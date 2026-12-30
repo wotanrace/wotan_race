@@ -293,6 +293,85 @@
   // site accounts. Kireee-type (Discord only, no site account) = VISA, no seal.
   const VERIFIED_DRIVERS = new Set(['1nfernal','_mono','_toxicvenom_','ali_reigns','amroo_9','anxietyandyou','driffer','el_yahir','firebitek','flyzzz','fsavage972','gimjeongeun','hisokarb','hitoribocchi','itzlordbull','j0gr','jayctrs','kailee','kaishir0u','kh0nshu','kicr3b0s','kire','kix_34','metelow','mrrebel','nastyanismo','negggyyy','nocci_magadavo','noi','santana','scandalouz','scharnhorst','sealicuh','shakespear','skadi','suzuna tsuzuri','toninot','u2br-jackson','wangan_emperor','wotan_race','zinci']);
   const apiBase = String((window.WOTAN_CONFIG || {}).APPS_SCRIPT_URL || '').trim();
+
+  /* MAIN-WINS-TRANSFER:BEGIN
+     Soul harvest trophy transfer on the MAIN WINS column (owner order
+     2026-12-30): the collector gains the victim frozen trophies, the
+     victim loses them (Kireee 777+427=1204, Animosity- max(0,427-427)=0).
+     Display-only overlay: ranking rows / overall.json / snapshot cache are
+     never mutated, so re-rendering or re-reading can never double-count.
+     Amount comes from the recorded harvest (backend getSoulCollectorState
+     harvests[]; overall.json doomCurse.harvest carries no amount, and the
+     victim current wins would wrongly eat her future wins). Deduped by
+     cycle+collector+target. Victim wins after the collect count again:
+     430 raw wins -> 3 displayed. DOOM column untouched. */
+  let soulMainWinsAdjust = {};
+  function soulHarvestAmount(h) {
+    if (!h) return 0;
+    const fields = ['trophiesAbsorbed', 'absorbedTrophies', 'targetTrophies',
+                    'targetWins', 'targetDoomSeasonWins'];
+    for (const f of fields) {
+      const n = Number(h[f]);
+      if (Number.isFinite(n) && n > 0) return Math.floor(n);
+    }
+    return 0;
+  }
+  function soulMainWinsAdjustFrom(harvests) {
+    const out = {};
+    const seen = {};
+    (Array.isArray(harvests) ? harvests : []).forEach(h => {
+      if (!h) return;
+      const ck = String(h.collectorKey || h.collector || '').trim().toLowerCase();
+      const tk = String(h.targetKey || h.target || '').trim().toLowerCase();
+      const dedupe = String(h.cycle) + '|' + ck + '|' + tk;
+      if (!ck || !tk || ck === tk || seen[dedupe]) return;
+      seen[dedupe] = true;
+      const amount = soulHarvestAmount(h);
+      if (!amount) return;
+      out[ck] = (out[ck] || 0) + amount;
+      out[tk] = (out[tk] || 0) - amount;
+    });
+    return out;
+  }
+  function displayMainWins(player, adjust) {
+    if (!player) return 0;
+    const raw = Math.max(0, Number(player.wins || 0));
+    if (player.winsEffective === true) return Math.floor(raw);
+    const key = String(player.winner || player.nickname || '').trim().toLowerCase();
+    const delta = Number(((adjust || soulMainWinsAdjust) || {})[key] || 0);
+    return Math.max(0, Math.floor(raw + delta));
+  }
+  function rankByDisplayMainWins(list, adjust) {
+    return (Array.isArray(list) ? list.slice() : [])
+      .sort((a, b) => (displayMainWins(b, adjust) - displayMainWins(a, adjust)) ||
+        (Number(a.rank || 9999) - Number(b.rank || 9999)))
+      .map((player, index) => ({ ...player, rank: index + 1 }));
+  }
+  function setSoulHarvests(harvests) {
+    const next = soulMainWinsAdjustFrom(harvests);
+    const changed = JSON.stringify(next) !== JSON.stringify(soulMainWinsAdjust);
+    soulMainWinsAdjust = next;
+    return changed;
+  }
+  /* MAIN-WINS-TRANSFER:END */
+  const SOUL_HARVESTS_CACHE_KEY = 'bv-soul-harvests-v1';
+  try {
+    const cachedHarvests = JSON.parse(localStorage.getItem(SOUL_HARVESTS_CACHE_KEY) || 'null');
+    if (Array.isArray(cachedHarvests)) setSoulHarvests(cachedHarvests);
+  } catch (_) {}
+  function refreshSoulMainWins(onChange) {
+    const post = window.WotanApp && window.WotanApp.apiPostAction;
+    if (typeof post !== 'function') return;
+    post({ action: 'getSoulCollectorState' }).then(state => {
+      if (!state || state.ok === false) return;
+      const harvests = [].concat(
+        Array.isArray(state.harvests) ? state.harvests : [],
+        state.harvestThisCycle ? [state.harvestThisCycle] : [],
+        (!Array.isArray(state.harvests) && state.harvest) ? [state.harvest] : []);
+      try { localStorage.setItem(SOUL_HARVESTS_CACHE_KEY, JSON.stringify(harvests)); } catch (_) {}
+      if (setSoulHarvests(harvests) && typeof onChange === 'function') onChange();
+    }).catch(() => {});
+  }
   Promise.all([
     fetch('https://quiet-credit-fb04.wotanrace.workers.dev/verified-drivers').then((r) => r.json()).catch(() => null),
     apiBase ? fetch(apiBase + '?action=claimedDrivers').then((r) => r.json()).catch(() => null) : Promise.resolve(null)
@@ -3494,14 +3573,14 @@
     function renderPodium() {
       if (!podiumMount) return;
       const d = state.data || { totalRaces: 0, ranking: [] };
-      const top3 = (d.ranking || []).filter(p => p && p.winner && !isBannedDriverName(p.winner)).slice(0, 3);
+      const top3 = rankByDisplayMainWins((d.ranking || []).filter(p => p && p.winner && !isBannedDriverName(p.winner))).slice(0, 3);
       const totalRacesCount = Math.max(0, Number(d.totalRaces || 0));
 
       const discordUrl = getDiscordServerUrl();
       podiumMount.innerHTML = top3.length
         ? `<div class="bv-podium-grid ${MOBILE_PODIUM_VERTICAL ? 'is-mob-vertical' : 'is-mob-horizontal'}">${top3.map(p => {
             const rCls = rankClass(p.rank);
-            const pct = totalRacesCount > 0 ? ((Number(p.wins || 0) / totalRacesCount) * 100).toFixed(0) : '0';
+            const pct = totalRacesCount > 0 ? ((displayMainWins(p) / totalRacesCount) * 100).toFixed(0) : '0';
             const prof = getDriverProfile(p.winner);
             const flagHtml = prof && (prof.nationality || prof.countryCode) ? renderFlagBadgeHtml(prof.nationality, prof.countryCode) : '?';
             const natCell = (prof && prof.nationality)
@@ -3525,7 +3604,7 @@
                 <div class="bv-podium-inner">
                   <div class="bv-podium-top">
                     <span class="bv-rank-badge ${rCls}">${esc(rankLabel(p.rank))}<span class="bv-rank-flag-dot" title="${esc((prof && prof.nationality) || 'Unknown nationality')}">${flagHtml}</span></span>
-                    <span class="bv-wins-chip">${esc(p.wins)} WINS · ${esc(pct)}%</span>
+                    <span class="bv-wins-chip">${esc(displayMainWins(p))} WINS · ${esc(pct)}%</span>
                   </div>
                   <div class="bv-podium-driver-row">
                     <span class="bv-trophy-box" aria-hidden="true">${trophySvg(p.rank)}</span>
@@ -3576,7 +3655,7 @@
         skullRows.sort((a, b) => {
           const aSkulls = getSkullCounts(a.winner), bSkulls = getSkullCounts(b.winner);
           return (bSkulls.goldSkulls - aSkulls.goldSkulls) || (bSkulls.silverSkulls - aSkulls.silverSkulls) || (bSkulls.bronzeSkulls - aSkulls.bronzeSkulls) ||
-            (Number(b.wins || 0) - Number(a.wins || 0)) || String(a.winner).localeCompare(String(b.winner));
+            (displayMainWins(b) - displayMainWins(a)) || String(a.winner).localeCompare(String(b.winner));
         });
         return skullRows.map((player, index) => ({ ...player, rank: index + 1 }));
       }
@@ -3599,19 +3678,24 @@
         return streakRows.map((player, index) => ({ ...player, rank: index + 1 }));
       }
       const q = String(state.filter || '').trim().toLowerCase();
+      if (state.sortBy !== 'doom' && state.sortBy !== 'recent' && state.sortBy !== 'bestTime') {
+        // TOTAL RANKING default: order + POS by displayed main wins (harvest
+        // overlay included), ranked before the search filter so a filtered
+        // row keeps its real position.
+        const ranked = rankByDisplayMainWins(source);
+        return q ? ranked.filter(p => String(p.winner).toLowerCase().includes(q)) : ranked;
+      }
       const base = source.filter(p => {
         if (!q) return true;
         return String(p.winner).toLowerCase().includes(q);
       });
       const out = base.slice();
       if (state.sortBy === 'doom') {
-        out.sort((a, b) => (getDoomSeasonWins(b) - getDoomSeasonWins(a)) || (Number(b.wins || 0) - Number(a.wins || 0)) || (Number(a.rank || 9999) - Number(b.rank || 9999)));
+        out.sort((a, b) => (getDoomSeasonWins(b) - getDoomSeasonWins(a)) || (displayMainWins(b) - displayMainWins(a)) || (Number(a.rank || 9999) - Number(b.rank || 9999)));
       } else if (state.sortBy === 'recent') {
-        out.sort((a, b) => (Number(b.lastAt || 0) - Number(a.lastAt || 0)) || (Number(b.wins || 0) - Number(a.wins || 0)));
+        out.sort((a, b) => (Number(b.lastAt || 0) - Number(a.lastAt || 0)) || (displayMainWins(b) - displayMainWins(a)));
       } else if (state.sortBy === 'bestTime') {
-        out.sort((a, b) => (parseRaceMs(a.bestTime) - parseRaceMs(b.bestTime)) || (Number(b.wins || 0) - Number(a.wins || 0)));
-      } else {
-        out.sort((a, b) => (Number(b.wins || 0) - Number(a.wins || 0)) || (Number(a.rank || 9999) - Number(b.rank || 9999)));
+        out.sort((a, b) => (parseRaceMs(a.bestTime) - parseRaceMs(b.bestTime)) || (displayMainWins(b) - displayMainWins(a)));
       }
       return out;
     }
@@ -3987,7 +4071,7 @@ ${streaksMode
               const doomTier = doomRatio >= 0.85 ? 5 : doomRatio >= 0.65 ? 4 : doomRatio >= 0.45 ? 3 : doomRatio >= 0.22 ? 2 : doomWins > 0 ? 1 : 0;
               const doomSparksHtml = r <= 10 ? renderDoomTableSparks(doomFillW, doomRatio) : '';
               const showDoomSkull = top3DoomProbSet.has(String(p.winner || '').trim().toLowerCase());
-              const sharePct = totalRacesCount > 0 ? ((Number(p.wins || 0) / totalRacesCount) * 100).toFixed(1) + '%' : '--';
+              const sharePct = totalRacesCount > 0 ? ((displayMainWins(p) / totalRacesCount) * 100).toFixed(1) + '%' : '--';
               const skullCounts = getSkullCounts(p.winner);
               const prof = getDriverProfile(p.winner);
               const flagBadge = prof && (prof.nationality || prof.countryCode)
@@ -4013,7 +4097,7 @@ ${streaksMode
                   <td class="bv-table-prof-td bv-td-car">${carTdHtml}</td>
                   ${!skullsMode && !streaksMode ? `<td class="bv-td-wins">
                     <div class="bv-win-trophy-wrap">
-                      <span class="bv-mono">${esc(p.wins)}</span>
+                      <span class="bv-mono">${esc(displayMainWins(p))}</span>
                       ${buildRankTrophyHtml(r, false)}
                     </div>
                   </td>
@@ -4143,7 +4227,7 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
                     <span class="bv-mob-nat">${flagDotHtml}</span>
                     <button type="button" class="bv-mob-driver bv-player-profile-trigger" data-player-profile="${esc(p.winner)}" title="Open ${esc(p.winner)} profile">${esc(p.winner)}</button>
                     <span class="bv-mob-car-col">${carCellHtml}</span>
-                    ${skullsMode ? `<span class="bv-mob-skull is-gold"><span class="bv-skull-emoji is-gold" aria-hidden="true">💀</span> ${esc(displaySkullCount(skullCounts.goldSkulls))}</span><span class="bv-mob-skull is-silver"><span class="bv-skull-emoji is-silver" aria-hidden="true">💀</span> ${esc(displaySkullCount(skullCounts.silverSkulls))}</span><span class="bv-mob-skull is-bronze"><span class="bv-skull-emoji is-bronze" aria-hidden="true">💀</span> ${esc(displaySkullCount(skullCounts.bronzeSkulls))}</span>` : `<span class="bv-mob-wins bv-mono">${esc(p.wins)}${buildRankTrophyHtml(r, true)}</span><span class="bv-mob-doom bv-mono" style="--doom-prox:${mDoomRatio.toFixed(3)}"><em>${esc(mDoomWins)}</em>${showMobDoomSkull ? buildTableDoomSkullHtml('xs') : ''}</span>`}
+                    ${skullsMode ? `<span class="bv-mob-skull is-gold"><span class="bv-skull-emoji is-gold" aria-hidden="true">💀</span> ${esc(displaySkullCount(skullCounts.goldSkulls))}</span><span class="bv-mob-skull is-silver"><span class="bv-skull-emoji is-silver" aria-hidden="true">💀</span> ${esc(displaySkullCount(skullCounts.silverSkulls))}</span><span class="bv-mob-skull is-bronze"><span class="bv-skull-emoji is-bronze" aria-hidden="true">💀</span> ${esc(displaySkullCount(skullCounts.bronzeSkulls))}</span>` : `<span class="bv-mob-wins bv-mono">${esc(displayMainWins(p))}${buildRankTrophyHtml(r, true)}</span><span class="bv-mob-doom bv-mono" style="--doom-prox:${mDoomRatio.toFixed(3)}"><em>${esc(mDoomWins)}</em>${showMobDoomSkull ? buildTableDoomSkullHtml('xs') : ''}</span>`}
                     <span class="bv-mob-time bv-mono">${formatRaceTimeHtml(p.bestTime)}</span>
                     <span class="bv-mob-prize bv-prize bv-bounty-val" title="${esc(skullsMode ? skullCounts.totalBounty : (p.totalPrize || compactPrize))}">${bountyHtml(skullsMode ? formatCompactMoney(skullCounts.totalBountyValue) : compactPrize, bountyValueOf(p) / maxBountyValue)}</span>
                     <span class="bv-mob-rep"><button type="button" class="bv-report-btn is-mini" data-report-driver="${esc(p.winner)}" data-report-race-id="${esc(rIdStr)}" data-report-race-num="${esc(rNum)}" aria-label="Report ${esc(p.winner)}">${reportIconSvg}</button></span>
@@ -4680,6 +4764,9 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
       window.setInterval(refreshStreakRanking, 30 * 1000);
       refreshCarRanking();
       window.setInterval(refreshCarRanking, 30 * 1000);
+      const rerenderMainWins = () => { if (state.data) { renderPodium(); renderRankingViews(); } };
+      refreshSoulMainWins(rerenderMainWins);
+      window.setInterval(() => refreshSoulMainWins(rerenderMainWins), 5 * 60 * 1000);
       createLiveFeedClient(
         (rawPayload, source, timerPayload, serverNowMs) => {
           if (timerPayload && timerPayload.source === 'live-quick' &&
