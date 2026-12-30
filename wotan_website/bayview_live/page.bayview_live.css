@@ -6649,3 +6649,113 @@ button.bv-flag-sq.bv-country-flag-btn:hover,button.bv-flag-sq.bv-country-flag-bt
 .bv-collected-chip:hover,.bv-collected-chip:focus-visible{background:#26281f;color:#f4f1e6;outline:none}
 .bv-mob-driver-wrap{display:inline-flex;align-items:center;gap:5px;min-width:0}
 .bv-mob-driver-wrap .bv-collected-chip{font-size:7.5px;padding:1px 5px}
+
+/* ===== REPORT-SKULL (owner order 2026-12-30 20:10) =====
+   Collector/immortal row: black skull button in the REPORT column
+   (same doom_skull_sm.webp stage as beside his name) + fullscreen
+   green-skull jumpscare (AFX-SKULL copied verbatim from
+   cemetery/index.html below) + exact phrase. Append-only. */
+.bv-immortal-skull-btn {
+  padding: 2px 7px;
+  background: #020604;
+  border-color: rgba(57, 255, 20, 0.45);
+  color: #a7ff8a;
+}
+.bv-immortal-skull-btn:hover {
+  background: rgba(22, 163, 74, 0.22);
+  border-color: #39ff14;
+  color: #eaffdf;
+}
+.bv-immortal-skull-btn:focus-visible {
+  outline: 2px solid #39ff14;
+  outline-offset: 2px;
+}
+.bv-immortal-skull-btn .bv-doom-skull-stage { --sk-sz: 26px; flex: 0 0 auto; }
+.bv-immortal-skull-btn .bv-doom-skull-img {
+  width: 26px;
+  height: 26px;
+  object-fit: contain;
+  filter: drop-shadow(0 0 6px rgba(57, 255, 20, 0.85));
+}
+.bv-immortal-skull-btn.is-mini { padding: 0; }
+.bv-immortal-skull-btn.is-mini .bv-doom-skull-stage { --sk-sz: 20px; }
+.bv-immortal-skull-btn.is-mini .bv-doom-skull-img { width: 20px; height: 20px; }
+.bv-immortal-jumpscare {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483647;
+  background: #000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 18px;
+  overflow: hidden;
+  touch-action: none;
+  cursor: pointer;
+  outline: none;
+}
+.bv-immortal-static-skull {
+  width: min(38vmin, 320px);
+  height: auto;
+  filter: drop-shadow(0 0 26px rgba(57, 255, 106, 0.55));
+}
+.bv-immortal-phrase {
+  position: relative;
+  z-index: 2;
+  text-align: center;
+  padding: 0 16px;
+  opacity: 0;
+  pointer-events: none;
+  user-select: none;
+}
+.bv-immortal-jumpscare.is-phrase .bv-immortal-phrase {
+  opacity: 1;
+  animation: bvImmortalPhraseSlam 0.45s cubic-bezier(0.16, 1.4, 0.3, 1) 1;
+}
+@keyframes bvImmortalPhraseSlam {
+  0% { transform: scale(1.6); filter: blur(6px); }
+  60% { transform: scale(0.97); filter: blur(0); }
+  100% { transform: scale(1); }
+}
+.bv-immortal-phrase-main {
+  font-family: var(--font-display, 'Orbitron', sans-serif);
+  font-weight: 900;
+  font-size: clamp(2rem, 8vw, 5.2rem);
+  letter-spacing: 0.08em;
+  line-height: 1.05;
+  color: #39ff14;
+  text-shadow: 0 0 12px rgba(57, 255, 20, 0.9), 0 0 42px rgba(57, 255, 20, 0.55), 0 0 110px rgba(22, 163, 74, 0.5);
+}
+.bv-immortal-phrase-sub {
+  margin-top: 14px;
+  font-family: var(--font-display, 'Orbitron', sans-serif);
+  font-weight: 700;
+  font-size: clamp(0.95rem, 3vw, 1.6rem);
+  letter-spacing: 0.22em;
+  color: #d6ffcf;
+  text-shadow: 0 0 10px rgba(57, 255, 20, 0.7);
+}
+@media (prefers-reduced-motion: reduce) {
+  .bv-immortal-jumpscare.is-phrase .bv-immortal-phrase { animation: none; }
+}
+/* AFX-SKULL copied verbatim from cemetery/index.html (altar green skull). */
+  .afx-skull-stage{position:fixed;inset:0;z-index:9990;pointer-events:none;overflow:hidden;
+    display:flex;align-items:center;justify-content:center}
+  .afx-skull-shake{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;will-change:transform}
+  .afx-skull-shake.afx-shaking{animation:afx-shake .42s linear 1}
+  @keyframes afx-shake{
+    0%,100%{transform:translate(0,0)}15%{transform:translate(-5px,2px)}30%{transform:translate(4px,-3px)}
+    45%{transform:translate(-3px,-2px)}60%{transform:translate(3px,2px)}75%{transform:translate(-2px,1px)}90%{transform:translate(1px,-1px)}}
+  .afx-skull-halo{position:absolute;width:min(88vmin,760px);height:min(88vmin,760px);border-radius:50%;
+    background:radial-gradient(circle,rgba(57,255,106,.34) 0%,rgba(24,180,70,.16) 42%,transparent 68%);
+    opacity:0;will-change:opacity,transform}
+  .afx-skull-wrap{position:relative;width:min(62vmin,540px);aspect-ratio:1;opacity:0;will-change:transform,opacity,filter}
+  .afx-skull-img{width:100%;height:100%;display:block;
+    filter:drop-shadow(0 0 26px rgba(57,255,106,.55)) drop-shadow(0 0 90px rgba(20,200,80,.35))}
+  .afx-skull-eye{position:absolute;width:17%;height:13%;border-radius:50%;opacity:0;mix-blend-mode:screen;
+    background:radial-gradient(circle,#eaffef 0%,#5cff8f 34%,rgba(57,255,106,.55) 58%,transparent 74%);
+    filter:blur(2px);will-change:opacity,transform}
+  .afx-skull-eye-l{left:28%;top:44.5%}
+  .afx-skull-eye-r{right:28%;top:44.5%}
+  .afx-skull-canvas{position:absolute;inset:0;width:100%;height:100%}

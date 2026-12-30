@@ -4295,6 +4295,248 @@
       return `<span class="bv-soul-collector-name" title="SOUL COLLECTOR - INFERNAL until race ${esc(until)}"><span class="bv-soul-collector-text">${esc(name)}</span><span class="bv-soul-particles" aria-hidden="true">${particles}</span>${buildTableDoomSkullHtml(sizeKey)}</span>`;
     }
 
+
+    /* REPORT-SKULL (owner order 2026-12-30 20:10): the soul collector /
+       immortal (Kireee today, derived from the harvest via
+       isSoulCollectorName -- same source that paints the green row and
+       the black skull beside his name, no hardcode, fail-closed) has no
+       REPORT button: the same black skull (buildTableDoomSkullHtml,
+       doom_skull_sm.webp + eye smoke) sits in the REPORT column instead.
+       Clicking it plays a fast fullscreen jumpscare of the altar green
+       skull (AFX-SKULL copied verbatim from cemetery/index.html,
+       doom_skull_lg.webp + particles) and then the exact phrase
+       "HELL BELONGS TO ME / - this player is immortal -". Closes on its
+       own, on ESC, or on click; focus returns to the skull button.
+       The large skull asset loads only on hover/focus/click. No sound:
+       the altar FX has none to reuse. Every other player keeps the
+       byte-identical REPORT button. */
+    function buildReportOrImmortalHtml(name, raceId, raceNum, soulState, mini, reportIconSvg) {
+      if (isSoulCollectorName(name, soulState)) {
+        const label = esc(name) + ' is immortal. Hell belongs to me.';
+        return `<button type="button" class="bv-report-btn bv-immortal-skull-btn${mini ? ' is-mini' : ''}" data-immortal-skull="${esc(name)}" title="HELL BELONGS TO ME" aria-label="${label}" aria-haspopup="dialog">${buildTableDoomSkullHtml(mini ? 'xs' : 'sm')}</button>`;
+      }
+      return mini
+        ? `<button type="button" class="bv-report-btn is-mini" data-report-driver="${esc(name)}" data-report-race-id="${esc(raceId)}" data-report-race-num="${esc(raceNum)}" aria-label="Report ${esc(name)}">${reportIconSvg}</button>`
+        : `<button type="button" class="bv-report-btn" data-report-driver="${esc(name)}" data-report-race-id="${esc(raceId)}" data-report-race-num="${esc(raceNum)}" title="Report ${esc(name)}" aria-label="Report ${esc(name)}">${reportIconSvg}</button>`;
+    }
+
+    function immortalSkullLgSrc() {
+      const prefix = (window.WotanApp && typeof window.WotanApp.getRootPrefix === 'function' && window.WotanApp.getRootPrefix()) || '../';
+      return prefix + 'assets/licenses/doom_skull_lg.webp';
+    }
+    let immortalSkullPreloaded = false;
+    function preloadImmortalSkull() {
+      if (immortalSkullPreloaded) return;
+      immortalSkullPreloaded = true;
+      const img = new Image();
+      img.src = immortalSkullLgSrc();
+    }
+
+    let immortalJumpscare = null; // { overlay, btn, name, timers[], onKey }
+    function closeImmortalJumpscare() {
+      if (!immortalJumpscare) return;
+      const cur = immortalJumpscare;
+      immortalJumpscare = null;
+      cur.timers.forEach(t => clearTimeout(t));
+      document.removeEventListener('keydown', cur.onKey, true);
+      if (typeof bvPlayGreenSkull.cancel === 'function') bvPlayGreenSkull.cancel();
+      if (cur.overlay.parentNode) cur.overlay.parentNode.removeChild(cur.overlay);
+      // Focus back to the skull button; a rerender may have replaced it.
+      let target = (cur.btn && cur.btn.isConnected) ? cur.btn : null;
+      if (!target && cur.name) {
+        document.querySelectorAll('[data-immortal-skull]').forEach(el => {
+          if (!target && el.getAttribute('data-immortal-skull') === cur.name) target = el;
+        });
+      }
+      if (target && typeof target.focus === 'function') target.focus({ preventScroll: true });
+    }
+    function openImmortalJumpscare(btn) {
+      if (immortalJumpscare) return;
+      preloadImmortalSkull();
+      const reduced = Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+      const overlay = document.createElement('div');
+      overlay.className = 'bv-immortal-jumpscare' + (reduced ? ' is-reduced' : '');
+      overlay.setAttribute('role', 'alertdialog');
+      overlay.setAttribute('aria-modal', 'true');
+      overlay.setAttribute('aria-label', 'HELL BELONGS TO ME - this player is immortal -');
+      overlay.tabIndex = -1;
+      overlay.innerHTML =
+        (reduced ? '<img class="bv-immortal-static-skull" alt="" src="' + esc(immortalSkullLgSrc()) + '">' : '') +
+        '<div class="bv-immortal-phrase" aria-hidden="true">' +
+          '<div class="bv-immortal-phrase-main">HELL BELONGS TO ME</div>' +
+          '<div class="bv-immortal-phrase-sub">- this player is immortal -</div>' +
+        '</div>';
+      document.body.appendChild(overlay);
+      const cur = { overlay, btn, name: btn ? (btn.getAttribute('data-immortal-skull') || '') : '', timers: [], onKey: null };
+      immortalJumpscare = cur;
+      cur.onKey = ev => {
+        if (ev.key === 'Escape') { ev.preventDefault(); ev.stopPropagation(); closeImmortalJumpscare(); }
+      };
+      document.addEventListener('keydown', cur.onKey, true);
+      overlay.addEventListener('click', () => closeImmortalJumpscare());
+      overlay.addEventListener('wheel', ev => ev.preventDefault(), { passive: false });
+      overlay.addEventListener('touchmove', ev => ev.preventDefault(), { passive: false });
+      overlay.focus({ preventScroll: true });
+      const showPhrase = () => {
+        if (immortalJumpscare !== cur) return;
+        overlay.classList.add('is-phrase');
+        cur.timers.push(setTimeout(closeImmortalJumpscare, 2400));
+      };
+      if (reduced) {
+        // No violent jumpscare: static skull + phrase, no shake/flash.
+        showPhrase();
+      } else {
+        bvPlayGreenSkull({ container: overlay, duration: 1600, skullSrc: immortalSkullLgSrc(), particles: 120 })
+          .then(showPhrase);
+        // Safety net: never trap the page if the FX promise stalls.
+        cur.timers.push(setTimeout(() => { if (immortalJumpscare === cur && !overlay.classList.contains('is-phrase')) showPhrase(); }, 2600));
+      }
+    }
+
+    /* AFX-SKULL copied verbatim from cemetery/index.html (altar sacrifice
+       green skull + particles); only renamed, see work/patch.py. */
+    var playing = null; // in-flight promise (re-entry guard)
+
+    function easeOutCubic(t){return 1-Math.pow(1-t,3);}
+    function easeInCubic(t){return t*t*t;}
+    function clamp01(t){return t<0?0:t>1?1:t;}
+
+    /**
+     * bvPlayGreenSkull(opts) -> Promise<void>
+     * Stage t~=4.2-6.5s of the sacrifice sequence. Resolves AFTER the skull
+     * recedes and all DOM/canvas is removed, so the caller can fire the Xbox
+     * toast right after:  await bvPlayGreenSkull(); showInfernalToast();
+     * opts: { container= document.body, duration=2300 (ms),
+     *         skullSrc (required), particles=120 (hard cap 120) }
+     */
+    function bvPlayGreenSkull(opts){
+      if(playing) return playing;
+      opts = opts || {};
+      var container = opts.container || document.body;
+      var duration  = Math.max(900, opts.duration || 2300);
+      var maxParts  = Math.min(120, Math.max(0, opts.particles == null ? 120 : opts.particles));
+      var reduced   = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if(reduced){ duration = Math.min(duration, 1400); maxParts = Math.min(maxParts, 40); }
+
+      playing = new Promise(function(resolve){
+        var stage = document.createElement("div");
+        stage.className = "afx-skull-stage";
+        stage.setAttribute("aria-hidden","true");
+        stage.innerHTML =
+          '<div class="afx-skull-shake">' +
+            '<div class="afx-skull-halo"></div>' +
+            '<div class="afx-skull-wrap">' +
+              '<img class="afx-skull-img" alt="" src="' + opts.skullSrc + '">' +
+              '<div class="afx-skull-eye afx-skull-eye-l"></div>' +
+              '<div class="afx-skull-eye afx-skull-eye-r"></div>' +
+            '</div>' +
+          '</div>' +
+          '<canvas class="afx-skull-canvas"></canvas>'; // particles fly IN FRONT of the skull
+        container.appendChild(stage);
+
+        var canvas = stage.querySelector(".afx-skull-canvas");
+        var shake  = stage.querySelector(".afx-skull-shake");
+        var halo   = stage.querySelector(".afx-skull-halo");
+        var wrap   = stage.querySelector(".afx-skull-wrap");
+        var eyes   = stage.querySelectorAll(".afx-skull-eye");
+        var ctx    = canvas.getContext("2d");
+        var W=0,H=0,dpr=1;
+        function sizeCanvas(){
+          dpr = Math.min(window.innerWidth <= 900 ? 1.25 : 1.5, window.devicePixelRatio || 1);
+          W = stage.clientWidth; H = stage.clientHeight;
+          canvas.width = Math.round(W*dpr); canvas.height = Math.round(H*dpr);
+          ctx.setTransform(dpr,0,0,dpr,0,0);
+        }
+        sizeCanvas();
+        window.addEventListener("resize", sizeCanvas);
+
+        // ---- particles: one radial burst + rising embers, additive green ----
+        var COLORS = ["#39ff6a","#5cff8f","#7dff9a","#b6ffd0","#18c84e"];
+        var parts = [], spawned = 0;
+        function spawnBurst(n, cx, cy, born){
+          for(var i=0;i<n && spawned<maxParts;i++,spawned++){
+            var a = Math.random()*Math.PI*2, sp = 90 + Math.random()*380, off = 12+Math.random()*80;
+            parts.push({x:cx+Math.cos(a)*off,y:cy+Math.sin(a)*off,vx:Math.cos(a)*sp,vy:Math.sin(a)*sp - 60,
+              born:born,ttl:1.2+Math.random()*1.2,r:1.4+Math.random()*3.0,
+              c:COLORS[(Math.random()*COLORS.length)|0],ember:false,ph:Math.random()*6.28});
+          }
+        }
+        function spawnEmber(cx, cy, spread, born){
+          if(spawned>=maxParts) return; spawned++;
+          parts.push({x:cx+(Math.random()-.5)*spread,y:cy+(Math.random()-.5)*spread*.5,
+            vx:(Math.random()-.5)*36,vy:-(50+Math.random()*110),
+            born:born,ttl:1.3+Math.random()*1.3,r:1.1+Math.random()*2.4,
+            c:COLORS[(Math.random()*COLORS.length)|0],ember:true,ph:Math.random()*6.28});
+        }
+
+        var start = performance.now(), last = start, raf = 0, burstDone=false, shakeDone=false, emberAcc=0;
+        // phase boundaries as fractions of duration (2300ms default):
+        // rise 0-.20 | settle+shake .20-.39 | eyes ignite .22-.40 | hold -.74 | recede .74-1
+        function frame(now){
+          var t = (now-start)/duration, dt = Math.min(.033,(now-last)/1000); last = now;
+          if(t>=1){ cleanup(); resolve(); return; }
+          var cx=W/2, cy=H/2;
+
+          // skull transform
+          var scale, ty, op;
+          if(t<.20){ var k=easeOutCubic(t/.20); scale=.5+.58*k; ty=(1-k)*13; op=k; }              // rise from altar, overshoot
+          else if(t<.30){ var k2=easeOutCubic((t-.20)/.10); scale=1.08-.08*k2; ty=0; op=1; }        // settle to 1.0
+          else if(t<.74){ scale=1+Math.sin(now/280)*.012; ty=Math.sin(now/620)*.6; op=1; }           // breathing hold
+          else { var k3=easeInCubic((t-.74)/.26); scale=1-.18*k3; ty=-4.5*k3; op=1-k3; }            // recede up, fade
+          wrap.style.opacity = op.toFixed(3);
+          wrap.style.transform = "translateY("+ty.toFixed(2)+"vh) scale("+scale.toFixed(3)+")";
+          wrap.style.filter = "brightness("+(t<.2 ? .55+.75*easeOutCubic(t/.2) : 1.3-.3*clamp01((t-.2)/.25)).toFixed(3)+")";
+
+          // halo glow pulse
+          var pulse = .72 + Math.sin(now/240)*.28;
+          halo.style.opacity = (op*pulse).toFixed(3);
+          halo.style.transform = "scale("+(scale*(0.92+pulse*.14)).toFixed(3)+")";
+
+          // eyes ignite with flicker, stay lit until recede
+          var eyeK = clamp01((t-.22)/.18);
+          var flick = eyeK<1 ? (Math.random()<.35 ? .25 : 1) : .88+Math.sin(now/170)*.12;
+          for(var e=0;e<eyes.length;e++){
+            eyes[e].style.opacity = (eyeK*flick*op).toFixed(3);
+            eyes[e].style.transform = "scale("+(0.6+0.55*easeOutCubic(eyeK)).toFixed(3)+")";
+          }
+
+          if(!burstDone && t>=.06){ burstDone=true; spawnBurst(Math.round(maxParts*.62), cx, cy, now-start); }
+          if(!shakeDone && t>=.20){ shakeDone=true; if(!reduced) shake.classList.add("afx-shaking"); }
+          if(t>.10 && t<.80){ emberAcc += dt*46; while(emberAcc>=1){ emberAcc--; spawnEmber(cx, cy+H*.16, Math.min(W,H)*.42, now-start); } }
+
+          // draw particles
+          ctx.clearRect(0,0,W,H);
+          ctx.globalCompositeOperation = "lighter";
+          for(var i=parts.length-1;i>=0;i--){
+            var p=parts[i]; p.life=((now-start)-p.born)/1000;
+            if(p.life>=p.ttl){ parts.splice(i,1); continue; }
+            if(!p.ember){ p.vx*=(1-1.9*dt); p.vy=p.vy*(1-1.9*dt)-46*dt; } // burst brakes, drifts up
+            p.x += p.vx*dt + Math.sin(now/300+p.ph)*14*dt;
+            p.y += p.vy*dt;
+            var fade = 1-p.life/p.ttl, tw = .65+.35*Math.sin(now/90+p.ph*3);
+            ctx.fillStyle = p.c;
+            ctx.globalAlpha = Math.max(0, fade*tw*op*.28);
+            ctx.beginPath(); ctx.arc(p.x,p.y,p.r*2.7*(0.6+fade*.7),0,6.2832); ctx.fill();
+            ctx.globalAlpha = Math.max(0, Math.min(1,fade*1.5)*tw*op);
+            ctx.beginPath(); ctx.arc(p.x,p.y,p.r*(0.6+fade*.7),0,6.2832); ctx.fill();
+          }
+          ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+          raf = requestAnimationFrame(frame);
+        }
+        function cleanup(){
+          cancelAnimationFrame(raf);
+          window.removeEventListener("resize", sizeCanvas);
+          ctx.clearRect(0,0,W,H);
+          if(stage.parentNode) stage.parentNode.removeChild(stage);
+          playing = null;
+        }
+        bvPlayGreenSkull.cancel = function(){ if(playing){ cleanup(); resolve(); } };
+        raf = requestAnimationFrame(frame);
+      });
+      return playing;
+    }
+    bvPlayGreenSkull.cancel = function(){};
+
     function buildDoomTrophyHtml(ratio) {
       const t = Math.max(0, Math.min(1, Number(ratio) || 0));
       const r = Math.round(24 + t * (57 - 24));
@@ -4635,7 +4877,7 @@ ${streaksMode
                   <td class="bv-mono bv-td-recent-time bv-time-cell">${esc(formatRaceTime(race.winnerTime))}</td>
                   <td class="bv-mono bv-td-lastwin">${renderUtcTimeNode(race.finishedAt || race.updatedAt, { seconds: false, tabularClock: true })}</td>
                   <td class="bv-prize">${esc(formatMoney(race.winnerPrize || '$0'))}</td>
-                  <td class="bv-report-td"><button type="button" class="bv-report-btn" data-report-driver="${esc(winner)}" data-report-race-id="${esc(raceId)}" data-report-race-num="${esc(reportRaceNum)}" title="Report ${esc(winner)}" aria-label="Report ${esc(winner)}">${reportIconSvg}</button></td>
+                  <td class="bv-report-td">${buildReportOrImmortalHtml(winner, raceId, reportRaceNum, soulState, false, reportIconSvg)}</td>
                 </tr>`;
               }
               if (streaksMode) {
@@ -4659,7 +4901,7 @@ ${streaksMode
                   <td class="bv-mono bv-streak-current ${streak.currentStreak ? 'is-active' : ''}">${esc(currentLabel)}</td>
                   <td class="bv-mono bv-streak-best">${esc(bestLabel)}<small>#${esc(streak.recordStartRaceNumber || '—')}–#${esc(streak.recordEndRaceNumber || '—')}</small></td>
                   <td class="bv-mono bv-td-lastwin">${renderUtcTimeNode(streak.lastWinAt, { seconds: false, tabularClock: true })}</td>
-                  <td class="bv-report-td"><button type="button" class="bv-report-btn" data-report-driver="${esc(p.winner)}" data-report-race-id="${esc(raceId)}" data-report-race-num="${esc(raceNum)}" title="Report ${esc(p.winner)}" aria-label="Report ${esc(p.winner)}">${reportIconSvg}</button></td>
+                  <td class="bv-report-td">${buildReportOrImmortalHtml(p.winner, raceId, raceNum, soulState, false, reportIconSvg)}</td>
                 </tr>`;
               }
               const r = Number(p.rank || 0);
@@ -4720,7 +4962,7 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
                   ${!skullsMode && !streaksMode ? `<td class="bv-mono bv-td-lastwin">${renderUtcTimeNode(p.lastAt, { seconds: false, tabularClock: true })}</td>` : ''}
                   <td class="bv-prize bv-bounty-val">${bountyHtml(skullsMode ? formatMoney(skullCounts.totalBountyValue || skullCounts.totalBounty) : formatMoney(p.totalPrizeValue || p.totalPrize), bountyValueOf(p) / maxBountyValue)}</td>
                   <td class="bv-report-td">
-                    <button type="button" class="bv-report-btn" data-report-driver="${esc(p.winner)}" data-report-race-id="${esc(rIdStr)}" data-report-race-num="${esc(rNum)}" title="Report ${esc(p.winner)}" aria-label="Report ${esc(p.winner)}">${reportIconSvg}</button>
+                    ${buildReportOrImmortalHtml(p.winner, rIdStr, rNum, soulState, false, reportIconSvg)}
                   </td>
                 </tr>
               `;
@@ -4791,7 +5033,7 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
                     <span class="bv-mono bv-recent-diff ${diffClass}">${esc(diffText)}</span>
                     <span class="bv-mob-wins bv-mono">${esc(race.winnerTime || '--')}</span><span class="bv-mob-time bv-mono">${timeText}</span>
                     <span class="bv-mob-prize bv-prize">${esc(formatCompactMoney(String(race.winnerPrize || '').replace(/[^0-9.-]/g, '')))}</span>
-                    <span class="bv-mob-rep"><button type="button" class="bv-report-btn is-mini" data-report-driver="${esc(winner)}" data-report-race-id="${esc(raceId)}" data-report-race-num="${esc(reportRaceNum)}" aria-label="Report ${esc(winner)}">${reportIconSvg}</button></span>
+                    <span class="bv-mob-rep">${buildReportOrImmortalHtml(winner, raceId, reportRaceNum, soulState, true, reportIconSvg)}</span>
                   </div>`;
                 }
                 if (streaksMode) {
@@ -4831,7 +5073,7 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
                     ${skullsMode ? `<span class="bv-mob-skull is-gold"><span class="bv-skull-emoji is-gold" aria-hidden="true">💀</span> ${esc(displaySkullCount(skullCounts.goldSkulls))}</span><span class="bv-mob-skull is-silver"><span class="bv-skull-emoji is-silver" aria-hidden="true">💀</span> ${esc(displaySkullCount(skullCounts.silverSkulls))}</span><span class="bv-mob-skull is-bronze"><span class="bv-skull-emoji is-bronze" aria-hidden="true">💀</span> ${esc(displaySkullCount(skullCounts.bronzeSkulls))}</span>` : `<span class="bv-mob-wins bv-mono">${esc(displayMainWins(p))}${buildRankTrophyHtml(r, true, !skullsMode && isSoulCollectorName(p.winner, soulState))}</span>${hideDoomColumn ? '' : `<span class="bv-mob-doom bv-mono" style="--doom-prox:${mDoomRatio.toFixed(3)}"><em>${esc(mDoomWins)}</em>${showMobDoomSkull ? buildTableDoomSkullHtml('xs') : ''}</span>`}`}
                     <span class="bv-mob-time bv-mono">${formatRaceTimeHtml(p.bestTime)}</span>
                     <span class="bv-mob-prize bv-prize bv-bounty-val" title="${esc(skullsMode ? skullCounts.totalBounty : (p.totalPrize || compactPrize))}">${bountyHtml(skullsMode ? formatCompactMoney(skullCounts.totalBountyValue) : compactPrize, bountyValueOf(p) / maxBountyValue)}</span>
-                    <span class="bv-mob-rep"><button type="button" class="bv-report-btn is-mini" data-report-driver="${esc(p.winner)}" data-report-race-id="${esc(rIdStr)}" data-report-race-num="${esc(rNum)}" aria-label="Report ${esc(p.winner)}">${reportIconSvg}</button></span>
+                    <span class="bv-mob-rep">${buildReportOrImmortalHtml(p.winner, rIdStr, rNum, soulState, true, reportIconSvg)}</span>
                   </div>
                 `;
               }).join('')}
@@ -5016,6 +5258,13 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
         openClaimProfileModal(claimBtn.getAttribute('data-claim-open') || '');
         return;
       }
+      const immortalBtn = ev.target && ev.target.closest ? ev.target.closest('[data-immortal-skull]') : null;
+      if (immortalBtn) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        openImmortalJumpscare(immortalBtn);
+        return;
+      }
       const reportBtn = ev.target && ev.target.closest ? ev.target.closest('[data-report-driver]') : null;
       if (reportBtn) {
         ev.preventDefault();
@@ -5062,10 +5311,14 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
     });
 
     appEl.addEventListener('mouseover', ev => {
+      if (ev.target && ev.target.closest && ev.target.closest('[data-immortal-skull]')) preloadImmortalSkull();
       const unkBtn = ev.target && ev.target.closest ? ev.target.closest('[data-claim-hover]') : null;
       if (unkBtn) {
         showFloatClaimPopover(unkBtn, unkBtn.getAttribute('data-claim-hover') || '');
       }
+    });
+    appEl.addEventListener('focusin', ev => {
+      if (ev.target && ev.target.closest && ev.target.closest('[data-immortal-skull]')) preloadImmortalSkull();
     });
     appEl.addEventListener('mouseout', ev => {
       const unkBtn = ev.target && ev.target.closest ? ev.target.closest('[data-claim-hover]') : null;
