@@ -180,6 +180,60 @@
   els.select.addEventListener('change', function () { selectVictim(els.select.value); });
   els.mortals.addEventListener('change', paint);
   els.immortals.addEventListener('change', paint);
+
+  // Fullscreen direct mode (top-level /cemetery/?altar=1): same backend
+  // actions as the profile (getSoulCollectorState / collectSoul), session
+  // from the site's stored login. Iframe mode still uses the parent bridge.
+  var directMode = (window.parent === window);
+  function directApi(payload) {
+    var url = String((window.WOTAN_CONFIG || {}).APPS_SCRIPT_URL || '');
+    if (!url) return Promise.resolve({ ok: false, error: 'SERVER NOT CONFIGURED.' });
+    return fetch(url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(payload) })
+      .then(function (r) { return r.json(); }).catch(function () { return { ok: false, error: 'SERVER UNREACHABLE.' }; });
+  }
+  function directToken() {
+    try { var s = JSON.parse(localStorage.getItem('wotan_vault_session_v1') || 'null'); return (s && s.sessionToken) || ''; } catch (_) { return ''; }
+  }
+  function loadDirectState() {
+    var token = directToken();
+    if (!token) { state.statusText = 'SIGN IN FIRST. ONLY THE DOOM MAY SACRIFICE.'; state.myTrophiesText = 'YOUR TROPHIES: SIGN IN FIRST'; paint(); return; }
+    directApi({ action: 'getSoulCollectorState', sessionToken: token }).then(function (st) {
+      if (!st || st.ok === false || !st.me) { state.statusText = 'SIGN IN FIRST. ONLY THE DOOM MAY SACRIFICE.'; paint(); return; }
+      var me = st.me, harvest = st.harvestThisCycle || st.harvest || null;
+      var raw = (st.top100 || st.targets || st.players || st.rows || []).concat(Array.isArray(st.immortalsOutsideTop100) ? st.immortalsOutsideTop100 : []);
+      state.rows = raw.map(function (r) {
+        var name = String((r && (r.nickname || r.name || r.display || r.target)) || '').trim();
+        var kind = String((r && (r.immortalKind || r.classification || r.tier || r.status || r.kind)) || '').toUpperCase();
+        return { name: name, rank: (r && Number.isInteger(Number(r.rank)) && Number(r.rank) >= 1) ? Number(r.rank) : null,
+          wins: Number(r && r.wins) || 0, doomSeasonWins: Number(r && r.doomSeasonWins) || 0, trophies: Number(r && r.trophies) || 0,
+          immortal: Boolean(r && (r.immortal === true || r.isImmortal === true || kind.indexOf('INFERNAL') !== -1 || kind.indexOf('VALHALLA') !== -1 || kind.indexOf('IMMORTAL') !== -1)),
+          kind: kind, isSelf: Boolean(r && (r.isSelf || r.isViewer)),
+          collectable: r && typeof r.collectable === 'boolean' ? r.collectable : null,
+          excommunicado: Boolean(window.WotanExcommGuard && window.WotanExcommGuard.isExcommunicado(name)) };
+      }).filter(function (r) { return r.name; });
+      var eligible = Boolean(me.eligible || me.canCollect);
+      state.worthy = Boolean(!harvest && (me.canCollect || (eligible && st.eventOpen !== false)) && !me.isInfernal && !me.isValhalla);
+      state.canCollect = state.worthy && !fx.settled;
+      state.statusOpen = state.worthy;
+      var missing = me.winsToTrigger != null ? Math.max(0, Number(me.winsToTrigger) || 0) : Math.max(0, 777 - (Number(me.doomSeasonWins) || 0));
+      state.statusText = harvest ? 'THE SOUL WAS ALREADY COLLECTED THIS CYCLE.'
+        : state.worthy ? 'YOU ARE THE DOOM. CHOOSE YOUR VICTIM.'
+        : 'YOU ARE NOT WORTHY. ONLY THE DOOM MAY SACRIFICE. ' + fmt(missing) + (missing === 1 ? ' WIN' : ' WINS') + ' MISSING.';
+      state.bannerText = state.statusText;
+      var self = state.rows.filter(function (r) { return r.isSelf; })[0];
+      state.myTrophiesText = self ? 'YOUR TROPHIES: ' + fmt(self.trophies) : 'YOUR TROPHIES: NOT IN THE TOP 100 LIST';
+      paint();
+    });
+  }
+  function directCollect(sel) {
+    directApi({ action: 'collectSoul', sessionToken: directToken(), target: sel.name, targetNickname: sel.name }).then(function (res) {
+      if (fx.phase !== 'waiting' || fx.target !== sel.name) return;
+      if (res && res.ok === true) {
+        var tr = res.trophiesAbsorbed != null ? res.trophiesAbsorbed : (res.absorbedTrophies != null ? res.absorbedTrophies : (res.trophies != null ? res.trophies : sel.trophies));
+        fxPlay({ ok: true, target: sel.name, trophies: tr });
+      } else fxFail(String((res && res.error) || 'THE SACRIFICE WAS REFUSED. NO SOUL WAS COLLECTED.'));
+    });
+  }
   function postParent(msg) {
     if (window.parent && window.parent !== window) window.parent.postMessage(msg, window.location.origin);
   }
@@ -201,7 +255,8 @@
         onYes: function () {
           if (fx.phase !== 'confirm' || fx.target !== sel.name) return;
           fx.phase = 'waiting'; paint();
-          postParent({ type: 'soul-altar-confirm-yes', target: sel.name });
+          if (directMode) directCollect(sel);
+          else postParent({ type: 'soul-altar-confirm-yes', target: sel.name });
           window.setTimeout(function () {
             if (fx.phase === 'waiting' && fx.target === sel.name) {
               fx.settled = true;
@@ -298,6 +353,7 @@
     }
   });
   paint();
+  if (directMode) loadDirectState();
   if (window.parent && window.parent !== window) {
     window.parent.postMessage({ type: 'soul-altar-ready' }, window.location.origin);
   }
@@ -1213,4 +1269,4 @@
 })();
 </script>
 <!-- ================= AFX-SKULL:END ================= -->
-<script src="../bayview_live/doom-calc-engine.js?v=20261224v3"></script><script src="../widgets/site-nav.js?v=20261226nav1"></script><script type="module" src="core.min.js?v=20261227cm33"></script></body></html>
+<script src="../profile/page.events.v20261209rules1.js?v=20261217pages1"></script><script src="../bayview_live/doom-calc-engine.js?v=20261224v3"></script><script src="../widgets/site-nav.js?v=20261226nav1"></script><script type="module" src="core.min.js?v=20261227cm33"></script></body></html>
