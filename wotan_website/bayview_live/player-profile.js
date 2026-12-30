@@ -723,12 +723,9 @@
   let soulHarvestsFromBackend = false;
   let soulHarvestsAt = 0;
   let soulHarvestsPromise = null;
-  let soulInfernals = null;
   try {
     const seedHarvests = JSON.parse(localStorage.getItem('bv-soul-harvests-v1') || 'null');
     if (Array.isArray(seedHarvests)) soulHarvests = seedHarvests;
-    const seedInfernals = JSON.parse(localStorage.getItem('bv-soul-infernals-v1') || 'null');
-    if (seedInfernals && typeof seedInfernals === 'object') soulInfernals = seedInfernals;
   } catch (_) {}
   function normalizeSoulHarvests(list) {
     const out = [];
@@ -753,58 +750,42 @@
     });
     return out;
   }
-  function soulHarvestPool(harvests) {
-    if (Array.isArray(harvests)) return harvests;
-    if (soulHarvestsFromBackend) return soulHarvests || [];
-    return [].concat(soulHarvests || [], (doomData && Array.isArray(doomData.harvests)) ? doomData.harvests : []);
-  }
   function damnedHarvestFor(name, harvests) {
     const key = String(name || '').trim().toLowerCase();
     if (!key) return null;
-    const mine = normalizeSoulHarvests(soulHarvestPool(harvests)).filter(h => h.target.toLowerCase() === key);
+    let pool;
+    if (Array.isArray(harvests)) pool = harvests;
+    else if (soulHarvestsFromBackend) pool = soulHarvests || [];
+    else pool = [].concat(soulHarvests || [], (doomData && Array.isArray(doomData.harvests)) ? doomData.harvests : []);
+    const mine = normalizeSoulHarvests(pool).filter(h => h.target.toLowerCase() === key);
     if (!mine.length) return null;
     mine.sort((a, b) => (b.cycle - a.cycle) || String(b.collectedAt).localeCompare(String(a.collectedAt)));
     return mine[0];
   }
-  /* INFERNAL-LICENSE: the collector of a recorded harvest IS an
-     INFERNAL (immortal, Tier 7) - generic for ANY collector, names
-     always from the harvest / backend infernals, never hardcoded.
-     This is what promotes the harvest winner off DIAMOND/MORTAL:
-     doom.json infernals alone never listed the real collector. */
-  function collectorHarvestsFor(name, harvests) {
-    const key = String(name || '').trim().toLowerCase();
-    if (!key) return [];
-    return normalizeSoulHarvests(soulHarvestPool(harvests))
-      .filter(h => h.collector.toLowerCase() === key)
-      .sort((a, b) => (a.cycle - b.cycle) || String(a.collectedAt).localeCompare(String(b.collectedAt)));
-  }
-  function normalizeSoulInfernals(raw) {
-    const out = {};
-    const add = (nick, info) => {
-      const n = String(nick || '').trim();
-      if (n) out[n.toLowerCase()] = (info && typeof info === 'object') ? info : { nickname: n };
-    };
-    if (Array.isArray(raw)) raw.forEach(x => {
-      if (typeof x === 'string') add(x);
-      else if (x && typeof x === 'object') add(x.nickname || x.name || x.collector || x.display, x);
-    });
-    else if (raw && typeof raw === 'object') Object.entries(raw).forEach(([k, v]) => {
-      if (v === false || v === null) return;
-      add((v && typeof v === 'object' && (v.nickname || v.name || v.display)) || k, v);
-    });
-    return out;
-  }
-  function isSoulInfernal(name, infernals) {
-    const key = String(name || '').trim().toLowerCase();
-    if (!key) return false;
-    const pool = infernals !== undefined ? normalizeSoulInfernals(infernals)
-      : (soulInfernals ? normalizeSoulInfernals(soulInfernals)
-        : normalizeSoulInfernals(doomData && doomData.infernals));
-    return Object.prototype.hasOwnProperty.call(pool, key);
-  }
   function damnedCollectorHref(collector) {
     const rootPrefix = (window.WotanApp && window.WotanApp.getRootPrefix && window.WotanApp.getRootPrefix()) || '../';
     return rootPrefix + 'bv/profiles/?player=' + encodeURIComponent(String(collector || '').trim());
+  }
+  function damnedCollectorGarageHref(collector) {
+    const rootPrefix = (window.WotanApp && window.WotanApp.getRootPrefix && window.WotanApp.getRootPrefix()) || '../';
+    return rootPrefix + 'bv/profiles/?player=' + encodeURIComponent(String(collector || '').trim()) + '&tab=garage';
+  }
+  /* COLLECTED status (owner order 2026-12-30): a harvested victim shows
+     COLLECTED wherever her status shows, and clicking it opens the
+     collector profile already on the GARAGE tab. Generic: collector and
+     victim always come from the recorded harvest. No harvest = null =
+     status exactly as before. Punitive/eternal statuses keep winning
+     over COLLECTED at each render site (EXCOMMUNICADO / TRICKSTER /
+     IMMORTAL / active DOOM), same override rule as the badges. */
+  function collectedStatusFor(name, harvests) {
+    const h = damnedHarvestFor(name, harvests);
+    if (!h) return null;
+    return { label: 'COLLECTED', collector: h.collector, cycle: h.cycle, href: damnedCollectorGarageHref(h.collector) };
+  }
+  function collectedStatusHtml(name) {
+    const c = collectedStatusFor(name);
+    if (!c) return '';
+    return `<a class="bv-mortal-chip is-collected" data-collected-collector="${esc(c.collector)}" href="${esc(c.href)}" title="Collected by ${esc(c.collector)}. Open ${esc(c.collector)} garage">COLLECTED</a>`;
   }
   function damnedSoulCard(name, harvest) {
     const h = harvest || damnedHarvestFor(name);
@@ -840,11 +821,7 @@
       soulHarvests = harvests;
       soulHarvestsFromBackend = true;
       soulHarvestsAt = Date.now();
-      if (state.infernals !== undefined) soulInfernals = normalizeSoulInfernals(state.infernals);
-      try {
-        localStorage.setItem('bv-soul-harvests-v1', JSON.stringify(harvests));
-        if (soulInfernals) localStorage.setItem('bv-soul-infernals-v1', JSON.stringify(soulInfernals));
-      } catch (_) {}
+      try { localStorage.setItem('bv-soul-harvests-v1', JSON.stringify(harvests)); } catch (_) {}
       return soulHarvests;
     }).catch(() => soulHarvests).finally(() => { if (soulHarvestsPromise === req) soulHarvestsPromise = null; });
     soulHarvestsPromise = req;
@@ -1587,8 +1564,6 @@
     if (social && social.infernal === true) return true;
     if (profileRecords && profileRecords.infernal === true) return true;
     if (doomData && doomData.infernals && key && Object.prototype.hasOwnProperty.call(doomData.infernals, key)) return true;
-    if (isSoulInfernal(name)) return true;
-    if (collectorHarvestsFor(name).length) return true;
     return false;
   }
   function hasValhallaStatus(name, profile) {
@@ -1693,17 +1668,17 @@
     const doom = hasDoomStatus(name, p);
     const infernal = hasInfernalStatus(name, p);
     const valhalla = hasValhallaStatus(name, p);
+    const collectedHarvest = (!doom && !infernal && !valhalla) ? damnedHarvestFor(name) : null;
     // Never flash VISA when Discord+Nation+Car are present and claimed state is not known yet.
     if (!doom && !infernal && !valhalla && (!excommData || (issued && (!hasKnownClaim || !continentalData || !khanData)))) {
-      return { tier: 'loading', issued: false, siteClaimed: false, continental: false, khan: false, doom: false, infernal: false, valhalla: false, statusLabel: 'SYNC', goldMultiplier: 1, hasDiscord, hasNation, hasCar, missing, code: '', discordId, discordHandle, nationality, car, name: String(p.nickname || name || '') };
+      return { tier: 'loading', issued: false, siteClaimed: false, continental: false, khan: false, doom: false, infernal: false, valhalla: false, statusLabel: collectedHarvest ? 'COLLECTED' : 'SYNC', collectedCollector: collectedHarvest ? collectedHarvest.collector : '', goldMultiplier: 1, hasDiscord, hasNation, hasCar, missing, code: '', discordId, discordHandle, nationality, car, name: String(p.nickname || name || '') };
     }
     const continental = issued && siteClaimed && hasContinentalTelemetry(name, p);
     const khan = continental && hasKhanStatus(name, p);
     const tier = doom ? 'doom' : (valhalla ? 'valhalla' : (infernal ? 'infernal' : (khan ? 'khan' : (continental ? 'continental' : (issued ? (siteClaimed ? 'diamond' : 'racer') : 'pending')))));
-    const statusLabel = tier === 'doom' ? 'DOOM' : (tier === 'valhalla' ? 'VALHALLA' : (tier === 'infernal' ? 'INFERNAL' : (tier === 'khan' ? 'KHAN' : (tier === 'continental' ? 'CONT.' : (tier === 'diamond' ? 'DIAMOND' : (tier === 'racer' ? 'VISA' : 'NONE'))))));
+    const statusLabel = collectedHarvest ? 'COLLECTED' : (tier === 'doom' ? 'DOOM' : (tier === 'valhalla' ? 'VALHALLA' : (tier === 'infernal' ? 'INFERNAL' : (tier === 'khan' ? 'KHAN' : (tier === 'continental' ? 'CONT.' : (tier === 'diamond' ? 'DIAMOND' : (tier === 'racer' ? 'VISA' : 'NONE')))))));
     const code = tier === 'doom' ? '-7 / WIN' : (tier === 'valhalla' ? 'IMMORTAL' : (tier === 'infernal' ? 'IMMUNE' : (issued ? ('WR-' + (discordId ? discordId.slice(-4) : String(p.nickname || name || '').replace(/[^a-z0-9]/gi, '').slice(-4).toUpperCase().padStart(4, '0'))) : '')));
-    const infernalHarvests = infernal ? collectorHarvestsFor(name) : [];
-    return { tier, issued, siteClaimed, continental, khan, doom, infernal, valhalla, statusLabel, goldMultiplier: 1, hasDiscord, hasNation, hasCar, missing, code, discordId, discordHandle, nationality, car, name: String(p.nickname || name || ''), infernalHarvests, soulsCaptured: infernalHarvests.length };
+    return { tier, issued, siteClaimed, continental, khan, doom, infernal, valhalla, statusLabel, collectedCollector: collectedHarvest ? collectedHarvest.collector : '', goldMultiplier: 1, hasDiscord, hasNation, hasCar, missing, code, discordId, discordHandle, nationality, car, name: String(p.nickname || name || '') };
   }
   function buildLicenseCardHtml(tier, opts) {
     const o = opts || {};
@@ -1798,8 +1773,8 @@
             <span class="bv-inf-embers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
             <div class="bv-lic-title">INFERNAL</div>
             <div class="bv-lic-name">${esc(labelName)}</div>
-            <div class="bv-lic-pill">${esc(o.pill || 'ETERNAL FLAME')}</div>
-            <div class="bv-lic-code">${esc(o.code || 'IMMUNE')}</div>
+            <div class="bv-lic-pill">ETERNAL FLAME</div>
+            <div class="bv-lic-code">IMMUNE</div>
           </div>
           <span class="bv-infernal-rig" aria-hidden="true">
             <img class="bv-infernal-frame-img f-base" src="/assets/licenses/infernal_skulls_frame.webp?v=20261223inf1" alt="" loading="eager">
@@ -1888,6 +1863,21 @@
           <div class="bv-lic-footer">WOTAN DMV</div>
         </article>`;
     }
+    if (tier === 'collected') {
+      const skullSvg = achievementIconSvg('skull');
+      return `<article class="bv-license-card is-collected"${tip ? ` title="${esc(tip)}"` : ''}>
+          <span class="bv-ach-slot" aria-hidden="true"></span>
+          <div class="bv-lic-inner">
+            <span class="bv-lic-watermark" aria-hidden="true">${skullSvg}</span>
+            <div class="bv-lic-title">COLLECTED</div>
+            <div class="bv-lic-emblem">${skullSvg}</div>
+            <div class="bv-lic-name">${esc(labelName)}</div>
+            <div class="bv-lic-pill">SOUL COLLECTED</div>
+            <div class="bv-lic-code">BY ${esc(o.collector || '')}</div>
+          </div>
+          <div class="bv-lic-footer">DAMNED SOUL</div>
+        </article>`;
+    }
     if (tier === 'loading') {
       return `<article class="bv-license-card is-loading" aria-busy="true" aria-label="Loading license status">
           <span class="bv-ach-slot" aria-hidden="true"></span>
@@ -1919,7 +1909,14 @@
     const lic = getDriverLicense(name, profile);
     let badgeCls = '';
     let card = '';
-    if (lic.tier === 'loading') {
+    if (lic.collectedCollector) {
+      badgeCls = 'is-collected';
+      card = buildLicenseCardHtml('collected', {
+        name: lic.name || name,
+        collector: lic.collectedCollector,
+        tooltip: `COLLECTED by ${lic.collectedCollector}. Click to open ${lic.collectedCollector} garage.`,
+      });
+    } else if (lic.tier === 'loading') {
       badgeCls = 'is-loading';
       card = buildLicenseCardHtml('loading', {});
     } else if (lic.tier === 'excommunicado' && lic.category !== 'trickster') {
@@ -1954,9 +1951,8 @@
       badgeCls = 'is-infernal';
       card = buildLicenseCardHtml('infernal', {
         name: lic.name || name,
-        code: 'IMMORTAL',
-        pill: lic.soulsCaptured > 0 ? (lic.soulsCaptured + (lic.soulsCaptured === 1 ? ' SOUL CAPTURED' : ' SOULS CAPTURED')) : 'ETERNAL FLAME',
-        tooltip: 'INFERNAL LICENSE (Tier 7 — Eternal Flame, IMMORTAL) — DOOM champion who completed the Top 100 soul sacrifice' + (lic.infernalHarvests && lic.infernalHarvests.length ? ' (' + lic.infernalHarvests.map(h => h.target + (h.targetWins > 0 ? ', ' + h.targetWins.toLocaleString() + ' wins taken' : '')).join('; ') + ')' : '') + '. Sealed forever: never harvestable by any future DOOM, and eligible to hit 777 and awaken DOOM again in new cycles.',
+        code: 'IMMUNE',
+        tooltip: 'INFERNAL (Tier 7 — Eternal Flame) — Past-cycle DOOM champion sealed forever. Never harvestable by any future DOOM, and eligible to hit 777 and awaken DOOM again in new cycles.',
       });
     } else if (lic.tier === 'khan') {
       badgeCls = 'is-khan';
@@ -1993,7 +1989,10 @@
       });
     }
     const immortal = Boolean(lic.valhalla || lic.infernal);
-    const mortalLabel = immortal ? 'IMMORTAL' : 'MORTAL';
+    const mortalLabel = lic.collectedCollector ? 'COLLECTED' : (immortal ? 'IMMORTAL' : 'MORTAL');
+    if (lic.collectedCollector) {
+      return `<section class="bv-profile-status-box is-clickable is-collected" data-collected-collector="${esc(lic.collectedCollector)}" role="button" tabindex="0" title="Collected by ${esc(lic.collectedCollector)}. Open ${esc(lic.collectedCollector)} garage" aria-label="Status: COLLECTED by ${esc(lic.collectedCollector)}. Click to open ${esc(lic.collectedCollector)} garage"><header class="bv-status-head"><div class="bv-status-title-wrap"><h3>DRIVER LICENSE</h3></div></header>${card}</section>`;
+    }
     return `<section class="bv-profile-status-box is-clickable" data-license-guide="${esc(lic.category === 'trickster' ? 'trickster' : lic.tier)}" role="button" tabindex="0" title="Click to read license hierarchy details" aria-label="Driver license: ${esc(lic.statusLabel)}, ${mortalLabel}. Click for details"><header class="bv-status-head"><div class="bv-status-title-wrap"><h3>DRIVER LICENSE</h3></div></header>${card}</section>`;
   }
   function openLicenseGuide(currentTier) {
@@ -2261,8 +2260,7 @@
     const info = resolveDoomSeasonInfo(name, profile, ranking, totalWins);
     const arc = getPlayerDoomArchive(name);
     const isDoom = Boolean(arc && arc.activeInfo);
-    const isInf = Boolean(hasInfernalStatus(name, profile) || (arc && arc.infInfo));
-    const isVal = Boolean(hasValhallaStatus(name, profile));
+    const isInf = Boolean(arc && arc.infInfo);
     const particlesHtml = buildDoomSliderParticlesHtml(info.pct, info.ratio);
     const prob = computePlayerSeasonProbInfo(name, info, isDoom, ranking);
     const probTierCls = prob.probPct >= 15 ? 'is-prob-high' : (prob.probPct >= 1 ? 'is-prob-mid' : 'is-prob-low');
@@ -2272,7 +2270,7 @@
     const fillVisualPct = info.seasonWins > 0 ? Math.max(2.5, info.pct) : 0;
     const soulsCaptured = arc && Array.isArray(arc.souls) ? arc.souls.length : 0;
     const trophiesAbsorbed = arc ? buildDoomArchivesHtml(name, arc).totalAbsorbed : 0;
-    return `<section class="bv-profile-doom-slider-frame tier-${info.tier}${isInf && !isVal ? ' is-infernal-driver' : ''}" data-doom-player="${esc(name)}" style="--doom-prox:${info.ratio.toFixed(3)};--doom-pct:${info.pct.toFixed(2)}%;--doom-prob-glow:${probGlow.toFixed(3)}" aria-label="${isInf && !isVal ? 'INFERNAL immortal, souls captured' : 'DOOM Season Wins &amp; Probability'}">
+    return `<section class="bv-profile-doom-slider-frame tier-${info.tier}" data-doom-player="${esc(name)}" style="--doom-prox:${info.ratio.toFixed(3)};--doom-pct:${info.pct.toFixed(2)}%;--doom-prob-glow:${probGlow.toFixed(3)}" aria-label="DOOM Season Wins &amp; Probability">
       <div class="bv-doom-slider-track" role="progressbar" aria-valuemin="0" aria-valuemax="${info.triggerWins}" aria-valuenow="${info.seasonWins}" aria-label="${esc(tooltipText)}" title="${esc(tooltipText)}">
         <div class="bv-doom-slider-fill-clip">
           <div class="bv-doom-slider-fill" style="width:${fillVisualPct.toFixed(2)}%">
@@ -2282,7 +2280,7 @@
         <div class="bv-doom-slider-particles" aria-hidden="true">${particlesHtml}</div>
         ${info.seasonWins > 0 ? `<span class="bv-doom-slider-thumb" style="left:${fillVisualPct.toFixed(2)}%" aria-hidden="true"></span>` : ''}
         <div class="bv-doom-inbar-content" aria-hidden="true">
-          <span class="bv-doom-inbar-left"><span class="bv-doom-sf-dot"></span><strong class="bv-doom-inbar-label">DOOM SEASON</strong><strong class="bv-doom-inbar-label is-retired">RETIRED</strong><strong class="bv-doom-inbar-label is-infernal-label">INFERNAL</strong></span><span class="bv-doom-inbar-center is-souls">${soulsCaptured.toLocaleString()} SOULS CAPTURED</span><span class="bv-doom-inbar-center is-trophies">${trophiesAbsorbed.toLocaleString()} / 333 TROPHIES ABSORBED</span>
+          <span class="bv-doom-inbar-left"><span class="bv-doom-sf-dot"></span><strong class="bv-doom-inbar-label">DOOM SEASON</strong><strong class="bv-doom-inbar-label is-retired">RETIRED</strong></span><span class="bv-doom-inbar-center is-souls">${soulsCaptured.toLocaleString()} SOULS CAPTURED</span><span class="bv-doom-inbar-center is-trophies">${trophiesAbsorbed.toLocaleString()} / 333 TROPHIES ABSORBED</span>
           <span class="bv-doom-inbar-right"><strong>${info.seasonWins.toLocaleString()}</strong><span>/ ${info.triggerWins}</span><strong class="bv-doom-inbar-prob ${probTierCls}" title="Estimated Cycle #${info.cycleNum} DOOM win probability">${esc(prob.label)}</strong></span>
         </div>
       </div>
@@ -2321,9 +2319,7 @@
     const exMatch = matchExcommunicado(name, profile);
     const isTrickster = Boolean(exMatch && exMatch.category === 'trickster');
     const rankBadgeText = exDrv ? 'EXCOMMUNICADO' : (isTrickster ? 'TRICKSTER' : (rank ? '#' + rank : 'UNRANKED'));
-    const headerLic = getDriverLicense(name, profile);
-    const headerInfernal = Boolean(!exDrv && !isTrickster && headerLic.infernal && !headerLic.valhalla);
-    return `<div class="bv-profile-content-columns"><section class="bv-profile-left-column"><div class="bv-profile-identity${flagCode ? ' has-flag-bg' : ''}">${flagBg}${profilePhoto}<div class="bv-profile-identity-main"><div class="bv-profile-title-line"><h2${exDrv ? ' class="bv-excom-name"' : (isTrickster ? ' class="bv-trickster-name"' : '')}>${esc(name)}${exDrv ? ' <span class="bv-excom-chip-inline">EXCOMMUNICADO</span>' : (isTrickster ? ' <span class="bv-trickster-chip-inline">TRICKSTER</span>' : (damnedHarvestFor(name) ? ' <span class="bv-damned-chip-inline">DAMNED SOUL</span>' : ''))}${headerInfernal ? ' <span class="bv-infernal-chip-inline">INFERNAL</span>' : ''}</h2>${window.WotanBadges ? window.WotanBadges.htmlFor(name, { verified: (window.WotanExcommGuard && window.WotanExcommGuard.isExcommunicado(name)) ? false : (liveVerifiedSet ? liveVerifiedSet.has(String(name).trim().toLowerCase()) : undefined) }) : ''}<i class="bv-profile-status-dot" aria-hidden="true"></i>${(()=>{const _imm=Boolean(headerLic.valhalla||headerLic.infernal);return `<span class="bv-mortal-chip ${_imm?'is-immortal':'is-mortal'}${headerInfernal?' is-infernal-immortal':''}">${_imm?'IMMORTAL':'MORTAL'}</span>`;})()}<strong class="bv-profile-top-wins${exDrv ? ' is-excommunicado' : ''}">${(isTrickster ? 0 : shownWins).toLocaleString()} ${exDrv ? 'HISTORICAL WINS' : 'WINS'}</strong><strong class="bv-profile-rank${exDrv ? ' is-excommunicado' : ''}">${esc(rankBadgeText)}</strong>${exDrv ? `<strong class="bv-profile-best is-excommunicado" title="Last time this driver played — no last wins or times are shown">LAST PLAYED ${esc(exDrv.stats && exDrv.stats.last ? new Date(Number(exDrv.stats.last)).toLocaleDateString('en-GB') + ' ' + new Date(Number(exDrv.stats.last)).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '—')}</strong>` : (isTrickster ? `<strong class="bv-profile-best is-trickster" title="All wins reset to 0">ALL WINS RESET TO 0</strong>` : `<strong class="bv-profile-best" title="Personal Best">BEST ${esc(bestTime)}</strong><strong class="bv-profile-avg" title="Avg. Race Time / Active Day">AVG ${esc(avgDay)}</strong>`)}</div><div class="bv-profile-car-line"><p><button type="button" class="bv-profile-car-link bv-profile-identity-country" data-profile-country="${esc(profile.nationality || social && social.nationality || '')}" ${profile.nationality || social && social.nationality ? '' : 'disabled'}>${esc(profile.nationality || social && social.nationality || 'Nationality not set')}</button><span>//</span> <button type="button" class="bv-profile-car-link" data-profile-car="${esc(activeHeaderCar)}" ${activeHeaderCar ? '' : 'disabled'}>${esc(carLabel)}</button></p>${reportControl}</div>${renderFriendActionHtml(name)}</div>${renderReactionInline(name)}</div>
+    return `<div class="bv-profile-content-columns"><section class="bv-profile-left-column"><div class="bv-profile-identity${flagCode ? ' has-flag-bg' : ''}">${flagBg}${profilePhoto}<div class="bv-profile-identity-main"><div class="bv-profile-title-line"><h2${exDrv ? ' class="bv-excom-name"' : (isTrickster ? ' class="bv-trickster-name"' : '')}>${esc(name)}${exDrv ? ' <span class="bv-excom-chip-inline">EXCOMMUNICADO</span>' : (isTrickster ? ' <span class="bv-trickster-chip-inline">TRICKSTER</span>' : (damnedHarvestFor(name) ? ' <span class="bv-damned-chip-inline">DAMNED SOUL</span>' : ''))}</h2>${window.WotanBadges ? window.WotanBadges.htmlFor(name, { verified: (window.WotanExcommGuard && window.WotanExcommGuard.isExcommunicado(name)) ? false : (liveVerifiedSet ? liveVerifiedSet.has(String(name).trim().toLowerCase()) : undefined) }) : ''}<i class="bv-profile-status-dot" aria-hidden="true"></i>${(()=>{const _lic=getDriverLicense(name,profile);const _imm=Boolean(_lic.valhalla||_lic.infernal);if(!exDrv&&!isTrickster&&_lic.collectedCollector)return collectedStatusHtml(name);return `<span class="bv-mortal-chip ${_imm?'is-immortal':'is-mortal'}">${_imm?'IMMORTAL':'MORTAL'}</span>`;})()}<strong class="bv-profile-top-wins${exDrv ? ' is-excommunicado' : ''}">${(isTrickster ? 0 : shownWins).toLocaleString()} ${exDrv ? 'HISTORICAL WINS' : 'WINS'}</strong><strong class="bv-profile-rank${exDrv ? ' is-excommunicado' : ''}">${esc(rankBadgeText)}</strong>${exDrv ? `<strong class="bv-profile-best is-excommunicado" title="Last time this driver played — no last wins or times are shown">LAST PLAYED ${esc(exDrv.stats && exDrv.stats.last ? new Date(Number(exDrv.stats.last)).toLocaleDateString('en-GB') + ' ' + new Date(Number(exDrv.stats.last)).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '—')}</strong>` : (isTrickster ? `<strong class="bv-profile-best is-trickster" title="All wins reset to 0">ALL WINS RESET TO 0</strong>` : `<strong class="bv-profile-best" title="Personal Best">BEST ${esc(bestTime)}</strong><strong class="bv-profile-avg" title="Avg. Race Time / Active Day">AVG ${esc(avgDay)}</strong>`)}</div><div class="bv-profile-car-line"><p><button type="button" class="bv-profile-car-link bv-profile-identity-country" data-profile-country="${esc(profile.nationality || social && social.nationality || '')}" ${profile.nationality || social && social.nationality ? '' : 'disabled'}>${esc(profile.nationality || social && social.nationality || 'Nationality not set')}</button><span>//</span> <button type="button" class="bv-profile-car-link" data-profile-car="${esc(activeHeaderCar)}" ${activeHeaderCar ? '' : 'disabled'}>${esc(carLabel)}</button></p>${reportControl}</div>${renderFriendActionHtml(name)}</div>${renderReactionInline(name)}</div>
       ${exDrv ? `<section class="bv-excom-banner" role="note"><strong>💀 EXCOMMUNICADO</strong><span>Banned under Continental Rules. Wins stay redistributed to legitimate drivers — no competitive position, no last wins and no times are shown for this driver.</span></section>` : (isTrickster ? `<section class="bv-excom-banner is-trickster" role="note"><strong>⚠ TRICKSTER</strong><span>Yellow card. Big fault. All wins reset to 0. Badges off. License: ATTENTION. One chance: join the Wotan Race Discord, accept the rules, say you will not do it again. Do it again = excommunicado forever.</span></section>` : renderDoomSeasonSliderFrame(name, profile, ranking, totalWins))}
       <div class="bv-profile-credentials-row">${renderStatusLicenseCard(name, profile)}${renderAchievementsSection(name, totalWins)}</div>
       ${social && social.reflection ? `<section class="bv-profile-reflection"><span>PERSONAL REFLECTION</span><p>${esc(social.reflection)}</p></section>` : ''}
@@ -3222,7 +3218,6 @@
     dmHarvests.forEach(h => {
       if (h && String(h.collector || h.collectorDisplay || '').trim().toLowerCase() === key) addSoul(h);
     });
-    collectorHarvestsFor(name).forEach(h => addSoul({ target: h.target, cycle: h.cycle, winsFrozen: h.targetWins, collectedAt: h.collectedAt }));
     if (activeInfo && Array.isArray(activeInfo.souls)) activeInfo.souls.forEach(addSoul);
     if (activeInfo && activeInfo.target) addSoul(activeInfo);
     if (infInfo && Array.isArray(infInfo.souls)) infInfo.souls.forEach(addSoul);
@@ -3258,8 +3253,6 @@
     });
 
     let capturedBy = null;
-    const damnedH = damnedHarvestFor(name);
-    if (damnedH) capturedBy = { collector: damnedH.collector, collectorDisplay: damnedH.collector, cycle: damnedH.cycle, winsFrozen: damnedH.targetWins, car: '' };
     for (const h of dmHarvests) {
       if (h && String(h.target || h.targetDisplay || '').trim().toLowerCase() === key) { capturedBy = h; break; }
     }
@@ -3302,7 +3295,9 @@
       ? `<span class="bv-doom-tier-pill">DOOM + ETERNAL INFERNAL</span>`
       : (isDoom ? `<span class="bv-doom-tier-pill">TIER 6 // ACTIVE DOOM</span>`
       : (isInf ? `<span class="bv-doom-tier-pill is-infernal-pill">TIER 7 // INFERNAL</span>`
-      : `<span class="bv-doom-tier-pill is-unclaimed">UNCURSED VESSEL</span>`)));
+      : ((lic.tier !== 'excommunicado' && collectedStatusFor(name))
+        ? `<a class="bv-doom-tier-pill is-collected-pill" data-collected-collector="${esc(collectedStatusFor(name).collector)}" href="${esc(collectedStatusFor(name).href)}" title="Collected by ${esc(collectedStatusFor(name).collector)}. Open ${esc(collectedStatusFor(name).collector)} garage">COLLECTED</a>`
+        : `<span class="bv-doom-tier-pill is-unclaimed">UNCURSED VESSEL</span>`))));
     const badgeCard = buildLicenseCardHtml('doom', { name: isDoom || isInf ? name : '777 CURSE', code: isDoom ? '-7 / WIN' : 'VAULT' });
 
     return `<section class="bv-doom-vault" aria-label="DOOM Souls & Death Relics Garage">
@@ -3366,7 +3361,7 @@
       : (isDoom
         ? `<span class="bv-doom-tier-pill">DOOM — COMPLETE SACRIFICE TO ASCEND</span>`
         : `<span class="bv-doom-tier-pill is-unclaimed">NOT INFERNAL YET</span>`);
-    const badgeCard = buildLicenseCardHtml('infernal', { name: isInf || isDoom ? name : 'LEGEND', code: isInf ? 'IMMORTAL' : 'IMMUNE', pill: isInf && arc.souls.length ? (arc.souls.length + (arc.souls.length === 1 ? ' SOUL CAPTURED' : ' SOULS CAPTURED')) : 'ETERNAL FLAME' });
+    const badgeCard = buildLicenseCardHtml('infernal', { name: isInf || isDoom ? name : 'LEGEND', code: 'IMMUNE' });
 
     return `<section class="bv-doom-vault is-infernal-vault" aria-label="INFERNAL Flame Vault">
       <span class="bv-doom-vault-fog" aria-hidden="true"></span>
@@ -3378,7 +3373,7 @@
           <h3>INFERNAL SANCTUM</h3>
           <p>${isInf ? `<strong>${esc(name)}</strong> completed a Top 100 DOOM sacrifice and holds <strong>Eternal INFERNAL Immortality</strong> forever — never collectable, while still allowed to claim 777 DOOM again in any future cycle.` : `Awaken <strong>DOOM</strong> at 777 wins and complete your <strong>Top 100 soul sacrifice</strong> (INFERNALS cannot be collected) to immediately become an immortal <strong>INFERNAL</strong> forever, locking your Death Relics permanently.`}</p>
           <div class="bv-doom-vault-stats">
-            <div class="bv-doom-stat-box"><span>ETERNAL STATUS</span><strong>${isInf ? 'IMMUNE' : (isDoom ? 'SACRIFICE PENDING' : 'MORTAL')}</strong></div>
+            <div class="bv-doom-stat-box"><span>ETERNAL STATUS</span><strong>${isInf ? 'IMMUNE' : (isDoom ? 'SACRIFICE PENDING' : ((lic.tier !== 'excommunicado' && collectedStatusHtml(name)) || 'MORTAL'))}</strong></div>
             <div class="bv-doom-stat-box"><span>SEASON CYCLES</span><strong>${esc(cycleText)}</strong></div>
             <div class="bv-doom-stat-box"><span>ABSORBED TROPHIES</span><strong>${totalAbsorbed.toLocaleString()}</strong></div>
           </div>
@@ -3536,14 +3531,14 @@
     if (targetName.toLowerCase() === currentName.toLowerCase()) { social = out; socialLoaded = true; }
     return out;
   }
-  function open(name) {
+  function open(name, opts) {
     currentName = String(name || '').trim();
     if (!currentName || !apiUrl()) return;
     const myToken = ++openToken;
     const state = authState();
     const session = (state && state.sessionToken) || '';
     const cachedSoc = socialCache.get(currentName.toLowerCase() + '|' + (session ? 'auth' : 'pub'));
-    activeTab = 'overview';
+    activeTab = (opts && ['overview', 'statistics', 'doom', 'infernal', 'valhalla', 'achievements', 'mural', 'garage'].includes(opts.tab)) ? opts.tab : 'overview';
     friendState = { forName: currentName.toLowerCase(), relation: session ? 'loading' : 'guest', busy: false, error: '' };
     profileRaceMode = 'latest';
     selectedProfileCar = '';
@@ -3840,6 +3835,8 @@
     modal.addEventListener('keydown', event => {
       const achCard = event.target.closest && event.target.closest('.bv-ach-tab-grid [data-ach-card-index]');
       if (achCard && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); openAchCard3d(achTabBadges[Number(achCard.dataset.achCardIndex)], achTabName || currentName, achCard); return; }
+      const collectedBox = event.target.closest && event.target.closest('section[data-collected-collector]');
+      if (collectedBox && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); if (window.WotanBayviewProfilePopup) window.WotanBayviewProfilePopup.open(collectedBox.getAttribute('data-collected-collector') || '', { tab: 'garage' }); return; }
       const lic = event.target.closest && event.target.closest('[data-license-guide]');
       if (lic && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); openLicenseGuide(lic.dataset.licenseGuide || ''); }
     });
@@ -4051,12 +4048,12 @@
       const stEl = modal.querySelector('.bv-profile-status-box');
       if (stEl) stEl.outerHTML = renderStatusLicenseCard(currentName, provider && provider.getProfile(currentName) || {});
     }).catch(() => {});
-    const soulStateBeforeLoad = JSON.stringify([damnedHarvestFor(currentName), collectorHarvestsFor(currentName), isSoulInfernal(currentName)]);
+    const damnedBeforeLoad = JSON.stringify(damnedHarvestFor(currentName));
     loadSoulHarvests().then(() => {
       if (!isAlive()) return;
       applyDamnedTheme(modal, currentName);
-      if (JSON.stringify([damnedHarvestFor(currentName), collectorHarvestsFor(currentName), isSoulInfernal(currentName)]) === soulStateBeforeLoad) return;
-      if (activeTab === 'overview' || activeTab === 'achievements' || activeTab === 'doom' || activeTab === 'infernal' || activeTab === 'valhalla') renderTab();
+      if (JSON.stringify(damnedHarvestFor(currentName)) === damnedBeforeLoad) return;
+      if (activeTab === 'overview' || activeTab === 'achievements') renderTab();
       else refreshPersistentBanner();
     }).catch(() => {});
     loadDoom(false).then(() => {
@@ -4118,6 +4115,14 @@
   // Ranking rows are rebuilt during live refreshes. Capture at document level so
   // profile buttons keep working regardless of which dashboard container owns them.
   document.addEventListener('click', event => {
+    const collectedEl = event.target && event.target.closest ? event.target.closest('[data-collected-collector]') : null;
+    if (collectedEl && window.WotanBayviewProfilePopup) {
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
+      window.WotanBayviewProfilePopup.open(collectedEl.getAttribute('data-collected-collector') || '', { tab: 'garage' });
+      return;
+    }
     const carText = event.target && event.target.closest ? event.target.closest('.bv-table-car-val,.bv-mob-car,.bv-podium-car-text,.bv-lw-info-val') : null;
     if (carText && window.WotanBayviewProfilePopup) {
       const model = carText.getAttribute('title') || carText.textContent || '';
@@ -4171,8 +4176,10 @@
       if (!autoQueryOpened && typeof window !== 'undefined') {
         autoQueryOpened = true;
         try {
-          const qp = (new URLSearchParams(window.location.search).get('player') || '').trim();
-          if (qp) window.setTimeout(() => open(qp), 80);
+          const qpParams = new URLSearchParams(window.location.search);
+          const qp = (qpParams.get('player') || '').trim();
+          const qTab = (qpParams.get('tab') || '').trim();
+          if (qp) window.setTimeout(() => open(qp, qTab ? { tab: qTab } : undefined), 80);
         } catch (_) {}
       }
     },
@@ -4183,6 +4190,7 @@
     damnedHarvestFor: damnedHarvestFor,
     damnedSoulCard: damnedSoulCard,
     normalizeSoulHarvests: normalizeSoulHarvests,
+    collectedStatusFor: collectedStatusFor,
     matchExcommunicado: matchExcommunicado,
   };
 })();

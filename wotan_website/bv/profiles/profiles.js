@@ -10,7 +10,8 @@
   'use strict';
   var SEARCH_API = 'https://wotan-profiles-search.wotan-khan-live.workers.dev';
   var TRACKER_RAW_BASE = 'https://raw.githubusercontent.com/wotanrace/wotan_race/main/RACE_TRACKER';
-  var POPUP_SRC = '/bayview_live/player-profile.js?v=20261230infernal1';
+  var POPUP_SRC = '/bayview_live/player-profile.js?v=20261230damned2';
+  var deepTab = ''; /* ?tab=garage deep link (COLLECTED -> collector garage) */
   var MIN_CHARS = 2;
   var MAX_RESULTS = 30;
   var DEBOUNCE_MS = 300;
@@ -348,7 +349,8 @@
           url.searchParams.delete('player');
           window.history.pushState({ nick: resolved }, '', url);
         }
-        popup.open(resolved);
+        popup.open(resolved, deepTab ? { tab: deepTab } : undefined);
+        deepTab = '';
       });
     }).catch(function (err) {
       setStatus(err && err.rateLimited
@@ -387,6 +389,7 @@
   /* Deep link: /bv/profiles/?nick=<nick> (legacy ?player= also accepted). */
   var params = new URLSearchParams(window.location.search);
   var deepNick = (params.get('nick') || params.get('player') || '').trim();
+  deepTab = (params.get('tab') || '').trim();
   if (deepNick) {
     input.value = deepNick;
     clearBtn.hidden = false;

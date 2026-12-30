@@ -48,6 +48,8 @@
   .altar-table th.num{text-align:right}
   .altar-seal{color:#fbbf24;font-weight:900;font-size:10px;letter-spacing:.06em;white-space:nowrap}
   .altar-mortal{color:#9fb89a;font-weight:800;font-size:10px;letter-spacing:.08em;white-space:nowrap}
+  .altar-collected{display:inline-block;padding:2px 8px;border:1px solid #d8d5c8;border-radius:999px;background:#f4f1e6;color:#26281f;font-weight:900;font-size:10px;letter-spacing:.08em;white-space:nowrap;text-decoration:none}
+  .altar-collected:hover,.altar-collected:focus-visible{background:#26281f;color:#f4f1e6;outline:none}
   #altarCollectBtn{border:1px solid #ff2a1f;background:linear-gradient(180deg,#7f1d1d,#450a0a);color:#fff;padding:14px;font:900 15px Orbitron,sans-serif;letter-spacing:.12em;cursor:pointer}
   #altarCollectBtn:hover:not(:disabled){box-shadow:0 0 24px rgba(255,42,31,.6)}
   #altarCollectBtn:disabled{opacity:.42;cursor:not-allowed;border-color:rgba(255,255,255,.25);background:rgba(255,255,255,.06);color:#cbd5e1}
@@ -177,6 +179,25 @@
     });
     return delta;
   }
+  // COLLECTED status (owner order 2026-12-30): harvested victim shows
+  // COLLECTED in the STATUS column; clicking it opens the collector
+  // profile on the GARAGE tab (target=_top leaves the altar iframe).
+  // Latest cycle wins. Gate untouched: row selection/collect rules are
+  // exactly as before, immortal/excommunicated status still overrides.
+  function collectedBy(name) {
+    var key = String(name || '').trim().toLowerCase(), best = null;
+    if (!key) return '';
+    (state.harvests || []).forEach(function (h) {
+      if (!h) return;
+      var collector = String(h.collectorDisplay || h.collector || '').trim();
+      var target = String(h.targetDisplay || h.target || '').trim();
+      if (!collector || !target || target.toLowerCase() !== key) return;
+      if (collector.toLowerCase() === key) return;
+      var cycle = Number(h.cycle) > 0 ? Math.floor(Number(h.cycle)) : 1;
+      if (!best || cycle >= best.cycle) best = { collector: collector, cycle: cycle };
+    });
+    return best ? best.collector : '';
+  }
   function displayTrophies(r) {
     if (r && r.trophiesEffective === true) return Math.max(0, Math.floor(Number(r.trophies) || 0));
     var w = Number(r && r.wins), d = Number(r && r.doomSeasonWins);
@@ -237,7 +258,7 @@
     els.count.textContent = state.rows.length ? fmt(visible.length) + ' SHOWN' : 'LOADING';
     var opts = ['<option value="">— SELECT A PLAYER —</option>'];
     visible.forEach(function (r) {
-      var label = (r.rank != null ? '#' + fmt(r.rank) + ' ' : '') + r.name + ' — ' + fmt(totalWins(r)) + ' TROPHIES' + (r.immortal ? ' — ' + immortalLabel(r) + ' — CANNOT BE COLLECTED' : r.excommunicado ? ' — EXCOMMUNICATED — CANNOT BE COLLECTED' : '');
+      var label = (r.rank != null ? '#' + fmt(r.rank) + ' ' : '') + r.name + ' — ' + fmt(totalWins(r)) + ' TROPHIES' + (r.immortal ? ' — ' + immortalLabel(r) + ' — CANNOT BE COLLECTED' : r.excommunicado ? ' — EXCOMMUNICATED — CANNOT BE COLLECTED' : collectedBy(r.name) ? ' — COLLECTED' : '');
       opts.push('<option value="' + esc(r.name) + '"' + ((r.immortal || r.excommunicado) ? ' disabled' : '') + (sel && sel.name === r.name ? ' selected' : '') + '>' + esc(label) + '</option>');
     });
     els.select.innerHTML = opts.join('');
@@ -246,6 +267,8 @@
         ? '<span class="altar-seal">' + esc(immortalLabel(r)) + ' — CANNOT BE COLLECTED</span>'
         : r.excommunicado
           ? '<span class="altar-seal">EXCOMMUNICATED — CANNOT BE COLLECTED</span>'
+        : collectedBy(r.name)
+          ? '<a class="altar-collected" target="_top" href="../bv/profiles/?player=' + encodeURIComponent(collectedBy(r.name)) + '&tab=garage" title="Collected by ' + esc(collectedBy(r.name)) + '. Open ' + esc(collectedBy(r.name)) + ' garage">COLLECTED</a>'
         : '<span class="altar-mortal">' + esc(r.isSelf ? 'YOU' : 'MORTAL') + '</span>';
       return '<tr data-altar-row="' + esc(r.name) + '" class="' + (r.immortal ? 'is-immortal' : '') + (sel && sel.name === r.name ? ' is-selected' : '') + '">' +
         '<td class="rank">' + (r.rank != null ? '#' + fmt(r.rank) : '—') + '</td>' +
@@ -259,6 +282,11 @@
     els.collect.textContent = sel ? 'COLLECT THE SOUL OF ' + sel.name : 'COLLECT SOUL';
     els.body.querySelectorAll('[data-altar-row]').forEach(function (tr) {
       tr.addEventListener('click', function () { selectVictim(tr.getAttribute('data-altar-row')); });
+    });
+    // COLLECTED link navigates to the collector garage; it must never
+    // also select the victim row underneath (gate unchanged).
+    els.body.querySelectorAll('.altar-collected').forEach(function (a) {
+      a.addEventListener('click', function (ev) { ev.stopPropagation(); });
     });
   }
   function selectVictim(name) {

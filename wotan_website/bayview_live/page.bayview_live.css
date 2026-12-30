@@ -6522,3 +6522,10 @@ button.bv-flag-sq.bv-country-flag-btn:hover,button.bv-flag-sq.bv-country-flag-bt
 .bv-driver-name-only.is-trickster{color:#ffd60a}
 .bv-rank-badge.is-trickster{color:#ffd60a;border-color:rgba(255,214,10,.7)}
 .bv-doombot-excom-chip.is-trickster{border-color:rgba(255,214,10,.8);background:rgba(255,214,10,.14);color:#ffd60a;text-shadow:0 0 8px rgba(255,214,10,.55)}
+
+/* COLLECTED chip on TOTAL RANKING (2026-12-30 damned2): harvested victim
+   status in the driver cell; click opens collector GARAGE. */
+.bv-collected-chip{display:inline-flex;align-items:center;padding:2px 7px;border:1px solid #d8d5c8;border-radius:999px;background:#f4f1e6;color:#26281f;font:800 8.5px Orbitron,sans-serif;letter-spacing:.08em;text-decoration:none;white-space:nowrap;box-shadow:0 0 10px rgba(244,241,230,.35)}
+.bv-collected-chip:hover,.bv-collected-chip:focus-visible{background:#26281f;color:#f4f1e6;outline:none}
+.bv-mob-driver-wrap{display:inline-flex;align-items:center;gap:5px;min-width:0}
+.bv-mob-driver-wrap .bv-collected-chip{font-size:7.5px;padding:1px 5px}
