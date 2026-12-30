@@ -1339,9 +1339,9 @@ button.bv-featured-car-slot:hover .bv-featured-car-plus{color:#ff4b53}
 .bv-featured-car-img{width:100%;height:94px;object-fit:cover;border-radius:8px}
 .bv-featured-car-slot.is-collected{border-color:#7a1d22;background:linear-gradient(180deg,#1a0d12,#10131c);justify-content:flex-start}
 .bv-featured-car-img.is-collected-car-img{object-fit:cover}
-.bv-collected-car-owner{display:flex;align-items:center;justify-content:center;gap:7px;width:100%;margin-top:auto;padding:6px 8px;border:1px solid #3a4256;border-radius:8px;background:#0b0e16}
+.bv-collected-car-owner{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:7px;width:100%;margin-top:auto;padding:6px 8px;border:1px solid #3a4256;border-radius:8px;background:#0b0e16}
 .bv-collected-car-flag{width:26px;height:18px;object-fit:cover;border-radius:3px;flex:0 0 auto}
-.bv-collected-car-owner strong{font:800 11px Orbitron,sans-serif;letter-spacing:.05em;color:#f3f4f6;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bv-collected-car-trophies{flex:0 0 auto;font:800 10px Orbitron,sans-serif;letter-spacing:.05em;color:#ffd95e;white-space:nowrap}
 .bv-featured-car-name{font:700 11px 'Exo 2',sans-serif;line-height:1.25}
 /* COLLECTED-CAR VIDEO (owner order 2026-12-30 19:05): hover/focus/tap
    reveals PLAY + caption over the collected car; play opens the TikTok
