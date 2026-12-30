@@ -56,7 +56,9 @@
           subline = activeCursed.map(n => n + ' IS CURSED').join(' · ')
             + ' - EVERY NEW WIN COSTS 7 WINS UNTIL THE SACRIFICE';
         } else if (harvest && harvest.collector) {
-          subline = harvest.collector + ' COLLECTED A SOUL AND IS NOW INFERNAL';
+          subline = harvest.collector + ' COLLECTED '
+            + (harvest.target ? harvest.target + "'S SOUL" : 'A SOUL')
+            + ' AND IS NOW INFERNAL';
         } else {
           subline = 'THE SOUL WAS COLLECTED - DOOM IS SEALED THIS CYCLE';
         }
@@ -137,6 +139,39 @@
     return finish(dedupe(cursed), harvest);
   }
   // [doom-curse-pure:end]
+
+  // [apoc-pure:start]
+  // Owner order 2026-12-30: no flags on the lower rank cards (rank, name
+  // and trophies only) and the collected victim's name is a hyperlink to
+  // their profile wherever it appears in this block. Generic via the
+  // harvest target, no hardcoded nickname.
+  function profileHref(nick) {
+    return '../bv/profiles/?player=' + encodeURIComponent(String(nick || '').trim());
+  }
+  function linkifyPlayerNames(text, names) {
+    const raw = String(text || '');
+    const wanted = (Array.isArray(names) ? names : [])
+      .map(n => String(n || '').trim()).filter(Boolean)
+      .sort((a, b) => b.length - a.length);
+    if (!raw || !wanted.length) return esc(raw);
+    let out = '';
+    let rest = raw;
+    while (rest) {
+      let hit = null;
+      let hitAt = -1;
+      wanted.forEach(name => {
+        const at = rest.toLowerCase().indexOf(name.toLowerCase());
+        if (at >= 0 && (hitAt < 0 || at < hitAt)) { hit = name; hitAt = at; }
+      });
+      if (!hit) { out += esc(rest); break; }
+      out += esc(rest.slice(0, hitAt));
+      const shown = rest.slice(hitAt, hitAt + hit.length);
+      out += `<a href="${esc(profileHref(shown))}" data-player-profile="${esc(shown)}" title="Open ${esc(shown)} profile">${esc(shown)}</a>`;
+      rest = rest.slice(hitAt + hit.length);
+    }
+    return out;
+  }
+  // [apoc-pure:end]
 
 
   // Mount shared Wotan Race header menu (single source: widgets/site-nav.js)
@@ -349,8 +384,10 @@
     });
     const awakened = curse.awakened;
     const clockPct = awakened ? 100 : pct;
+    const sublineNames = (curse.cursed || []).concat(
+      curse.harvest ? [curse.harvest.collector, curse.harvest.target] : []);
     const cursedLineHtml = awakened && curse.subline
-      ? `<div class="bv-dc-cursed-line" style="color:#ff6b5e;font:900 12px Orbitron,sans-serif;letter-spacing:0.08em;line-height:1.35;text-shadow:0 0 10px rgba(255,60,40,.45)">${esc(curse.subline)}</div>`
+      ? `<div class="bv-dc-cursed-line" style="color:#ff6b5e;font:900 12px Orbitron,sans-serif;letter-spacing:0.08em;line-height:1.35;text-shadow:0 0 10px rgba(255,60,40,.45)">${linkifyPlayerNames(curse.subline, sublineNames)}</div>`
       : '';
 
     const trophySvg = `<svg class="bv-dc-trophy-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v2h3v3c0 2.2-1.8 4-4 4h-.3A5 5 0 0 1 13 16.9V19h3v2H8v-2h3v-2.1A5 5 0 0 1 8.3 13H8c-2.2 0-4-1.8-4-4V6h3V4Zm-1 4v1c0 1.1.9 2 2 2h.1A6 6 0 0 1 7 8H6Zm12 0h-1a6 6 0 0 1-1.1 3H16c1.1 0 2-.9 2-2V8Z"/></svg>`;
@@ -786,7 +823,8 @@
 
     if (curseAwakened) {
       mainEtaDateTxt = 'ACTIVE NOW';
-      mainEtaSubTxt = esc(curse.subline);
+      mainEtaSubTxt = linkifyPlayerNames(curse.subline,
+        (curse.cursed || []).concat(curse.harvest ? [curse.harvest.collector, curse.harvest.target] : []));
       countdownTxt = '0m (777 REACHED)';
       windowTxt = `Turn ${fmt(sim.elapsed)}`;
       targetTurnTxt = `Turn ${fmt(sim.elapsed)} / ${fmt(sim.cycleLen)}`;

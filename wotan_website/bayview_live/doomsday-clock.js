@@ -93,7 +93,9 @@
           subline = activeCursed.map(n => n + ' IS CURSED').join(' · ')
             + ' - EVERY NEW WIN COSTS 7 WINS UNTIL THE SACRIFICE';
         } else if (harvest && harvest.collector) {
-          subline = harvest.collector + ' COLLECTED A SOUL AND IS NOW INFERNAL';
+          subline = harvest.collector + ' COLLECTED '
+            + (harvest.target ? harvest.target + "'S SOUL" : 'A SOUL')
+            + ' AND IS NOW INFERNAL';
         } else {
           subline = 'THE SOUL WAS COLLECTED - DOOM IS SEALED THIS CYCLE';
         }
