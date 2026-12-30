@@ -1354,6 +1354,53 @@
   const BUILTIN_BOUNTY_ACHIEVEMENTS = [
     { id: 'milionario', minWins: 500, title: 'MILLIONAIRE TAG', subtitle: '$1M BOUNTY // 500+ BAYVIEW WINS', badgeLabel: '$1,000,000', metricLabel: 'BOUNTY', metricValue: '$1,000,000', footer: 'WOTAN RACE', order: 8, style: 'money', color: '#0d3318', accent: '#39ff14', frameColor: '#d4af37', icon: 'crown', image: '/assets/achievements/milionario.png?v=20261227mil3', enabled: true, players: {} }
   ];
+  // [new-era-2027-pure:start]
+  // New Era 2027 event honors, same grant pattern as the Christmas 2026
+  // pair (xmas_2026 presence / xmas_winner win): the permanent roster
+  // lives in definitions[].players, distributed from the official race
+  // archive after the event. Until that distribution lands, the profile
+  // also derives the badge from the real race records already loaded
+  // for this driver (profileRecords recentRaces/latest via getRaceList:
+  // finishedAt + winner). No record in the window = no badge; nothing
+  // is invented from totals, lastSeen or win counts.
+  // Presence window mirrors xmas_2026: Dec 31 - Jan 1 in every time
+  // zone (UTC+14 through UTC-12) = 2026-12-30T10:00Z .. 2027-01-02T12:00Z.
+  // Win window mirrors xmas_winner: from Jan 1 2027 America/Sao_Paulo
+  // = 2027-01-01T03:00Z, no end date (the whole New Era).
+  const NEW_ERA_PRESENCE_START_MS = Date.UTC(2026, 11, 30, 10, 0, 0);
+  const NEW_ERA_PRESENCE_END_MS = Date.UTC(2027, 0, 2, 12, 0, 0);
+  const NEW_ERA_WIN_START_MS = Date.UTC(2027, 0, 1, 3, 0, 0);
+  function newEraRaceMs(race) {
+    const v = race && (race.finishedAt != null ? race.finishedAt : race.updatedAt);
+    const n = Number(v);
+    if (Number.isFinite(n) && n > 1000000000000) return n;
+    const parsed = Date.parse(v || '');
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+  function newEraAchievementHit(id, races, key) {
+    const list = Array.isArray(races) ? races : [];
+    if (id === 'new_era_racer') {
+      return list.some(r => {
+        const at = newEraRaceMs(r);
+        return at >= NEW_ERA_PRESENCE_START_MS && at < NEW_ERA_PRESENCE_END_MS;
+      });
+    }
+    if (id === 'battle_world_conqueror') {
+      return list.some(r => {
+        if (!r || newEraRaceMs(r) < NEW_ERA_WIN_START_MS) return false;
+        if (typeof r.winner === 'boolean') return r.winner;
+        const pos = String(r.pos != null && r.pos !== '' ? r.pos : (r.position != null ? r.position : '')).trim();
+        if (pos === '1') return true;
+        return Boolean(key) && String(r.winner || '').trim().toLowerCase() === key;
+      });
+    }
+    return false;
+  }
+  // [new-era-2027-pure:end]
+  const BUILTIN_NEW_ERA_ACHIEVEMENTS = [
+    { id: 'new_era_racer', title: 'NEW ERA RACER', subtitle: 'NEW ERA 2027 // 31 DEC - 01 JAN LOOP', badgeLabel: 'NEW ERA 2027', metricLabel: 'EDITION', metricValue: 'UNIQUE 2027', footer: 'WOTAN RACE', order: 5, style: 'custom', color: '#050a0c', accent: '#fde047', frameColor: '#10b981', icon: 'star', image: '/assets/achievements/new_era_racer.svg?v=20261230newera1', enabled: true, logicNote: 'Exclusive New Era 2027 badge for every driver who raced the Bayview loop on Dec 31 2026 - Jan 1 2027 (all time zones: UTC+14 through UTC-12).', players: {} },
+    { id: 'battle_world_conqueror', title: 'BATTLE WORLD CONQUEROR', subtitle: 'NEW ERA 2027 // FIRST WIN OF THE ERA', badgeLabel: 'FROM 01 JAN 2027', metricLabel: 'NEW ERA WINS', metricValue: 'ERA CONQUEROR', footer: 'WOTAN RACE', order: 6, style: 'custom', color: '#050a0c', accent: '#fde047', frameColor: '#d4af37', icon: 'trophy', image: '/assets/achievements/battle_world_conqueror.svg?v=20261230newera1', enabled: true, logicNote: 'Awarded to every driver who wins at least one Bayview race in the New Era, from Jan 1 2027 (America/Sao_Paulo).', players: {} }
+  ];
   const WIN_MILESTONE_MAP = Object.fromEntries(BUILTIN_WIN_MILESTONES.map(m => [m.id, m.minWins]));
   const WIN_MILESTONE_STAGE_MAP = Object.fromEntries(BUILTIN_WIN_MILESTONES.map((m, idx) => [m.id, idx + 1]));
   function getMergedAchievementDefs() {
@@ -1361,6 +1408,7 @@
     const seen = new Set(raw.map(d => String((d && d.id) || '').toLowerCase()));
     BUILTIN_WIN_MILESTONES.forEach(m => { if (!seen.has(m.id)) { raw.push(Object.assign({}, m)); seen.add(m.id); } });
     BUILTIN_BOUNTY_ACHIEVEMENTS.forEach(m => { if (!seen.has(m.id)) { raw.push(Object.assign({}, m)); seen.add(m.id); } });
+    BUILTIN_NEW_ERA_ACHIEVEMENTS.forEach(m => { if (!seen.has(m.id)) { raw.push(Object.assign({}, m)); seen.add(m.id); } });
     const modeBuiltins = (window.WotanSiteNav && window.WotanSiteNav.MODE_ACHIEVEMENTS) || [];
     modeBuiltins.forEach(m => { if (!seen.has(m.id)) { raw.push(Object.assign({}, m)); seen.add(m.id); } });
     return raw.filter(d => d && d.enabled !== false).sort((a, b) => (Number(a.order != null ? a.order : 99) - Number(b.order != null ? b.order : 99)) || String(a.title || '').localeCompare(String(b.title || '')));
@@ -1414,14 +1462,19 @@
     const driverWins = winsOverride != null ? Math.max(0, Number(winsOverride) || 0) : resolveDriverWins(name);
     const bStatsMap = window.__wotanModeBattleStats || {};
     const dStatsMap = window.__wotanModeDeadStats || {};
+    const newEraRaces = (profileRecords && String(profileRecords.nickname || '').trim().toLowerCase() === key
+      && defs.some(d => { const i = String(d.id || '').toLowerCase(); return i === 'new_era_racer' || i === 'battle_world_conqueror'; }))
+      ? getRaceList(name) : [];
     const unlocked = defs.filter(def => {
       const idLow = String(def.id || '').toLowerCase();
       const hasPlayer = def.players && typeof def.players === 'object' && Object.prototype.hasOwnProperty.call(def.players, key);
       const minWins = WIN_MILESTONE_MAP[idLow] || 0;
       const modeHit = Boolean(window.WotanSiteNav && window.WotanSiteNav.matchModeBadge && window.WotanSiteNav.matchModeBadge(idLow, bStatsMap[key], dStatsMap[key]));
       const bountyHit = idLow === 'milionario' && driverWins >= 500;
+      const newEraHit = (idLow === 'new_era_racer' || idLow === 'battle_world_conqueror')
+        && newEraAchievementHit(idLow, newEraRaces, key);
       if (idLow === 'damned-soul' || idLow === 'damned_soul') return false; /* derived from harvest only */
-      return Boolean(hasPlayer || modeHit || bountyHit || (minWins > 0 && driverWins >= minWins));
+      return Boolean(hasPlayer || modeHit || bountyHit || newEraHit || (minWins > 0 && driverWins >= minWins));
     });
     const eventCards = [];
     const milestoneDefs = [];

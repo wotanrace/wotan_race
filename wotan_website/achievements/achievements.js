@@ -20,6 +20,10 @@
     { id: 'wins_666', minWins: 666, title: '666 WINS', subtitle: 'CRIMSON CARBON V // 666+ BAYVIEW WINS',  badgeLabel: '666+ WINS', metricLabel: 'EVOLUTION', metricValue: 'EVO V / VI',   footer: 'WOTAN RACE', order: 13, style: 'carbon-4', color: '#2b070c', accent: '#ff2b3d', frameColor: '#1b1f28', icon: 'trophy', enabled: true, logicNote: 'Evolves from 333 WINS at 666+ official Bayview Live wins.', players: {} },
     { id: 'wins_999', minWins: 999, title: '999 WINS', subtitle: 'CRIMSON CARBON MAX // 999+ BAYVIEW WINS',badgeLabel: '999+ WINS', metricLabel: 'EVOLUTION', metricValue: 'MAX // VI',    footer: 'WOTAN RACE', order: 14, style: 'carbon-5', color: '#2b070c', accent: '#ff2b3d', frameColor: '#1b1f28', icon: 'crown',  enabled: true, logicNote: 'Final evolution of the Win Milestone card at 999+ wins.', players: {} }
   ];
+  const BUILTIN_NEW_ERA = [
+    { id: 'new_era_racer', title: 'NEW ERA RACER', subtitle: 'NEW ERA 2027 // 31 DEC - 01 JAN LOOP', badgeLabel: 'NEW ERA 2027', metricLabel: 'EDITION', metricValue: 'UNIQUE 2027', footer: 'WOTAN RACE', order: 5, style: 'custom', color: '#050a0c', accent: '#fde047', frameColor: '#10b981', icon: 'star', image: '../assets/achievements/new_era_racer.svg?v=20261230newera1', enabled: true, logicNote: 'Exclusive New Era 2027 badge for every driver who raced the Bayview loop on Dec 31 2026 - Jan 1 2027 (all time zones: UTC+14 through UTC-12).', players: {} },
+    { id: 'battle_world_conqueror', title: 'BATTLE WORLD CONQUEROR', subtitle: 'NEW ERA 2027 // FIRST WIN OF THE ERA', badgeLabel: 'FROM 01 JAN 2027', metricLabel: 'NEW ERA WINS', metricValue: 'ERA CONQUEROR', footer: 'WOTAN RACE', order: 6, style: 'custom', color: '#050a0c', accent: '#fde047', frameColor: '#d4af37', icon: 'trophy', image: '../assets/achievements/battle_world_conqueror.svg?v=20261230newera1', enabled: true, logicNote: 'Awarded to every driver who wins at least one Bayview race in the New Era, from Jan 1 2027 (America/Sao_Paulo).', players: {} }
+  ];
   const MILESTONE_BY_ID = Object.fromEntries(BUILTIN_MILESTONES.map(m => [m.id, m.minWins]));
 
   let activeFilter = 'all';
@@ -49,6 +53,9 @@
     const out = Array.isArray(list) ? list.slice() : [];
     const seen = new Set(out.map(d => String((d && d.id) || '').toLowerCase()));
     BUILTIN_MILESTONES.forEach(m => {
+      if (!seen.has(m.id)) out.push(Object.assign({}, m));
+    });
+    BUILTIN_NEW_ERA.forEach(m => {
       if (!seen.has(m.id)) out.push(Object.assign({}, m));
     });
     const modeBuiltins = (window.WotanSiteNav && window.WotanSiteNav.MODE_ACHIEVEMENTS) || [];

@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-29T18:43:01.932121+00:00",
+  "updatedAt": "2026-12-30T18:40:45+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -13981,6 +13981,54 @@
           "metricValue": "1 XMAS WIN"
         }
       }
+    },
+    {
+      "id": "new_era_racer",
+      "title": "NEW ERA RACER",
+      "subtitle": "NEW ERA 2027 // 31 DEC - 01 JAN LOOP",
+      "badgeLabel": "NEW ERA 2027",
+      "metricLabel": "EDITION",
+      "metricValue": "UNIQUE 2027",
+      "footer": "WOTAN RACE",
+      "order": 5,
+      "style": "custom",
+      "color": "#050a0c",
+      "accent": "#fde047",
+      "frameColor": "#10b981",
+      "icon": "star",
+      "enabled": true,
+      "logicNote": "Exclusive New Era 2027 badge for every driver who raced the Bayview loop on Dec 31 2026 - Jan 1 2027 (all time zones: UTC+14 through UTC-12).",
+      "image": "/assets/achievements/new_era_racer.svg?v=20261230newera1",
+      "imageKey": "",
+      "bgImage": "",
+      "bgImageKey": "",
+      "frameImage": "",
+      "frameImageKey": "",
+      "players": {}
+    },
+    {
+      "id": "battle_world_conqueror",
+      "title": "BATTLE WORLD CONQUEROR",
+      "subtitle": "NEW ERA 2027 // FIRST WIN OF THE ERA",
+      "badgeLabel": "FROM 01 JAN 2027",
+      "metricLabel": "NEW ERA WINS",
+      "metricValue": "ERA CONQUEROR",
+      "footer": "WOTAN RACE",
+      "order": 6,
+      "style": "custom",
+      "color": "#050a0c",
+      "accent": "#fde047",
+      "frameColor": "#d4af37",
+      "icon": "trophy",
+      "enabled": true,
+      "logicNote": "Awarded to every driver who wins at least one Bayview race in the New Era, from Jan 1 2027 (America/Sao_Paulo).",
+      "image": "/assets/achievements/battle_world_conqueror.svg?v=20261230newera1",
+      "imageKey": "",
+      "bgImage": "",
+      "bgImageKey": "",
+      "frameImage": "",
+      "frameImageKey": "",
+      "players": {}
     },
     {
       "id": "cards_forge_1",
