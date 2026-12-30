@@ -688,3 +688,18 @@
 .bv-dc-cursed-line { text-align: center; justify-self: center; }
 .bv-dc-cursed-line a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 .bv-dc-rank-card.is-profile-link .bv-dc-nick { text-decoration: underline; text-underline-offset: 3px; }
+
+/* ===== DOOM-CLEAN (owner order 2026-12-30 20:37) =====
+   Harvest closed the event: Bayview banner is headline + collector/
+   target line only (bar/probability/chips/kicker removed in
+   doomsday-clock.js). Shrink padding and the absolute dial backdrop so
+   no dead space is left where the bar was. Scoped to .is-event-closed,
+   a class only bayview_live/doomsday-clock.js sets: the DOOM page
+   shares this stylesheet but never sets it, so its banner and bar are
+   unchanged. */
+.bv-doom-clock-wrap.is-event-closed { padding: 20px 26px; }
+.bv-doom-clock-wrap.is-event-closed .bv-dc-center { gap: 8px; }
+.bv-doom-clock-wrap.is-event-closed .bv-dc-dial-stage { width: 132px; height: 132px; }
+@media (max-width: 640px) {
+  .bv-doom-clock-wrap.is-event-closed { padding: 18px 16px; }
+}

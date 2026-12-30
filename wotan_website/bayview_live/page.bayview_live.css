@@ -6655,31 +6655,52 @@ button.bv-flag-sq.bv-country-flag-btn:hover,button.bv-flag-sq.bv-country-flag-bt
    (same doom_skull_sm.webp stage as beside his name) + fullscreen
    green-skull jumpscare (AFX-SKULL copied verbatim from
    cemetery/index.html below) + exact phrase. Append-only. */
+/* SKULL-LOOSE (owner order 2026-12-30 20:37 + addendum 20:38): the
+   skull is NOT inside a square button box -- no border, no background,
+   loose in the cell and a bit bigger (26px -> 34px desktop, 20px ->
+   24px mini (mobile report column is only 18-22px wide)). Hover / keyboard focus grows it +20% via transform
+   scale(1.2) with a smooth transition: no square appears and the row
+   layout does not move. Click/jumpscare/phrase unchanged. */
 .bv-immortal-skull-btn {
-  padding: 2px 7px;
-  background: #020604;
-  border-color: rgba(57, 255, 20, 0.45);
+  padding: 0;
+  background: transparent;
+  border: 0;
+  border-radius: 50%;
+  box-shadow: none;
   color: #a7ff8a;
+  transform-origin: center;
+  transition: transform 0.18s ease;
 }
-.bv-immortal-skull-btn:hover {
-  background: rgba(22, 163, 74, 0.22);
-  border-color: #39ff14;
+.bv-immortal-skull-btn:hover,
+.bv-immortal-skull-btn:focus-visible {
+  background: transparent;
+  border-color: transparent;
   color: #eaffdf;
+  transform: scale(1.2);
 }
 .bv-immortal-skull-btn:focus-visible {
   outline: 2px solid #39ff14;
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
-.bv-immortal-skull-btn .bv-doom-skull-stage { --sk-sz: 26px; flex: 0 0 auto; }
+.bv-immortal-skull-btn .bv-doom-skull-stage { --sk-sz: 34px; flex: 0 0 auto; }
 .bv-immortal-skull-btn .bv-doom-skull-img {
-  width: 26px;
-  height: 26px;
+  width: 34px;
+  height: 34px;
   object-fit: contain;
   filter: drop-shadow(0 0 6px rgba(57, 255, 20, 0.85));
 }
-.bv-immortal-skull-btn.is-mini { padding: 0; }
-.bv-immortal-skull-btn.is-mini .bv-doom-skull-stage { --sk-sz: 20px; }
-.bv-immortal-skull-btn.is-mini .bv-doom-skull-img { width: 20px; height: 20px; }
+.bv-immortal-skull-btn.is-mini { width: 24px; height: 24px; padding: 0; }
+.bv-immortal-skull-btn.is-mini .bv-doom-skull-stage { --sk-sz: 24px; }
+.bv-immortal-skull-btn.is-mini .bv-doom-skull-img { width: 24px; height: 24px; }
+.bv-mob-rep:has(> .bv-immortal-skull-btn) { justify-content: center; overflow: visible; }
+/* Mobile report column is 18-22px at the table's right edge: nudge the
+   loose mini skull inwards so the table edge never clips it. */
+.bv-immortal-skull-btn.is-mini { transform: translateX(-5px); }
+.bv-immortal-skull-btn.is-mini:hover,
+.bv-immortal-skull-btn.is-mini:focus-visible { transform: translateX(-5px) scale(1.2); }
+@media (prefers-reduced-motion: reduce) {
+  .bv-immortal-skull-btn { transition: none; }
+}
 .bv-immortal-jumpscare {
   position: fixed;
   inset: 0;

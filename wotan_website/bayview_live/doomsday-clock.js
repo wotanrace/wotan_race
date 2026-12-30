@@ -474,6 +474,15 @@
     });
     const awakened = curse.awakened;
     el.classList.toggle('is-awakened', awakened);
+    // DOOM-CLEAN (owner order 2026-12-30 20:37): the harvest closed the
+    // event, so the Bayview Live banner goes clean -- headline + the
+    // collector/target line only ("deixa so o nome do kire e o alvo").
+    // No 777 CURSE bar, no APOCALYPSE PROBABILITY/ETA, no top-5 rank
+    // chips, no kicker/cycle pill. Nothing is deleted: with no harvest
+    // (event open again, next cycle) every block renders as before.
+    // The DOOM page (doom/doom.js) is untouched and keeps its bar.
+    const eventClosed = Boolean(curse.harvest);
+    el.classList.toggle('is-event-closed', eventClosed);
     const clockPct = awakened ? 100 : pct;
 
     const headlineTxt = awakened
@@ -488,7 +497,7 @@
     const trophySvg = `<svg class="bv-dc-trophy-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v2h3v3c0 2.2-1.8 4-4 4h-.3A5 5 0 0 1 13 16.9V19h3v2H8v-2h3v-2.1A5 5 0 0 1 8.3 13H8c-2.2 0-4-1.8-4-4V6h3V4Zm-1 4v1c0 1.1.9 2 2 2h.1A6 6 0 0 1 7 8H6Zm12 0h-1a6 6 0 0 1-1.1 3H16c1.1 0 2-.9 2-2V8Z"/></svg>`;
 
     const victimNick = curse.harvest ? String(curse.harvest.target || '').trim() : '';
-    const rankCardsHtml = top5.map((r, idx) => {
+    const rankCardsHtml = eventClosed ? '' : top5.map((r, idx) => {
       const nick = String(r.winner || r.nickname || '');
       const w = seasonWinsOf(r);
       const inner = `
@@ -505,7 +514,7 @@
     let probTxt = awakened ? '100.0%' : '...';
     let etaTxt = awakened ? 'ACTIVE NOW' : 'SYNCING...';
 
-    if (ENG && latestData && latestArchive) {
+    if (!eventClosed && ENG && latestData && latestArchive) {
       const stats = ENG.computeTelemetry(latestData, latestCurrent, latestArchive);
       const sim = ENG.runSimulation(stats, { cycleLen: CYCLE_RACES, targetWins: TRIGGER_WINS, model: 'BAYES', scope: 'ALL' });
       ENG.writeSimCache(sim, latestData.totalRaces);
@@ -519,7 +528,7 @@
       } else {
         etaTxt = 'BEYOND 10K RESET';
       }
-    } else if (ENG && latestData && !awakened) {
+    } else if (!eventClosed && ENG && latestData && !awakened) {
       const cached = ENG.readSimCache(latestData.totalRaces, CYCLE_RACES, TRIGGER_WINS, 'BAYES', 'ALL');
       if (cached) {
         probTxt = `${Number(cached.overallProb).toFixed(1)}%`;
@@ -535,9 +544,9 @@
       }
     }
 
-    if (awakened) { probTxt = '100.0%'; etaTxt = 'ACTIVE NOW'; }
+    if (!eventClosed && awakened) { probTxt = '100.0%'; etaTxt = 'ACTIVE NOW'; }
 
-    const sideHtml = `
+    const sideHtml = eventClosed ? '' : `
       <a class="bv-dc-under" href="../doom/#dmApocalypseCalcMount" title="Open DOOM // 777 Apocalypse Calculator">
         <span class="bv-dc-under-kicker">APOCALYPSE PROBABILITY</span>
         <span class="bv-dc-under-row">
@@ -546,6 +555,19 @@
           <span class="bv-dc-under-eta"><span class="bv-dc-under-label">ESTIMATED TIME</span><strong>${esc(etaTxt)}</strong></span>
         </span>
       </a>`;
+
+    const headRowHtml = eventClosed ? '' : `
+        <div class="bv-dc-head-row">
+          <span class="bv-dc-kicker">DOOMSDAY CLOCK</span>
+          ${latestData && latestData.totalRaces ? `<span class="bv-dc-cycle-pill">CYCLE ${fmtNum(latestData.totalRaces % CYCLE_RACES || CYCLE_RACES)} / ${fmtNum(CYCLE_RACES)}</span>` : ''}
+        </div>`;
+    const barsHtml = eventClosed ? '' : `
+        <div class="bv-dc-bars">
+          <div class="bv-dc-bar-box">
+            <div class="bv-dc-bar-meta"><span>777 CURSE</span><strong>${fmtNum(leaderWins)} / ${TRIGGER_WINS} (${pct.toFixed(1)}%)</strong></div>
+            <div class="bv-dc-track"><div class="bv-dc-fill" style="width:${clockPct.toFixed(2)}%"></div></div>
+          </div>
+        </div>`;
 
     el.innerHTML = `
       <div class="bv-dc-banner-void" aria-hidden="true">
@@ -592,21 +614,13 @@
         </span>
       </div>
       <div class="bv-dc-center">
-        <div class="bv-dc-head-row">
-          <span class="bv-dc-kicker">DOOMSDAY CLOCK</span>
-          ${latestData && latestData.totalRaces ? `<span class="bv-dc-cycle-pill">CYCLE ${fmtNum(latestData.totalRaces % CYCLE_RACES || CYCLE_RACES)} / ${fmtNum(CYCLE_RACES)}</span>` : ''}
-        </div>
+        ${headRowHtml}
         <div class="bv-dc-headline">
           <strong class="bv-dc-remaining">${esc(headlineTxt)}</strong>
         </div>
         ${cursedLineHtml}
         ${rankCardsHtml ? `<div class="bv-dc-rank-grid">${rankCardsHtml}</div>` : ''}
-        <div class="bv-dc-bars">
-          <div class="bv-dc-bar-box">
-            <div class="bv-dc-bar-meta"><span>777 CURSE</span><strong>${fmtNum(leaderWins)} / ${TRIGGER_WINS} (${pct.toFixed(1)}%)</strong></div>
-            <div class="bv-dc-track"><div class="bv-dc-fill" style="width:${clockPct.toFixed(2)}%"></div></div>
-          </div>
-        </div>
+        ${barsHtml}
         ${sideHtml}
       </div>
     `;
