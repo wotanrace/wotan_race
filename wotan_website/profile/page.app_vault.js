@@ -2659,14 +2659,22 @@
         const slot = document.getElementById('soulSimBannerSlot');
         if (slot) slot.innerHTML = soulSimBannerHtml();
       }
-      async function fetchSoulState() {
-        if (soulStateCache && (Date.now() - soulStateCache.at) < SOUL_STATE_CACHE_MS) return soulStateCache.state;
-        const state = await apiPostAction({ action: 'getSoulCollectorState', sessionToken: vaultState.sessionToken });
-        if (state && state.ok !== false) soulStateCache = { state, at: Date.now() };
-        return state;
+      let soulStatePromise = null; // single shared in-flight query
+      function fetchSoulState() {
+        if (soulStateCache && (Date.now() - soulStateCache.at) < SOUL_STATE_CACHE_MS) return Promise.resolve(soulStateCache.state);
+        if (soulStatePromise) return soulStatePromise;
+        soulStatePromise = apiPostAction({ action: 'getSoulCollectorState', sessionToken: vaultState.sessionToken })
+          .then(state => {
+            if (state && state.ok !== false) soulStateCache = { state, at: Date.now() };
+            return state;
+          })
+          .finally(() => { soulStatePromise = null; });
+        return soulStatePromise;
       }
-      async function enterAltarFlow(btn) {
-        if (btn && btn.dataset.altarBusy === '1') return;
+      function cachedSoulState() {
+        return soulStateCache ? soulStateCache.state : null;
+      }
+      function enterAltarFlow(btn) {
         if (!vaultState.user || !vaultState.sessionToken) {
           soulAltarEntered = false;
           showAltarGateMessage('SIGN IN FIRST. EVERYONE MAY ENTER THE ALTAR AFTER SIGN IN. ONLY THE DOOM MAY SACRIFICE.', false);
@@ -2679,33 +2687,46 @@
         }
         const nick = String((vaultState.user && vaultState.user.nickname) || '');
         const excommunicated = Boolean(!soulSimMode && nick && window.WotanExcommGuard && window.WotanExcommGuard.isExcommunicado(nick));
-        const label = btn ? btn.textContent : '';
-        if (btn) { btn.dataset.altarBusy = '1'; btn.disabled = true; btn.textContent = 'CHECKING YOUR WINS...'; }
-        let state = null;
-        try { state = await fetchSoulState(); } catch (_) { state = null; }
-        if (btn && document.body.contains(btn)) { btn.dataset.altarBusy = ''; btn.disabled = false; btn.textContent = label; }
-        if (!state || state.ok === false) {
-          soulAltarEntered = false;
-          showAltarGateMessage('THE ALTAR DID NOT ANSWER. THE SERVER DID NOT RETURN YOUR WINS. TRY AGAIN.', false);
-          return;
+        // Enter NOW. The button is never disabled and entry never waits
+        // for the backend; the verdict comes from the state already on
+        // screen (cache) or updates in the background inside the altar.
+        soulAltarEntered = true;
+        const cached = cachedSoulState();
+        if (cached && cached.ok !== false) {
+          const viewState = applySoulSimulation(cached);
+          const verdict = altarGateVerdict(viewState, { excommunicated });
+          updateSoulSimBanner();
+          updateAltarTrophyCounters(viewState);
+          showAltarGateMessage(verdict.message, verdict.worthy);
+        } else {
+          showAltarGateMessage('YOU ARE INSIDE THE ALTAR. CHECKING YOUR WINS IN THE BACKGROUND. ONLY THE DOOM MAY SACRIFICE.', false);
         }
-        const viewState = applySoulSimulation(state);
-        const verdict = altarGateVerdict(viewState, { excommunicated });
-        updateSoulSimBanner();
-        updateAltarTrophyCounters(viewState);
-        soulAltarEntered = Boolean(verdict.enter);
-        showAltarGateMessage(verdict.message, verdict.worthy);
-        if (verdict.enter) {
-          if (activeProfTab !== 'soul-collector') {
-            activeProfTab = 'soul-collector';
-            window.location.hash = '#soul-collector';
+        if (activeProfTab !== 'soul-collector') {
+          activeProfTab = 'soul-collector';
+          window.location.hash = '#soul-collector';
+        }
+        renderProfileTabView();
+        window.setTimeout(() => {
+          const stage = document.getElementById('soulAltarStage');
+          if (stage) stage.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 350);
+        // Background refresh (shared in-flight query, entry does not wait):
+        // banner/pill/trophies update in place; collect stays gated by the
+        // real backend state, so fast entry never frees a sacrifice.
+        fetchSoulState().then(state => {
+          if (!state || state.ok === false) {
+            if (soulAltarEntered) showAltarGateMessage('YOU ARE INSIDE THE ALTAR. THE SERVER DID NOT RETURN YOUR WINS YET. ONLY THE DOOM MAY SACRIFICE.', false);
+            return;
           }
-          renderProfileTabView();
-          window.setTimeout(() => {
-            const stage = document.getElementById('soulAltarStage');
-            if (stage) stage.scrollIntoView({ behavior: 'smooth', block: 'center' });
-          }, 350);
-        }
+          const viewState = applySoulSimulation(state);
+          const verdict = altarGateVerdict(viewState, { excommunicated });
+          updateSoulSimBanner();
+          updateAltarTrophyCounters(viewState);
+          if (soulAltarEntered) showAltarGateMessage(verdict.message, verdict.worthy);
+          if (activeProfTab === 'soul-collector') renderProfileTabView();
+        }).catch(() => {
+          if (soulAltarEntered) showAltarGateMessage('YOU ARE INSIDE THE ALTAR. THE SERVER DID NOT RETURN YOUR WINS YET. ONLY THE DOOM MAY SACRIFICE.', false);
+        });
       }
       function setSoulSimulation(mode) {
         if (!isOwnerAdmin(vaultState.user)) return;
@@ -3544,7 +3565,9 @@
             if (ghBtn) ghBtn.addEventListener('click', () => { openAuthModal(null, 'Sign in with GitHub.'); startGitHubSignInFlow(); });
             return;
           }
-          tabBody.innerHTML = soulShell(`<div class="soul-status">AWAKENING SOUL COLLECTOR…</div><p class="soul-sub">Reading the current cycle, the Top 100, and your eligibility from the server.</p>`);
+          tabBody.innerHTML = soulShell(soulAltarEntered
+            ? `<div class="soul-worthy-banner" role="status">YOU ARE INSIDE THE ALTAR. CHECKING YOUR WINS IN THE BACKGROUND. ONLY THE DOOM MAY SACRIFICE.</div><div class="soul-altar-stage" id="soulAltarStage"><iframe id="soulAltarFrame" class="soul-altar-frame" title="Sacrifice Altar — Cemetery of Damned Souls" src="../cemetery/altar.html?v=20261230altaropen1" loading="lazy"></iframe></div>`
+            : `<div class="soul-status">AWAKENING SOUL COLLECTOR…</div><p class="soul-sub">Reading the current cycle, the Top 100, and your eligibility from the server.</p>`);
           let state = null;
           try {
             state = await fetchSoulState();
@@ -3556,6 +3579,7 @@
             tabBody.innerHTML = soulShell(`
               <div class="soul-status is-error">SOUL COLLECTOR UNAVAILABLE — THE SERVER DID NOT RETURN THE HARVEST STATE.</div>
               <p class="soul-sub">No soul can be collected from this screen until the server confirms the cycle and your eligibility.${detail ? ' Server message: ' + escapeHtml(detail) : ''}</p>
+              ${soulAltarEntered ? '<div class="soul-worthy-banner" role="status">YOU ARE INSIDE THE ALTAR. THE SERVER DID NOT RETURN YOUR WINS YET. ONLY THE DOOM MAY SACRIFICE.</div><div class="soul-altar-stage" id="soulAltarStage"><iframe id="soulAltarFrame" class="soul-altar-frame" title="Sacrifice Altar — Cemetery of Damned Souls" src="../cemetery/altar.html?v=20261230altaropen1" loading="lazy"></iframe></div>' : ''}
               <button type="button" id="soulRetryBtn" class="soul-collect-btn">RETRY</button>`);
             const retry = document.getElementById('soulRetryBtn');
             if (retry) retry.addEventListener('click', () => renderProfileTabView());
