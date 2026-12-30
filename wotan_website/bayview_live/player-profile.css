@@ -1685,8 +1685,13 @@ button.bv-featured-car-slot:hover .bv-featured-car-plus{color:#ff4b53}
 @keyframes bvDamnedCageParticle{0%{transform:translate(-50%,-50%) scale(.4);opacity:0}18%{opacity:1}100%{transform:translate(calc(-50% + var(--dx,0px)),calc(-50% + var(--dy,-40px))) scale(1);opacity:0}}
 @keyframes bvDamnedCageCore{0%,100%{transform:translate(-50%,-50%) scale(.82);opacity:.55}50%{transform:translate(-50%,-50%) scale(1.18);opacity:.95}}
 /* License copy of the cage card: centered like the old license card,
-   hover +20% and click 3D exactly like achievements, no text select. */
-.bv-ach-card.is-damned-license{margin:0 auto;cursor:pointer;user-select:none;-webkit-user-select:none;transition:transform .22s ease,box-shadow .22s ease}
+   hover +20% and click 3D exactly like achievements, no text select.
+   flex:none + explicit size (damnedlic2): .bv-ach-card's flex:0 0 132px
+   is a width in the horizontal deck, but inside the column status box
+   it became the height and shrank the license to 132px tall. Restore
+   the original license size, same as every other player: 132x186. */
+.bv-ach-card.is-damned-license{flex:none;width:132px;height:186px;margin:0 auto;cursor:pointer;user-select:none;-webkit-user-select:none;transition:transform .22s ease,box-shadow .22s ease}
+@media(max-width:640px){.bv-ach-card.is-damned-license{width:122px;height:176px}}
 .bv-ach-card.is-damned-license:focus-visible{outline:2px solid #39ff14;outline-offset:3px;transform:scale(1.2);z-index:30}
 @media(hover:hover) and (pointer:fine){
   .bv-ach-card.is-damned-license:hover{transform:scale(1.2);z-index:30;box-shadow:0 18px 42px rgba(0,0,0,.72),0 0 18px rgba(57,255,20,.45)}
