@@ -6606,3 +6606,31 @@ button.bv-flag-sq.bv-country-flag-btn:hover,button.bv-flag-sq.bv-country-flag-bt
   .bv-soul-collector-name, .bv-soul-particle { animation: none; }
   .bv-soul-particle { opacity: 0.75; }
 }
+
+/* ===== DOOM-ROW-GREEN (owner order 2026-12-30) =====
+   Collector row (Kireee) is NOT gold: whole row sinister DOOM green,
+   overriding the gold #1 row (.bv-row-1 / .bv-mob-rank-row.bv-rank-1).
+   Name glow/particles/skull above are kept untouched. */
+.bv-table tbody tr.is-soul-collector-row td {
+  background: linear-gradient(90deg, rgba(57, 255, 20, 0.22) 0%, rgba(22, 163, 74, 0.10) 45%, rgba(3, 20, 10, 0.92) 100%);
+  border-bottom-color: rgba(57, 255, 20, 0.38);
+}
+.bv-table tbody tr.is-soul-collector-row td:first-child {
+  box-shadow: inset 4px 0 0 #39ff14, inset 0 0 18px rgba(57, 255, 20, 0.18);
+}
+.bv-mob-rank-row.is-soul-collector-row {
+  background: linear-gradient(90deg, rgba(57, 255, 20, 0.20) 0%, rgba(22, 163, 74, 0.08) 55%, rgba(3, 20, 10, 0.92) 100%);
+  border-bottom-color: rgba(57, 255, 20, 0.38);
+  box-shadow: inset 3px 0 0 #39ff14;
+}
+/* Rank badge inside the collector row: green, not gold. */
+.is-soul-collector-row .bv-rank-badge {
+  background: linear-gradient(135deg, #a7ff8a 0%, #16a34a 100%);
+  color: #03140a;
+  box-shadow: 0 0 12px rgba(57, 255, 20, 0.45);
+}
+/* Trophy inside the collector row: DOOM green diamond, not gold. */
+.bv-win-trophy.is-doom-diamond {
+  color: #39ff14;
+  filter: drop-shadow(0 0 6px rgba(57, 255, 20, 0.72)) drop-shadow(0 0 6px rgba(56, 189, 248, 0.55));
+}

@@ -3868,21 +3868,23 @@
       return Number(p.totalPrizeValue || String(p.totalPrize || '').replace(/[^0-9.-]/g, '') || 0);
     }
 
-    function buildRankTrophyHtml(rank, compact) {
+    function buildRankTrophyHtml(rank, compact, doomTheme) {
       const r = Number(rank || 0);
-      const cls = r === 1 ? 'is-gold-diamond' : (r === 2 ? 'is-silver' : (r === 3 ? 'is-bronze' : 'is-silhouette'));
+      const cls = doomTheme ? 'is-doom-diamond' : (r === 1 ? 'is-gold-diamond' : (r === 2 ? 'is-silver' : (r === 3 ? 'is-bronze' : 'is-silhouette')));
       const szCls = compact ? ' is-compact' : '';
-      const label = r === 1 ? '#1 Gold Diamond Trophy' : (r === 2 ? '#2 Silver Trophy' : (r === 3 ? '#3 Bronze Trophy' : 'Driver Trophy Silhouette'));
+      const label = doomTheme ? '#' + r + ' DOOM Trophy' : (r === 1 ? '#1 Gold Diamond Trophy' : (r === 2 ? '#2 Silver Trophy' : (r === 3 ? '#3 Bronze Trophy' : 'Driver Trophy Silhouette')));
       if (r >= 4) {
         return `<span class="bv-win-trophy ${cls}${szCls}" title="${esc(label)}" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M7 4h10v2.5h2.5v2.2c0 2-1.4 3.6-3.4 3.9A4.8 4.8 0 0 1 13 15.8V18h3v2H8v-2h3v-2.2a4.8 4.8 0 0 1-3.1-3.2C5.9 12.3 4.5 10.7 4.5 8.7V6.5H7V4Zm0 4H6v.7c0 1.1.7 2 1.7 2.3A7 7 0 0 1 7 8Zm10 0a7 7 0 0 1-.7 3c1-.3 1.7-1.2 1.7-2.3V8h-1Z" fill="currentColor" stroke="#535c73" stroke-width="0.9"/></svg></span>`;
       }
-      const gradId = (r === 1 ? 'bvTrGold' : (r === 2 ? 'bvTrSilv' : 'bvTrBrnz')) + (compact ? 'M' : 'D');
-      const stops = r === 1
+      const gradId = (doomTheme ? 'bvTrDoom' : (r === 1 ? 'bvTrGold' : (r === 2 ? 'bvTrSilv' : 'bvTrBrnz'))) + (compact ? 'M' : 'D');
+      const stops = doomTheme
+        ? '<stop offset="0%" stop-color="#eaffdf"/><stop offset="48%" stop-color="#39ff14"/><stop offset="100%" stop-color="#14532d"/>'
+        : r === 1
         ? '<stop offset="0%" stop-color="#fff4b0"/><stop offset="48%" stop-color="#f59e0b"/><stop offset="100%" stop-color="#b45309"/>'
         : (r === 2
           ? '<stop offset="0%" stop-color="#ffffff"/><stop offset="50%" stop-color="#cbd5e1"/><stop offset="100%" stop-color="#64748b"/>'
           : '<stop offset="0%" stop-color="#fed7aa"/><stop offset="50%" stop-color="#d97706"/><stop offset="100%" stop-color="#7c2d12"/>');
-      const diamondSvg = r === 1
+      const diamondSvg = (r === 1 || doomTheme)
         ? '<polygon points="12,5.6 15.1,8.3 12,11.6 8.9,8.3" fill="#38bdf8" stroke="#e0f9ff" stroke-width="0.7"/><polygon points="12,5.6 13.7,8.3 12,11.6" fill="#7dd3fc" opacity="0.85"/><line x1="9.2" y1="8.3" x2="14.8" y2="8.3" stroke="#e0f9ff" stroke-width="0.6"/>'
         : '';
       return `<span class="bv-win-trophy ${cls}${szCls}" title="${esc(label)}" aria-hidden="true"><svg viewBox="0 0 24 24"><defs><linearGradient id="${gradId}" x1="0" y1="0" x2="1" y2="1">${stops}</linearGradient></defs><path d="M6.8 3.5h10.4v2.6h2.7v2.4c0 2.1-1.5 3.8-3.6 4.1a5 5 0 0 1-3.3 3.4v2.3h3.2v2.2H7.8v-2.2H11V16a5 5 0 0 1-3.3-3.4C5.6 12.3 4.1 10.6 4.1 8.5V6.1h2.7V3.5Zm0 3.8H5.5v1.2c0 1.2.8 2.2 1.9 2.5a7.8 7.8 0 0 1-.6-3.7Zm10.4 0a7.8 7.8 0 0 1-.6 3.7c1.1-.3 1.9-1.3 1.9-2.5V7.3h-1.3Z" fill="url(#${gradId})"/>${diamondSvg}</svg></span>`;
@@ -4186,7 +4188,7 @@ ${streaksMode
               const rNum = p.lastRaceNumber || totalRacesCount || 1;
               const natSub = (prof && prof.nationality) ? esc(prof.nationality) : 'Unknown';
               return `
-                <tr class="${rCls}">
+                <tr class="${rCls}${!skullsMode && isSoulCollectorName(p.winner, soulState) ? ' is-soul-collector-row' : ''}">
                   <td class="bv-td-pos"><span class="bv-rank-badge ${badgeCls}">${esc('#' + r)}</span></td>
                   <td class="bv-td-flag">${flagCellHtml}</td>
                   <td class="bv-driver-cell"><div class="bv-driver-stack"><span class="bv-driver-name-row"><button type="button" class="bv-driver-name-only${!skullsMode && isSoulCollectorName(p.winner, soulState) ? ' is-soul-collector' : ''}" data-player-profile="${esc(p.winner)}" title="Open ${esc(p.winner)} profile">${skullsMode ? esc(p.winner) : buildSoulCollectorNameHtml(p.winner, soulState, 'sm')}</button>${verifiedSealHtml(prof)}</span><span class="bv-driver-nat-sub">${natSub}</span></div></td>
@@ -4194,7 +4196,7 @@ ${streaksMode
                   ${!skullsMode && !streaksMode ? `<td class="bv-td-wins">
                     <div class="bv-win-trophy-wrap">
                       <span class="bv-mono">${esc(displayMainWins(p))}</span>
-                      ${buildRankTrophyHtml(r, false)}
+                      ${buildRankTrophyHtml(r, false, !skullsMode && isSoulCollectorName(p.winner, soulState))}
                     </div>
                   </td>${hideDoomColumn ? '' : `
                   <td class="bv-td-doom">
@@ -4318,12 +4320,12 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
                 const rIdStr = p.lastRaceId || (d.lastRace && d.lastRace.id) || '';
                 const rNum = p.lastRaceNumber || totalRacesCount || 1;
                 return `
-                  <div class="bv-mob-rank-row ${rCls}">
+                  <div class="bv-mob-rank-row ${rCls}${!skullsMode && isSoulCollectorName(p.winner, soulState) ? ' is-soul-collector-row' : ''}">
                     <span class="bv-mob-pos"><span class="bv-rank-badge ${rCls}">${esc('#' + r)}</span></span>
                     <span class="bv-mob-nat">${flagDotHtml}</span>
                     <button type="button" class="bv-mob-driver bv-player-profile-trigger${!skullsMode && isSoulCollectorName(p.winner, soulState) ? ' is-soul-collector' : ''}" data-player-profile="${esc(p.winner)}" title="Open ${esc(p.winner)} profile">${skullsMode ? esc(p.winner) : buildSoulCollectorNameHtml(p.winner, soulState, 'xs')}</button>
                     <span class="bv-mob-car-col">${carCellHtml}</span>
-                    ${skullsMode ? `<span class="bv-mob-skull is-gold"><span class="bv-skull-emoji is-gold" aria-hidden="true">💀</span> ${esc(displaySkullCount(skullCounts.goldSkulls))}</span><span class="bv-mob-skull is-silver"><span class="bv-skull-emoji is-silver" aria-hidden="true">💀</span> ${esc(displaySkullCount(skullCounts.silverSkulls))}</span><span class="bv-mob-skull is-bronze"><span class="bv-skull-emoji is-bronze" aria-hidden="true">💀</span> ${esc(displaySkullCount(skullCounts.bronzeSkulls))}</span>` : `<span class="bv-mob-wins bv-mono">${esc(displayMainWins(p))}${buildRankTrophyHtml(r, true)}</span>${hideDoomColumn ? '' : `<span class="bv-mob-doom bv-mono" style="--doom-prox:${mDoomRatio.toFixed(3)}"><em>${esc(mDoomWins)}</em>${showMobDoomSkull ? buildTableDoomSkullHtml('xs') : ''}</span>`}`}
+                    ${skullsMode ? `<span class="bv-mob-skull is-gold"><span class="bv-skull-emoji is-gold" aria-hidden="true">💀</span> ${esc(displaySkullCount(skullCounts.goldSkulls))}</span><span class="bv-mob-skull is-silver"><span class="bv-skull-emoji is-silver" aria-hidden="true">💀</span> ${esc(displaySkullCount(skullCounts.silverSkulls))}</span><span class="bv-mob-skull is-bronze"><span class="bv-skull-emoji is-bronze" aria-hidden="true">💀</span> ${esc(displaySkullCount(skullCounts.bronzeSkulls))}</span>` : `<span class="bv-mob-wins bv-mono">${esc(displayMainWins(p))}${buildRankTrophyHtml(r, true, !skullsMode && isSoulCollectorName(p.winner, soulState))}</span>${hideDoomColumn ? '' : `<span class="bv-mob-doom bv-mono" style="--doom-prox:${mDoomRatio.toFixed(3)}"><em>${esc(mDoomWins)}</em>${showMobDoomSkull ? buildTableDoomSkullHtml('xs') : ''}</span>`}`}
                     <span class="bv-mob-time bv-mono">${formatRaceTimeHtml(p.bestTime)}</span>
                     <span class="bv-mob-prize bv-prize bv-bounty-val" title="${esc(skullsMode ? skullCounts.totalBounty : (p.totalPrize || compactPrize))}">${bountyHtml(skullsMode ? formatCompactMoney(skullCounts.totalBountyValue) : compactPrize, bountyValueOf(p) / maxBountyValue)}</span>
                     <span class="bv-mob-rep"><button type="button" class="bv-report-btn is-mini" data-report-driver="${esc(p.winner)}" data-report-race-id="${esc(rIdStr)}" data-report-race-num="${esc(rNum)}" aria-label="Report ${esc(p.winner)}">${reportIconSvg}</button></span>
