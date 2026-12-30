@@ -2576,7 +2576,66 @@
       function showInfernalToastParent(winner) {
         if (!document.getElementById('afxToastStyle')) {
           const st = document.createElement('style'); st.id = 'afxToastStyle';
-          st.textContent = '\n  /* demo harness only — do NOT copy this block */\n  html,body{margin:0;min-height:100%;background:radial-gradient(120% 90% at 50% 20%,#16301f 0%,#07130c 45%,#020604 100%);color:#c9ffd9;font-family:Arial,Helvetica,sans-serif}\n  .demo{padding:28px;text-align:center}\n  .demo h1{font-size:15px;letter-spacing:.35em;font-weight:700}\n  .demo p{font-size:12px;opacity:.75;letter-spacing:.08em}\n  .demo button{background:#0a1f12;color:#7dffab;border:1px solid #2fae5c;border-radius:999px;padding:10px 22px;letter-spacing:.2em;cursor:pointer;font-weight:700}\n'; document.head.appendChild(st);
+          st.textContent = `.afx-toast{position:fixed;left:50%;bottom:max(22px,env(safe-area-inset-bottom));z-index:2147483000;
+  display:flex;align-items:center;gap:14px;box-sizing:border-box;
+  width:max-content;max-width:min(calc(100vw - 16px),580px);padding:10px 26px 10px 10px;
+  background:linear-gradient(180deg,rgba(16,26,19,.96),rgba(5,10,7,.96));
+  border:1px solid rgba(92,255,155,.55);border-radius:999px;overflow:hidden;
+  box-shadow:0 18px 50px rgba(0,0,0,.75),0 0 34px rgba(46,255,120,.28),inset 0 1px 0 rgba(190,255,210,.18);
+  -webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);
+  font-family:"Segoe UI",Arial,Helvetica,sans-serif;color:#eafff0;pointer-events:none;
+  opacity:0;transform:translate(-50%,160%) scale(.94);
+  transition:transform .55s cubic-bezier(.2,1.35,.35,1),opacity .35s ease}
+.afx-toast.afx-top{bottom:auto;top:max(22px,env(safe-area-inset-top));transform:translate(-50%,-160%) scale(.94)}
+.afx-toast.afx-in{opacity:1;transform:translate(-50%,0) scale(1)}
+.afx-toast.afx-out{opacity:0;transform:translate(-50%,160%) scale(.96);transition:transform .45s cubic-bezier(.55,-.1,.7,.4),opacity .4s ease}
+.afx-toast.afx-top.afx-out{transform:translate(-50%,-160%) scale(.96)}
+.afx-toast::after{content:"";position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(105deg,transparent 30%,rgba(140,255,180,.28) 48%,rgba(230,255,238,.5) 52%,transparent 68%);
+  transform:translateX(-130%)}
+.afx-toast.afx-in::after{animation:afx-sheen 1.15s ease .45s 1 forwards}
+@keyframes afx-sheen{to{transform:translateX(130%)}}
+.afx-toast-icon{position:relative;flex:0 0 auto;width:62px;height:62px;border-radius:50%;
+  display:flex;align-items:center;justify-content:center;
+  background:radial-gradient(circle at 50% 38%,#2f9e57 0%,#14532d 58%,#04150a 100%);
+  border:2px solid rgba(140,255,180,.85);
+  box-shadow:0 0 22px rgba(64,255,140,.65),inset 0 0 16px rgba(0,0,0,.55)}
+.afx-toast.afx-in .afx-toast-icon{animation:afx-pop .6s cubic-bezier(.2,1.6,.4,1) .08s both}
+@keyframes afx-pop{0%{transform:scale(.4) rotate(-14deg)}60%{transform:scale(1.14) rotate(4deg)}100%{transform:scale(1) rotate(0)}}
+.afx-toast-icon::before{content:"";position:absolute;inset:-7px;border-radius:50%;
+  border:1px solid rgba(110,255,170,.55)}
+.afx-toast.afx-in .afx-toast-icon::before{animation:afx-ring 1.1s ease-out .15s 2}
+@keyframes afx-ring{0%{transform:scale(.82);opacity:.9}100%{transform:scale(1.28);opacity:0}}
+.afx-toast-skull{width:46px;height:46px;object-fit:contain;position:relative;z-index:1;
+  filter:drop-shadow(0 0 7px rgba(110,255,170,.9))}
+.afx-toast-fallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;
+  font-size:15px;font-weight:800;letter-spacing:.12em;color:#baffd2}
+.afx-toast-text{min-width:0;line-height:1.18}
+.afx-toast-kicker{font-size:11px;font-weight:700;letter-spacing:.34em;color:#8dffb4;text-transform:uppercase;overflow-wrap:anywhere}
+.afx-toast-title{overflow-wrap:anywhere;font-size:clamp(15px,4.6vw,24px);font-weight:800;letter-spacing:.04em;color:#f2fff5;
+  text-shadow:0 0 14px rgba(80,255,150,.55);white-space:nowrap}
+.afx-toast-sub{font-size:12px;font-weight:700;letter-spacing:.42em;color:#c9ffd9;text-transform:uppercase;overflow-wrap:anywhere}
+.afx-toast-winner{letter-spacing:.14em;color:#8dffb4}
+.afx-toast .afx-line{opacity:0;transform:translateX(16px)}
+.afx-toast.afx-in .afx-line{animation:afx-line-in .45s ease forwards}
+.afx-toast.afx-in .afx-line:nth-child(1){animation-delay:.28s}
+.afx-toast.afx-in .afx-line:nth-child(2){animation-delay:.40s}
+.afx-toast.afx-in .afx-line:nth-child(3){animation-delay:.52s}
+@keyframes afx-line-in{to{opacity:1;transform:translateX(0)}}
+@media (max-width:460px){
+  .afx-toast{gap:10px;padding:8px 18px 8px 8px;border-radius:28px;-webkit-backdrop-filter:none;backdrop-filter:none}
+  .afx-toast-icon{width:50px;height:50px}
+  .afx-toast-skull{width:38px;height:38px}
+  .afx-toast-kicker{font-size:9px;letter-spacing:.26em}
+  .afx-toast-sub{font-size:10px;letter-spacing:.3em}
+}
+@media (prefers-reduced-motion:reduce){
+  .afx-toast,.afx-toast.afx-out{transition:opacity .2s ease;transform:translate(-50%,0)}
+  .afx-toast.afx-in::after,.afx-toast.afx-in .afx-toast-icon,
+  .afx-toast.afx-in .afx-toast-icon::before{animation:none}
+  .afx-toast .afx-line{opacity:1;transform:none}
+  .afx-toast.afx-in .afx-line{animation:none}
+}`; document.head.appendChild(st);
         }
         if (typeof window.showInfernalToast !== 'function') { (function () {
   'use strict';
@@ -2858,7 +2917,7 @@
           + '</div>'
           + '<iframe id="soulAltarFrame" class="altar-fs-frame" title="Sacrifice Altar" '
           + 'style="flex:1 1 auto;width:100%;height:100%;border:0;display:block;background:#000;" '
-          + 'src="../cemetery/?altar=1&v=20261230altarfx4"></iframe>';
+          + 'src="../cemetery/?altar=1&v=20261230altarfx5"></iframe>';
         document.body.appendChild(el);
         soulOverlayEl = el;
         document.body.style.overflow = 'hidden';
