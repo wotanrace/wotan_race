@@ -34,7 +34,18 @@
 // (fast tier only). Packs sit after the top 8 on purpose: they are
 // ~17 MB of parts a stock car may not need, and putting them first would
 // eat the whole mobile cap before any car is warm.
-// Guards: starts only after window load + idle; one fetch at a time,
+// F5 FIX (owner 2026-12-30 20:47, carpreloadf51): the carinstant1 chain
+// window-load -> requestIdleCallback(4s) -> idle cycle -> 6s interaction
+// pause meant the first click after F5 usually landed before ANY car was
+// painted (busy live page starves idle; scrolling to the table re-armed
+// the 6s pause; the HTTP queue duplicated the engine downloads; hover
+// traversal cancelled the cycle for the whole session; a weak tier
+// sampled once at start meant no engine boot ever). Now the engine boot
+// + visible-table cars start embedded in page load (as soon as the
+// player-profile prewarm API exists, before window load), visible cars
+// first, no idle/interaction gates on the paint cycle, HTTP queue yields
+// while the engine paints, hover dwell + cycle resumes after hover.
+// Guards: one fetch at a time,
 // priority:'low' ALWAYS (hover included), one background item per idle
 // slice, body discarded in chunks. Pauses while tab hidden, car modal
 // open, or user interacted in the last 6 s (click/key/wheel: navigation
@@ -198,7 +209,8 @@
   var packsQueued = false;
   var loaded = false; // window load seen; nothing fetches before it
   var prewarmToken = 0;
-  var prewarmState = { cycling: false, readyId: '', cycleDone: false };
+  var prewarmState = { cycling: false, readyId: '', cycleDone: false,
+    ids: [], idx: 0, painted: {}, startedAt: 0, firstReadyMs: 0 };
   var lastInteraction = 0;
 
   function enqueue(item, front) {
@@ -423,6 +435,14 @@
         idle(step);
         return;
       }
+      if (!urgentChain && prewarmState.cycling) {
+        // Engine is downloading+painting the same bytes at normal
+        // priority; the duplicate low-priority HTTP queue only steals
+        // bandwidth/CPU from the first painted car. Resume after cycle.
+        stats.blockedReason = 'prewarm-cycle';
+        root.setTimeout(step, 750);
+        return;
+      }
       if (!urgentChain) {
         var tier = connectionTier();
         if (item.phase2 && !tier.phase2) {
@@ -469,7 +489,12 @@
     if (tier.name === 'mobile-wifi') return 3;
     if (tier.name === 'desktop') return 5;
     if (tier.name === 'fast') return 8;
-    return 0; // zero/weak: no engine boot on saveData/2g/weak links
+    // Weak tier sampled once used to mean NO engine boot for the whole
+    // session (transient downlink/rtt at load). Desktop weak still gets
+    // engine + first visible car; mobile weak / saveData / 2g keep the
+    // owner's data caps (HTTP warm only / nothing).
+    if (tier.name === 'weak' && !isMobile(conn())) return 1;
+    return 0;
   }
   function prewarmApi() {
     var api = root.WotanCarRecords3DPrewarm;
@@ -480,39 +505,95 @@
     if (!api || CAR_ORDER.indexOf(carId) === -1) return Promise.resolve(false);
     if (connectionTier().cap === 0) return Promise.resolve(false);
     return api.prewarm(carId).then(function (ok) {
-      if (ok) prewarmState.readyId = carId;
+      if (ok) {
+        prewarmState.readyId = carId;
+        prewarmState.painted[carId] = true;
+        if (!prewarmState.firstReadyMs && prewarmState.startedAt) {
+          prewarmState.firstReadyMs = Date.now() - prewarmState.startedAt;
+        }
+      }
       return ok;
     }).catch(function () { return false; });
   }
+  // Cars actually in the table right now, document order (visible rows
+  // first), resolved to DEFAULTS ids. The table renders async, so this
+  // is re-scanned before every cycle step and remaining ids re-ordered.
+  function visibleCarIds() {
+    var out = [];
+    try {
+      var els = root.document.querySelectorAll(
+        '.bv-table-car-val,.bv-mob-car,.bv-podium-car-text,.bv-lw-info-val,[data-profile-car]');
+      for (var i = 0; i < els.length && out.length < 16; i++) {
+        var el = els[i];
+        var name = el.getAttribute('data-profile-car') || el.getAttribute('title')
+          || el.textContent || '';
+        var id = carIdFromName(String(name).trim());
+        if (id && CAR_ORDER.indexOf(id) !== -1 && out.indexOf(id) === -1) out.push(id);
+      }
+    } catch (_) {}
+    return out;
+  }
+  function cycleIds(count) {
+    var ids = visibleCarIds();
+    CAR_ORDER.forEach(function (id) { if (ids.indexOf(id) === -1) ids.push(id); });
+    return ids.slice(0, count);
+  }
+  // Paint cycle: starts embedded in page load, NO idle gate, NO 6s
+  // interaction pause (scrolling to the table must not starve it).
+  // Yields 0ms between cars so scroll/hover stay smooth (bvsmooth2);
+  // pauses only while hidden / car modal open, retrying on a timer.
+  // Resumable: hover paints its car, then the cycle continues where it
+  // left off instead of dying for the session.
   function startPrewarmCycle() {
     var api = prewarmApi();
     var tier = connectionTier();
     var count = prewarmTopCount(tier);
     if (!api || !count || prewarmState.cycling) return;
+    if (!prewarmState.startedAt) prewarmState.startedAt = Date.now();
+    if (!prewarmState.ids.length) {
+      prewarmState.ids = cycleIds(count);
+      prewarmState.idx = 0;
+    } else if (prewarmState.ids.length < count) {
+      cycleIds(count).forEach(function (id) {
+        if (prewarmState.ids.indexOf(id) === -1) prewarmState.ids.push(id);
+      });
+    }
     var token = ++prewarmToken;
     prewarmState.cycling = true;
-    var ids = CAR_ORDER.slice(0, count);
-    var step = function (i) {
-      if (token !== prewarmToken) { prewarmState.cycling = false; return; }
-      if (i >= ids.length) {
-        // Leave the most popular car frozen ready for the first click.
+    var step = function () {
+      if (token !== prewarmToken) return; // superseded (hover); resumable
+      // Re-prioritize remaining ids by the table as it renders now.
+      var rest = prewarmState.ids.slice(prewarmState.idx)
+        .filter(function (id) { return !prewarmState.painted[id]; });
+      if (!rest.length) {
+        // Leave the first table/top car frozen ready for the first click
+        // (its poster covers the others; see player-profile posters).
+        var first = prewarmState.ids[0];
         var finish = function () {
+          if (token !== prewarmToken) return;
           prewarmState.cycling = false;
           prewarmState.cycleDone = true;
+          kick(); // HTTP queue resumes for the remaining catalog
         };
-        if (ids.length > 1) prewarmCarNow(ids[0]).then(finish, finish);
-        else finish();
+        if (first && prewarmState.readyId !== first && !hardPausedReason()) {
+          prewarmCarNow(first).then(finish, finish);
+        } else finish();
         return;
       }
-      if (hardPausedReason() || Date.now() - lastInteraction < INTERACTION_PAUSE_MS) {
-        idle(function () { step(i); });
-        return;
-      }
-      prewarmCarNow(ids[i]).then(function () {
-        idle(function () { step(i + 1); });
+      var vis = visibleCarIds();
+      rest.sort(function (a, b) {
+        var ia = vis.indexOf(a), ib = vis.indexOf(b);
+        return (ia === -1 ? 99 : ia) - (ib === -1 ? 99 : ib);
+      });
+      prewarmState.ids = prewarmState.ids.slice(0, prewarmState.idx).concat(rest);
+      if (hardPausedReason()) { root.setTimeout(step, 500); return; }
+      var id = rest[0];
+      prewarmState.idx++;
+      prewarmCarNow(id).then(function () {
+        if (token === prewarmToken) root.setTimeout(step, 0);
       });
     };
-    idle(function () { step(0); });
+    step();
   }
 
   function startBackground() {
@@ -521,10 +602,13 @@
     if (!prefix) { stats.blockedReason = 'prefix'; return; }
     if (connectionTier().cap === 0) { stats.blockedReason = 'connection'; return; }
     stats.started = true;
+    // Engine boot + first visible car FIRST (embedded in load); the
+    // low-priority HTTP queue is queued behind it and yields while the
+    // paint cycle runs (pump 'prewarm-cycle').
+    startPrewarmCycle();
     queueEngine(prefix);
     CAR_ORDER.forEach(function (carId) { queueCar(prefix, carId); });
     pump();
-    startPrewarmCycle();
   }
 
   // Hover/touch/focus intent: that car next. Never sets stats.started
@@ -549,11 +633,17 @@
       inFlight.controller.abort(); // requeued by runItem's catch
     }
     kick();
-    // Intent beats the idle cycle: paint THIS car in the hidden engine
-    // now, so the click that follows reveals a frozen ready frame.
-    prewarmToken++;
-    prewarmState.cycling = false;
-    if (loaded && !hardPausedReason()) prewarmCarNow(carId);
+    // Intent beats the cycle: paint THIS car in the hidden engine now,
+    // so the click that follows reveals a frozen ready frame/poster.
+    // The cycle is paused, not killed: it resumes after the hover car
+    // (mouse traversal across rows used to cancel it for the session).
+    if (loaded && !hardPausedReason() && prewarmState.readyId !== carId) {
+      prewarmToken++;
+      prewarmState.cycling = false;
+      prewarmCarNow(carId).then(function () {
+        if (!prewarmState.cycleDone) startPrewarmCycle();
+      });
+    }
     return mine.length > 0;
   }
 
@@ -566,6 +656,7 @@
       return m ? m[1] : null;
     } catch (_) { return null; }
   }
+  var hoverCandidate = '', hoverTimer = 0;
   function onIntent(event) {
     try {
       var t = event && event.target;
@@ -578,7 +669,22 @@
       }
       if (!name || !String(name).trim()) return;
       var carId = carIdFromName(String(name).trim());
-      if (carId) preloadCarById(carId);
+      if (!carId) return;
+      // Mouse traversal across table rows fired a select per row, each
+      // superseding the last paint; the click then landed mid-paint.
+      // Pointer hover must dwell 140ms on the same car; touch/focus
+      // (real intent, no traversal) stays immediate.
+      if (event.type === 'pointerover') {
+        if (carId === hoverCandidate) return;
+        hoverCandidate = carId;
+        if (hoverTimer) root.clearTimeout(hoverTimer);
+        hoverTimer = root.setTimeout(function () {
+          hoverTimer = 0;
+          if (hoverCandidate === carId) preloadCarById(carId);
+        }, 140);
+        return;
+      }
+      preloadCarById(carId);
     } catch (_) {}
   }
   function noteInteraction() { lastInteraction = Date.now(); }
@@ -600,7 +706,7 @@
       if (c && typeof c.addEventListener === 'function') {
         c.addEventListener('change', function () {
           if (connectionTier().cap > 0 && !stats.started) startBackground();
-          else kick();
+          else { kick(); if (!prewarmState.cycleDone) startPrewarmCycle(); }
         });
       }
     } catch (_) {}
@@ -609,9 +715,35 @@
         if (inFlight && inFlight.controller) inFlight.controller.abort();
       });
     }
-    var begin = function () { loaded = true; idle(startBackground); kick(); };
-    if (root.document.readyState === 'complete') begin();
-    else root.addEventListener('load', begin, { once: true });
+    // Embedded in load (owner 20:47): start as soon as the prewarm API
+    // exists (player-profile.js parsed, body present) instead of
+    // window load + requestIdleCallback, which on the busy live page
+    // delayed the first painted car past the first click. Poll is
+    // bounded; DOMContentLoaded/load are fallbacks, begin() is once.
+    var begun = false;
+    var begin = function () {
+      if (begun) return;
+      begun = true;
+      loaded = true;
+      startBackground();
+      kick();
+    };
+    var tries = 0;
+    var poll = root.setInterval(function () {
+      tries++;
+      if ((prewarmApi() && root.document.body) || tries > 200) {
+        root.clearInterval(poll);
+        begin();
+      }
+    }, 50);
+    if (root.document.readyState !== 'loading') {
+      root.setTimeout(function () { if (prewarmApi()) { root.clearInterval(poll); begin(); } }, 0);
+    } else {
+      root.document.addEventListener('DOMContentLoaded', function () {
+        if (prewarmApi()) { root.clearInterval(poll); begin(); }
+      }, { once: true });
+    }
+    root.addEventListener('load', function () { root.clearInterval(poll); begin(); }, { once: true });
   }
 
   root.WotanCarRecords3DPreload = {
@@ -639,7 +771,10 @@
         warmed: Object.keys(warmed).length,
         prewarmReadyId: prewarmState.readyId,
         prewarmCycling: prewarmState.cycling,
-        prewarmCycleDone: prewarmState.cycleDone
+        prewarmCycleDone: prewarmState.cycleDone,
+        prewarmPainted: Object.keys(prewarmState.painted),
+        prewarmFirstReadyMs: prewarmState.firstReadyMs,
+        prewarmIds: prewarmState.ids.slice()
       };
     }
   };

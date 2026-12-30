@@ -1797,3 +1797,5 @@ button.bv-featured-car-slot:hover .bv-featured-car-plus{color:#ff4b53}
 .bv-car-records-layout.is-loading-3d{position:relative;grid-template-columns:minmax(0,1fr)}
 .bv-car-records-layout.is-loading-3d .bv-car-records-stage{position:absolute;inset:0;visibility:hidden;border-right:0}
 @media(max-width:860px){.bv-car-records-layout.is-loading-3d{grid-template-rows:minmax(0,1fr)}.bv-car-records-layout.is-loading-3d .bv-car-records-stage{height:auto;min-height:0}}
+
+.bv-car-records-poster{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;background:#020304;pointer-events:none}

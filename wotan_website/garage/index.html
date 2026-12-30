@@ -90,8 +90,31 @@ return _f2d.set.call(this,v);}});}catch(e){}
 }
 /* --- selection --- */
 var selectToken=0,selectTimer=0,selectObserver=null;
+/* POSTER (owner 2026-12-30 20:47 F5 fix): verdict ok carries a real
+captured frame of the painted car so the parent can open that car's
+popup instantly even when another car holds the frozen live frame.
+Blank-check fail-closed: an empty/cleared WebGL buffer (no
+preserveDrawingBuffer) sends NO poster, never a black stage. */
+function capturePoster(){
+try{
+var vp=document.getElementById('grViewport');
+var canvas=vp?vp.querySelector('canvas'):null;
+if(!canvas||!canvas.width||!canvas.height)return '';
+var scale=Math.min(1,880/canvas.width);
+var w=Math.max(2,Math.round(canvas.width*scale));
+var h=Math.max(2,Math.round(canvas.height*scale));
+var c=document.createElement('canvas');c.width=w;c.height=h;
+var ctx=c.getContext('2d');if(!ctx)return '';
+ctx.drawImage(canvas,0,0,w,h);
+var px=ctx.getImageData(0,0,w,h).data,bright=0,samples=0;
+for(var i=0;i<px.length;i+=4*97){samples++;if(px[i]+px[i+1]+px[i+2]>90)bright++;}
+if(!samples||bright/samples<0.02)return '';
+var url=c.toDataURL('image/jpeg',0.82);
+return url.length<900000?url:'';
+}catch(e){return '';}}
 function postVerdict(ok,id,reason){
-try{parent.postMessage({type:'wotan-garage-car',ok:ok,id:id,reason:reason},location.origin);}catch(e){}}
+try{parent.postMessage({type:'wotan-garage-car',ok:ok,id:id,reason:reason,
+poster:ok?capturePoster():''},location.origin);}catch(e){}}
 function select(rawId){
 var id=String(rawId||'').trim().toUpperCase();window.__wotanGarageWanted=id;
 var token=++selectToken;

@@ -4139,6 +4139,40 @@
   const CAR_ENGINE_IDLE_MS = 15 * 60 * 1000; // frozen ready frame held for instant reopen
   const CAR_ENGINE_SWAP_TIMEOUT_MS = 15000;
   let carEngine = null;
+  // POSTER (owner 2026-12-30 20:47 F5 fix): one engine holds one painted
+  // frame, so only one table car can be frozen-ready at a time. Every
+  // frame-ready verdict carries a real captured frame of that car from
+  // the garage canvas; clicking a painted-but-not-frozen car opens the
+  // popup instantly with that real frame in the stage while the engine
+  // selects it live behind, swapping to the live frame on verdict.
+  // Never a drawn/fake image: garage blank-checks the capture and
+  // sends nothing when the buffer is empty.
+  const carPosters = Object.create(null);
+  function storeCarPoster(id, poster) {
+    if (!id || typeof poster !== 'string') return;
+    if (!/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(poster)) return;
+    if (poster.length > 900000) return;
+    carPosters[id] = poster;
+  }
+  function showCarPoster(modal, id) {
+    const stage = modal && modal.querySelector('.bv-car-records-stage');
+    if (!stage || !carPosters[id]) return false;
+    let img = stage.querySelector('img.bv-car-records-poster');
+    if (!img) {
+      img = document.createElement('img');
+      img.className = 'bv-car-records-poster';
+      img.alt = '';
+      img.setAttribute('aria-hidden', 'true');
+      stage.appendChild(img);
+    }
+    if (img.getAttribute('src') !== carPosters[id]) img.src = carPosters[id];
+    img.style.display = '';
+    return true;
+  }
+  function hideCarPoster(modal) {
+    const img = modal && modal.querySelector('img.bv-car-records-poster');
+    if (img) img.style.display = 'none';
+  }
   function postToGarage(message) {
     const frame = carEngine && carEngine.frame;
     try {
@@ -4222,6 +4256,7 @@
     restoreDemotedModals(engine);
     if (engine.watchdog) { clearTimeout(engine.watchdog); engine.watchdog = 0; }
     document.removeEventListener('keydown', closeCarRankingOnEscape, true);
+    hideCarPoster(modal);
     modal.classList.remove('bv-car-records-prewarm');
     modal.classList.add('bv-car-records-parked');
     postToGarage({ type: keepFrame ? 'wotan-garage-freeze' : 'wotan-garage-park' });
@@ -4251,6 +4286,7 @@
     if (engine.watchdog) { clearTimeout(engine.watchdog); engine.watchdog = 0; }
     if (!engine.suspended) stopCarRecords3dProfileWatch();
     engine.frame.style.visibility = 'hidden';
+    hideCarPoster(modal);
     const dialog = modal.querySelector('.bv-profile-data-dialog');
     const layout = modal.querySelector('.bv-car-records-layout');
     if (dialog) dialog.classList.remove('has-car-3d');
@@ -4303,6 +4339,7 @@
         engine.readyId = data.id;
         engine.bootedOnce = true;
         engine.collapsedForId = '';
+        storeCarPoster(data.id, data.poster);
         postToGarage({ type: 'wotan-garage-freeze' });
         resolveCarPrewarmWaiters(engine, true);
       } else if (data.ok === false) {
@@ -4324,6 +4361,8 @@
       engine.readyId = data.id;
       engine.bootedOnce = true;
       engine.collapsedForId = '';
+      storeCarPoster(data.id, data.poster);
+      hideCarPoster(engine.modal);
       if (engine.watchdog) { clearTimeout(engine.watchdog); engine.watchdog = 0; }
       const dialog = engine.modal.querySelector('.bv-profile-data-dialog');
       if (dialog) dialog.classList.add('has-car-3d');
@@ -4527,6 +4566,7 @@
       if (layout) { layout.classList.remove('is-no-3d'); layout.classList.remove('is-loading-3d'); }
       engine.frame.style.display = '';
       engine.frame.style.visibility = '';
+      hideCarPoster(existing);
       engine.wantedId = wantedId;
       engine.readyId = '';
       engine.verdictOk = false;
@@ -4578,6 +4618,7 @@
         wantedId: (carEngine && carEngine.wantedId) || '',
         readyId: (carEngine && carEngine.readyId) || '',
         hidden: Boolean(carEngine && carModalIsHidden(carEngine.modal)),
+        posters: Object.keys(carPosters),
       }),
     };
   }
@@ -4624,13 +4665,21 @@
         engine.verdictOk = true;
         engine.collapsedForId = '';
         engine.frame.style.visibility = '';
+        hideCarPoster(modal);
         postToGarage({ type: 'wotan-garage-resume' });
       } else if (src3d) {
-        // Not ready: table-only until frame-ready verdict. The stage
-        // stays rendered hidden (is-loading-3d) so the engine paints
-        // at full size; the user never sees black/neon before the car.
-        if (dialog) dialog.classList.remove('has-car-3d');
-        if (layout) { layout.classList.remove('is-no-3d'); layout.classList.add('is-loading-3d'); }
+        // Not frozen-ready. With a real captured poster of this car the
+        // stage opens instantly on that frame (engine selects live
+        // behind it, poster swaps out on verdict). Without one:
+        // table-only until frame-ready verdict, stage rendered hidden
+        // (is-loading-3d) so the engine paints at full size; the user
+        // never sees black/neon before the car.
+        const hasPoster = showCarPoster(modal, wantedId);
+        if (dialog) dialog.classList.toggle('has-car-3d', hasPoster);
+        if (layout) {
+          layout.classList.remove('is-no-3d');
+          layout.classList.toggle('is-loading-3d', !hasPoster);
+        }
         engine.wantedId = wantedId;
         engine.readyId = '';
         engine.verdictOk = false;
@@ -4643,6 +4692,7 @@
         // previous car never revealed.
         if (dialog) dialog.classList.remove('has-car-3d');
         if (layout) { layout.classList.add('is-no-3d'); layout.classList.remove('is-loading-3d'); }
+        hideCarPoster(modal);
         engine.wantedId = '';
         engine.readyId = '';
         engine.verdictOk = false;
