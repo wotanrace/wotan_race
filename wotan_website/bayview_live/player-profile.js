@@ -923,8 +923,18 @@
       document.addEventListener('pointercancel', endDrag);
       event.preventDefault();
     });
+    let downX = 0, downY = 0, downInside = false;
+    overlay.addEventListener('pointerdown', event => {
+      downX = event.clientX; downY = event.clientY;
+      downInside = event.target !== overlay;
+    });
     overlay.addEventListener('click', event => {
-      if (event.target === overlay || event.target.closest('.bv-ach3d-close')) close();
+      // A drag that ends outside the card fires click on the overlay
+      // (common ancestor): only a real outside click (pointerdown also
+      // outside, no drag distance) closes the card.
+      const dragged = Math.hypot(event.clientX - downX, event.clientY - downY) > 6;
+      if (event.target.closest('.bv-ach3d-close')) { close(); return; }
+      if (event.target === overlay && !downInside && !dragged) close();
     });
     overlay.querySelector('.bv-ach3d-close').focus();
   }
@@ -2028,6 +2038,8 @@
     const formNote = prob.muRate > 0 ? ` · pace: ${(prob.muRate * 100).toFixed(1)}%/race vs ${(prob.reqRate * 100).toFixed(1)}% needed` : '';
     const tooltipText = `DOOM Season Probability for ${name}: ${prob.label} chance to reach ${info.triggerWins} wins first in Cycle #${info.cycleNum} (${info.seasonWins.toLocaleString()}/${info.triggerWins} wins · ${prob.rem ? prob.rem.toLocaleString() + ' races left in cycle' : ''}${formNote}${isInf ? ' · Infernal Re-Claim' : ''})`;
     const fillVisualPct = info.seasonWins > 0 ? Math.max(2.5, info.pct) : 0;
+    const soulsCaptured = arc && Array.isArray(arc.souls) ? arc.souls.length : 0;
+    const trophiesAbsorbed = arc ? buildDoomArchivesHtml(name, arc).totalAbsorbed : 0;
     return `<section class="bv-profile-doom-slider-frame tier-${info.tier}" data-doom-player="${esc(name)}" style="--doom-prox:${info.ratio.toFixed(3)};--doom-pct:${info.pct.toFixed(2)}%;--doom-prob-glow:${probGlow.toFixed(3)}" aria-label="DOOM Season Wins &amp; Probability">
       <div class="bv-doom-slider-track" role="progressbar" aria-valuemin="0" aria-valuemax="${info.triggerWins}" aria-valuenow="${info.seasonWins}" aria-label="${esc(tooltipText)}" title="${esc(tooltipText)}">
         <div class="bv-doom-slider-fill-clip">
@@ -2038,7 +2050,7 @@
         <div class="bv-doom-slider-particles" aria-hidden="true">${particlesHtml}</div>
         ${info.seasonWins > 0 ? `<span class="bv-doom-slider-thumb" style="left:${fillVisualPct.toFixed(2)}%" aria-hidden="true"></span>` : ''}
         <div class="bv-doom-inbar-content" aria-hidden="true">
-          <span class="bv-doom-inbar-left"><span class="bv-doom-sf-dot"></span><strong>DOOM SEASON</strong></span>
+          <span class="bv-doom-inbar-left"><span class="bv-doom-sf-dot"></span><strong class="bv-doom-inbar-label">DOOM SEASON</strong><strong class="bv-doom-inbar-label is-retired">RETIRED</strong></span><span class="bv-doom-inbar-center is-souls">${soulsCaptured.toLocaleString()} SOULS CAPTURED</span><span class="bv-doom-inbar-center is-trophies">${trophiesAbsorbed.toLocaleString()} / 333 TROPHIES ABSORBED</span>
           <span class="bv-doom-inbar-right"><strong>${info.seasonWins.toLocaleString()}</strong><span>/ ${info.triggerWins}</span><strong class="bv-doom-inbar-prob ${probTierCls}" title="Estimated Cycle #${info.cycleNum} DOOM win probability">${esc(prob.label)}</strong></span>
         </div>
       </div>
@@ -3392,6 +3404,18 @@
       const dlg = modal.querySelector('.bv-player-profile-dialog');
       if (dlg && banner.parentElement !== dlg) dlg.insertBefore(banner, panel);
     }
+    function mountDoombotThermoLeft() {
+      // STATS cheat bar: same side as the DOOM SEASON bar (left column,
+      // stacked under the HUD). Only exists with a real score; loading /
+      // insufficient data render no thermo, so nothing moves then. The
+      // node is moved, never cloned, and panel rebuilds on tab/player
+      // change drop it, so it cannot leak or duplicate.
+      const thermo = panel.querySelector('.bv-doombot-slot .bv-doombot-thermo');
+      const slot = panel.querySelector('.bv-profile-banner-column');
+      if (!thermo || !slot) return;
+      thermo.classList.add('bv-doombot-thermo-left');
+      slot.appendChild(thermo);
+    }
     function setTabPanelHtml(html, mode) {
       // Non-PROFILE tabs: same 50/50 grid as PROFILE. Left column holds
       // the persistent banner, right column holds the tab content (wide
@@ -3516,11 +3540,11 @@
         loadDoombotData().then(data => {
           if (!isAlive() || activeTab !== 'statistics' || currentName !== doombotName) return;
           const slot = panel.querySelector('.bv-doombot-slot');
-          if (slot) slot.innerHTML = renderDoombotTabHtml(doombotName, data);
+          if (slot) { slot.innerHTML = renderDoombotTabHtml(doombotName, data); mountDoombotThermoLeft(); }
         }).catch(() => {
           if (!isAlive() || activeTab !== 'statistics' || currentName !== doombotName) return;
           const slot = panel.querySelector('.bv-doombot-slot');
-          if (slot) slot.innerHTML = renderDoombotTabHtml(doombotName, { drivers: new Map(), races: 0, eraMedian: null, eraMad: 0.75, carTop: new Map(), carRecords: new Map(), median: () => null });
+          if (slot) { slot.innerHTML = renderDoombotTabHtml(doombotName, { drivers: new Map(), races: 0, eraMedian: null, eraMad: 0.75, carTop: new Map(), carRecords: new Map(), median: () => null }); mountDoombotThermoLeft(); }
         });
       } else if (activeTab === 'garage') {
         setTabPanelHtml(renderGarageTabHtml(currentName));
@@ -3673,13 +3697,16 @@
     });
     const closeOnEscape = event => {
       if (event.key !== 'Escape') return;
-      const achCard3d = document.getElementById('bvAchCard3dModal');
-      if (achCard3d) { achCard3d.remove(); return; }
-      const achGuide = document.getElementById('bvAchGuideModal');
-      if (achGuide) { achGuide.remove(); return; }
-      const guide = document.getElementById('bvLicenseGuideModal');
-      if (guide) { guide.remove(); return; }
-      if (document.body.contains(modal)) { modal.remove(); clearInterval(profileRefreshTimer); document.removeEventListener('keydown', closeOnEscape); }
+      // Listeners from previous opens stay registered with a detached
+      // modal: they must not consume the layered close (first stale
+      // listener removed the card, the live one then closed the whole
+      // profile on the same ESC). Stale listeners remove themselves.
+      if (!document.body.contains(modal)) { document.removeEventListener('keydown', closeOnEscape); return; }
+      const layered = document.getElementById('bvAchCard3dModal')
+        || document.getElementById('bvAchGuideModal')
+        || document.getElementById('bvLicenseGuideModal');
+      if (layered) { event.preventDefault(); event.stopImmediatePropagation(); layered.remove(); return; }
+      modal.remove(); clearInterval(profileRefreshTimer); document.removeEventListener('keydown', closeOnEscape);
     };
     const onResizeSync = () => {
       if (!isAlive()) { window.removeEventListener('resize', onResizeSync); return; }

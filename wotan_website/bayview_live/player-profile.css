@@ -829,6 +829,7 @@
 .bv-ach-title{position:relative;z-index:2;color:rgba(255,255,255,.92);font:800 7.5px Orbitron,sans-serif;letter-spacing:.06em;line-height:1.2;text-transform:uppercase}
 .bv-ach-emblem{position:relative;z-index:2;display:grid;place-items:center;width:62px;height:62px;margin:2px 0}
 .bv-ach-png{max-width:60px;max-height:60px;object-fit:contain;filter:drop-shadow(0 4px 10px rgba(0,0,0,.6))}
+.bv-ach-card img{font-size:0;color:transparent}
 .bv-ach-svg{display:grid;place-items:center;width:54px;height:54px;color:var(--ach-accent,#60a5fa);filter:drop-shadow(0 0 10px color-mix(in srgb,var(--ach-accent,#60a5fa) 55%,transparent 45%))}
 .bv-ach-svg svg{width:52px;height:52px}
 .bv-ach-name{position:relative;z-index:2;max-width:100%;overflow:hidden;color:#fff;font:800 10.5px 'Exo 2',sans-serif;letter-spacing:.02em;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 4px rgba(0,0,0,.7)}
@@ -1431,7 +1432,7 @@ button.bv-featured-car-slot:hover .bv-featured-car-plus{color:#ff4b53}
 .bv-vault-split-right .bv-val-perks-strip{grid-template-columns:minmax(0,1fr)}
 /* ACHIEVEMENTS exception: written hero bar stays right of the HUD, the
    badges block spans 100% of the profile width below that top row. */
-.bv-ach-full-width{display:grid;gap:16px;width:100%;min-width:0;margin-top:18px}
+.bv-ach-full-width{display:grid;gap:16px;width:100%;min-width:0;margin-top:10px}
 .bv-ach-full-width .bv-ach-tab-grid{width:100%;box-sizing:border-box;gap:18px;padding:18px 16px}
 .bv-ach-tab-grid .bv-ach-card{cursor:pointer;transition:transform .22s ease,box-shadow .22s ease}
 .bv-ach-tab-grid .bv-ach-card:focus-visible{outline:2px solid #42dafa;outline-offset:3px;transform:scale(1.2);z-index:30}
@@ -1444,6 +1445,54 @@ button.bv-featured-car-slot:hover .bv-featured-car-plus{color:#ff4b53}
   .bv-ach-full-width .bv-ach-tab-grid{padding:14px 10px;gap:14px}
 }
 @media(prefers-reduced-motion:reduce){.bv-ach-tab-grid .bv-ach-card{transition:none}}
+/* ACHIEVEMENTS gap fix (2026-12-30): .bv-profile-content-columns has
+   flex:1 1 auto (PROFILE fills the dialog height). On ACHIEVEMENTS the
+   badges block is a second sibling under that grid, so the grid grew to
+   fill the whole panel and pushed the badges to the bottom (~270px void
+   under the HUD + written hero row). The top row must size to content;
+   badges then sit right below it (margin-top:18px on .bv-ach-full-width). */
+.bv-profile-ach-columns{flex:0 0 auto}
+/* STATS cheat bar (2026-12-30): DOOMBOT thermometer on the same side as
+   the DOOM SEASON bar, left column under the HUD. Bar matches the DOOM
+   track exactly: height 32px (27px <=640px), full column width (negative
+   margins cancel the thermo card padding+border so both bar edges align
+   with the DOOM bar edges), green left -> red right. */
+.bv-doombot-thermo-left{margin:2px 0 0;width:100%;box-sizing:border-box}
+.bv-doombot-thermo-left .bv-doombot-bar{height:32px;margin:0 -16px;border:1px solid rgba(0,0,0,.45);border-radius:999px;background:linear-gradient(90deg,#1db954 0%,#7ed321 15%,#ffd23d 32%,#ff9a3d 55%,#ff4040 80%,#c40000 100%)}
+.bv-doombot-thermo-left .bv-doombot-scale{margin-left:-16px;margin-right:-16px}
+@media(max-width:640px){.bv-doombot-thermo-left .bv-doombot-bar{height:27px}}
+/* DOOM bar per-tab themes (2026-12-30): INFERNAL black/red with souls
+   captured in the center, VALHALLA gold with RETIRED label and trophies
+   absorbed in the center. Scoped to the dialog tab classes, so every
+   other tab keeps the green DOOM SEASON bar untouched. */
+.bv-doom-inbar-center{display:none;position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);white-space:nowrap;font:900 10.5px Orbitron,sans-serif;letter-spacing:.09em;pointer-events:none;z-index:6}
+.bv-doom-inbar-label.is-retired{display:none}
+.bv-player-profile-dialog.is-infernal-tab .bv-doom-inbar-center.is-souls{display:block;color:#ffd7d7;text-shadow:0 1px 2px #000,0 0 8px rgba(255,0,0,.85)}
+.bv-player-profile-dialog.is-valhalla-tab .bv-doom-inbar-center.is-trophies{display:block;color:#fff3c4;text-shadow:0 1px 2px #000,0 0 8px rgba(255,215,0,.8)}
+.bv-player-profile-dialog.is-valhalla-tab .bv-doom-inbar-label{display:none}
+.bv-player-profile-dialog.is-valhalla-tab .bv-doom-inbar-label.is-retired{display:inline;color:#ffe98a}
+.bv-player-profile-dialog.is-infernal-tab .bv-doom-slider-track{border-color:rgba(255,32,32,calc(.35 + var(--doom-prox) * .55));background:linear-gradient(90deg,#050505 0%,#0d0202 66%,#1a0303 100%);box-shadow:inset 0 2px 7px rgba(0,0,0,.95),0 0 calc(6px + var(--doom-prox) * 16px) rgba(255,0,0,calc(.12 + var(--doom-prox) * .3))}
+.bv-player-profile-dialog.is-infernal-tab .bv-doom-slider-fill{background:linear-gradient(90deg,#2b2b2b 0%,#5c0a0a 35%,#c40000 72%,#ff2020 100%);box-shadow:0 0 calc(6px + var(--doom-prox) * 18px) rgba(255,0,0,calc(.3 + var(--doom-prox) * .6))}
+.bv-player-profile-dialog.is-infernal-tab .bv-doom-slider-mist{background:linear-gradient(90deg,transparent 0%,rgba(255,120,120,.3) 55%,rgba(255,210,210,.42) 100%)}
+.bv-player-profile-dialog.is-infernal-tab .bv-doom-slider-thumb{border-color:rgba(255,215,215,.92);background:radial-gradient(circle at 50% 45%,#ffe9e9 0%,#ff2020 58%,#5c0a0a 100%);box-shadow:0 0 calc(8px + var(--doom-prox) * 20px) #ff2020,0 0 calc(4px + var(--doom-prox) * 10px) rgba(255,0,0,.9)}
+.bv-player-profile-dialog.is-infernal-tab .bv-doom-sf-dot{background:#ff2020;box-shadow:0 0 calc(5px + var(--doom-prox) * 10px) #ff2020}
+.bv-player-profile-dialog.is-infernal-tab .bv-doom-inbar-left strong{color:#ffd7d7}
+.bv-player-profile-dialog.is-infernal-tab .bv-doom-inbar-right>span{color:#ffb3b3}
+.bv-player-profile-dialog.is-infernal-tab .bv-doom-inbar-prob{color:#ff6b6b;text-shadow:0 1px 2px #000,0 0 9px rgba(255,0,0,.85)}
+.bv-player-profile-dialog.is-infernal-tab .bv-doom-sp{background:radial-gradient(circle,#ffd7d7 0%,#ff2020 55%,rgba(196,0,0,0) 100%);box-shadow:0 0 6px #ff2020,0 0 12px rgba(255,0,0,.85)}
+.bv-player-profile-dialog.is-infernal-tab .bv-doom-slider-skull .bv-doom-skull-img{filter:hue-rotate(-118deg) saturate(1.6) drop-shadow(0 0 calc(4px + var(--doom-prox,0) * 14px) rgba(255,0,0,calc(.4 + var(--doom-prox,0) * .54))) drop-shadow(0 2px 6px rgba(0,0,0,.92))}
+.bv-player-profile-dialog.is-infernal-tab .bv-doom-slider-skull .bv-doom-eye-ember{background:radial-gradient(circle,rgba(255,215,215,calc(.78 + var(--doom-prox,0) * .22)) 0%,rgba(255,32,32,calc(.72 + var(--doom-prox,0) * .28)) 42%,rgba(196,0,0,0) 80%)}
+.bv-player-profile-dialog.is-valhalla-tab .bv-doom-slider-track{border-color:rgba(255,215,0,calc(.35 + var(--doom-prox) * .55));background:linear-gradient(90deg,#141003 0%,#1c1503 66%,#2a1e04 100%);box-shadow:inset 0 2px 7px rgba(0,0,0,.9),0 0 calc(6px + var(--doom-prox) * 16px) rgba(255,215,0,calc(.12 + var(--doom-prox) * .3))}
+.bv-player-profile-dialog.is-valhalla-tab .bv-doom-slider-fill{background:linear-gradient(90deg,#4a3a10 0%,#8a6d1f 35%,#d4af37 72%,#ffd700 100%);box-shadow:0 0 calc(6px + var(--doom-prox) * 18px) rgba(255,215,0,calc(.3 + var(--doom-prox) * .6))}
+.bv-player-profile-dialog.is-valhalla-tab .bv-doom-slider-mist{background:linear-gradient(90deg,transparent 0%,rgba(255,240,180,.32) 55%,rgba(255,250,220,.45) 100%)}
+.bv-player-profile-dialog.is-valhalla-tab .bv-doom-slider-thumb{border-color:rgba(255,243,196,.92);background:radial-gradient(circle at 50% 45%,#fffbe9 0%,#ffd700 58%,#8a6d1f 100%);box-shadow:0 0 calc(8px + var(--doom-prox) * 20px) #ffd700,0 0 calc(4px + var(--doom-prox) * 10px) rgba(255,215,0,.9)}
+.bv-player-profile-dialog.is-valhalla-tab .bv-doom-sf-dot{background:#ffd700;box-shadow:0 0 calc(5px + var(--doom-prox) * 10px) #ffd700}
+.bv-player-profile-dialog.is-valhalla-tab .bv-doom-inbar-right>span{color:#ffeeb3}
+.bv-player-profile-dialog.is-valhalla-tab .bv-doom-inbar-prob{color:#ffd700;text-shadow:0 1px 2px #000,0 0 9px rgba(255,215,0,.85)}
+.bv-player-profile-dialog.is-valhalla-tab .bv-doom-sp{background:radial-gradient(circle,#fff3c4 0%,#ffd700 55%,rgba(212,175,55,0) 100%);box-shadow:0 0 6px #ffd700,0 0 12px rgba(255,215,0,.85)}
+.bv-player-profile-dialog.is-valhalla-tab .bv-doom-slider-skull .bv-doom-skull-img{filter:hue-rotate(-72deg) saturate(1.5) drop-shadow(0 0 calc(4px + var(--doom-prox,0) * 14px) rgba(255,215,0,calc(.4 + var(--doom-prox,0) * .54))) drop-shadow(0 2px 6px rgba(0,0,0,.92))}
+.bv-player-profile-dialog.is-valhalla-tab .bv-doom-slider-skull .bv-doom-eye-ember{background:radial-gradient(circle,rgba(255,243,196,calc(.78 + var(--doom-prox,0) * .22)) 0%,rgba(255,215,0,calc(.72 + var(--doom-prox,0) * .28)) 42%,rgba(212,175,55,0) 80%)}
+@media(max-width:640px){.bv-doom-inbar-center{font-size:8px;letter-spacing:.04em}}
 
 /* Achievement 3D card (click a badge on the ACHIEVEMENTS tab): enlarged
    physical card with thickness edges, designed back, gloss and shadow. */
