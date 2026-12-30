@@ -1007,6 +1007,24 @@
       damnedCollector: h.collector, damnedCycle: h.cycle, damnedTargetWins: h.targetWins,
     };
   }
+  /* DAMNED-LICENSE-CAGE (owner order 2026-12-30): green magic particles
+     born in the MIDDLE of the cage, as if the soul is held by magic.
+     Deterministic table (no Math.random = stable markup, no rerender
+     churn); CSS-only transform/opacity, pointer-events:none. Same span
+     in every copy of the card (achievement, driver license, wallet
+     record, 3D front clone) because all of them render through
+     buildAchCardMarkup. */
+  function damnedCageParticlesHtml() {
+    const pts = [
+      [-30,-34,0,2.6,3],[-18,-46,.5,3.1,2],[-6,-52,1.1,2.8,4],[8,-48,.2,3.4,2],
+      [20,-40,.8,2.7,3],[32,-28,1.5,3.2,2],[37,-10,.4,2.9,3],[29,11,1.8,3.5,2],
+      [14,23,.9,2.6,3],[-2,27,1.3,3.0,2],[-16,21,.1,3.3,3],[-30,9,1.6,2.8,2],
+      [-37,-13,.7,3.1,3],[0,-32,2.0,2.5,4],
+    ];
+    return '<span class="bv-damned-cage-particles" aria-hidden="true">'
+      + pts.map(p => `<i style="--dx:${p[0]}px;--dy:${p[1]}px;--delay:${p[2]}s;--dur:${p[3]}s;--sz:${p[4]}px"></i>`).join('')
+      + '</span>';
+  }
   function loadSoulHarvests() {
     if (soulHarvestsFromBackend && (Date.now() - soulHarvestsAt) < 300000) return Promise.resolve(soulHarvests);
     if (soulHarvestsPromise) return soulHarvestsPromise;
@@ -1535,7 +1553,7 @@
         ${bgHtml}
         ${watermark}
         <div class="bv-ach-title">${esc(b.title)}</div>
-        <div class="bv-ach-emblem">${emblem}</div>
+        <div class="bv-ach-emblem">${emblem}${b.id === 'damned-soul' ? damnedCageParticlesHtml() : ''}</div>
         <div class="bv-ach-name">${esc(b.displayName || fallbackName)}</div>
         ${pillHtml}
         ${evoPipsHtml}
@@ -1602,6 +1620,7 @@
       const front = sourceCard.cloneNode(true);
       front.removeAttribute('data-ach-card-index');
       front.removeAttribute('data-ach-deck-index');
+      front.removeAttribute('data-damned-license-card');
       front.removeAttribute('tabindex');
       front.removeAttribute('role');
       front.removeAttribute('aria-haspopup');
@@ -2417,19 +2436,31 @@
         </article>`;
     }
     if (tier === 'collected') {
-      const skullSvg = achievementIconSvg('skull');
-      return `<article class="bv-license-card is-collected"${tip ? ` title="${esc(tip)}"` : ''}>
-          <span class="bv-ach-slot" aria-hidden="true"></span>
-          <div class="bv-lic-inner">
-            <span class="bv-lic-watermark" aria-hidden="true">${skullSvg}</span>
-            <div class="bv-lic-title">COLLECTED</div>
-            <div class="bv-lic-emblem">${skullSvg}</div>
-            <div class="bv-lic-name">${esc(labelName)}</div>
-            <div class="bv-lic-pill">SOUL COLLECTED</div>
-            <div class="bv-lic-code">BY ${esc(o.collector || '')}</div>
-          </div>
-          <div class="bv-lic-footer">DAMNED SOUL</div>
-        </article>`;
+      /* DAMNED-LICENSE-CAGE (owner order 2026-12-30): the collection
+         card and the driver license are THE SAME card. The victim's
+         license IS the white cage DAMNED SOUL card, rendered by the
+         exact same builder as the achievement (same title, cage art,
+         green cage particles, name, SOUL COLLECTED pill, wins taken,
+         footer). Generic: collector/cycle/wins from the recorded
+         harvest (damnedHarvestFor), never hardcoded. Hover +20% and
+         click opens the same drag-to-turn 3D card as achievements
+         (data-damned-license-card handlers). */
+      const harvest = o.harvest || damnedHarvestFor(labelName);
+      const card = damnedSoulCard(labelName, harvest) || {
+        id: 'damned-soul', title: 'DAMNED SOUL',
+        subtitle: 'COLLECTED BY THE INFERNAL ' + (o.collector || ''),
+        badgeLabel: 'SOUL COLLECTED', metricLabel: '', metricValue: 'SOUL TAKEN',
+        image: '', imageKey: '', bgImage: '', bgImageKey: '', frameImage: '', frameImageKey: '',
+        icon: 'damned-soul', style: 'damned-soul',
+        color: '#f4f1e6', accent: '#1d7a35', frameColor: '#e9e5d8',
+        footer: 'DAMNED SOUL', order: -1,
+        logicNote: 'COLLECTED BY THE INFERNAL ' + (o.collector || '') + '. THIS SOUL BELONGS TO A DEMON OF THE ASPHALT.',
+        displayName: labelName,
+        damnedCollector: o.collector || '', damnedCycle: 0, damnedTargetWins: 0,
+      };
+      return buildAchCardMarkup(card, labelName)
+        .replace('bv-ach-card is-damned-soul', 'bv-ach-card is-damned-soul is-damned-license')
+        .replace('<article ', '<article data-damned-license-card="1" tabindex="0" role="button" aria-haspopup="dialog" aria-label="DAMNED SOUL driver license. Open the 3D card" ');
     }
     if (tier === 'loading') {
       return `<article class="bv-license-card is-loading" aria-busy="true" aria-label="Loading license status">
@@ -2467,7 +2498,7 @@
       card = buildLicenseCardHtml('collected', {
         name: lic.name || name,
         collector: lic.collectedCollector,
-        tooltip: `COLLECTED by ${lic.collectedCollector}. Click to open ${lic.collectedCollector} garage.`,
+        tooltip: `COLLECTED by ${lic.collectedCollector}.`,
       });
     } else if (lic.tier === 'loading') {
       badgeCls = 'is-loading';
@@ -2547,7 +2578,7 @@
     const immortal = Boolean(lic.valhalla || lic.infernal);
     const mortalLabel = lic.collectedCollector ? 'COLLECTED' : (immortal ? 'IMMORTAL' : 'MORTAL');
     if (lic.collectedCollector) {
-      return `<section class="bv-profile-status-box is-clickable is-collected" data-collected-collector="${esc(lic.collectedCollector)}" data-license-guide="collected" role="button" tabindex="0" title="Collected by ${esc(lic.collectedCollector)}. Click to read driver license records" aria-label="Driver license: DAMNED SOUL, COLLECTED by ${esc(lic.collectedCollector)}. Click for license records"><header class="bv-status-head"><div class="bv-status-title-wrap"><h3>DRIVER LICENSE</h3></div></header>${card}</section>`;
+      return `<section class="bv-profile-status-box is-clickable is-collected" data-collected-collector="${esc(lic.collectedCollector)}" data-license-guide="collected" role="button" tabindex="0" title="Collected by ${esc(lic.collectedCollector)}. Click the card to turn it in 3D. Click outside the card for driver license records" aria-label="Driver license: DAMNED SOUL, COLLECTED by ${esc(lic.collectedCollector)}. Click outside the card for license records"><header class="bv-status-head"><div class="bv-status-title-wrap"><h3>DRIVER LICENSE</h3></div></header>${card}</section>`;
     }
     return `<section class="bv-profile-status-box is-clickable" data-license-guide="${esc(lic.category === 'trickster' ? 'trickster' : lic.tier)}" role="button" tabindex="0" title="Click to read license hierarchy details" aria-label="Driver license: ${esc(lic.statusLabel)}, ${mortalLabel}. Click for details"><header class="bv-status-head"><div class="bv-status-title-wrap"><h3>DRIVER LICENSE</h3></div></header>${card}</section>`;
   }
@@ -2575,9 +2606,9 @@
     if (damnedHarvest) {
       const faultIdx = tiers.findIndex(t => t.key === 'trickster');
       tiers.splice(faultIdx < 0 ? tiers.length : faultIdx, 0, {
-        key: 'collected', cls: 'is-damned', tag: 'COLLECTED', name: 'DAMNED SOUL',
-        sample: currentName, collector: damnedHarvest.collector,
-        desc: 'Soul collected by ' + damnedHarvest.collector + ' at the altar of sacrifice'
+        key: 'collected', cls: 'is-damned', tag: 'DRIVER LICENSE', name: 'DRIVER LICENSE \u2014 DAMNED SOUL',
+        sample: currentName, collector: damnedHarvest.collector, harvest: damnedHarvest,
+        desc: 'Driver license of a collected soul. The cage card is the license now. Soul collected by ' + damnedHarvest.collector + ' at the altar of sacrifice'
           + (damnedHarvest.cycle ? ' (cycle #' + damnedHarvest.cycle + ')' : '')
           + (damnedHarvest.targetWins > 0 ? '. ' + damnedHarvest.targetWins.toLocaleString() + ' wins taken.' : '.')
           + ' This soul belongs to a demon of the asphalt.',
@@ -2586,7 +2617,7 @@
     }
     const gridHtml = tiers.map(t => {
       const active = currentTier === t.key;
-      const preview = buildLicenseCardHtml(t.key, { name: t.sample, code: t.code, multTxt: t.multTxt, missingTxt: t.missingTxt, collector: t.collector });
+      const preview = buildLicenseCardHtml(t.key, { name: t.sample, code: t.code, multTxt: t.multTxt, missingTxt: t.missingTxt, collector: t.collector, harvest: t.harvest });
       return `<div class="bv-lic-guide-card ${t.cls}${active ? ' is-current' : ''}">
         <div class="bv-lic-guide-card-top">
           <em>${esc(t.tag)}</em>
@@ -2604,7 +2635,15 @@
     modal.className = 'bv-profile-data-modal';
     modal.innerHTML = `<section class="bv-profile-data-dialog bv-lic-guide-dialog" role="dialog" aria-modal="true" aria-label="License hierarchy details"><header><div><span>WOTAN DMV // LICENSE HIERARCHY</span><strong>STATUS &amp; CREDENTIAL TIERS</strong></div><button type="button" data-profile-data-close aria-label="Close">×</button></header><div class="bv-profile-data-body"><div class="bv-lic-guide-grid">${gridHtml}</div><div class="bv-lic-guide-footer"><a class="bv-lic-read-more" href="${esc(rootPrefix)}licenses/">READ MORE →</a></div></div></section>`;
     document.body.appendChild(modal);
-    modal.addEventListener('click', ev => { if (ev.target === modal || ev.target.closest('[data-profile-data-close]')) modal.remove(); });
+    modal.addEventListener('click', ev => {
+      const damnedCard = ev.target.closest && ev.target.closest('[data-damned-license-card]');
+      if (damnedCard) { openAchCard3d(damnedSoulCard(currentName, damnedHarvest), currentName, damnedCard); return; }
+      if (ev.target === modal || ev.target.closest('[data-profile-data-close]')) modal.remove();
+    });
+    modal.addEventListener('keydown', ev => {
+      const damnedCard = ev.target.closest && ev.target.closest('[data-damned-license-card]');
+      if (damnedCard && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); openAchCard3d(damnedSoulCard(currentName, damnedHarvest), currentName, damnedCard); }
+    });
   }
   window.WotanAchievements = {
     reload: () => { achievementsPromise = null; return loadAchievements(true); },
@@ -4618,6 +4657,8 @@
     modal.addEventListener('keydown', event => {
       const achCard = event.target.closest && event.target.closest('.bv-ach-tab-grid [data-ach-card-index], .bv-ach-deck [data-ach-deck-index]');
       if (achCard && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); const isDeck = achCard.dataset.achDeckIndex != null; openAchCard3d(isDeck ? achDeckBadges[Number(achCard.dataset.achDeckIndex)] : achTabBadges[Number(achCard.dataset.achCardIndex)], (isDeck ? achDeckName : achTabName) || currentName, achCard); return; }
+      const damnedLicCard = event.target.closest && event.target.closest('[data-damned-license-card]');
+      if (damnedLicCard && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); openAchCard3d(damnedSoulCard(currentName), currentName, damnedLicCard); return; }
       const lic = event.target.closest && event.target.closest('[data-license-guide]');
       if (lic && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); openLicenseGuide(lic.dataset.licenseGuide || ''); return; }
       const collectedBox = event.target.closest && event.target.closest('section[data-collected-collector]');
@@ -4631,6 +4672,8 @@
       if (tab) { activeTab = tab.dataset.profileTab; renderTab(); return; }
       if (event.target.closest('[data-featured-cars]')) { openFeaturedPicker('cars'); return; }
       if (event.target.closest('[data-featured-achievements]')) { openFeaturedPicker('achievements'); return; }
+      const damnedLicCard = event.target.closest('[data-damned-license-card]');
+      if (damnedLicCard) { openAchCard3d(damnedSoulCard(currentName), currentName, damnedLicCard); return; }
       const licGuideBtn = event.target.closest('[data-license-guide]');
       if (licGuideBtn && !event.target.closest('a')) { openLicenseGuide(licGuideBtn.dataset.licenseGuide || ''); return; }
       if (event.target.closest('[data-ach-guide]')) { openAchievementsGuide(currentName); return; }

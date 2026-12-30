@@ -1671,3 +1671,30 @@ button.bv-featured-car-slot:hover .bv-featured-car-plus{color:#ff4b53}
 .bv-damned-fog.is-b{top:34%;height:90px;opacity:.55;animation-duration:23s;animation-direction:alternate-reverse}
 @keyframes bvDamnedFog{from{transform:translate3d(-4%,0,0)}to{transform:translate3d(4%,-14px,0)}}
 @media(prefers-reduced-motion:reduce){.bv-damned-glb *{animation:none!important}}
+
+/* DAMNED-LICENSE-CAGE (owner order 2026-12-30): the cage DAMNED SOUL
+   card IS the victim driver license. Green magic particles are born in
+   the middle of the cage and drift out, as if the soul is held by
+   magic. CSS-only transform/opacity on 14 tiny dots, pointer-events
+   none, no JS, no rerender. Scoped to the damned card / license only;
+   every other profile and card is untouched. */
+.bv-ach-card.is-damned-soul .bv-ach-emblem{overflow:visible}
+.bv-damned-cage-particles{position:absolute;inset:0;z-index:3;pointer-events:none;user-select:none;-webkit-user-select:none}
+.bv-damned-cage-particles::before{content:"";position:absolute;left:50%;top:50%;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle,rgba(157,255,138,.85) 0%,rgba(57,255,20,.45) 38%,rgba(57,255,20,0) 72%);transform:translate(-50%,-50%);animation:bvDamnedCageCore 2.6s ease-in-out infinite}
+.bv-damned-cage-particles i{position:absolute;left:50%;top:50%;width:var(--sz,3px);height:var(--sz,3px);border-radius:50%;background:#c9ffc9;box-shadow:0 0 6px #39ff14,0 0 12px rgba(57,255,20,.85);opacity:0;animation:bvDamnedCageParticle var(--dur,3s) ease-out var(--delay,0s) infinite}
+@keyframes bvDamnedCageParticle{0%{transform:translate(-50%,-50%) scale(.4);opacity:0}18%{opacity:1}100%{transform:translate(calc(-50% + var(--dx,0px)),calc(-50% + var(--dy,-40px))) scale(1);opacity:0}}
+@keyframes bvDamnedCageCore{0%,100%{transform:translate(-50%,-50%) scale(.82);opacity:.55}50%{transform:translate(-50%,-50%) scale(1.18);opacity:.95}}
+/* License copy of the cage card: centered like the old license card,
+   hover +20% and click 3D exactly like achievements, no text select. */
+.bv-ach-card.is-damned-license{margin:0 auto;cursor:pointer;user-select:none;-webkit-user-select:none;transition:transform .22s ease,box-shadow .22s ease}
+.bv-ach-card.is-damned-license:focus-visible{outline:2px solid #39ff14;outline-offset:3px;transform:scale(1.2);z-index:30}
+@media(hover:hover) and (pointer:fine){
+  .bv-ach-card.is-damned-license:hover{transform:scale(1.2);z-index:30;box-shadow:0 18px 42px rgba(0,0,0,.72),0 0 18px rgba(57,255,20,.45)}
+  /* Wallet record preview sits at .92 like every license preview;
+     hover is still +20% over that base size. */
+  .bv-lic-guide-preview .bv-ach-card.is-damned-license:hover{transform:scale(1.104)}
+}
+.bv-lic-guide-preview .bv-ach-card.is-damned-license{transform:scale(.92);transform-origin:center}
+.bv-lic-guide-preview .bv-ach-card.is-damned-license:focus-visible{transform:scale(1.104)}
+.bv-lic-guide-card.is-damned{position:relative;overflow:visible}
+@media(prefers-reduced-motion:reduce){.bv-damned-cage-particles i,.bv-damned-cage-particles::before{animation:none!important}.bv-damned-cage-particles::before{opacity:.5}.bv-ach-card.is-damned-license{transition:none}}
