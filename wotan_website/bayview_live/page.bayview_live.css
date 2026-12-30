@@ -6523,9 +6523,86 @@ button.bv-flag-sq.bv-country-flag-btn:hover,button.bv-flag-sq.bv-country-flag-bt
 .bv-rank-badge.is-trickster{color:#ffd60a;border-color:rgba(255,214,10,.7)}
 .bv-doombot-excom-chip.is-trickster{border-color:rgba(255,214,10,.8);background:rgba(255,214,10,.14);color:#ffd60a;text-shadow:0 0 8px rgba(255,214,10,.55)}
 
-/* COLLECTED chip on TOTAL RANKING (2026-12-30 damned2): harvested victim
-   status in the driver cell; click opens collector GARAGE. */
-.bv-collected-chip{display:inline-flex;align-items:center;padding:2px 7px;border:1px solid #d8d5c8;border-radius:999px;background:#f4f1e6;color:#26281f;font:800 8.5px Orbitron,sans-serif;letter-spacing:.08em;text-decoration:none;white-space:nowrap;box-shadow:0 0 10px rgba(244,241,230,.35)}
-.bv-collected-chip:hover,.bv-collected-chip:focus-visible{background:#26281f;color:#f4f1e6;outline:none}
-.bv-mob-driver-wrap{display:inline-flex;align-items:center;gap:5px;min-width:0}
-.bv-mob-driver-wrap .bv-collected-chip{font-size:7.5px;padding:1px 5px}
+/* ===== DOOM-COLUMN-KIREE-FX (owner order 2026-12-30) =====
+   Event closed (soul harvest in current cycle): TOTAL RANKING loses the
+   DOOM column; collector name (Kireee) keeps sinister green particles +
+   skull beside it until the cycle ends at 10,000 races. */
+/* Desktop: redistribute the freed DOOM 11% over the remaining columns. */
+@media (min-width: 1181px) {
+  .bv-table.bv-no-doom-col th.bv-th-pos, .bv-table.bv-no-doom-col td.bv-td-pos { width: 6.5%; }
+  .bv-table.bv-no-doom-col th.bv-th-flag, .bv-table.bv-no-doom-col td.bv-td-flag { width: 5.5%; }
+  .bv-table.bv-no-doom-col th.bv-th-driver, .bv-table.bv-no-doom-col td.bv-driver-cell { width: 17%; }
+  .bv-table.bv-no-doom-col th.bv-th-car, .bv-table.bv-no-doom-col td.bv-td-car { width: 13%; }
+  .bv-table.bv-no-doom-col th.bv-th-wins, .bv-table.bv-no-doom-col td.bv-td-wins { width: 10%; }
+  .bv-table.bv-no-doom-col th.bv-th-winpct, .bv-table.bv-no-doom-col td.bv-td-winpct { width: 8%; }
+  .bv-table.bv-no-doom-col th.bv-th-besttime, .bv-table.bv-no-doom-col td.bv-td-besttime { width: 10%; }
+  .bv-table.bv-no-doom-col th.bv-th-lastwin, .bv-table.bv-no-doom-col td.bv-td-lastwin { width: 10%; }
+  .bv-table.bv-no-doom-col th.bv-th-bounty, .bv-table.bv-no-doom-col td.bv-prize { width: 10%; }
+  .bv-table.bv-no-doom-col th.bv-report-th, .bv-table.bv-no-doom-col td.bv-report-td { width: 10%; }
+}
+/* Mobile overall without the DOOM cell: 8 columns instead of 9. */
+.bv-mob-rank-table.is-overall-nodoom .bv-mob-rank-thead,
+.bv-mob-rank-table.is-overall-nodoom .bv-mob-rank-row {
+  grid-template-columns: 24px 20px minmax(0, 1.05fr) minmax(34px, 0.55fr) 42px 46px 40px 18px;
+}
+.bv-mob-rank-table.is-overall-nodoom .bv-mob-rank-thead > span:nth-child(7),
+.bv-mob-rank-table.is-overall-nodoom .bv-mob-rank-row > span:nth-child(7),
+.bv-mob-rank-table.is-overall-nodoom .bv-mob-rank-row > span:nth-child(8) {
+  justify-content: center;
+}
+/* Collector name FX: green glow, rising particles, skull beside the name. */
+.bv-soul-collector-name {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: #a7ff8a;
+  text-shadow: 0 0 6px rgba(57, 255, 20, 0.85), 0 0 16px rgba(57, 255, 20, 0.45), 0 0 30px rgba(22, 163, 74, 0.35);
+  animation: bvSoulNameGlow 2.4s ease-in-out infinite;
+}
+@keyframes bvSoulNameGlow {
+  0%, 100% { text-shadow: 0 0 5px rgba(57, 255, 20, 0.7), 0 0 14px rgba(57, 255, 20, 0.4); }
+  50% { text-shadow: 0 0 9px rgba(57, 255, 20, 1), 0 0 22px rgba(57, 255, 20, 0.65), 0 0 38px rgba(22, 163, 74, 0.5); }
+}
+.bv-soul-particles {
+  position: absolute;
+  inset: -7px -3px -3px -3px;
+  pointer-events: none;
+  overflow: visible;
+}
+.bv-soul-particle {
+  position: absolute;
+  left: var(--sx);
+  bottom: 0;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #eaffdf 0%, #39ff14 55%, rgba(22, 163, 74, 0) 100%);
+  box-shadow: 0 0 6px rgba(57, 255, 20, 0.9);
+  opacity: 0;
+  animation: bvSoulParticleRise 2.6s ease-in infinite;
+  animation-delay: var(--sd);
+}
+@keyframes bvSoulParticleRise {
+  0% { transform: translate(0, 3px) scale(0.6); opacity: 0; }
+  22% { opacity: 1; }
+  100% { transform: translate(var(--sdx), -17px) scale(0.15); opacity: 0; }
+}
+.bv-soul-collector-name .bv-doom-skull-stage { --sk-sz: 20px; flex: 0 0 auto; }
+.bv-soul-collector-name .bv-doom-skull-img {
+  width: 20px;
+  height: 20px;
+  object-fit: contain;
+  filter: drop-shadow(0 0 6px rgba(57, 255, 20, 0.85));
+}
+.bv-mob-driver .bv-soul-collector-name .bv-doom-skull-stage { --sk-sz: 15px; }
+.bv-mob-driver .bv-soul-collector-name .bv-doom-skull-img { width: 15px; height: 15px; }
+/* Particles/skull must not be clipped by the name ellipsis boxes. */
+.bv-driver-stack .bv-driver-name-only.is-soul-collector,
+.bv-podium-name.is-soul-collector,
+.bv-mob-driver.is-soul-collector { overflow: visible; }
+.bv-mob-driver.is-soul-collector { display: flex !important; align-items: center; }
+@media (prefers-reduced-motion: reduce) {
+  .bv-soul-collector-name, .bv-soul-particle { animation: none; }
+  .bv-soul-particle { opacity: 0.75; }
+}
