@@ -3247,9 +3247,13 @@
     async function hydrateOverviewMedia() {
       await Promise.all([hydrateCarAndPhotoMedia(), hydrateAchievementMedia()]);
     }
-    // Persistent driver banner (identity + DOOM SEASON skull bar): lives outside
-    // the tab panel, so it stays identical on every profile tab. Tab widgets
-    // render below it in the panel.
+    // Persistent driver banner (identity + DOOM SEASON skull bar) on every
+    // profile tab, keeping the original 50/50 dynamic: the banner stays in
+    // the left column (~50%, same grid as the PROFILE tab) and the tab
+    // content renders in the right column. Never stretched full-width.
+    // On PROFILE the banner is part of profileHtml's left column, exactly
+    // as before; on the other tabs the same banner node is mounted into
+    // the left column of the same .bv-profile-content-columns grid.
     function extractBannerNodes(rootEl) {
       if (!rootEl) return [];
       const identity = rootEl.querySelector('.bv-profile-identity');
@@ -3274,13 +3278,32 @@
       setPersistentBanner(extractBannerNodes(tmp));
       hydrateCarAndPhotoMedia();
     }
+    function parkPersistentBanner() {
+      // PROFILE renders its own banner inside the left column; keep the
+      // persistent node empty and parked outside the panel so the banner
+      // never shows twice and never as a full-width strip.
+      if (!banner) return;
+      banner.replaceChildren();
+      const dlg = modal.querySelector('.bv-player-profile-dialog');
+      if (dlg && banner.parentElement !== dlg) dlg.insertBefore(banner, panel);
+    }
+    function setTabPanelHtml(html) {
+      // Non-PROFILE tabs: same 50/50 grid as PROFILE. Left column holds
+      // the persistent banner, right column holds the tab content (wide
+      // tables scroll inside that column via their own overflow wraps).
+      if (banner && !banner.querySelector('.bv-profile-identity')) refreshPersistentBanner();
+      panel.innerHTML = `<div class="bv-profile-content-columns bv-profile-tab-columns"><section class="bv-profile-left-column bv-profile-banner-column"></section><section class="bv-profile-right-column bv-profile-tab-content-column">${html}</section></div>`;
+      const slot = panel.querySelector('.bv-profile-banner-column');
+      if (slot && banner) slot.appendChild(banner);
+      syncDoomSkullCenter(modal);
+      requestAnimationFrame(() => { if (isAlive()) syncDoomSkullCenter(modal); });
+    }
     function patchOverviewSocial() {
       const left = panel.querySelector('.bv-profile-left-column');
       const right = panel.querySelector('.bv-profile-right-column');
       if (!left || !right) return renderTab();
       const tmp = document.createElement('div');
       tmp.innerHTML = profileHtml(currentName);
-      setPersistentBanner(extractBannerNodes(tmp));
       const nextLeft = tmp.querySelector('.bv-profile-left-column');
       const curFrame = right.querySelector('.bv-profile-spotify iframe');
       const nextRight = tmp.querySelector('.bv-profile-right-column');
@@ -3302,7 +3325,6 @@
       if (!left || !right) return renderTab();
       const tmp = document.createElement('div');
       tmp.innerHTML = profileHtml(currentName);
-      setPersistentBanner(extractBannerNodes(tmp));
       const nextLeft = tmp.querySelector('.bv-profile-left-column');
       if (nextLeft) {
         left.replaceChildren(...Array.from(nextLeft.childNodes));
@@ -3318,7 +3340,6 @@
       renderTabRef = renderTab;
       if (!isAlive()) return;
       syncTabButtons();
-      if (activeTab !== 'overview' && banner && !banner.querySelector('.bv-profile-identity')) refreshPersistentBanner();
       const dlg = modal.querySelector('.bv-player-profile-dialog');
       if (dlg) {
         dlg.classList.toggle('is-doom-tab', activeTab === 'doom');
@@ -3326,20 +3347,22 @@
         dlg.classList.toggle('is-valhalla-tab', activeTab === 'valhalla');
       }
       if (activeTab === 'overview') {
+        parkPersistentBanner();
         panel.innerHTML = profileHtml(currentName);
-        setPersistentBanner(extractBannerNodes(panel));
+        syncDoomSkullCenter(modal);
+        requestAnimationFrame(() => { if (isAlive()) syncDoomSkullCenter(modal); });
         await hydrateOverviewMedia();
       } else if (activeTab === 'doom') {
-        panel.innerHTML = renderDoomTabHtml(currentName);
+        setTabPanelHtml(renderDoomTabHtml(currentName));
       } else if (activeTab === 'infernal') {
-        panel.innerHTML = renderInfernalTabHtml(currentName);
+        setTabPanelHtml(renderInfernalTabHtml(currentName));
       } else if (activeTab === 'valhalla') {
-        panel.innerHTML = renderValhallaTabHtml(currentName);
+        setTabPanelHtml(renderValhallaTabHtml(currentName));
       } else if (activeTab === 'achievements') {
-        panel.innerHTML = renderAchievementsTabHtml(currentName);
+        setTabPanelHtml(renderAchievementsTabHtml(currentName));
         await hydrateAchievementMedia();
       } else if (activeTab === 'statistics') {
-        panel.innerHTML = renderStatisticsTabHtml(currentName);
+        setTabPanelHtml(renderStatisticsTabHtml(currentName));
         const doombotName = currentName;
         loadDoombotData().then(data => {
           if (!isAlive() || activeTab !== 'statistics' || currentName !== doombotName) return;
@@ -3351,13 +3374,13 @@
           if (slot) slot.innerHTML = renderDoombotTabHtml(doombotName, { drivers: new Map(), races: 0, eraMedian: null, eraMad: 0.75, carTop: new Map(), carRecords: new Map(), median: () => null });
         });
       } else if (activeTab === 'garage') {
-        panel.innerHTML = renderGarageTabHtml(currentName);
+        setTabPanelHtml(renderGarageTabHtml(currentName));
         await hydrateCarAndPhotoMedia();
-        loadPlayerCars(false).then(() => { if (isAlive() && activeTab === 'garage') { panel.innerHTML = renderGarageTabHtml(currentName); hydrateCarAndPhotoMedia(); } }).catch(() => {});
+        loadPlayerCars(false).then(() => { if (isAlive() && activeTab === 'garage') { setTabPanelHtml(renderGarageTabHtml(currentName)); hydrateCarAndPhotoMedia(); } }).catch(() => {});
       } else if (!socialLoaded) {
-        panel.innerHTML = renderCommentsLoading();
+        setTabPanelHtml(renderCommentsLoading());
       } else {
-        panel.innerHTML = renderComments();
+        setTabPanelHtml(renderComments());
         const keys = [...panel.querySelectorAll('[data-mural-photo-key]')].map(img=>img.dataset.muralPhotoKey).filter(Boolean);
         if (!keys.length) return;
         const batches = [];
@@ -3379,7 +3402,7 @@
         return;
       }
       garageUploadFeedback = { slot: slotKey, type: 'ok', text: 'Validating .nfsbuild.json…' };
-      panel.innerHTML = renderGarageTabHtml(currentName);
+      setTabPanelHtml(renderGarageTabHtml(currentName));
       try {
         const text = await file.text();
         const checked = validateNfsBuildClient_(text);
@@ -3397,7 +3420,7 @@
         garageUploadFeedback = { slot: slotKey, type: 'err', text: String((err && err.message) || err || 'Upload failed.') };
       }
       if (isAlive() && activeTab === 'garage') {
-        panel.innerHTML = renderGarageTabHtml(currentName);
+        setTabPanelHtml(renderGarageTabHtml(currentName));
         hydrateCarAndPhotoMedia();
       }
     });

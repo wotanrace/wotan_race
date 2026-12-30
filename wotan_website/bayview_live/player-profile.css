@@ -1381,20 +1381,22 @@ button.bv-featured-car-slot:hover .bv-featured-car-plus{color:#ff4b53}
 .bv-profile-race-frame.is-excommunicado .bv-excom-simple-head,.bv-profile-race-frame.is-excommunicado .bv-excom-race-simple{grid-template-columns:20px 52px 118px minmax(44px,1fr) 62px 118px;gap:5px}
 .bv-playwin-car.is-excommunicado strong{color:#ff5a5a}
 
-/* Persistent driver banner: identity + DOOM SEASON bar stay above every
-   profile tab (PROFILE/STATS/DOOM/INFERNAL/VALHALLA/ACHIEVEMENTS/MURAL/GARAGE);
-   each tab's widgets render below it in the panel. */
-.bv-profile-persistent-banner{flex:0 0 auto;padding:14px 20px 2px}
+/* Persistent driver banner: identity + DOOM SEASON bar on every profile
+   tab (PROFILE/STATS/DOOM/INFERNAL/VALHALLA/ACHIEVEMENTS/MURAL/GARAGE),
+   keeping the original 50/50 dynamic. The banner lives in the left
+   column of the same .bv-profile-content-columns grid PROFILE always
+   used (minmax(0,1fr) minmax(0,1fr), gap 18px); the tab content lives
+   in the right column. The banner is never stretched full-width. */
 .bv-profile-persistent-banner:empty{display:none}
 .bv-profile-persistent-banner .bv-profile-identity{width:100%;box-sizing:border-box}
-.bv-profile-persistent-banner .bv-profile-doom-slider-frame{margin:10px 0 6px}
-.bv-profile-persistent-banner .bv-excom-banner{margin:10px 0 6px}
-.bv-player-profile-dialog .bv-player-profile-body{padding-top:12px}
-.bv-profile-left-column>.bv-profile-credentials-row:first-child{margin-top:0}
-.bv-player-profile-dialog.is-doom-tab .bv-profile-persistent-banner{background:radial-gradient(circle at 50% 0%,rgba(12,42,16,.35),#010201 78%)}
-.bv-player-profile-dialog.is-infernal-tab .bv-profile-persistent-banner{background:radial-gradient(circle at 50% 0%,rgba(68,18,4,.4),#030100 78%)}
-.bv-player-profile-dialog.is-valhalla-tab .bv-profile-persistent-banner{background:radial-gradient(circle at 50% 0%,rgba(74,52,8,.4),#040301 78%)}
-@media(max-width:640px){.bv-profile-persistent-banner{padding:12px 13px 2px}.bv-player-profile-dialog .bv-player-profile-body{padding-top:10px}}
+.bv-profile-persistent-banner .bv-profile-doom-slider-frame{margin:10px 0 8px}
+.bv-profile-persistent-banner .bv-excom-banner{margin:10px 0 8px}
+.bv-profile-tab-columns{align-items:start}
+.bv-profile-tab-columns>.bv-profile-banner-column{position:sticky;top:0;height:auto;min-width:0}
+.bv-profile-tab-columns>.bv-profile-tab-content-column{height:auto;min-width:0}
+.bv-profile-tab-content-column>*{min-width:0;max-width:100%}
+.bv-profile-tab-content-column .bv-stats-table-wrap,.bv-profile-tab-content-column .bv-profile-data-table-wrap{overflow-x:auto;max-width:100%}
+@media(max-width:900px){.bv-profile-tab-columns>.bv-profile-banner-column{position:static}}
 
 /* TRICKSTER yellow card (2026-12-29) */
 .bv-license-card.is-trickster{background:linear-gradient(155deg,#a16207 0%,#422006 46%,#1a1202 100%);box-shadow:0 6px 22px rgba(255,214,10,.35),inset 0 1px 0 rgba(255,230,120,.4),inset 0 -1px 0 rgba(0,0,0,.65)}
