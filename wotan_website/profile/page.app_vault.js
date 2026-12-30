@@ -2753,6 +2753,15 @@
       function cachedSoulState() {
         return soulStateCache ? soulStateCache.state : null;
       }
+      // Owner rule (strict): ENTER / deep-link / simulate NEVER start a new
+      // getSoulCollectorState query from the click. They reuse the cache
+      // (any age) or attach to the query already in flight from page load
+      // (the trophy preload below); with neither, entry still happens at
+      // once with a neutral status. Only the preload (and the refresh
+      // after a real collect) may call fetchSoulState().
+      function sharedSoulStatePromise() {
+        return soulStatePromise || null;
+      }
 
       // Fullscreen altar (owner 02:21/02:22): the existing cemetery engine
       // fills the viewport BELOW the site header (header z-index stays on
@@ -2774,7 +2783,8 @@
             trophies: soulNum(r && r.trophies, 0),
             immortal: Boolean(r && (r.immortal === true || r.isImmortal === true || kind.indexOf('IMMORTAL') !== -1 || kind.indexOf('INFERNAL') !== -1 || kind.indexOf('VALHALLA') !== -1)),
             kind, isSelf: Boolean(r && (r.isSelf || r.isViewer)),
-            collectable: r && typeof r.collectable === 'boolean' ? r.collectable : null
+            collectable: r && typeof r.collectable === 'boolean' ? r.collectable : null,
+            excommunicado: Boolean(r && (r.excommunicado === true || r.isExcommunicado === true || (window.WotanExcommGuard && window.WotanExcommGuard.isExcommunicado(String((r.nickname || r.name || r.display || r.displayNick || r.target) || '')))))
           };
         }).filter(r => r.name);
       }
@@ -2795,7 +2805,7 @@
         frame.contentWindow.postMessage({
           type: 'soul-altar-state',
           canCollect: Boolean(worthy && !soulCollectBusy),
-          worthy, bannerText: verdict.message, statusText: verdict.message, statusOpen: worthy,
+          worthy, bannerText: '', statusText: '', statusOpen: worthy,
           myTrophiesText: soulMyTrophies(soulOverlayState).text,
           simulated: Boolean(soulSimMode),
           selected: soulConfirmTarget || '',
@@ -2803,26 +2813,15 @@
         }, window.location.origin);
       }
       function paintSoulOverlayBar(message, isDoom) {
+        // Owner 02:32: NO text over the scene. Status/verdict live only in
+        // the skull popup (iframe) and on the profile bar behind the
+        // overlay. This only toggles the minimal admin-sim buttons.
         if (!soulOverlayEl) return;
-        const status = soulOverlayEl.querySelector('[data-altar-fs-status]');
-        if (status && message) { status.textContent = message; status.classList.toggle('is-doom', Boolean(isDoom)); }
         const sim = soulOverlayEl.querySelector('[data-altar-fs-sim]');
         if (sim) {
           sim.style.display = soulSimMode ? 'inline-flex' : 'none';
-          const label = sim.querySelector('[data-altar-fs-sim-label]');
-          if (label) label.textContent = 'ADMIN SIMULATION - VIEWING AS ' + (soulSimLeaderName || 'LEADER')
-            + (soulSimMode === 'eligible' ? ' AT 777 WINS (ELIGIBLE)' : '') + ' - READ ONLY, NOTHING IS SAVED';
           const toggle = sim.querySelector('[data-soul-sim-toggle]');
           if (toggle) { toggle.dataset.soulSim = soulSimMode === 'eligible' ? 'leader' : 'eligible'; toggle.textContent = soulSimMode === 'eligible' ? 'SIMULATE AS LEADER' : 'SIMULATE ELIGIBLE (777)'; }
-        }
-        const confirm = soulOverlayEl.querySelector('[data-altar-fs-confirm]');
-        if (confirm) {
-          const row = soulConfirmTarget && soulOverlayState
-            ? soulOverlayRows(soulOverlayState).find(r => r.name === soulConfirmTarget && !r.immortal) : null;
-          confirm.style.display = row ? 'flex' : 'none';
-          if (row) confirm.querySelector('[data-altar-fs-confirm-text]').textContent =
-            'COLLECT THE SOUL OF ' + row.name + '? VICTIM TROPHIES: ' + soulFmt(row.trophies)
-            + ' - IRREVERSIBLE. THE FIRST COLLECTION ASCENDS TO INFERNAL.';
         }
       }
       function openAltarFullscreen() {
@@ -2835,26 +2834,27 @@
         el.className = 'altar-fullscreen';
         el.setAttribute('role', 'dialog');
         el.setAttribute('aria-label', 'Sacrifice Altar');
+        // Inline critical styles: the overlay must cover hero/menu/banner
+        // even if a stale CSS edge is served (owner print 02:32). Only the
+        // site nav (z-index 2147483000) stays above it.
+        el.style.cssText = 'position:fixed;top:var(--wotan-nav-h,66px);left:0;right:0;bottom:0;'
+          + 'z-index:2147482000;background:#000;display:flex;flex-direction:column;';
         el.innerHTML =
-          '<div class="altar-fs-bar">'
-          + '<span class="altar-fs-status" data-altar-fs-status role="status">YOU ARE INSIDE THE ALTAR. ONLY THE DOOM MAY SACRIFICE.</span>'
-          + '<span class="altar-fs-sim" data-altar-fs-sim style="display:none"><span data-altar-fs-sim-label></span>'
+          '<div class="altar-fs-controls" style="position:absolute;top:8px;right:10px;z-index:2;display:flex;gap:8px;align-items:center;">'
+          + '<span data-altar-fs-sim style="display:none;gap:8px;">'
           + '<button type="button" data-soul-sim-toggle data-soul-sim="eligible">SIMULATE ELIGIBLE (777)</button>'
           + '<button type="button" data-soul-sim="exit">EXIT SIMULATION</button></span>'
-          + '<button type="button" class="altar-fs-close" data-altar-fs-close aria-label="Close the altar">CLOSE ✕</button>'
+          + '<button type="button" class="altar-fs-close" data-altar-fs-close aria-label="Close the altar" '
+          + 'style="border:1px solid rgba(57,255,20,.65);border-radius:7px;background:rgba(10,26,14,.95);color:#39ff14;'
+          + 'font-family:var(--font-display,\'Orbitron\',sans-serif);font-size:11px;font-weight:800;letter-spacing:.06em;padding:7px 12px;cursor:pointer;">CLOSE \u2715</button>'
           + '</div>'
-          + '<div class="altar-fs-confirm" data-altar-fs-confirm style="display:none">'
-          + '<span data-altar-fs-confirm-text></span>'
-          + '<button type="button" data-altar-fs-confirm-yes>CONFIRM - COLLECT SOUL</button>'
-          + '<button type="button" data-altar-fs-confirm-no>CANCEL</button>'
-          + '</div>'
-          + '<iframe id="soulAltarFrame" class="altar-fs-frame" title="Sacrifice Altar — Cemetery of Damned Souls" src="../cemetery/altar.html?v=20261230altaropen1"></iframe>';
+          + '<iframe id="soulAltarFrame" class="altar-fs-frame" title="Sacrifice Altar" '
+          + 'style="flex:1 1 auto;width:100%;height:100%;border:0;display:block;background:#000;" '
+          + 'src="../cemetery/?altar=1&v=20261230altarfx4"></iframe>';
         document.body.appendChild(el);
         soulOverlayEl = el;
         document.body.style.overflow = 'hidden';
         el.querySelector('[data-altar-fs-close]').addEventListener('click', closeAltarFullscreen);
-        el.querySelector('[data-altar-fs-confirm-no]').addEventListener('click', () => { soulConfirmTarget = ''; paintSoulOverlayBar(); postSoulOverlayState(); });
-        el.querySelector('[data-altar-fs-confirm-yes]').addEventListener('click', confirmSoulCollect);
         el.addEventListener('click', event => {
           const simBtn = event.target && event.target.closest ? event.target.closest('[data-soul-sim]') : null;
           if (simBtn) setSoulSimulation(simBtn.dataset.soulSim);
@@ -2883,6 +2883,9 @@
           const frame = document.getElementById('soulAltarFrame');
           if (!frame || event.source !== frame.contentWindow) return;
           if (data.type === 'soul-altar-ready') { postSoulOverlayState(); return; }
+          if (data.type === 'soul-altar-no') { soulConfirmTarget = ''; paintSoulOverlayBar(); return; }
+          if (data.type === 'soul-altar-infernal-toast') { if (typeof showInfernalToastParent === 'function') showInfernalToastParent(String(data.winner || '')); return; }
+          if (data.type === 'soul-altar-confirm-yes') { soulConfirmTarget = String(data.target || ''); confirmSoulCollect(true); return; }
           if (data.type === 'soul-altar-select' || data.type === 'soul-altar-collect') {
             const target = String(data.target || '');
             if (!target || !soulOverlayState) return;
@@ -2896,22 +2899,23 @@
               return;
             }
             if (row.collectable === false && worthy) return;
-            soulConfirmTarget = target;
             paintSoulOverlayBar();
             postSoulOverlayState();
           }
         });
       }
-      async function confirmSoulCollect() {
+      async function confirmSoulCollect(fromAltarFx) {
         if (!soulConfirmTarget || soulCollectBusy || soulCollectSettled || !soulOverlayState) return;
         const { verdict, worthy } = soulOverlayVerdict(soulOverlayState);
+        const postResult = r => { const f = document.getElementById('soulAltarFrame'); if (f && f.contentWindow) f.contentWindow.postMessage(Object.assign({ type: 'soul-altar-result' }, r), window.location.origin); };
         if (soulSimMode) {
-          soulConfirmTarget = '';
-          paintSoulOverlayBar('ADMIN SIMULATION - READ ONLY. NO SOUL WAS COLLECTED. NOTHING WAS SAVED.', false);
-          postSoulOverlayState();
+          const simRow = soulOverlayRows(soulOverlayState).find(r => r.name === soulConfirmTarget);
+          const simTarget = soulConfirmTarget; soulConfirmTarget = '';
+          paintSoulOverlayBar('ADMIN SIMULATION PREVIEW - READ ONLY. NO SOUL WAS COLLECTED. NOTHING WAS SAVED.', false);
+          if (fromAltarFx && simRow) postResult({ ok: true, preview: true, target: simTarget, trophies: Math.max(0, Math.floor(simRow.trophies || 0)), winner: soulSimLeaderName || '' });
           return;
         }
-        if (!worthy) { soulConfirmTarget = ''; paintSoulOverlayBar(verdict.message, false); postSoulOverlayState(); return; }
+        if (!worthy) { const wt = soulConfirmTarget; soulConfirmTarget = ''; if (fromAltarFx) postResult({ ok: false, preview: false, target: wt, error: verdict.message }); paintSoulOverlayBar(verdict.message, false); postSoulOverlayState(); return; }
         const target = soulConfirmTarget;
         soulCollectBusy = true;
         paintSoulOverlayBar('COLLECTING THE SOUL OF ' + target + '...', true);
@@ -2923,11 +2927,15 @@
         soulCollectBusy = false;
         soulConfirmTarget = '';
         soulStateCache = null;
-        if (res && res.ok) {
+        if (res && res.ok === true) {
           soulCollectSettled = true;
-          if (typeof showInfernalToastParent === 'function') showInfernalToastParent(target);
+          const rowT = soulOverlayRows(soulOverlayState).find(r => r.name === target);
+          const absorbedRaw = [res.trophiesAbsorbed, res.absorbedTrophies, res.trophies].find(v => v != null && Number.isFinite(Number(v)));
+          if (fromAltarFx) postResult({ ok: true, preview: false, target, trophies: absorbedRaw != null ? Math.max(0, Math.floor(Number(absorbedRaw))) : Math.max(0, Math.floor((rowT && rowT.trophies) || 0)), winner: String((vaultState.user && vaultState.user.nickname) || '') });
+          else if (typeof showInfernalToastParent === 'function') showInfernalToastParent(target);
           paintSoulOverlayBar('SOUL COLLECTED — ' + target + ' HAS BEEN HARVESTED. YOU ASCEND TO INFERNAL.', true);
         } else {
+          if (fromAltarFx) postResult({ ok: false, preview: false, target, error: 'THE SACRIFICE WAS REFUSED — ' + String((res && res.error) || 'THE SERVER REFUSED THE COLLECTION.') + ' NO SOUL WAS COLLECTED.' });
           paintSoulOverlayBar('COLLECT FAILED — ' + String((res && res.error) || 'THE SERVER REFUSED THE COLLECTION. ANOTHER DOOM MAY HAVE COLLECTED FIRST.'), false);
         }
         const state = await fetchSoulState().catch(() => null);
@@ -2962,11 +2970,12 @@
           paintSoulOverlayBar(verdict.message, worthy);
           postSoulOverlayState();
         } else {
-          paintSoulOverlayBar('YOU ARE INSIDE THE ALTAR. CHECKING YOUR WINS IN THE BACKGROUND. ONLY THE DOOM MAY SACRIFICE.', false);
+          paintSoulOverlayBar();
         }
-        fetchSoulState().then(state => {
+        const sharedSoulState = sharedSoulStatePromise();
+        if (sharedSoulState) sharedSoulState.then(state => {
           if (!state || state.ok === false) {
-            paintSoulOverlayBar('YOU ARE INSIDE THE ALTAR. THE SERVER DID NOT RETURN YOUR WINS YET. ONLY THE DOOM MAY SACRIFICE.', false);
+            paintSoulOverlayBar();
             return;
           }
           soulOverlayState = applySoulSimulation(state);
@@ -2977,7 +2986,7 @@
           paintSoulOverlayBar(verdict.message, worthy);
           postSoulOverlayState();
         }).catch(() => {
-          paintSoulOverlayBar('YOU ARE INSIDE THE ALTAR. THE SERVER DID NOT RETURN YOUR WINS YET. ONLY THE DOOM MAY SACRIFICE.', false);
+          paintSoulOverlayBar();
         });
       }
       function setSoulSimulation(mode) {
@@ -2996,8 +3005,11 @@
           updateAltarTrophyCounters(soulOverlayState);
           paintSoulOverlayBar(verdict.message, worthy);
           postSoulOverlayState();
+        } else {
+          paintSoulOverlayBar();
         }
-        fetchSoulState().then(state => {
+        const sharedSoulState = sharedSoulStatePromise();
+        if (sharedSoulState) sharedSoulState.then(state => {
           if (!state || state.ok === false || !soulSimMode) return;
           soulOverlayState = applySoulSimulation(state);
           const { verdict, worthy } = soulOverlayVerdict(soulOverlayState);

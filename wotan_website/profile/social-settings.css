@@ -68,17 +68,13 @@ body[data-page="profile"] .page-shell{max-width:1460px}
 .altar-header-enter{min-height:30px;padding:5px 9px;font-size:.6rem}
 }
 
-/* Altar fullscreen (owner 02:21/02:22): game fills the viewport below the
-   site header; header (fixed, z-index 2147483000) always stays on top. */
+/* Altar fullscreen: clean scene, no text over the game (owner 02:32).
+   Fixed below the site nav (nav z-index 2147483000 stays on top), covers
+   hero/menu/banner/content. Inline styles in the vault mirror this so a
+   stale CSS edge can never uncover the profile. */
 .altar-fullscreen{position:fixed;top:var(--wotan-nav-h,66px);left:0;right:0;bottom:0;z-index:2147482000;background:#000;display:flex;flex-direction:column}
 .altar-fs-frame{flex:1 1 auto;width:100%;height:100%;border:0;display:block;background:#000}
-.altar-fs-bar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:7px 12px;background:rgba(6,14,8,.97);border-bottom:2px solid #39ff14}
-.altar-fs-status{color:#fde68a;font-family:var(--font-display,'Orbitron',sans-serif);font-size:12px;font-weight:800;letter-spacing:.05em;flex:1 1 260px}
-.altar-fs-status.is-doom{color:#39ff14}
-.altar-fs-sim{display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;color:#fde68a;font-size:11px;font-weight:900}
-.altar-fs-sim button,.altar-fs-close,.altar-fs-confirm button{border:1px solid rgba(57,255,20,.65);border-radius:7px;background:rgba(10,26,14,.95);color:#39ff14;font-family:var(--font-display,'Orbitron',sans-serif);font-size:11px;font-weight:800;letter-spacing:.06em;padding:7px 12px;cursor:pointer;white-space:nowrap}
-.altar-fs-close{margin-left:auto}
-.altar-fs-sim button:hover,.altar-fs-close:hover,.altar-fs-confirm button:hover{color:#bbf7a8;border-color:#39ff14}
-.altar-fs-confirm{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:9px 12px;background:rgba(69,10,10,.95);border-bottom:2px solid #ff2a1f;color:#fecaca;font-weight:900;font-size:13px}
+.altar-fs-controls{position:absolute;top:8px;right:10px;z-index:2;display:flex;gap:8px;align-items:center}
+.altar-fs-controls button{border:1px solid rgba(57,255,20,.65);border-radius:7px;background:rgba(10,26,14,.95);color:#39ff14;font-family:var(--font-display,'Orbitron',sans-serif);font-size:11px;font-weight:800;letter-spacing:.06em;padding:7px 12px;cursor:pointer;white-space:nowrap}
 .soul-doorway{border:1px solid rgba(57,255,20,.42);background:rgba(5,10,6,.96);color:#e8ffe2;padding:22px;text-align:center;font-weight:800}
 @media(max-width:640px){.altar-fs-status{font-size:10px;flex-basis:100%}.altar-fs-close{margin-left:0}}
