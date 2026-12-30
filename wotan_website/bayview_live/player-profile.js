@@ -723,9 +723,13 @@
   let soulHarvestsFromBackend = false;
   let soulHarvestsAt = 0;
   let soulHarvestsPromise = null;
+  let soulInfernals = null;
+  let soulCycleTotalRaces = 0;
   try {
     const seedHarvests = JSON.parse(localStorage.getItem('bv-soul-harvests-v1') || 'null');
     if (Array.isArray(seedHarvests)) soulHarvests = seedHarvests;
+    const seedInfernals = JSON.parse(localStorage.getItem('bv-soul-infernals-v1') || 'null');
+    if (seedInfernals && typeof seedInfernals === 'object') soulInfernals = seedInfernals;
   } catch (_) {}
   function normalizeSoulHarvests(list) {
     const out = [];
@@ -750,17 +754,95 @@
     });
     return out;
   }
+  function soulHarvestPool(harvests) {
+    if (Array.isArray(harvests)) return harvests;
+    if (soulHarvestsFromBackend) return soulHarvests || [];
+    return [].concat(soulHarvests || [], (doomData && Array.isArray(doomData.harvests)) ? doomData.harvests : []);
+  }
   function damnedHarvestFor(name, harvests) {
     const key = String(name || '').trim().toLowerCase();
     if (!key) return null;
-    let pool;
-    if (Array.isArray(harvests)) pool = harvests;
-    else if (soulHarvestsFromBackend) pool = soulHarvests || [];
-    else pool = [].concat(soulHarvests || [], (doomData && Array.isArray(doomData.harvests)) ? doomData.harvests : []);
-    const mine = normalizeSoulHarvests(pool).filter(h => h.target.toLowerCase() === key);
+    const mine = normalizeSoulHarvests(soulHarvestPool(harvests)).filter(h => h.target.toLowerCase() === key);
     if (!mine.length) return null;
     mine.sort((a, b) => (b.cycle - a.cycle) || String(b.collectedAt).localeCompare(String(a.collectedAt)));
     return mine[0];
+  }
+  /* DOOM-UNTIL-CYCLE-END (owner order 2026-12-30): the collector of a
+     recorded harvest stays DOOM (license + status) until the cycle
+     reaches its end - totalRaces >= cycle * 10,000 (10,000 in cycle 1).
+     Only then does INFERNAL (license + status) switch on, by itself.
+     The red INFERNAL souls-captured banner bar is kept either way.
+     Generic for ANY collector; names always from the harvest / backend
+     infernals, never hardcoded. A sealed harvest from an earlier cycle
+     is INFERNAL already, even while a new cycle is running. */
+  function collectorHarvestsFor(name, harvests) {
+    const key = String(name || '').trim().toLowerCase();
+    if (!key) return [];
+    return normalizeSoulHarvests(soulHarvestPool(harvests))
+      .filter(h => h.collector.toLowerCase() === key)
+      .sort((a, b) => (a.cycle - b.cycle) || String(a.collectedAt).localeCompare(String(b.collectedAt)));
+  }
+  function normalizeSoulInfernals(raw) {
+    const out = {};
+    const add = (nick, info) => {
+      const n = String(nick || '').trim();
+      if (n) out[n.toLowerCase()] = (info && typeof info === 'object') ? info : { nickname: n };
+    };
+    if (Array.isArray(raw)) raw.forEach(x => {
+      if (typeof x === 'string') add(x);
+      else if (x && typeof x === 'object') add(x.nickname || x.name || x.collector || x.display, x);
+    });
+    else if (raw && typeof raw === 'object') Object.entries(raw).forEach(([k, v]) => {
+      if (v === false || v === null) return;
+      add((v && typeof v === 'object' && (v.nickname || v.name || v.display)) || k, v);
+    });
+    return out;
+  }
+  function soulInfernalInfo(name, infernals) {
+    const key = String(name || '').trim().toLowerCase();
+    if (!key) return null;
+    const pool = infernals !== undefined ? normalizeSoulInfernals(infernals)
+      : (soulInfernals ? normalizeSoulInfernals(soulInfernals)
+        : normalizeSoulInfernals(doomData && doomData.infernals));
+    return Object.prototype.hasOwnProperty.call(pool, key) ? pool[key] : null;
+  }
+  function isSoulInfernal(name, infernals) { return Boolean(soulInfernalInfo(name, infernals)); }
+  function soulCycleInfo(override) {
+    const o = override && typeof override === 'object' ? override : {};
+    let data = {};
+    try { data = (provider && typeof provider.getData === 'function' ? provider.getData() : null) || {}; } catch (_) {}
+    const totalRaces = Math.max(0, Number(o.totalRaces || 0), Number(data.totalRaces || 0), Number(soulCycleTotalRaces || 0));
+    const cycleSize = Math.max(100, Number(o.cycleSize || o.doomCycleSize || data.doomCycleSize || 10000));
+    const cycleNum = Math.max(1, Number(o.cycleNum || o.cycle || data.doomCycleNumber ||
+      (totalRaces > 0 ? Math.floor((totalRaces - 1) / cycleSize) + 1 : 1)));
+    const cycleEnd = Math.max(cycleSize, Number(o.cycleEnd || data.doomCycleEndRace || 0) || cycleNum * cycleSize);
+    return { totalRaces, cycleSize, cycleNum, cycleEnd };
+  }
+  /* Collector state: { harvests, sealed, pending, cycleEnd, totalRaces }
+     sealed  = a harvest cycle already ended (totalRaces >= cycle end)
+               or a listed INFERNAL with no pending harvest cycle.
+     pending = harvested in a cycle that has not reached its end yet
+               (totalRaces unknown = not ended, same as doomcol).
+     null    = not a collector / not listed. */
+  function collectorSoulState(name, harvests, override) {
+    const mine = collectorHarvestsFor(name, harvests);
+    const listed = soulInfernalInfo(name);
+    if (!mine.length && !listed) return null;
+    const info = soulCycleInfo(override);
+    const sealedHarvest = mine.some(h => info.totalRaces >= h.cycle * info.cycleSize);
+    const pendingHarvest = mine.filter(h => info.totalRaces < h.cycle * info.cycleSize);
+    let pending = pendingHarvest.length > 0;
+    let cycleEnd = pending ? Math.min.apply(null, pendingHarvest.map(h => h.cycle * info.cycleSize)) : info.cycleEnd;
+    if (!mine.length && listed) {
+      const listedCycle = Number(listed.cycle || listed.firstCycle || listed.doomCycle || 0);
+      if (listedCycle > 0 && info.totalRaces < listedCycle * info.cycleSize) {
+        pending = true; cycleEnd = listedCycle * info.cycleSize;
+      }
+    }
+    const sealed = sealedHarvest || (Boolean(listed) && !pending) || (mine.length > 0 && !pending);
+    return { harvests: mine, listed: Boolean(listed), sealed, pending,
+             soulsCaptured: mine.length, totalRaces: info.totalRaces,
+             cycleSize: info.cycleSize, cycleNum: info.cycleNum, cycleEnd };
   }
   function damnedCollectorHref(collector) {
     const rootPrefix = (window.WotanApp && window.WotanApp.getRootPrefix && window.WotanApp.getRootPrefix()) || '../';
@@ -821,7 +903,13 @@
       soulHarvests = harvests;
       soulHarvestsFromBackend = true;
       soulHarvestsAt = Date.now();
-      try { localStorage.setItem('bv-soul-harvests-v1', JSON.stringify(harvests)); } catch (_) {}
+      if (state.infernals !== undefined) soulInfernals = normalizeSoulInfernals(state.infernals);
+      const stateTotal = Number(state.totalRaces || state.racesTotal || state.totalMatches || 0);
+      if (stateTotal > soulCycleTotalRaces) soulCycleTotalRaces = stateTotal;
+      try {
+        localStorage.setItem('bv-soul-harvests-v1', JSON.stringify(harvests));
+        if (soulInfernals) localStorage.setItem('bv-soul-infernals-v1', JSON.stringify(soulInfernals));
+      } catch (_) {}
       return soulHarvests;
     }).catch(() => soulHarvests).finally(() => { if (soulHarvestsPromise === req) soulHarvestsPromise = null; });
     soulHarvestsPromise = req;
@@ -1556,14 +1644,17 @@
     if (social && social.doom === true) return true;
     if (profileRecords && profileRecords.doom === true) return true;
     if (doomData && doomData.players && key && Object.prototype.hasOwnProperty.call(doomData.players, key)) return true;
+    /* Harvest done, cycle not ended: still DOOM, not INFERNAL yet. */
+    const cs = collectorSoulState(name);
+    if (cs && cs.pending) return true;
     return false;
   }
   function hasInfernalStatus(name, profile) {
-    const key = String(name || '').trim().toLowerCase();
+    const cs = collectorSoulState(name);
+    if (cs) return cs.sealed;
     if (profile && profile.infernal === true) return true;
     if (social && social.infernal === true) return true;
     if (profileRecords && profileRecords.infernal === true) return true;
-    if (doomData && doomData.infernals && key && Object.prototype.hasOwnProperty.call(doomData.infernals, key)) return true;
     return false;
   }
   function hasValhallaStatus(name, profile) {
@@ -1678,7 +1769,11 @@
     const tier = doom ? 'doom' : (valhalla ? 'valhalla' : (infernal ? 'infernal' : (khan ? 'khan' : (continental ? 'continental' : (issued ? (siteClaimed ? 'diamond' : 'racer') : 'pending')))));
     const statusLabel = collectedHarvest ? 'COLLECTED' : (tier === 'doom' ? 'DOOM' : (tier === 'valhalla' ? 'VALHALLA' : (tier === 'infernal' ? 'INFERNAL' : (tier === 'khan' ? 'KHAN' : (tier === 'continental' ? 'CONT.' : (tier === 'diamond' ? 'DIAMOND' : (tier === 'racer' ? 'VISA' : 'NONE')))))));
     const code = tier === 'doom' ? '-7 / WIN' : (tier === 'valhalla' ? 'IMMORTAL' : (tier === 'infernal' ? 'IMMUNE' : (issued ? ('WR-' + (discordId ? discordId.slice(-4) : String(p.nickname || name || '').replace(/[^a-z0-9]/gi, '').slice(-4).toUpperCase().padStart(4, '0'))) : '')));
-    return { tier, issued, siteClaimed, continental, khan, doom, infernal, valhalla, statusLabel, collectedCollector: collectedHarvest ? collectedHarvest.collector : '', goldMultiplier: 1, hasDiscord, hasNation, hasCar, missing, code, discordId, discordHandle, nationality, car, name: String(p.nickname || name || '') };
+    const cs = collectorSoulState(name);
+    return { tier, issued, siteClaimed, continental, khan, doom, infernal, valhalla, statusLabel, collectedCollector: collectedHarvest ? collectedHarvest.collector : '', goldMultiplier: 1, hasDiscord, hasNation, hasCar, missing, code, discordId, discordHandle, nationality, car, name: String(p.nickname || name || ''),
+      collectorHarvests: cs ? cs.harvests : [], soulsCaptured: cs ? cs.soulsCaptured : 0,
+      collectorPendingInfernal: Boolean(cs && cs.pending && !cs.sealed),
+      infernalAtRace: cs ? cs.cycleEnd : 0, totalRaces: cs ? cs.totalRaces : 0 };
   }
   function buildLicenseCardHtml(tier, opts) {
     const o = opts || {};
@@ -1773,8 +1868,8 @@
             <span class="bv-inf-embers" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span>
             <div class="bv-lic-title">INFERNAL</div>
             <div class="bv-lic-name">${esc(labelName)}</div>
-            <div class="bv-lic-pill">ETERNAL FLAME</div>
-            <div class="bv-lic-code">IMMUNE</div>
+            <div class="bv-lic-pill">${esc(o.pill || 'ETERNAL FLAME')}</div>
+            <div class="bv-lic-code">${esc(o.code || 'IMMUNE')}</div>
           </div>
           <span class="bv-infernal-rig" aria-hidden="true">
             <img class="bv-infernal-frame-img f-base" src="/assets/licenses/infernal_skulls_frame.webp?v=20261223inf1" alt="" loading="eager">
@@ -1938,7 +2033,9 @@
       card = buildLicenseCardHtml('doom', {
         name: lic.name || name,
         code: lic.code || '-7 / WIN',
-        tooltip: (lic.valhalla ? 'VALHALLA + ACTIVE DOOM — Immortal Nordic God wielding 777 DOOM. ' : (lic.infernal ? 'DOOM (Active 777 Curse) + ETERNAL INFERNAL — Former season DOOM re-awakened at 777. ' : '')) + 'DOOM (Tier 6 — The 777 Curse) — First to 777 wins after a 10,000-race reset. 1 lethal harvest/cycle, -7 decay per win until claimed, perpetual rank immunity.',
+        tooltip: lic.collectorPendingInfernal
+          ? 'DOOM LICENSE (Tier 6 — The 777 Curse) — Soul sacrifice complete' + (lic.collectorHarvests && lic.collectorHarvests.length ? ' (' + lic.collectorHarvests.map(h => h.target + (h.targetWins > 0 ? ', ' + h.targetWins.toLocaleString() + ' wins taken' : '')).join('; ') + ')' : '') + '. Status stays DOOM until the cycle reaches ' + Number(lic.infernalAtRace || 10000).toLocaleString() + ' races; INFERNAL license switches on by itself at the cycle reset.'
+          : (lic.valhalla ? 'VALHALLA + ACTIVE DOOM — Immortal Nordic God wielding 777 DOOM. ' : (lic.infernal ? 'DOOM (Active 777 Curse) + ETERNAL INFERNAL — Former season DOOM re-awakened at 777. ' : '')) + 'DOOM (Tier 6 — The 777 Curse) — First to 777 wins after a 10,000-race reset. 1 lethal harvest/cycle, -7 decay per win until claimed, perpetual rank immunity.',
       });
     } else if (lic.tier === 'valhalla') {
       badgeCls = 'is-valhalla';
@@ -1951,8 +2048,9 @@
       badgeCls = 'is-infernal';
       card = buildLicenseCardHtml('infernal', {
         name: lic.name || name,
-        code: 'IMMUNE',
-        tooltip: 'INFERNAL (Tier 7 — Eternal Flame) — Past-cycle DOOM champion sealed forever. Never harvestable by any future DOOM, and eligible to hit 777 and awaken DOOM again in new cycles.',
+        code: 'IMMORTAL',
+        pill: lic.soulsCaptured > 0 ? (lic.soulsCaptured + (lic.soulsCaptured === 1 ? ' SOUL CAPTURED' : ' SOULS CAPTURED')) : 'ETERNAL FLAME',
+        tooltip: 'INFERNAL LICENSE (Tier 7 — Eternal Flame, IMMORTAL) — DOOM champion sealed at the 10,000-race cycle reset after the Top 100 soul sacrifice' + (lic.collectorHarvests && lic.collectorHarvests.length ? ' (' + lic.collectorHarvests.map(h => h.target + (h.targetWins > 0 ? ', ' + h.targetWins.toLocaleString() + ' wins taken' : '')).join('; ') + ')' : '') + '. Never harvestable by any future DOOM, and eligible to hit 777 and awaken DOOM again in new cycles.',
       });
     } else if (lic.tier === 'khan') {
       badgeCls = 'is-khan';
@@ -2007,7 +2105,7 @@
       { key: 'twitch', cls: 'is-twitch', tag: 'TIER 4', name: 'TWITCH', sample: 'STREAMER', code: 'WR-4544', desc: 'Requires Continental. Twitch streamer license: live races broadcast with the Wotan overlay and telemetry on stream.' },
       { key: 'khan', cls: 'is-khan', tag: 'TIER 5', name: 'KHAN', sample: 'KHAN', code: 'WR-2027', desc: 'Requires Continental. Registered in Khandestine League 2027 with CSV telemetry submitted in all official league races.' },
       { key: 'doom', cls: 'is-doom', tag: 'TIER 6', name: 'DOOM', sample: 'REAPER', code: '-7 / WIN', desc: 'The 777 Curse: first to 777 wins per 10k-race cycle. Collect 1 Top 100 soul (Infernals immune), -7 decay per win until sacrificed.' },
-      { key: 'infernal', cls: 'is-infernal', tag: 'TIER 7', name: 'INFERNAL', sample: 'LEGEND', code: 'IMMUNE', desc: 'Earned immediately after DOOM completes a Top 100 sacrifice: immortal immunity, never collectable, can still claim DOOM again at 777.' },
+      { key: 'infernal', cls: 'is-infernal', tag: 'TIER 7', name: 'INFERNAL', sample: 'LEGEND', code: 'IMMUNE', desc: 'DOOM stays DOOM after the Top 100 sacrifice until the cycle reaches 10,000 races; INFERNAL then switches on by itself: immortal immunity, never collectable, can still claim DOOM again at 777.' },
       { key: 'valhalla', cls: 'is-valhalla', tag: 'TIER 8', name: 'VALHALLA', sample: 'EINHERJAR', code: 'IMMORTAL', desc: 'Supreme Nordic Immortal Gold: requires INFERNAL + 3 distinct collected souls totaling at least 333 absorbed trophies.' },
     ];
     const gridHtml = tiers.map(t => {
@@ -2260,7 +2358,9 @@
     const info = resolveDoomSeasonInfo(name, profile, ranking, totalWins);
     const arc = getPlayerDoomArchive(name);
     const isDoom = Boolean(arc && arc.activeInfo);
-    const isInf = Boolean(arc && arc.infInfo);
+    const cs = collectorSoulState(name);
+    const isInf = Boolean(hasInfernalStatus(name, profile) || (arc && arc.infInfo) || (cs && cs.harvests.length));
+    const isVal = Boolean(hasValhallaStatus(name, profile));
     const particlesHtml = buildDoomSliderParticlesHtml(info.pct, info.ratio);
     const prob = computePlayerSeasonProbInfo(name, info, isDoom, ranking);
     const probTierCls = prob.probPct >= 15 ? 'is-prob-high' : (prob.probPct >= 1 ? 'is-prob-mid' : 'is-prob-low');
@@ -2270,7 +2370,7 @@
     const fillVisualPct = info.seasonWins > 0 ? Math.max(2.5, info.pct) : 0;
     const soulsCaptured = arc && Array.isArray(arc.souls) ? arc.souls.length : 0;
     const trophiesAbsorbed = arc ? buildDoomArchivesHtml(name, arc).totalAbsorbed : 0;
-    return `<section class="bv-profile-doom-slider-frame tier-${info.tier}" data-doom-player="${esc(name)}" style="--doom-prox:${info.ratio.toFixed(3)};--doom-pct:${info.pct.toFixed(2)}%;--doom-prob-glow:${probGlow.toFixed(3)}" aria-label="DOOM Season Wins &amp; Probability">
+    return `<section class="bv-profile-doom-slider-frame tier-${info.tier}${isInf && !isVal ? ' is-infernal-driver' : ''}" data-doom-player="${esc(name)}" style="--doom-prox:${info.ratio.toFixed(3)};--doom-pct:${info.pct.toFixed(2)}%;--doom-prob-glow:${probGlow.toFixed(3)}" aria-label="${isInf && !isVal ? 'INFERNAL, souls captured' : 'DOOM Season Wins &amp; Probability'}">
       <div class="bv-doom-slider-track" role="progressbar" aria-valuemin="0" aria-valuemax="${info.triggerWins}" aria-valuenow="${info.seasonWins}" aria-label="${esc(tooltipText)}" title="${esc(tooltipText)}">
         <div class="bv-doom-slider-fill-clip">
           <div class="bv-doom-slider-fill" style="width:${fillVisualPct.toFixed(2)}%">
@@ -2280,7 +2380,7 @@
         <div class="bv-doom-slider-particles" aria-hidden="true">${particlesHtml}</div>
         ${info.seasonWins > 0 ? `<span class="bv-doom-slider-thumb" style="left:${fillVisualPct.toFixed(2)}%" aria-hidden="true"></span>` : ''}
         <div class="bv-doom-inbar-content" aria-hidden="true">
-          <span class="bv-doom-inbar-left"><span class="bv-doom-sf-dot"></span><strong class="bv-doom-inbar-label">DOOM SEASON</strong><strong class="bv-doom-inbar-label is-retired">RETIRED</strong></span><span class="bv-doom-inbar-center is-souls">${soulsCaptured.toLocaleString()} SOULS CAPTURED</span><span class="bv-doom-inbar-center is-trophies">${trophiesAbsorbed.toLocaleString()} / 333 TROPHIES ABSORBED</span>
+          <span class="bv-doom-inbar-left"><span class="bv-doom-sf-dot"></span><strong class="bv-doom-inbar-label">DOOM SEASON</strong><strong class="bv-doom-inbar-label is-retired">RETIRED</strong><strong class="bv-doom-inbar-label is-infernal-label">INFERNAL</strong></span><span class="bv-doom-inbar-center is-souls">${soulsCaptured.toLocaleString()} SOULS CAPTURED</span><span class="bv-doom-inbar-center is-trophies">${trophiesAbsorbed.toLocaleString()} / 333 TROPHIES ABSORBED</span>
           <span class="bv-doom-inbar-right"><strong>${info.seasonWins.toLocaleString()}</strong><span>/ ${info.triggerWins}</span><strong class="bv-doom-inbar-prob ${probTierCls}" title="Estimated Cycle #${info.cycleNum} DOOM win probability">${esc(prob.label)}</strong></span>
         </div>
       </div>
@@ -2319,7 +2419,10 @@
     const exMatch = matchExcommunicado(name, profile);
     const isTrickster = Boolean(exMatch && exMatch.category === 'trickster');
     const rankBadgeText = exDrv ? 'EXCOMMUNICADO' : (isTrickster ? 'TRICKSTER' : (rank ? '#' + rank : 'UNRANKED'));
-    return `<div class="bv-profile-content-columns"><section class="bv-profile-left-column"><div class="bv-profile-identity${flagCode ? ' has-flag-bg' : ''}">${flagBg}${profilePhoto}<div class="bv-profile-identity-main"><div class="bv-profile-title-line"><h2${exDrv ? ' class="bv-excom-name"' : (isTrickster ? ' class="bv-trickster-name"' : '')}>${esc(name)}${exDrv ? ' <span class="bv-excom-chip-inline">EXCOMMUNICADO</span>' : (isTrickster ? ' <span class="bv-trickster-chip-inline">TRICKSTER</span>' : (damnedHarvestFor(name) ? ' <span class="bv-damned-chip-inline">DAMNED SOUL</span>' : ''))}</h2>${window.WotanBadges ? window.WotanBadges.htmlFor(name, { verified: (window.WotanExcommGuard && window.WotanExcommGuard.isExcommunicado(name)) ? false : (liveVerifiedSet ? liveVerifiedSet.has(String(name).trim().toLowerCase()) : undefined) }) : ''}<i class="bv-profile-status-dot" aria-hidden="true"></i>${(()=>{const _lic=getDriverLicense(name,profile);const _imm=Boolean(_lic.valhalla||_lic.infernal);if(!exDrv&&!isTrickster&&_lic.collectedCollector)return collectedStatusHtml(name);return `<span class="bv-mortal-chip ${_imm?'is-immortal':'is-mortal'}">${_imm?'IMMORTAL':'MORTAL'}</span>`;})()}<strong class="bv-profile-top-wins${exDrv ? ' is-excommunicado' : ''}">${(isTrickster ? 0 : shownWins).toLocaleString()} ${exDrv ? 'HISTORICAL WINS' : 'WINS'}</strong><strong class="bv-profile-rank${exDrv ? ' is-excommunicado' : ''}">${esc(rankBadgeText)}</strong>${exDrv ? `<strong class="bv-profile-best is-excommunicado" title="Last time this driver played — no last wins or times are shown">LAST PLAYED ${esc(exDrv.stats && exDrv.stats.last ? new Date(Number(exDrv.stats.last)).toLocaleDateString('en-GB') + ' ' + new Date(Number(exDrv.stats.last)).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '—')}</strong>` : (isTrickster ? `<strong class="bv-profile-best is-trickster" title="All wins reset to 0">ALL WINS RESET TO 0</strong>` : `<strong class="bv-profile-best" title="Personal Best">BEST ${esc(bestTime)}</strong><strong class="bv-profile-avg" title="Avg. Race Time / Active Day">AVG ${esc(avgDay)}</strong>`)}</div><div class="bv-profile-car-line"><p><button type="button" class="bv-profile-car-link bv-profile-identity-country" data-profile-country="${esc(profile.nationality || social && social.nationality || '')}" ${profile.nationality || social && social.nationality ? '' : 'disabled'}>${esc(profile.nationality || social && social.nationality || 'Nationality not set')}</button><span>//</span> <button type="button" class="bv-profile-car-link" data-profile-car="${esc(activeHeaderCar)}" ${activeHeaderCar ? '' : 'disabled'}>${esc(carLabel)}</button></p>${reportControl}</div>${renderFriendActionHtml(name)}</div>${renderReactionInline(name)}</div>
+    const headerLic = getDriverLicense(name, profile);
+    const headerDoom = Boolean(!exDrv && !isTrickster && headerLic.collectorPendingInfernal);
+    const headerInfernal = Boolean(!exDrv && !isTrickster && headerLic.infernal && !headerLic.valhalla && !headerDoom);
+    return `<div class="bv-profile-content-columns"><section class="bv-profile-left-column"><div class="bv-profile-identity${flagCode ? ' has-flag-bg' : ''}">${flagBg}${profilePhoto}<div class="bv-profile-identity-main"><div class="bv-profile-title-line"><h2${exDrv ? ' class="bv-excom-name"' : (isTrickster ? ' class="bv-trickster-name"' : '')}>${esc(name)}${exDrv ? ' <span class="bv-excom-chip-inline">EXCOMMUNICADO</span>' : (isTrickster ? ' <span class="bv-trickster-chip-inline">TRICKSTER</span>' : (damnedHarvestFor(name) ? ' <span class="bv-damned-chip-inline">DAMNED SOUL</span>' : ''))}${headerDoom ? ' <span class="bv-doom-chip-inline">DOOM</span>' : (headerInfernal ? ' <span class="bv-infernal-chip-inline">INFERNAL</span>' : '')}</h2>${window.WotanBadges ? window.WotanBadges.htmlFor(name, { verified: (window.WotanExcommGuard && window.WotanExcommGuard.isExcommunicado(name)) ? false : (liveVerifiedSet ? liveVerifiedSet.has(String(name).trim().toLowerCase()) : undefined) }) : ''}<i class="bv-profile-status-dot" aria-hidden="true"></i>${(()=>{const _imm=Boolean(headerLic.valhalla||headerLic.infernal);if(!exDrv&&!isTrickster&&headerLic.collectedCollector)return collectedStatusHtml(name);return `<span class="bv-mortal-chip ${_imm?'is-immortal':'is-mortal'}${headerInfernal?' is-infernal-immortal':''}">${_imm?'IMMORTAL':'MORTAL'}</span>`;})()}<strong class="bv-profile-top-wins${exDrv ? ' is-excommunicado' : ''}">${(isTrickster ? 0 : shownWins).toLocaleString()} ${exDrv ? 'HISTORICAL WINS' : 'WINS'}</strong><strong class="bv-profile-rank${exDrv ? ' is-excommunicado' : ''}">${esc(rankBadgeText)}</strong>${exDrv ? `<strong class="bv-profile-best is-excommunicado" title="Last time this driver played — no last wins or times are shown">LAST PLAYED ${esc(exDrv.stats && exDrv.stats.last ? new Date(Number(exDrv.stats.last)).toLocaleDateString('en-GB') + ' ' + new Date(Number(exDrv.stats.last)).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '—')}</strong>` : (isTrickster ? `<strong class="bv-profile-best is-trickster" title="All wins reset to 0">ALL WINS RESET TO 0</strong>` : `<strong class="bv-profile-best" title="Personal Best">BEST ${esc(bestTime)}</strong><strong class="bv-profile-avg" title="Avg. Race Time / Active Day">AVG ${esc(avgDay)}</strong>`)}</div><div class="bv-profile-car-line"><p><button type="button" class="bv-profile-car-link bv-profile-identity-country" data-profile-country="${esc(profile.nationality || social && social.nationality || '')}" ${profile.nationality || social && social.nationality ? '' : 'disabled'}>${esc(profile.nationality || social && social.nationality || 'Nationality not set')}</button><span>//</span> <button type="button" class="bv-profile-car-link" data-profile-car="${esc(activeHeaderCar)}" ${activeHeaderCar ? '' : 'disabled'}>${esc(carLabel)}</button></p>${reportControl}</div>${renderFriendActionHtml(name)}</div>${renderReactionInline(name)}</div>
       ${exDrv ? `<section class="bv-excom-banner" role="note"><strong>💀 EXCOMMUNICADO</strong><span>Banned under Continental Rules. Wins stay redistributed to legitimate drivers — no competitive position, no last wins and no times are shown for this driver.</span></section>` : (isTrickster ? `<section class="bv-excom-banner is-trickster" role="note"><strong>⚠ TRICKSTER</strong><span>Yellow card. Big fault. All wins reset to 0. Badges off. License: ATTENTION. One chance: join the Wotan Race Discord, accept the rules, say you will not do it again. Do it again = excommunicado forever.</span></section>` : renderDoomSeasonSliderFrame(name, profile, ranking, totalWins))}
       <div class="bv-profile-credentials-row">${renderStatusLicenseCard(name, profile)}${renderAchievementsSection(name, totalWins)}</div>
       ${social && social.reflection ? `<section class="bv-profile-reflection"><span>PERSONAL REFLECTION</span><p>${esc(social.reflection)}</p></section>` : ''}
@@ -3218,6 +3321,7 @@
     dmHarvests.forEach(h => {
       if (h && String(h.collector || h.collectorDisplay || '').trim().toLowerCase() === key) addSoul(h);
     });
+    collectorHarvestsFor(name).forEach(h => addSoul({ target: h.target, cycle: h.cycle, winsFrozen: h.targetWins, collectedAt: h.collectedAt }));
     if (activeInfo && Array.isArray(activeInfo.souls)) activeInfo.souls.forEach(addSoul);
     if (activeInfo && activeInfo.target) addSoul(activeInfo);
     if (infInfo && Array.isArray(infInfo.souls)) infInfo.souls.forEach(addSoul);
@@ -3253,6 +3357,8 @@
     });
 
     let capturedBy = null;
+    const damnedH = damnedHarvestFor(name);
+    if (damnedH) capturedBy = { collector: damnedH.collector, collectorDisplay: damnedH.collector, cycle: damnedH.cycle, winsFrozen: damnedH.targetWins, car: '' };
     for (const h of dmHarvests) {
       if (h && String(h.target || h.targetDisplay || '').trim().toLowerCase() === key) { capturedBy = h; break; }
     }
@@ -3285,7 +3391,7 @@
     const lic = getDriverLicense(name, profile);
     const arc = getPlayerDoomArchive(name);
     const isDoom = Boolean(lic.doom || arc.activeInfo);
-    const isInf = Boolean(lic.infernal || arc.infInfo);
+    const isInf = Boolean(lic.infernal);
     const isVal = Boolean(lic.valhalla);
     const { totalAbsorbed, soulsHtml, garageHtml, omenHtml } = buildDoomArchivesHtml(name, arc);
     const root = (window.WotanApp && window.WotanApp.getRootPrefix && window.WotanApp.getRootPrefix()) || '../';
@@ -3314,7 +3420,7 @@
         <div class="bv-doom-vault-copy">
           <div class="bv-doom-vault-kicker"><small>TIER 6 // DOOM CRYPT — ${esc(name)}</small>${tierBadge}</div>
           <h3>THE 777 HARVEST VAULT</h3>
-          <p>First to <strong>777 wins</strong> per 10k-race cycle awakens DOOM (-7 decay per unsacrificed win). Collect <strong>1 player in the Top 100 Wotan Rank</strong> (INFERNALS cannot be collected) to freeze their car &amp; immediately become an immortal <strong>INFERNAL</strong>.</p>
+          <p>First to <strong>777 wins</strong> per 10k-race cycle awakens DOOM (-7 decay per unsacrificed win). Collect <strong>1 player in the Top 100 Wotan Rank</strong> (INFERNALS cannot be collected) to freeze their car; DOOM stays DOOM until the cycle reaches <strong>10,000 races</strong>, then INFERNAL switches on by itself.</p>
           <div class="bv-doom-vault-stats">
             <div class="bv-doom-stat-box"><span>SOULS COLLECTED</span><strong>${arc.souls.length}</strong></div>
             <div class="bv-doom-stat-box"><span>DEATH RELIC CARS</span><strong>${arc.relicCars.length}</strong></div>
@@ -3349,7 +3455,7 @@
     const lic = getDriverLicense(name, profile);
     const arc = getPlayerDoomArchive(name);
     const isDoom = Boolean(lic.doom || arc.activeInfo);
-    const isInf = Boolean(lic.infernal || arc.infInfo);
+    const isInf = Boolean(lic.infernal);
     const { totalAbsorbed, soulsHtml, garageHtml, omenHtml } = buildDoomArchivesHtml(name, arc);
     const root = (window.WotanApp && window.WotanApp.getRootPrefix && window.WotanApp.getRootPrefix()) || '../';
     const cyclesArr = (arc.infInfo && Array.isArray(arc.infInfo.cycles) && arc.infInfo.cycles.length)
@@ -3358,10 +3464,14 @@
     const cycleText = cyclesArr.length ? cyclesArr.map(c => '#' + c).join(', ') : (isDoom ? 'SACRIFICE PENDING' : 'LOCKED');
     const pill = isInf
       ? `<span class="bv-doom-tier-pill is-infernal-pill">TIER 7 // ETERNAL INFERNAL</span>`
-      : (isDoom
+      : (lic.collectorPendingInfernal
+        ? `<span class="bv-doom-tier-pill">DOOM — INFERNAL AT RACE ${Number(lic.infernalAtRace || 10000).toLocaleString()}</span>`
+        : (isDoom
         ? `<span class="bv-doom-tier-pill">DOOM — COMPLETE SACRIFICE TO ASCEND</span>`
-        : `<span class="bv-doom-tier-pill is-unclaimed">NOT INFERNAL YET</span>`);
-    const badgeCard = buildLicenseCardHtml('infernal', { name: isInf || isDoom ? name : 'LEGEND', code: 'IMMUNE' });
+        : `<span class="bv-doom-tier-pill is-unclaimed">NOT INFERNAL YET</span>`));
+    const badgeCard = lic.collectorPendingInfernal
+      ? buildLicenseCardHtml('doom', { name, code: '-7 / WIN' })
+      : buildLicenseCardHtml('infernal', { name: isInf || isDoom ? name : 'LEGEND', code: isInf ? 'IMMORTAL' : 'IMMUNE', pill: isInf && arc.souls.length ? (arc.souls.length + (arc.souls.length === 1 ? ' SOUL CAPTURED' : ' SOULS CAPTURED')) : 'ETERNAL FLAME' });
 
     return `<section class="bv-doom-vault is-infernal-vault" aria-label="INFERNAL Flame Vault">
       <span class="bv-doom-vault-fog" aria-hidden="true"></span>
@@ -3371,9 +3481,9 @@
         <div class="bv-doom-vault-copy">
           <div class="bv-doom-vault-kicker"><small>TIER 7 // ETERNAL FLAME — ${esc(name)}</small>${pill}</div>
           <h3>INFERNAL SANCTUM</h3>
-          <p>${isInf ? `<strong>${esc(name)}</strong> completed a Top 100 DOOM sacrifice and holds <strong>Eternal INFERNAL Immortality</strong> forever — never collectable, while still allowed to claim 777 DOOM again in any future cycle.` : `Awaken <strong>DOOM</strong> at 777 wins and complete your <strong>Top 100 soul sacrifice</strong> (INFERNALS cannot be collected) to immediately become an immortal <strong>INFERNAL</strong> forever, locking your Death Relics permanently.`}</p>
+          <p>${isInf ? `<strong>${esc(name)}</strong> completed a Top 100 DOOM sacrifice and holds <strong>Eternal INFERNAL Immortality</strong> forever — never collectable, while still allowed to claim 777 DOOM again in any future cycle.` : (lic.collectorPendingInfernal ? `<strong>${esc(name)}</strong> completed the Top 100 soul sacrifice and stays <strong>DOOM</strong> until the cycle reaches <strong>${Number(lic.infernalAtRace || 10000).toLocaleString()} races</strong> — INFERNAL switches on by itself at the cycle reset.` : `Awaken <strong>DOOM</strong> at 777 wins and complete your <strong>Top 100 soul sacrifice</strong> (INFERNALS cannot be collected); DOOM stays DOOM until the cycle reaches 10,000 races, then INFERNAL switches on by itself.`)}</p>
           <div class="bv-doom-vault-stats">
-            <div class="bv-doom-stat-box"><span>ETERNAL STATUS</span><strong>${isInf ? 'IMMUNE' : (isDoom ? 'SACRIFICE PENDING' : ((lic.tier !== 'excommunicado' && collectedStatusHtml(name)) || 'MORTAL'))}</strong></div>
+            <div class="bv-doom-stat-box"><span>ETERNAL STATUS</span><strong>${isInf ? 'IMMUNE' : (lic.collectorPendingInfernal ? 'DOOM' : (isDoom ? 'SACRIFICE PENDING' : ((lic.tier !== 'excommunicado' && collectedStatusHtml(name)) || 'MORTAL')))}</strong></div>
             <div class="bv-doom-stat-box"><span>SEASON CYCLES</span><strong>${esc(cycleText)}</strong></div>
             <div class="bv-doom-stat-box"><span>ABSORBED TROPHIES</span><strong>${totalAbsorbed.toLocaleString()}</strong></div>
           </div>
@@ -3406,7 +3516,7 @@
     const profile = provider && provider.getProfile(name) || {};
     const lic = getDriverLicense(name, profile);
     const arc = getPlayerDoomArchive(name);
-    const isInf = Boolean(lic.infernal || arc.infInfo);
+    const isInf = Boolean(lic.infernal);
     const isVal = Boolean(lic.valhalla);
     const { totalAbsorbed, soulsHtml, garageHtml } = buildDoomArchivesHtml(name, arc);
     const root = (window.WotanApp && window.WotanApp.getRootPrefix && window.WotanApp.getRootPrefix()) || '../';
@@ -4048,12 +4158,12 @@
       const stEl = modal.querySelector('.bv-profile-status-box');
       if (stEl) stEl.outerHTML = renderStatusLicenseCard(currentName, provider && provider.getProfile(currentName) || {});
     }).catch(() => {});
-    const damnedBeforeLoad = JSON.stringify(damnedHarvestFor(currentName));
+    const soulStateBeforeLoad = JSON.stringify([damnedHarvestFor(currentName), collectorSoulState(currentName)]);
     loadSoulHarvests().then(() => {
       if (!isAlive()) return;
       applyDamnedTheme(modal, currentName);
-      if (JSON.stringify(damnedHarvestFor(currentName)) === damnedBeforeLoad) return;
-      if (activeTab === 'overview' || activeTab === 'achievements') renderTab();
+      if (JSON.stringify([damnedHarvestFor(currentName), collectorSoulState(currentName)]) === soulStateBeforeLoad) return;
+      if (activeTab === 'overview' || activeTab === 'achievements' || activeTab === 'doom' || activeTab === 'infernal' || activeTab === 'valhalla') renderTab();
       else refreshPersistentBanner();
     }).catch(() => {});
     loadDoom(false).then(() => {
