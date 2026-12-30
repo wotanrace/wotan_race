@@ -255,7 +255,8 @@
         onYes: function () {
           if (fx.phase !== 'confirm' || fx.target !== sel.name) return;
           fx.phase = 'waiting'; paint();
-          if (directMode) directCollect(sel);
+          if (state.simulated) fxPlay({ ok: true, preview: true, target: sel.name, trophies: sel.trophies });
+          else if (directToken()) directCollect(sel);
           else postParent({ type: 'soul-altar-confirm-yes', target: sel.name });
           window.setTimeout(function () {
             if (fx.phase === 'waiting' && fx.target === sel.name) {
