@@ -563,7 +563,12 @@
 .bv-lic-guide-card.is-infernal .bv-lic-guide-card-top em{color:#ff8a4c;text-shadow:0 0 9px rgba(255,69,0,.95)}
 .bv-lic-guide-card.is-valhalla .bv-lic-guide-card-top em{color:#ffe47a;text-shadow:0 0 10px rgba(255,215,0,.95)}
 .bv-lic-guide-now{padding:2px 6px;border:1px solid #38bdf8;border-radius:999px;background:#0d2f45;color:#e0f2fe;font:800 7px Orbitron,sans-serif;font-style:normal;letter-spacing:.06em}
-.bv-lic-guide-preview{width:100%;height:186px;padding:0;margin:0;display:grid;place-items:center;overflow:visible}
+/* licensegap1: preview content (118.7px at 12 cols) is narrower than the
+   132px card, so the implicit grid track overflows; without
+   justify-content:center the track stays start-aligned and the card
+   shifts right (left gap 12.28px, right gap -1.05px at 1920). Centering
+   the track makes the overflow equal on both sides. */
+.bv-lic-guide-preview{width:100%;height:186px;padding:0;margin:0;display:grid;place-items:center;justify-content:center;overflow:visible}
 .bv-lic-guide-preview .bv-license-card{transform:scale(.92);transform-origin:center}
 .bv-lic-guide-card.is-doom .bv-license-card.is-doom{transform:scale(.68);transform-origin:center}
 .bv-lic-guide-card.is-infernal .bv-license-card.is-infernal{transform:scale(.58);transform-origin:center}
