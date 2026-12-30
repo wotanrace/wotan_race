@@ -1,6 +1,47 @@
 (function () {
   const SESSION_KEY = 'wotan_vault_session_v1';
 
+  /* regmodal2: registration modal gate (same rule as page.app regmodal1/2).
+     Admin session (isAdmin, or owner email via google/github) or a known
+     nickname must never be treated as unregistered, even if a stale/partial
+     payload says needsNickname=true. Only a genuinely new account sees it. */
+  function regmodalKnownNick(user) {
+    const nick = user && user.nickname ? String(user.nickname).trim() : '';
+    return (nick && nick.indexOf('@') === -1) ? nick : '';
+  }
+  function regmodalIsAdmin(user) {
+    if (!user) return false;
+    if (user.isAdmin === true) return true;
+    const email = user.email ? String(user.email).trim().toLowerCase() : '';
+    const provider = String(user.provider || user.authProvider || user.providerType || '').trim().toLowerCase();
+    return email === 'wotanrace@gmail.com' && (provider === 'google' || provider === 'github');
+  }
+  function regmodalRegistered(user) {
+    return regmodalIsAdmin(user) || Boolean(regmodalKnownNick(user));
+  }
+  function regmodalNormalize(user) {
+    if (!user || typeof user !== 'object') return user || null;
+    const out = Object.assign({}, user);
+    if (regmodalIsAdmin(out)) {
+      out.isAdmin = true;
+      out.needsNickname = false;
+      if (!regmodalKnownNick(out)) out.nickname = 'GOD_EMPEROR';
+    } else if (regmodalKnownNick(out)) {
+      out.needsNickname = false;
+    }
+    return out;
+  }
+  function regmodalGuard() {
+    try {
+      const st = readStoredSession();
+      if (!st || !st.sessionToken || !st.user || !st.user.needsNickname) return;
+      if (!regmodalRegistered(st.user)) return;
+      writeStoredSession(st.sessionToken, regmodalNormalize(st.user));
+      const modal = document.getElementById('wotanNickModal');
+      if (modal) modal.classList.remove('open');
+    } catch (_) {}
+  }
+
   function esc(str) {
     return String(str == null ? '' : str)
       .replace(/&/g, '&amp;')
@@ -55,6 +96,7 @@
   }
 
   function writeStoredSession(sessionToken, user) {
+    user = regmodalNormalize(user);
     const payload = JSON.stringify({ sessionToken: sessionToken || '', user: user || null });
     try { localStorage.setItem(SESSION_KEY, payload); } catch (_) {}
     try {
@@ -448,14 +490,19 @@
   }
 
   function boot() {
+    regmodalGuard();
     attachGlobalApi();
     syncNavButtons();
     enhanceAuthModals();
     const obs = new MutationObserver(() => {
+      regmodalGuard();
       syncNavButtons();
       enhanceAuthModals();
     });
     obs.observe(document.body, { childList: true, subtree: true });
+    const nickObs = new MutationObserver(() => regmodalGuard());
+    nickObs.observe(document.body, { attributes: true, attributeFilter: ['class'], subtree: true });
+    window.addEventListener('storage', ev => { if (!ev || ev.key === SESSION_KEY) regmodalGuard(); });
   }
 
   if (document.readyState === 'loading') {
