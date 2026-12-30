@@ -2843,6 +2843,27 @@
             el.style.setProperty('display', 'none', 'important');
           }
         });
+
+        // Owner 02:44: WOTAN ENGINE tag / hero texts still over the game.
+        // Hide ANY element carrying those texts and any fixed/sticky
+        // chrome that is not the top nav or the overlay itself.
+        const killTexts = ['WOTAN ENGINE', 'PILOT PROFILE', 'LIVE COMPILED', 'EDITAR PERFIL', 'Configure your driver'];
+        document.querySelectorAll('body *').forEach(el => {
+          if (el.closest('#altarFullscreen')) return;
+          const cs = window.getComputedStyle(el);
+          const isFixed = cs.position === 'fixed' || cs.position === 'sticky';
+          const txt = (el.children.length === 0 && el.textContent) ? el.textContent : '';
+          const hasKill = killTexts.some(t => txt.indexOf(t) !== -1);
+          if (!hasKill && !isFixed) return;
+          if (nav && nav.contains(el) && !hasKill) return;
+          if (el === nav) return;
+          const target = hasKill ? (el.closest('[class*="hero"], [class*="banner"], [class*="tag"], [class*="badge"], header, section, div') || el) : el;
+          if (target.closest('#altarFullscreen')) return;
+          if (nav && target.contains(nav)) { soulHiddenEls.push([el, el.style.display]); el.style.setProperty('display', 'none', 'important'); return; }
+          if (soulHiddenEls.some(([e]) => e === target)) return;
+          soulHiddenEls.push([target, target.style.display]);
+          target.style.setProperty('display', 'none', 'important');
+        });
       }
       function soulShowPageChrome() {
         soulHiddenEls.forEach(([el, v]) => { el.style.display = v || ''; });
