@@ -420,7 +420,7 @@ body.doom-page {
 
 .dm-seq-rail {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   padding: 10px;
   border: 1px solid rgba(57, 255, 20, 0.28);
@@ -887,3 +887,12 @@ body.doom-page .top-nav .nav-profile-dot {
   border-color: rgba(57, 255, 20, 0.65) !important;
   box-shadow: 0 0 12px rgba(57, 255, 20, 0.35) !important;
 }
+
+/* Owner 2026-12-30 03:07-03:08: altar entry in the DOOM page header
+   (2 entries: DOOM + profile) and the 3 tier buttons at 33.33% each
+   (grid was repeat(4,...) with 3 nodes = phantom 4th column gap). */
+.dm-altar-bar{display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;padding:12px 16px;border:1px solid rgba(57,255,20,.55);border-radius:12px;background:linear-gradient(180deg,rgba(10,26,14,.92),rgba(4,12,6,.96));box-shadow:0 0 18px rgba(57,255,20,.18),inset 0 -2px 0 #39ff14;text-decoration:none}
+.dm-altar-bar-title{font:900 15px Orbitron,sans-serif;letter-spacing:.08em;color:#39ff14}
+.dm-altar-bar-join{font:900 11px Orbitron,sans-serif;letter-spacing:.06em;color:#39ff14;border:1px solid rgba(57,255,20,.65);border-radius:7px;padding:8px 14px;background:rgba(57,255,20,.08)}
+.dm-altar-bar:hover .dm-altar-bar-join{background:rgba(57,255,20,.2);color:#eaffea}
+@media(max-width:640px){.dm-altar-bar{justify-content:center;text-align:center}}
