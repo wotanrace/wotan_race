@@ -28,7 +28,6 @@ body[data-page="profile"] .page-shell{max-width:1460px}
 .profile-menu-shop{margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,.08)}
 .profile-left-menu .profile-menu-shop .admin-action-btn{justify-content:center;text-align:center}
 .profile-content-col{min-width:0}
-.profile-content-col>#altarEntryBar{margin-top:0!important}
 @media(max-width:980px){
 .profile-layout{grid-template-columns:minmax(0,1fr);gap:14px}
 .profile-sidebar{position:static;padding:10px}
@@ -38,28 +37,33 @@ body[data-page="profile"] .page-shell{max-width:1460px}
 .profile-left-menu .profile-menu-shop .admin-action-btn{width:auto;white-space:nowrap}
 }
 
-/* Altar header bar (owner order 2026-12-30): scoreboard-style bar on top
-   of the profile content - dark rounded, red bottom line, centered
-   Orbitron title at a moderate size (not the big scoreboard font),
-   LIVE-style status pill. 08 // DOOM and 10 // SOUL COLLECTOR are hidden
-   from the left menu; this bar is the way in (#doom/#soul-collector
-   deep-links still work). */
-.altar-header-bar{margin-top:0;border:1px solid rgba(255,255,255,.12);border-bottom:3px solid #e10600;border-radius:14px;background:linear-gradient(180deg,rgba(18,20,30,.97),rgba(9,11,17,.99));box-shadow:0 14px 34px rgba(0,0,0,.45);padding:14px 18px 16px;text-align:center}
+/* Altar strip (owner orders 2026-12-30 02:08/02:11/02:12): long thin
+   GREEN DOOM strip, full-width right below the checkered divider, above
+   the left menu + content. One low line: title + status pill + trophies
+   + ENTER. Green is only in this strip. 08 // DOOM and 10 // SOUL
+   COLLECTOR are hidden from the menu; this strip is the way in
+   (#doom/#soul-collector deep-links still work). */
+.altar-header-bar{margin-top:14px;display:flex;align-items:center;justify-content:center;gap:8px 18px;flex-wrap:wrap;border:1px solid rgba(57,255,20,.55);border-bottom:3px solid #39ff14;border-radius:12px;background:linear-gradient(180deg,rgba(10,22,12,.97),rgba(6,14,8,.99));box-shadow:0 10px 26px rgba(0,0,0,.45);padding:9px 16px;text-align:center}
 .altar-header-title-row{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
-.altar-header-title{appearance:none;border:0;background:none;padding:0;cursor:pointer;color:#fff;font-family:var(--font-display,'Orbitron',sans-serif);font-size:20px;font-weight:900;letter-spacing:.06em;line-height:1.25;text-align:center}
-.altar-header-title:hover{color:#ffb3ab}
-.altar-header-title:focus-visible{outline:2px solid rgba(255,110,100,.85);outline-offset:3px}
-.altar-status-pill{display:inline-flex;align-items:center;gap:7px;border:1px solid rgba(225,6,0,.75);border-radius:999px;background:rgba(225,6,0,.14);color:#ffb3ab;padding:4px 12px;font-family:var(--font-display,'Orbitron',sans-serif);font-size:11px;font-weight:800;letter-spacing:.08em;white-space:nowrap}
-.altar-status-dot{width:8px;height:8px;border-radius:50%;background:#e10600;box-shadow:0 0 8px rgba(225,6,0,.9);flex:0 0 auto}
-.altar-status-pill.is-doom{border-color:rgba(57,255,20,.7);background:rgba(57,255,20,.12);color:#bbf7a8}
-.altar-status-pill.is-doom .altar-status-dot{background:#39ff14;box-shadow:0 0 8px rgba(57,255,20,.9)}
-.altar-header-sub{display:block;margin:7px auto 0;max-width:760px;color:#cbd5e1;font-size:.86rem;line-height:1.45}
-.altar-header-actions{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;margin-top:12px}
-.altar-header-trophies{color:#fbbf24;font-family:var(--font-display,'Orbitron',sans-serif);font-size:.82rem;letter-spacing:.08em}
-.altar-header-enter{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:40px;padding:10px 16px;border:1px solid rgba(225,6,0,.55);border-radius:7px;background:rgba(20,22,31,.9);color:#ff8a7a;font-family:var(--font-display,'Orbitron',sans-serif);font-size:.74rem;font-weight:800;letter-spacing:.06em;line-height:1.2;cursor:pointer}
-.altar-header-enter:hover{border-color:rgba(255,110,100,.85);color:#fff}
+.altar-header-title{appearance:none;border:0;background:none;padding:0;cursor:pointer;color:#39ff14;font-family:var(--font-display,'Orbitron',sans-serif);font-size:18px;font-weight:900;letter-spacing:.06em;line-height:1.2;text-align:center;white-space:nowrap}
+.altar-header-title:hover{color:#bbf7a8}
+.altar-header-title:focus-visible{outline:2px solid rgba(57,255,20,.85);outline-offset:3px}
+.altar-status-pill{display:inline-flex;align-items:center;gap:7px;border:1px solid rgba(57,255,20,.7);border-radius:999px;background:rgba(57,255,20,.12);color:#bbf7a8;padding:3px 11px;font-family:var(--font-display,'Orbitron',sans-serif);font-size:11px;font-weight:800;letter-spacing:.08em;white-space:nowrap}
+.altar-status-dot{width:8px;height:8px;border-radius:50%;background:#39ff14;box-shadow:0 0 8px rgba(57,255,20,.9);flex:0 0 auto}
+.altar-status-pill.is-doom{background:#39ff14;color:#04140a}
+.altar-status-pill.is-doom .altar-status-dot{background:#04140a;box-shadow:none}
+.altar-header-actions{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}
+.altar-header-trophies{color:#39ff14;font-family:var(--font-display,'Orbitron',sans-serif);font-size:.78rem;letter-spacing:.08em;white-space:nowrap}
+.altar-header-enter{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:34px;padding:7px 14px;border:1px solid rgba(57,255,20,.65);border-radius:7px;background:rgba(10,26,14,.9);color:#39ff14;font-family:var(--font-display,'Orbitron',sans-serif);font-size:.72rem;font-weight:800;letter-spacing:.06em;line-height:1.2;cursor:pointer;white-space:nowrap}
+.altar-header-enter:hover{border-color:#39ff14;color:#bbf7a8}
+.altar-header-bar>[data-altar-gate-msg],.altar-header-bar>#soulSimBannerSlot{flex:1 1 100%;text-align:left}
+.altar-header-bar>#soulSimBannerSlot:empty{display:none}
 @media(max-width:640px){
-.altar-header-bar{padding:12px 12px 14px}
-.altar-header-title{font-size:15px}
-.altar-status-pill{font-size:10px;padding:3px 10px}
+.altar-header-bar{padding:8px 10px;gap:6px 10px}
+.altar-header-title{font-size:13px;letter-spacing:.03em}
+.altar-header-title-row{gap:8px}
+.altar-status-pill{font-size:10px;padding:2px 9px}
+.altar-header-actions{gap:8px}
+.altar-header-trophies{font-size:.66rem}
+.altar-header-enter{min-height:30px;padding:5px 9px;font-size:.6rem}
 }

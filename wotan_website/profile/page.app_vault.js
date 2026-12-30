@@ -2373,6 +2373,19 @@
 
           <div class="checkered-strip" aria-hidden="true"></div>
 
+          <section id="altarEntryBar" class="altar-header-bar" aria-label="Sacrifice Altar" title="Everyone may enter the 3D altar and look. Only the DOOM who reaches 777 DOOM wins in this cycle is worthy to sacrifice one soul from the Top 100.">
+            <div class="altar-header-title-row">
+              <button type="button" class="altar-header-title" data-altar-open-tab title="Open the SOUL COLLECTOR tab">SOUL COLLECTOR // SACRIFICE ALTAR</button>
+              <span class="altar-status-pill" data-altar-status-pill role="status"><span class="altar-status-dot" aria-hidden="true"></span><span data-altar-status-text>…</span></span>
+            </div>
+            <div class="altar-header-actions">
+              <strong data-altar-trophies class="altar-header-trophies">YOUR TROPHIES: …</strong>
+              <button type="button" data-altar-enter class="altar-header-enter">ENTER THE ALTAR OF SACRIFICE</button>
+            </div>
+            <div data-altar-gate-msg role="status" style="display:none;margin-top:12px;border:1px solid rgba(251,191,36,.55);background:rgba(251,191,36,.09);color:#fde68a;padding:12px 14px;font-weight:800;"></div>
+            <div id="soulSimBannerSlot"></div>
+          </section>
+
           <div class="profile-layout">
             <aside class="profile-sidebar">
           <div class="admin-tabs profile-tab-row profile-left-menu" role="tablist">
@@ -2382,9 +2395,7 @@
             <button type="button" class="admin-tab-btn" data-prof-tab="carcards">04 // CAR'ds (5)</button>
             <button type="button" class="admin-tab-btn" data-prof-tab="avatar">05 // AVATAR</button>
             <button type="button" class="admin-tab-btn" data-prof-tab="tuning">07 // NFS MW TUNING</button>
-            <button type="button" class="admin-tab-btn" data-prof-tab="doom">08 // DOOM</button>
             <button type="button" class="admin-tab-btn" data-prof-tab="notifications">09 // 🔔 NOTIFICAÇÕES <span id="profNotifBadge" style="display:none;background:#dc2626;color:#fff;border-radius:999px;padding:0 7px;font-size:11px;font-weight:900;"></span></button>
-            <button type="button" class="admin-tab-btn" data-prof-tab="soul-collector">10 // SOUL COLLECTOR</button>
             ${canEditOwnAvatar(vaultState.user) ? '<button type="button" class="admin-tab-btn" data-prof-tab="friends">11 // FRIENDS <span id="profFriendsBadge" style="display:none;background:#dc2626;color:#fff;border-radius:999px;padding:0 7px;font-size:11px;font-weight:900;"></span></button>' : ''}
             <div class="profile-menu-shop">
               <a class="admin-action-btn" href="${linkBase}inventory/">VER LOJA FANTASMA &amp; INVENTÁRIO &gt;&gt;&gt;</a>
@@ -2392,18 +2403,6 @@
           </div>
             </aside>
             <div class="profile-content-col">
-          <section id="altarEntryBar" aria-label="Sacrifice Altar" style="margin-top:14px;border:1px solid rgba(225,6,0,.55);border-radius:7px;background:rgba(20,22,31,.9);padding:14px 16px;">
-            <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;">
-              <div style="min-width:min(420px,100%);">
-                <strong style="display:block;color:#fff;font-family:var(--font-display,'Orbitron',sans-serif);font-size:.82rem;letter-spacing:.08em;">SOUL COLLECTOR // SACRIFICE ALTAR</strong>
-                <span style="display:block;margin-top:4px;color:#cbd5e1;font-size:.86rem;line-height:1.45;">Everyone may enter the 3D altar and look. Only the DOOM who reaches 777 DOOM wins in this cycle is worthy to sacrifice one soul from the Top 100.</span>
-                <strong data-altar-trophies style="display:block;margin-top:8px;color:#fbbf24;font-family:var(--font-display,'Orbitron',sans-serif);font-size:.82rem;letter-spacing:.08em;">YOUR TROPHIES: …</strong>
-              </div>
-              <button type="button" data-altar-enter style="display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:40px;padding:10px 16px;border:1px solid rgba(225,6,0,.55);border-radius:7px;background:rgba(20,22,31,.9);color:#ff8a7a;font-family:var(--font-display,'Orbitron',sans-serif);font-size:.74rem;font-weight:800;letter-spacing:.06em;line-height:1.2;cursor:pointer;">ENTER THE ALTAR OF SACRIFICE</button>
-            </div>
-            <div data-altar-gate-msg role="status" style="display:none;margin-top:12px;border:1px solid rgba(251,191,36,.55);background:rgba(251,191,36,.09);color:#fde68a;padding:12px 14px;font-weight:800;"></div>
-            <div id="soulSimBannerSlot"></div>
-          </section>
 
           <main id="profileTabBody" style="margin-top:14px;"></main>
             </div>
@@ -2611,6 +2610,22 @@
       function updateAltarTrophyCounters(state) {
         soulMyTrophiesText = soulMyTrophies(state).text;
         document.querySelectorAll('[data-altar-trophies]').forEach(el => { el.textContent = soulMyTrophiesText; });
+        const pill = document.querySelector('[data-altar-status-pill]');
+        if (pill) {
+          const nick = String((vaultState.user && vaultState.user.nickname) || '');
+          const excommunicated = Boolean(!soulSimMode && nick && window.WotanExcommGuard && window.WotanExcommGuard.isExcommunicado(nick));
+          const verdict = altarGateVerdict(state, { excommunicated });
+          const me = (state && state.me) || null;
+          let label = 'NOT WORTHY';
+          if (!me) label = 'SIGN IN FIRST';
+          else if (verdict.worthy) label = 'YOU ARE THE DOOM';
+          else if (verdict.missing != null) label = soulFmt(verdict.missing) + (verdict.missing === 1 ? ' WIN' : ' WINS') + ' MISSING';
+          else if (me.isInfernal || me.isValhalla) label = 'IMMORTAL';
+          else if (state && (state.harvestThisCycle || state.harvest)) label = 'SOUL COLLECTED';
+          const textEl = pill.querySelector('[data-altar-status-text]');
+          if (textEl) textEl.textContent = label;
+          pill.classList.toggle('is-doom', Boolean(verdict.worthy));
+        }
         return soulMyTrophiesText;
       }
       function showAltarGateMessage(message, isOpen) {
@@ -2707,6 +2722,15 @@
       appEl.addEventListener('click', event => {
         const enterBtn = event.target && event.target.closest ? event.target.closest('[data-altar-enter]') : null;
         if (enterBtn) { enterAltarFlow(enterBtn); return; }
+        const openTabBtn = event.target && event.target.closest ? event.target.closest('[data-altar-open-tab]') : null;
+        if (openTabBtn) {
+          if (activeProfTab !== 'soul-collector') {
+            activeProfTab = 'soul-collector';
+            window.location.hash = '#soul-collector';
+          }
+          renderProfileTabView();
+          return;
+        }
         const simBtn = event.target && event.target.closest ? event.target.closest('[data-soul-sim]') : null;
         if (simBtn) setSoulSimulation(simBtn.dataset.soulSim);
       });
@@ -2719,6 +2743,8 @@
       } else {
         soulMyTrophiesText = 'YOUR TROPHIES: SIGN IN FIRST';
         document.querySelectorAll('[data-altar-trophies]').forEach(el => { el.textContent = soulMyTrophiesText; });
+        const pillText = document.querySelector('[data-altar-status-text]');
+        if (pillText) pillText.textContent = 'SIGN IN FIRST';
       }
 
       function saveUserAvatarAction(avatarCfg, statusEl) {
