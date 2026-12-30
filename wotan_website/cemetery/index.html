@@ -102,7 +102,7 @@
   var state = { rows: [], canCollect: false, worthy: false, bannerText: '', myTrophiesText: '', statusText: '', statusOpen: false, selected: '', simulated: false };
   var fx = { phase: 'idle', target: '', preview: false, settled: false }; // idle|confirm|waiting|running
   function fxHideAll() { /* zero overlay text: nothing on the scene to hide */ }
-  function fxFail(message) { fxHideAll(); fx.phase = 'idle'; fx.target = ''; if (window.afxConfirm) window.afxConfirm.fail(message); paint(); }
+  function fxFail(message) { fxHideAll(); fx.phase = 'idle'; fx.target = ''; setAltarPopup(true); if (window.afxConfirm) window.afxConfirm.fail(message); paint(); }
   var els = {
     status: document.getElementById('altarStatus'),
     select: document.getElementById('altarSelect'),
@@ -289,7 +289,9 @@
         },
         onYes: function () {
           if (fx.phase !== 'confirm' || fx.target !== sel.name) return;
-          fx.phase = 'waiting'; paint();
+          fx.phase = 'waiting';
+          setAltarPopup(false); // owner 2026-12-30: YES closes the victim table/popup at once
+          paint();
           if (state.simulated) {
             // Admin simulation preview: full FX, ZERO backend/collectSoul,
             // no trophies drained. Winner = simulated self row (leader).
@@ -313,17 +315,33 @@
     openConfirm(sel);
   });
   // Sacrifice FX sequence. Runs ONLY after the parent confirms a real backend
-  // success (or admin-simulation preview): hands+trophies -> soul ghost ->
-  // green skull + particles -> Xbox toast in the parent. ~7.5s, 3D keeps running.
+  // success (or admin-simulation preview). Owner 2026-12-30: when the
+  // INFERNAL animation starts the victim table/popup is already closed, and
+  // the soul leaves the altar TOGETHER with the hands collecting the
+  // trophies (same origin, same stage, card-select style emergence), then
+  // green skull + particles -> Xbox toast in the parent. 3D keeps running.
+  function altarFxOrigin() {
+    var a = window.__altarSkullAnchor;
+    if (a && a.visible) return { x: a.x, y: a.y };
+    var b = document.getElementById('altarSkullBtn');
+    if (b) { var r = b.getBoundingClientRect(); if (r.width || r.height) return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; }
+    return { x: window.innerWidth * 0.5, y: window.innerHeight * 0.47 };
+  }
   function fxPlay(result) {
     var trophies = Math.max(0, Math.floor(Number(result.trophies) || 0));
     var victim = String(result.target || fx.target);
     fx.phase = 'running'; fx.preview = result.preview === true;
+    var origin = altarFxOrigin(); // altar point, captured before anything closes
+    setAltarPopup(false); // table/popup closed for the whole animation
     if (window.afxConfirm) window.afxConfirm.close();
     paint();
-    var chain = Promise.resolve();
-    if (window.playHandsTrophies) chain = chain.then(function () { return window.playHandsTrophies({ victim: victim, trophies: trophies }); });
-    if (window.playSoulGhost) chain = chain.then(function () { return window.playSoulGhost({ victim: victim, origin: (function(){var a=window.__altarSkullAnchor;if(a&&a.visible)return{x:a.x,y:a.y};var b=document.getElementById('altarSkullBtn');if(b){var r=b.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2};}return{x:window.innerWidth*0.5,y:window.innerHeight*0.47};})() }); });
+    // Hands + soul together: both start in the same tick from the altar.
+    // Soul layer is appended after the hands root, so the ghost rises over
+    // the hands/darkening; its 2.6s ascent spans the 2.5s hands stage.
+    var stage = [];
+    if (window.playHandsTrophies) stage.push(window.playHandsTrophies({ victim: victim, trophies: trophies, origin: origin }));
+    if (window.playSoulGhost) stage.push(window.playSoulGhost({ victim: victim, origin: origin, duration: 2600 }));
+    var chain = Promise.all(stage);
     chain = chain.then(function () {
       window.setTimeout(function () {
         postParent({ type: 'soul-altar-infernal-toast', winner: String(result.winner || ''), preview: fx.preview });
@@ -855,6 +873,13 @@
 
     var root = el('div', 'afx-hands-root', mount);
     root.setAttribute('aria-hidden', 'true');
+    var origin = (opts.origin && isFinite(opts.origin.x) && isFinite(opts.origin.y)) ? opts.origin : null;
+    if (origin) { // centre the hands stage on the altar (beats the 50%/47% pin)
+      var ox = Math.max(18, Math.min(82, origin.x / Math.max(1, window.innerWidth) * 100));
+      var oy = Math.max(25, Math.min(70, origin.y / Math.max(1, window.innerHeight) * 100));
+      root.style.setProperty('--afx-x', ox + '%', 'important');
+      root.style.setProperty('--afx-y', oy + '%', 'important');
+    }
     el('div', 'afx-hands-dark', root);
     el('div', 'afx-hands-glow', root);
 
@@ -881,7 +906,8 @@
       active = state;
       var W = root.clientWidth || window.innerWidth, H = root.clientHeight || window.innerHeight;
       var mobile = W <= 900;
-      var cx = W * (mobile ? 0.50 : 0.38), cy = H * (mobile ? 0.40 : 0.52);
+      var cx = origin ? Math.max(W * 0.18, Math.min(W * 0.82, origin.x)) : W * (mobile ? 0.50 : 0.38);
+      var cy = origin ? Math.max(H * 0.25, Math.min(H * 0.70, origin.y)) : H * (mobile ? 0.40 : 0.52);
       var rand = rng(777 + trophies);
       var clawL = { x: cx - Math.min(330, W * 0.34), y: H * 0.62 };
       var clawR = { x: cx + Math.min(330, W * 0.34), y: H * 0.62 };
