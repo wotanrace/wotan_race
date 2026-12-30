@@ -2388,6 +2388,18 @@
             </div>
           </div>
 
+          <section id="altarEntryBar" aria-label="Sacrifice Altar" style="margin-top:14px;border:1px solid rgba(225,6,0,.55);border-radius:7px;background:rgba(20,22,31,.9);padding:14px 16px;">
+            <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center;justify-content:space-between;">
+              <div style="min-width:min(420px,100%);">
+                <strong style="display:block;color:#fff;font-family:var(--font-display,'Orbitron',sans-serif);font-size:.82rem;letter-spacing:.08em;">SOUL COLLECTOR // SACRIFICE ALTAR</strong>
+                <span style="display:block;margin-top:4px;color:#cbd5e1;font-size:.86rem;line-height:1.45;">Only the DOOM who reaches 777 DOOM wins in this cycle may enter the 3D altar and collect one soul from the Top 100.</span>
+              </div>
+              <button type="button" data-altar-enter style="display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:40px;padding:10px 16px;border:1px solid rgba(225,6,0,.55);border-radius:7px;background:rgba(20,22,31,.9);color:#ff8a7a;font-family:var(--font-display,'Orbitron',sans-serif);font-size:.74rem;font-weight:800;letter-spacing:.06em;line-height:1.2;cursor:pointer;">ENTER THE ALTAR OF SACRIFICE</button>
+            </div>
+            <div data-altar-gate-msg role="status" style="display:none;margin-top:12px;border:1px solid rgba(251,191,36,.55);background:rgba(251,191,36,.09);color:#fde68a;padding:12px 14px;font-weight:800;"></div>
+            <div id="soulSimBannerSlot"></div>
+          </section>
+
           <main id="profileTabBody" style="margin-top:14px;"></main>
           ${renderFooter(root)}
         </div>
@@ -2457,6 +2469,197 @@
       let soulNotice = '';
       let soulNoticeKind = 'ok';
       let soulRenderSeq = 0;
+      // Altar entry gate + admin simulation (owner orders 2026-12-30 01:44/01:45).
+      // The ENTER button is visible to everyone; the 3D altar only opens for the
+      // eligible DOOM (backend getSoulCollectorState verdict, awakened post-decay
+      // included). Admin simulation is a READ-ONLY local view transform of the
+      // public state payload: it never calls collectSoul and never writes as the
+      // simulated player; the backend still validates the real session on collect.
+      let soulSimMode = ''; // '' | 'leader' | 'eligible' (admin only)
+      let soulSimLeaderName = '';
+      let soulAltarEntered = false;
+      let soulGateNotice = '';
+      let soulGateOpen = false;
+      let soulStateCache = null; // { state, at } real backend payload, 30s reuse
+      const SOUL_STATE_CACHE_MS = 30000;
+      const soulNum = (v, fb) => { const n = Number(v); return Number.isFinite(n) ? n : fb; };
+      const soulFmt = v => soulNum(v, 0).toLocaleString('en-US');
+      function soulTriggerWins(state) {
+        const c = (state && state.cycle && typeof state.cycle === 'object') ? state.cycle : {};
+        return soulNum(c.triggerWins != null ? c.triggerWins : (state && state.triggerWins), 777);
+      }
+      function soulLeaderRow(state) {
+        const rows = (state && Array.isArray(state.top100)) ? state.top100 : [];
+        return rows.find(r => r && soulNum(r.rank, 0) === 1) || rows[0] || null;
+      }
+      // Transform the real backend payload into the simulated player's view.
+      // Leader = current rank 1 (real wins). Eligible = same leader at 777.
+      function applySoulSimulation(state) {
+        if (!soulSimMode || !state) return state;
+        const leader = soulLeaderRow(state);
+        if (!leader) return state;
+        const trigger = soulTriggerWins(state);
+        const harvest = state.harvestThisCycle || null;
+        const leaderName = String(leader.nickname || '');
+        soulSimLeaderName = leaderName;
+        const simWins = soulSimMode === 'eligible'
+          ? Math.max(trigger, soulNum(leader.doomSeasonWins, 0))
+          : soulNum(leader.doomSeasonWins, 0);
+        const kind = String(leader.immortalKind || '').toUpperCase();
+        const eligible = simWins >= trigger || String(leader.status || '').toUpperCase() === 'DOOM';
+        const canCollect = eligible && !harvest && !leader.immortal;
+        const me = {
+          loggedIn: true,
+          nickname: leaderName,
+          rankingNickname: leaderName,
+          rank: leader.rank != null ? leader.rank : 1,
+          doomSeasonWins: simWins,
+          wins: soulNum(leader.wins, 0),
+          winsToTrigger: eligible ? 0 : Math.max(0, trigger - simWins),
+          awakened: eligible,
+          cursed: eligible && !harvest,
+          eligible,
+          canCollect,
+          isInfernal: kind === 'INFERNAL',
+          isValhalla: kind === 'VALHALLA',
+          reasonCode: harvest ? 'ALREADY_COLLECTED_THIS_CYCLE' : (eligible ? null : 'NOT_ELIGIBLE'),
+          reason: null,
+          simulated: true
+        };
+        const rows = (Array.isArray(state.top100) ? state.top100 : []).map(r => {
+          const isSelf = String((r && r.nickname) || '') === leaderName;
+          const row = Object.assign({}, r, { isSelf });
+          if (isSelf && soulSimMode === 'eligible') {
+            row.doomSeasonWins = simWins;
+            if (!row.immortal) row.status = 'DOOM';
+          }
+          const st = String(row.status || '').toUpperCase();
+          row.collectable = Boolean(canCollect && !isSelf && !row.immortal && st === 'MORTAL' && soulNum(row.rank, 999) <= 100);
+          row.reason = row.immortal ? 'IMMORTAL \u2014 CANNOT BE COLLECTED'
+            : st === 'DOOM' ? 'DOOM \u2014 CANNOT BE COLLECTED'
+            : isSelf ? 'YOU CANNOT COLLECT YOUR OWN SOUL'
+            : harvest ? 'SOUL ALREADY COLLECTED THIS CYCLE'
+            : !eligible ? 'LOCKED \u2014 REACH ' + trigger + ' DOOM WINS'
+            : null;
+          return row;
+        });
+        const immortals = (Array.isArray(state.immortalsOutsideTop100) ? state.immortalsOutsideTop100 : [])
+          .map(r => Object.assign({}, r, { isSelf: String((r && r.nickname) || '') === leaderName, collectable: false }));
+        return Object.assign({}, state, { me, top100: rows, immortalsOutsideTop100: immortals, simulated: true });
+      }
+      // One verdict for every ENTER click (profile bar, soul tab, simulation).
+      function altarGateVerdict(state) {
+        const trigger = soulTriggerWins(state);
+        const cycleObj = (state && state.cycle && typeof state.cycle === 'object') ? state.cycle : {};
+        const cycleEndRace = soulNum(cycleObj.cycleEndRace, 10000);
+        const harvest = (state && (state.harvestThisCycle || state.harvest)) || null;
+        const me = (state && state.me) || null;
+        if (!me) return { enter: false, message: 'YOU ARE NOT WORTHY TO ENTER THE ALTAR. SIGN IN FIRST.' };
+        if (harvest) return { enter: false, message: 'YOU ARE NOT WORTHY TO ENTER THE ALTAR. THE SOUL WAS ALREADY COLLECTED THIS CYCLE. THE ALTAR REOPENS AT RACE ' + soulFmt(cycleEndRace + 1) + '.' };
+        if (me.isInfernal || me.isValhalla) return { enter: false, message: 'YOU ARE NOT WORTHY TO ENTER THE ALTAR. YOU ARE IMMORTAL (' + (me.isValhalla ? 'VALHALLA' : 'INFERNAL') + ') AND CAN NEVER COLLECT A SOUL.' };
+        if (me.canCollect || (me.eligible && state.eventOpen !== false)) return { enter: true, message: 'THE ALTAR IS OPEN. CHOOSE YOUR VICTIM.' };
+        if (me.eligible) return { enter: false, message: 'YOU ARE NOT WORTHY TO ENTER THE ALTAR. THE EVENT IS CLOSED.' };
+        const missing = me.winsToTrigger != null
+          ? Math.max(0, soulNum(me.winsToTrigger, 0))
+          : Math.max(0, trigger - soulNum(me.doomSeasonWins, 0));
+        return { enter: false, missing, message: 'YOU ARE NOT WORTHY TO ENTER THE ALTAR. ' + soulFmt(missing) + (missing === 1 ? ' WIN' : ' WINS') + ' MISSING.' };
+      }
+      function showAltarGateMessage(message, isOpen) {
+        soulGateNotice = message || '';
+        soulGateOpen = Boolean(isOpen);
+        document.querySelectorAll('[data-altar-gate-msg]').forEach(el => {
+          el.textContent = soulGateNotice;
+          el.style.display = soulGateNotice ? 'block' : 'none';
+          el.style.borderColor = isOpen ? 'rgba(57,255,20,.65)' : 'rgba(251,191,36,.55)';
+          el.style.background = isOpen ? 'rgba(57,255,20,.1)' : 'rgba(251,191,36,.09)';
+          el.style.color = isOpen ? '#bbf7a8' : '#fde68a';
+        });
+      }
+      function soulSimBannerHtml() {
+        if (!soulSimMode) return '';
+        const who = soulSimLeaderName ? escapeHtml(soulSimLeaderName) : 'LEADER';
+        const label = soulSimMode === 'eligible'
+          ? 'ADMIN SIMULATION - VIEWING AS ' + who + ' AT 777 WINS (ELIGIBLE) - READ ONLY, NOTHING IS SAVED'
+          : 'ADMIN SIMULATION - VIEWING AS ' + who + ' - READ ONLY, NOTHING IS SAVED';
+        const btn = 'display:inline-flex;align-items:center;min-height:36px;padding:8px 12px;border:1px solid rgba(255,255,255,.35);border-radius:7px;background:rgba(20,22,31,.9);color:#fff;font-family:var(--font-display,\'Orbitron\',sans-serif);font-size:.7rem;font-weight:800;letter-spacing:.06em;cursor:pointer;';
+        return '<div role="status" style="margin-top:12px;border:2px solid #fbbf24;background:rgba(251,191,36,.14);color:#fde68a;padding:12px 14px;font-weight:900;">'
+          + label
+          + '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:10px;">'
+          + (soulSimMode === 'eligible'
+            ? '<button type="button" data-soul-sim="leader" style="' + btn + '">SIMULATE AS LEADER</button>'
+            : '<button type="button" data-soul-sim="eligible" style="' + btn + '">SIMULATE ELIGIBLE (777)</button>')
+          + '<button type="button" data-soul-sim="exit" style="' + btn + '">EXIT SIMULATION</button>'
+          + '</div></div>';
+      }
+      function updateSoulSimBanner() {
+        const slot = document.getElementById('soulSimBannerSlot');
+        if (slot) slot.innerHTML = soulSimBannerHtml();
+      }
+      async function fetchSoulState() {
+        if (soulStateCache && (Date.now() - soulStateCache.at) < SOUL_STATE_CACHE_MS) return soulStateCache.state;
+        const state = await apiPostAction({ action: 'getSoulCollectorState', sessionToken: vaultState.sessionToken });
+        if (state && state.ok !== false) soulStateCache = { state, at: Date.now() };
+        return state;
+      }
+      async function enterAltarFlow(btn) {
+        if (btn && btn.dataset.altarBusy === '1') return;
+        if (!vaultState.user || !vaultState.sessionToken) {
+          soulAltarEntered = false;
+          showAltarGateMessage('YOU ARE NOT WORTHY TO ENTER THE ALTAR. SIGN IN FIRST. ONLY THE DOOM WITH 777 WINS MAY ENTER.', false);
+          return;
+        }
+        const nick = String((vaultState.user && vaultState.user.nickname) || '');
+        if (!soulSimMode && nick && window.WotanExcommGuard && window.WotanExcommGuard.isExcommunicado(nick)) {
+          soulAltarEntered = false;
+          showAltarGateMessage('YOU ARE NOT WORTHY TO ENTER THE ALTAR. EXCOMMUNICATED DRIVERS CAN NEVER COLLECT A SOUL.', false);
+          return;
+        }
+        const label = btn ? btn.textContent : '';
+        if (btn) { btn.dataset.altarBusy = '1'; btn.disabled = true; btn.textContent = 'CHECKING YOUR WINS...'; }
+        let state = null;
+        try { state = await fetchSoulState(); } catch (_) { state = null; }
+        if (btn && document.body.contains(btn)) { btn.dataset.altarBusy = ''; btn.disabled = false; btn.textContent = label; }
+        if (!state || state.ok === false) {
+          soulAltarEntered = false;
+          showAltarGateMessage('THE ALTAR DID NOT ANSWER. THE SERVER DID NOT RETURN YOUR WINS. TRY AGAIN.', false);
+          return;
+        }
+        const verdict = altarGateVerdict(applySoulSimulation(state));
+        updateSoulSimBanner();
+        soulAltarEntered = Boolean(verdict.enter);
+        showAltarGateMessage(verdict.message, verdict.enter);
+        if (verdict.enter) {
+          if (activeProfTab !== 'soul-collector') {
+            activeProfTab = 'soul-collector';
+            window.location.hash = '#soul-collector';
+          }
+          renderProfileTabView();
+          window.setTimeout(() => {
+            const stage = document.getElementById('soulAltarStage');
+            if (stage) stage.scrollIntoView({ behavior: 'smooth', block: 'center' });
+          }, 350);
+        } else if (activeProfTab === 'soul-collector') {
+          renderProfileTabView();
+        }
+      }
+      function setSoulSimulation(mode) {
+        if (!isOwnerAdmin(vaultState.user)) return;
+        soulSimMode = (mode === 'leader' || mode === 'eligible') ? mode : '';
+        soulAltarEntered = false;
+        soulConfirmTarget = '';
+        soulNotice = '';
+        soulGateNotice = '';
+        updateSoulSimBanner();
+        activeProfTab = 'soul-collector';
+        window.location.hash = '#soul-collector';
+        renderProfileTabView();
+      }
+      appEl.addEventListener('click', event => {
+        const enterBtn = event.target && event.target.closest ? event.target.closest('[data-altar-enter]') : null;
+        if (enterBtn) { enterAltarFlow(enterBtn); return; }
+        const simBtn = event.target && event.target.closest ? event.target.closest('[data-soul-sim]') : null;
+        if (simBtn) setSoulSimulation(simBtn.dataset.soulSim);
+      });
 
       function saveUserAvatarAction(avatarCfg, statusEl) {
         const doSave = async () => {
@@ -3121,12 +3324,18 @@
             .soul-confirm-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
             .soul-cancel-btn{border:1px solid rgba(255,255,255,.35);background:transparent;color:#fff;padding:10px 13px;font-weight:900;cursor:pointer}
             .soul-login-actions{display:flex;gap:10px;flex-wrap:wrap;margin-top:16px}
+            .soul-enter-row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin:14px 0}
+            .soul-enter-btn{display:inline-flex;align-items:center;justify-content:center;box-sizing:border-box;min-height:40px;padding:10px 16px;border:1px solid rgba(225,6,0,.55);border-radius:7px;background:rgba(20,22,31,.9);color:#ff8a7a;font-family:var(--font-display,'Orbitron',sans-serif);font-size:.74rem;font-weight:800;letter-spacing:.06em;line-height:1.2;cursor:pointer}
+            .soul-enter-btn:hover{border-color:rgba(255,110,100,.55);background:rgba(225,6,0,.12);color:#fff;box-shadow:0 0 18px rgba(225,6,0,.22)}
+            .soul-enter-btn:disabled{opacity:.55;cursor:wait}
+            .soul-gate-msg{border:1px solid rgba(251,191,36,.55);background:rgba(251,191,36,.09);color:#fde68a;padding:12px 14px;font-weight:800;margin:0 0 14px}
+            .soul-altar-sealed{margin:16px 0;border:1px dashed rgba(225,6,0,.55);background:rgba(20,22,31,.9);color:#cbd5e1;padding:22px;text-align:center;font-weight:800;letter-spacing:.04em}
             .soul-altar-stage{margin:16px 0;border:1px solid rgba(57,255,20,.5);background:#020504;box-shadow:0 0 34px rgba(57,255,20,.18)}
             .soul-altar-frame{display:block;width:100%;height:min(78vh,780px);min-height:560px;border:0;background:#020504}
             @media(max-width:720px){.soul-altar-frame{min-height:640px}}
             @media(max-width:720px){.soul-row{grid-template-columns:48px minmax(0,1fr)}.soul-wins{text-align:left}.soul-row>*:nth-child(3),.soul-row>*:nth-child(4){grid-column:2}.soul-locked{text-align:left}}
           </style>`;
-          const soulShell = inner => `<section class="soul-collector" aria-label="Soul Collector">${soulCss}<div class="soul-kicker">10 // SOUL COLLECTOR</div><h3>CHOOSE THE SOUL</h3>${inner}</section>`;
+          const soulShell = inner => `<section class="soul-collector" aria-label="Soul Collector">${soulCss}<div class="soul-kicker">10 // SOUL COLLECTOR</div><h3>CHOOSE THE SOUL</h3>${soulSimBannerHtml()}<div class="soul-enter-row"><button type="button" class="soul-enter-btn" data-altar-enter>ENTER THE ALTAR OF SACRIFICE</button></div><div class="soul-gate-msg" data-altar-gate-msg role="status" style="display:${soulGateNotice ? 'block' : 'none'};${soulGateOpen ? 'border-color:rgba(57,255,20,.65);background:rgba(57,255,20,.1);color:#bbf7a8' : ''}">${escapeHtml(soulGateNotice)}</div>${inner}</section>`;
           if (!user || !vaultState.sessionToken) {
             tabBody.innerHTML = soulShell(`
               <p class="soul-sub">Every signed-in driver can witness the harvest list. Only the eligible DOOM who reaches 777 DOOM wins in the current 10,000-race cycle may collect one soul from the Top 100.</p>
@@ -3147,8 +3356,9 @@
           tabBody.innerHTML = soulShell(`<div class="soul-status">AWAKENING SOUL COLLECTOR…</div><p class="soul-sub">Reading the current cycle, the Top 100, and your eligibility from the server.</p>`);
           let state = null;
           try {
-            state = await apiPostAction({ action: 'getSoulCollectorState', sessionToken: vaultState.sessionToken });
+            state = await fetchSoulState();
           } catch (_) { state = null; }
+          if (state && state.ok !== false) { state = applySoulSimulation(state); updateSoulSimBanner(); }
           if (seq !== soulRenderSeq || activeProfTab !== 'soul-collector' || !document.body.contains(tabBody)) return;
           if (!state || state.ok === false) {
             const detail = state && state.error ? String(state.error) : '';
@@ -3246,7 +3456,9 @@
               </div>
               ${soulNotice ? `<div class="soul-status ${soulNoticeKind === 'error' ? 'is-error' : 'is-open'}" role="status">${escapeHtml(soulNotice)}</div>` : ''}
               ${statusHtml}
-              <div class="soul-altar-stage" id="soulAltarStage"><iframe id="soulAltarFrame" class="soul-altar-frame" title="Sacrifice Altar — Cemetery of Damned Souls" src="../cemetery/altar.html?v=20261230soulaltar1" loading="lazy"></iframe></div>
+              ${soulAltarEntered && canCollect
+                ? `<div class="soul-altar-stage" id="soulAltarStage"><iframe id="soulAltarFrame" class="soul-altar-frame" title="Sacrifice Altar — Cemetery of Damned Souls" src="../cemetery/altar.html?v=20261230altarbtn1" loading="lazy"></iframe></div>`
+                : `<div class="soul-altar-sealed" id="soulAltarStage">THE 3D ALTAR IS SEALED. PRESS ENTER THE ALTAR OF SACRIFICE. ONLY THE ELIGIBLE DOOM MAY ENTER.</div>`}
               ${confirmRow ? `<div class="soul-confirm" role="alertdialog" aria-label="Confirm soul collection">
                 <strong>COLLECT THE SOUL OF ${escapeHtml(confirmRow.name)}?</strong>
                 <p class="soul-sub">Rank ${confirmRow.rank != null ? '#' + fmt(confirmRow.rank) : '—'} · ${fmt(confirmRow.trophies)} trophies · ${fmt(confirmRow.doomSeasonWins)} DOOM wins · ${fmt(confirmRow.wins)} total wins. This collection is irreversible, closes the harvest for this cycle, and ascends you to INFERNAL if the server accepts it first.</p>
@@ -3316,6 +3528,13 @@
             if (cancelBtn) cancelBtn.addEventListener('click', () => { soulConfirmTarget = ''; paint(); });
             const confirmBtn = document.getElementById('soulConfirmBtn');
             if (confirmBtn && confirmRow) confirmBtn.addEventListener('click', async () => {
+              if (soulSimMode) {
+                soulConfirmTarget = '';
+                soulNotice = 'ADMIN SIMULATION - READ ONLY. NO SOUL WAS COLLECTED. NOTHING WAS SAVED.';
+                soulNoticeKind = 'error';
+                paint();
+                return;
+              }
               if (soulCollectBusy) return;
               soulCollectBusy = true;
               soulNotice = '';
@@ -3326,6 +3545,7 @@
               } catch (_) { res = null; }
               soulCollectBusy = false;
               soulConfirmTarget = '';
+              soulStateCache = null;
               if (res && res.ok) {
                 soulNotice = 'SOUL COLLECTED — ' + confirmRow.name + ' HAS BEEN HARVESTED. YOU ASCEND TO INFERNAL.';
                 soulNoticeKind = 'ok';
@@ -3496,6 +3716,9 @@
             style="display:none;position:fixed;z-index:9999;width:min(300px,86vw);background:rgba(10,10,14,.97);border:1px solid rgba(225,6,0,.65);border-radius:10px;box-shadow:0 18px 44px rgba(0,0,0,.7);overflow:hidden;">
             <div style="padding:10px 14px 8px;color:#ff6b5e;font:900 .72rem var(--font-display,inherit);letter-spacing:.14em;">ADMIN OPTIONS</div>
             <button type="button" role="menuitem" id="profAdminPhotosBtn" style="${itemStyle}">06 // ADMIN PHOTOS</button>
+            <button type="button" role="menuitem" id="profAdminSimLeaderBtn" style="${itemStyle}">SIMULATE AS LEADER</button>
+            <button type="button" role="menuitem" id="profAdminSimEligibleBtn" style="${itemStyle}">SIMULATE ELIGIBLE (777)</button>
+            <button type="button" role="menuitem" id="profAdminSimExitBtn" style="${itemStyle}">EXIT SIMULATION</button>
             <a role="menuitem" href="${linkBase}admin/" style="${itemStyle}">PAINEL ADMIN &gt;&gt;&gt;</a>
             <a role="menuitem" href="${linkBase}inventory/" style="${itemStyle}">VER LOJA FANTASMA &amp; INVENTÁRIO &gt;&gt;&gt;</a>
             <a role="menuitem" href="${linkBase}khan/" style="${itemStyle}">KHAN &gt;&gt;&gt;</a>
@@ -3522,9 +3745,13 @@
           window.location.hash = '#photos';
           renderProfileTabView();
         });
+        document.getElementById('profAdminSimLeaderBtn').addEventListener('click', () => { closeMenu(); setSoulSimulation('leader'); });
+        document.getElementById('profAdminSimEligibleBtn').addEventListener('click', () => { closeMenu(); setSoulSimulation('eligible'); });
+        document.getElementById('profAdminSimExitBtn').addEventListener('click', () => { closeMenu(); setSoulSimulation('exit'); });
       }
 
       onAuthChange(user => {
+        if (!isOwnerAdmin(user) && soulSimMode) { soulSimMode = ''; soulAltarEntered = false; updateSoulSimBanner(); }
         const em = (user && user.email) || '';
         const sig = JSON.stringify((user && user.avatarConfig) || null);
         const canEdit = canEditOwnAvatar(user);
