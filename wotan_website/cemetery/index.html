@@ -20,17 +20,8 @@
   .cem-stage-wrap{position:fixed;inset:0}
   #altarOverlay{position:fixed;inset:0;z-index:60;pointer-events:none;font-family:"Exo 2",sans-serif;color:#e8ffe2}
   #altarOverlay *{box-sizing:border-box}
-  .altar-title{position:absolute;top:14px;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none;text-shadow:0 0 22px rgba(57,255,20,.65),0 2px 8px #000}
-  .altar-title small{display:block;color:#39ff14;font:900 11px Orbitron,sans-serif;letter-spacing:.34em}
-  .altar-title{width:min(980px,96vw)}.altar-title h1{margin:4px 0 0;font:900 clamp(17px,2.5vw,30px)/1.25 Orbitron,sans-serif;letter-spacing:.08em;color:#fff}
-  .altar-scene{position:absolute;left:50%;top:54%;transform:translate(-72%,-50%);width:min(430px,52vw);text-align:center;pointer-events:none;filter:drop-shadow(0 26px 34px rgba(0,0,0,.85))}
-  .altar-flames{display:flex;justify-content:space-between;padding:0 26px;margin-bottom:-8px}
-  .altar-flame{width:16px;height:42px;border-radius:50% 50% 50% 50%/62% 62% 38% 38%;background:radial-gradient(circle at 50% 78%,#fff7cc 0,#fbbf24 34%,#ff2a1f 72%,transparent 78%);animation:altarFlicker .5s ease-in-out infinite alternate;box-shadow:0 0 34px 12px rgba(255,90,31,.45)}
-  .altar-flame:nth-child(2){animation-delay:.18s}.altar-flame:nth-child(3){animation-delay:.32s}
   @keyframes altarFlicker{from{transform:scaleY(.88) rotate(-2deg)}to{transform:scaleY(1.12) rotate(2deg)}}
   .altar-skull{width:92px;height:92px;object-fit:contain;filter:drop-shadow(0 0 22px rgba(57,255,20,.75));animation:cemSkullFloat 2.4s ease-in-out infinite}
-  .altar-slab{margin:2px auto 0;padding:16px 18px 14px;background:linear-gradient(180deg,rgba(38,44,40,.96),rgba(10,13,11,.98));border:1px solid rgba(57,255,20,.55);border-top:6px solid rgba(57,255,20,.75);box-shadow:0 0 44px rgba(57,255,20,.28),inset 0 0 34px rgba(0,0,0,.8);clip-path:polygon(4% 0,96% 0,100% 100%,0 100%)}
-  .altar-slab small{display:block;color:#9fb89a;font:900 10px Orbitron,sans-serif;letter-spacing:.3em}
   .altar-victim{display:block;margin-top:5px;font:900 clamp(22px,3.4vw,36px) Orbitron,sans-serif;color:#fff;letter-spacing:.06em;overflow-wrap:anywhere;text-shadow:0 0 18px rgba(255,42,31,.8)}
   .altar-victim-meta{display:block;margin-top:5px;color:#fbbf24;font-weight:900;letter-spacing:.1em;font-size:13px}
   .altar-step{height:20px;margin:0 auto;background:linear-gradient(180deg,rgba(30,36,32,.95),rgba(6,8,7,.98));border:1px solid rgba(255,255,255,.18);border-top:0}
@@ -75,8 +66,7 @@
   }
   #altarSkullBtn{transition:transform .18s ease,filter .18s ease}#altarSkullBtn:hover,#altarSkullBtn:focus-visible{transform:translate(-50%,-50%) scale(1.16);filter:brightness(1.3);outline:none}#afxPreviewBanner{position:fixed;top:64px;left:50%;transform:translateX(-50%);z-index:10000;background:rgba(251,191,36,.16);border:2px solid #fbbf24;color:#fde68a;padding:10px 16px;font:900 12px Orbitron,sans-serif;letter-spacing:.12em;text-align:center;pointer-events:none}
   #afxPreviewBanner[hidden]{display:none!important}
-  .afx-hands-root{--afx-x:50%!important;--afx-y:55%!important}
-  #afxWasdHint{position:absolute;left:14px;bottom:14px;z-index:61;pointer-events:none;color:#9fb89a;font:900 11px Orbitron,sans-serif;letter-spacing:.18em;text-shadow:0 2px 8px #000}
+  .afx-hands-root{--afx-x:50%!important;--afx-y:47%!important}
 </style>
 </head><body class="cemetery-page" data-page="cemetery" data-depth="1"><div id="cemPreloader" class="cem-preloader" role="status" aria-live="polite" aria-label="Loading Cemetery of Cursed Souls"><div class="cem-intro-backdrop" aria-hidden="true"><video id="cemIntroVideo" class="cem-intro-video" autoplay loop muted playsinline preload="auto" poster="../assets/cem_intro/shot_1.webp?v=20261225cm16"><source src="../assets/cem_intro/intro_compiled.mp4?v=20261225cm16" type="video/mp4"><source src="../assets/cem_intro/intro_compiled.webm?v=20261225cm16" type="video/webm"></video><div class="cem-intro-vignette"></div></div><div class="cem-intro-reel" aria-hidden="true"><div class="cem-intro-hud-top"><span id="cemIntroCarTag" class="cem-intro-tag">WOTAN ENGINE // 5-CAR BOUNCE REEL</span><span id="cemIntroStepTag" class="cem-intro-step">LIVE COMPILED</span></div></div><div class="cem-preload-glass"><div class="cem-preload-emblem"><img src="../assets/licenses/doom_skull_md.webp" alt="" width="48" height="48"></div><span class="cem-preload-kicker">DOOM // 777 DEATH RELICS SANCTUM</span><h2>CEMETERY OF CURSED SOULS</h2><p class="cem-preload-brand">WOTAN RACE</p><div class="cem-preload-track" aria-hidden="true"><div id="cemPreloadBar" class="cem-preload-fill"></div></div><div class="cem-preload-meta"><span id="cemPreloadStatus">Compiling 5-angle showcase &amp; sanctum...</span><strong id="cemPreloadPct">0%</strong></div></div></div><div id="cemNavMount"></div><main class="cem-stage-wrap"><div id="cemViewport" class="cem-viewport" aria-label="3D Cemetery of Damned Souls"></div><section id="cemModal" class="cem-relic-modal" role="dialog" aria-modal="true" aria-labelledby="cemModalTitle" hidden><div class="cem-relic-min-head"><div class="cem-modal-exec-banner"><img src="../assets/licenses/doom_skull_sm.webp" alt="" width="22" height="22" class="cem-modal-skull"><div id="cemModalExec" class="cem-modal-exec">COLLECTED BY WOTAN · IN WOTAN'S SOUL GARAGE</div></div><div class="cem-modal-victim-row"><h2 id="cemModalTitle">—</h2><span id="cemModalNationality" class="cem-modal-nation" hidden><img id="cemModalFlag" class="cem-modal-flag" src="" alt="" hidden><em id="cemModalCountry">—</em></span><time id="cemModalDate" class="cem-modal-date">—</time></div></div><div class="cem-relic-frame-wrap"><div class="cem-portal-backdrop" aria-hidden="true"></div><div id="cemCarLoading" class="cem-car-loading">SUMMONING 3D MACHINE...</div><iframe id="cemCarFrame" title="Collected Car 3D Preview"></iframe></div></section><section id="cemJumpscare" class="cem-jumpscare" role="alertdialog" aria-modal="true" aria-labelledby="cemJumpTitle" hidden><div class="cem-glitch-bg" aria-hidden="true"></div><div class="cem-glitch-scan" aria-hidden="true"></div><div class="cem-jump-skull-burst" aria-hidden="true"><img src="../assets/licenses/doom_skull_lg.webp" alt=""></div><div class="cem-jump-core"><span class="cem-jump-kicker">DOOM SANCTUM</span><h2 id="cemJumpTitle" class="cem-glitch-txt" data-text="YOU WERE ALSO COLLECTED">YOU WERE ALSO COLLECTED</h2><p class="cem-jump-sub">YOUR SOUL NOW BELONGS TO DOOM</p><div id="cemJumpDoomStat" class="cem-jump-doom-stat">APOCALYPSE CLOCK LOCKED // DOOM ENGINE ACTIVE</div><div class="cem-jump-actions"><a href="../doom/" class="cem-jump-btn is-red">DOOMSDAY CLOCK</a><a href="../bayview_live/" class="cem-jump-btn">EXIT SANCTUM</a></div></div></section></main>
 <div id="altarOverlay"><button type="button" id="altarSkullBtn" aria-label="Open the sacrifice altar" style="position:absolute;left:50%;top:47%;transform:translate(-50%,-50%);z-index:62;background:none;border:0;cursor:pointer;pointer-events:auto;padding:6px"><img src="../assets/licenses/doom_skull_md.webp" alt="" width="104" height="104" style="filter:drop-shadow(0 0 18px rgba(57,255,20,.9))"></button>
@@ -96,7 +86,6 @@
       <tbody id="altarTableBody"><tr><td colspan="5">WAITING FOR THE TOP 100 FROM THE SERVER…</td></tr></tbody>
     </table></div>
     <button type="button" id="altarCollectBtn" disabled>COLLECT SOUL</button>
-    <div class="altar-hint" id="altarHint">One soul per 10,000-race cycle. The victim must come from the Top 100. INFERNAL and VALHALLA are immortal and can never be collected. <a href="../profile/#soul-collector" target="_top">OPEN SOUL COLLECTOR IN YOUR PROFILE</a></div>
   </section>
 </div>
 <script>
@@ -255,8 +244,7 @@
         onYes: function () {
           if (fx.phase !== 'confirm' || fx.target !== sel.name) return;
           fx.phase = 'waiting'; paint();
-          if (state.simulated) fxPlay({ ok: true, preview: true, target: sel.name, trophies: sel.trophies });
-          else if (directToken()) directCollect(sel);
+          if (directMode) directCollect(sel);
           else postParent({ type: 'soul-altar-confirm-yes', target: sel.name });
           window.setTimeout(function () {
             if (fx.phase === 'waiting' && fx.target === sel.name) {
@@ -284,7 +272,7 @@
     paint();
     var chain = Promise.resolve();
     if (window.playHandsTrophies) chain = chain.then(function () { return window.playHandsTrophies({ victim: victim, trophies: trophies }); });
-    if (window.playSoulGhost) chain = chain.then(function () { return window.playSoulGhost({ victim: victim, origin: { x: window.innerWidth * 0.5, y: window.innerHeight * 0.55 } }); });
+    if (window.playSoulGhost) chain = chain.then(function () { return window.playSoulGhost({ victim: victim, origin: (function(){var b=document.getElementById('altarSkullBtn');if(b){var r=b.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2};}return{x:window.innerWidth*0.5,y:window.innerHeight*0.47};})() }); });
     chain = chain.then(function () {
       window.setTimeout(function () {
         postParent({ type: 'soul-altar-infernal-toast', winner: String(result.winner || ''), preview: fx.preview });
@@ -346,7 +334,6 @@
   document.addEventListener('keydown', function (e) {
     var tag = (e.target && e.target.tagName) || '';
     if (tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA') return;
-    if (/^e$/i.test(e.key) && fx.phase === 'idle') openAltarPopup();
     if (e.key === 'Escape' && fx.phase === 'idle') { var pn = document.getElementById('altarPanel'); if (pn) pn.hidden = true; }
     if (/^[wasd]$/i.test(e.key) && fx.phase === 'idle') {
       var cv = document.querySelector('#cemViewport canvas');
