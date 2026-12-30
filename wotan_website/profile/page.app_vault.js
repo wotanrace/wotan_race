@@ -2525,6 +2525,16 @@
         const kind = String(leader.immortalKind || '').toUpperCase();
         const eligible = simWins >= trigger || String(leader.status || '').toUpperCase() === 'DOOM';
         const canCollect = eligible && !harvest && !leader.immortal;
+        // Owner 2026-12-30 (Kireee 775/777): SIMULATE AS LEADER was blocked
+        // from selecting a victim because the real leader is not eligible
+        // yet (775 < 777 -> canCollect false -> COLLECT disabled). Admin
+        // simulation is a PREVIEW of the sacrifice FX in BOTH modes: it may
+        // select a mortal Top 100 victim and run the full animation, but it
+        // NEVER calls collectSoul, never drains trophies, never writes.
+        // me.eligible/canCollect stay truthful; previewCollect is the
+        // separate admin-only preview permission (soulSimMode is only
+        // settable by isOwnerAdmin, see setSoulSimulation).
+        const previewCollect = true;
         const me = {
           loggedIn: true,
           nickname: leaderName,
@@ -2538,6 +2548,7 @@
           cursed: eligible && !harvest,
           eligible,
           canCollect,
+          previewCollect,
           isInfernal: kind === 'INFERNAL',
           isValhalla: kind === 'VALHALLA',
           reasonCode: harvest ? 'ALREADY_COLLECTED_THIS_CYCLE' : (eligible ? null : 'NOT_ELIGIBLE'),
@@ -2552,12 +2563,12 @@
             if (!row.immortal) row.status = 'DOOM';
           }
           const st = String(row.status || '').toUpperCase();
-          row.collectable = Boolean(canCollect && !isSelf && !row.immortal && st === 'MORTAL' && soulNum(row.rank, 999) <= 100);
+          // Preview: any mortal (non-immortal, non-self) Top 100 row is
+          // selectable so the admin can watch the FX; immortals/self stay
+          // blocked exactly like the real sacrifice.
+          row.collectable = Boolean(previewCollect && !isSelf && !row.immortal && soulNum(row.rank, 999) <= 100);
           row.reason = row.immortal ? 'IMMORTAL \u2014 CANNOT BE COLLECTED'
-            : st === 'DOOM' ? 'DOOM \u2014 CANNOT BE COLLECTED'
             : isSelf ? 'YOU CANNOT COLLECT YOUR OWN SOUL'
-            : harvest ? 'SOUL ALREADY COLLECTED THIS CYCLE'
-            : !eligible ? 'LOCKED \u2014 REACH ' + trigger + ' DOOM WINS'
             : null;
           return row;
         });
@@ -2855,7 +2866,16 @@
         const me = (state && (state.me || state.viewer || state.eligibility)) || {};
         const harvest = state && (state.harvestThisCycle || state.harvest);
         const canCollect = !harvest && (typeof me.canCollect === 'boolean' ? me.canCollect : Boolean(me.eligible));
-        return { verdict, worthy: Boolean(verdict.worthy && canCollect && !excommunicated) };
+        // Admin simulation preview (both modes): worthy FOR THE PREVIEW
+        // ONLY. Outside simulation the gate is untouched: only the real
+        // eligible DOOM is worthy. confirmSoulCollect checks soulSimMode
+        // first and returns the preview result, so this can never reach
+        // collectSoul / the backend.
+        const preview = Boolean(soulSimMode && state && state.simulated && me.previewCollect);
+        if (preview) {
+          return { verdict: Object.assign({}, verdict, { enter: true, worthy: true, message: 'CHOOSE YOUR VICTIM. NOTHING IS SAVED.' }), worthy: true, preview: true };
+        }
+        return { verdict, worthy: Boolean(verdict.worthy && canCollect && !excommunicated), preview: false };
       }
       function postSoulOverlayState() {
         if (!soulOverlayEl || !soulOverlayState) return;
@@ -2865,7 +2885,7 @@
         frame.contentWindow.postMessage({
           type: 'soul-altar-state',
           canCollect: Boolean(worthy && !soulCollectBusy),
-          worthy, bannerText: '', statusText: '', statusOpen: worthy,
+          worthy, bannerText: '', statusText: soulSimMode ? verdict.message : '', statusOpen: worthy,
           myTrophiesText: soulMyTrophies(soulOverlayState).text,
           simulated: Boolean(soulSimMode),
           selected: soulConfirmTarget || '',
@@ -2926,7 +2946,7 @@
           + '</div>'
           + '<iframe id="soulAltarFrame" class="altar-fs-frame" title="Sacrifice Altar" '
           + 'style="flex:1 1 auto;width:100%;height:100%;border:0;display:block;background:#000;" '
-          + 'src="../cemetery/?altar=1&embed=1&v=20261230altarflag1"></iframe>';
+          + 'src="../cemetery/?altar=1&embed=1&v=20261230simfx1"></iframe>';
         document.body.appendChild(el);
         soulOverlayEl = el;
         document.body.style.overflow = 'hidden';
@@ -2997,7 +3017,12 @@
           const simRow = soulOverlayRows(soulOverlayState).find(r => r.name === soulConfirmTarget);
           const simTarget = soulConfirmTarget; soulConfirmTarget = '';
           paintSoulOverlayBar('ADMIN SIMULATION PREVIEW - READ ONLY. NO SOUL WAS COLLECTED. NOTHING WAS SAVED.', false);
-          if (fromAltarFx && simRow) postResult({ ok: true, preview: true, target: simTarget, trophies: Math.max(0, Math.floor(simRow.trophies || 0)), winner: soulSimLeaderName || '' });
+          if (fromAltarFx && simRow) postResult({ ok: true, preview: true, target: simTarget, trophies: Math.max(0, Math.floor(Math.max(simRow.wins || 0, simRow.doomSeasonWins || 0))), winner: soulSimLeaderName || '' });
+          return;
+        }
+        if (soulOverlayState.simulated) { // simulated view, sim exited: never collect for real
+          const wt = soulConfirmTarget; soulConfirmTarget = '';
+          if (fromAltarFx) postResult({ ok: false, preview: true, target: wt, error: 'ADMIN SIMULATION PREVIEW - NO SOUL WAS COLLECTED. NOTHING WAS SAVED.' });
           return;
         }
         if (!worthy) { const wt = soulConfirmTarget; soulConfirmTarget = ''; if (fromAltarFx) postResult({ ok: false, preview: false, target: wt, error: verdict.message }); paintSoulOverlayBar(verdict.message, false); postSoulOverlayState(); return; }

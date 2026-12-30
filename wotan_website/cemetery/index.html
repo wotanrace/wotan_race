@@ -279,7 +279,7 @@
     fx.phase = 'confirm'; fx.target = sel.name;
     postParent({ type: 'soul-altar-select', target: sel.name }); // registers target in parent, zero backend
     window.afxConfirm.open(
-      { name: sel.name, rank: sel.rank, trophies: sel.trophies, immortal: sel.immortal, collectable: sel.collectable, isSelf: sel.isSelf },
+      { name: sel.name, rank: sel.rank, trophies: state.simulated ? totalWins(sel) : sel.trophies, immortal: sel.immortal, collectable: sel.collectable, isSelf: sel.isSelf },
       {
         onNo: function () { // NO: zero backend, disarm parent confirm, back to selection
           if (fx.phase !== 'confirm') return;
@@ -290,8 +290,13 @@
         onYes: function () {
           if (fx.phase !== 'confirm' || fx.target !== sel.name) return;
           fx.phase = 'waiting'; paint();
-          if (state.simulated) fxPlay({ ok: true, preview: true, target: sel.name, trophies: sel.trophies });
-          else if (directToken()) directCollect(sel);
+          if (state.simulated) {
+            // Admin simulation preview: full FX, ZERO backend/collectSoul,
+            // no trophies drained. Winner = simulated self row (leader).
+            var selfRow = state.rows.filter(function (r) { return r.isSelf; })[0];
+            fxPlay({ ok: true, preview: true, target: sel.name, trophies: totalWins(sel), winner: selfRow ? selfRow.name : '' });
+          }
+          else if (directMode && directToken()) directCollect(sel);
           else postParent({ type: 'soul-altar-confirm-yes', target: sel.name });
           window.setTimeout(function () {
             if (fx.phase === 'waiting' && fx.target === sel.name) {
