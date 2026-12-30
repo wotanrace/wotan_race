@@ -2357,6 +2357,7 @@
           ${renderNav('profile', root)}
           <header class="hero-card">
             <div class="hero-bg-art" style="background-image:url('${root}assets/header_league2027.jpg')"></div>
+            <span id="profAdminDotWrap"></span>
             <div class="hero-inner">
               <div class="hero-logo-wrap">
                 <img src="${root}assets/logo_league2027.jpg" alt="Wotan Pilot Profile">
@@ -2378,13 +2379,11 @@
             <button type="button" class="admin-tab-btn" data-prof-tab="garage">03 // GARAGE (2)</button>
             <button type="button" class="admin-tab-btn" data-prof-tab="carcards" style="color:#fde047;border-color:rgba(234,179,8,.48);">04 // CAR'ds (5)</button>
             <button type="button" class="admin-tab-btn" data-prof-tab="avatar">05 // AVATAR</button>
-            ${isOwnerAdmin(vaultState.user) ? '<button type="button" class="admin-tab-btn" data-prof-tab="photos">06 // ADMIN PHOTOS</button>' : ''}
             <button type="button" class="admin-tab-btn" data-prof-tab="tuning">07 // NFS MW TUNING</button>
             <button type="button" class="admin-tab-btn" data-prof-tab="doom" style="color:#7dff68;border-color:rgba(57,255,20,.48);">08 // DOOM</button>
             <button type="button" class="admin-tab-btn" data-prof-tab="notifications" style="color:#fbbf24;border-color:rgba(251,191,36,.48);">09 // 🔔 NOTIFICAÇÕES <span id="profNotifBadge" style="display:none;background:#dc2626;color:#fff;border-radius:999px;padding:0 7px;font-size:11px;font-weight:900;"></span></button>
             <button type="button" class="admin-tab-btn" data-prof-tab="soul-collector" style="color:#ff6b5e;border-color:rgba(255,42,31,.55);">10 // SOUL COLLECTOR</button>
             <div style="margin-left:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-              <span id="profAdminLinkWrap"></span>
               <a class="admin-action-btn" href="${linkBase}inventory/">VER LOJA FANTASMA &amp; INVENTÁRIO &gt;&gt;&gt;</a>
             </div>
           </div>
@@ -3418,12 +3417,50 @@
         });
       });
 
+      // Admin dot (owner order 2026-12-30): the signed-in admin sees the
+      // profile exactly like a regular user. Every admin-only option lives
+      // behind a discreet dot on the right corner of the parallax banner;
+      // clicking it opens the admin submenu. Non-admins get nothing: no dot,
+      // no submenu, no admin markup in the rendered DOM.
       function updateProfileAdminShortcut() {
-        const wrap = document.getElementById('profAdminLinkWrap');
+        const wrap = document.getElementById('profAdminDotWrap');
         if (!wrap || !document.body.contains(wrap)) return;
-        wrap.innerHTML = isOwnerAdmin(vaultState.user)
-          ? `<a class="admin-action-btn" href="${linkBase}admin/">PAINEL ADMIN &gt;&gt;&gt;</a>`
-          : '';
+        if (!isOwnerAdmin(vaultState.user)) { wrap.innerHTML = ''; return; }
+        if (document.getElementById('profAdminDot')) return;
+        const itemStyle = 'display:block;width:100%;box-sizing:border-box;text-align:left;background:transparent;border:0;border-top:1px solid rgba(255,255,255,.08);padding:11px 14px;color:#f3f4f6;font:800 .78rem var(--font-display,inherit);letter-spacing:.05em;text-decoration:none;cursor:pointer;';
+        wrap.innerHTML = `
+          <button type="button" id="profAdminDot" aria-label="Admin options" aria-haspopup="menu" aria-expanded="false" title="Admin options"
+            style="position:absolute;top:14px;right:14px;z-index:6;width:14px;height:14px;border-radius:50%;border:2px solid rgba(225,6,0,.9);background:rgba(5,5,7,.55);padding:0;cursor:pointer;box-shadow:0 0 0 3px rgba(225,6,0,.18);"></button>
+          <div id="profAdminMenu" role="menu" aria-label="Admin options"
+            style="display:none;position:fixed;z-index:9999;width:min(300px,86vw);background:rgba(10,10,14,.97);border:1px solid rgba(225,6,0,.65);border-radius:10px;box-shadow:0 18px 44px rgba(0,0,0,.7);overflow:hidden;">
+            <div style="padding:10px 14px 8px;color:#ff6b5e;font:900 .72rem var(--font-display,inherit);letter-spacing:.14em;">ADMIN OPTIONS</div>
+            <button type="button" role="menuitem" id="profAdminPhotosBtn" style="${itemStyle}">06 // ADMIN PHOTOS</button>
+            <a role="menuitem" href="${linkBase}admin/" style="${itemStyle}">PAINEL ADMIN &gt;&gt;&gt;</a>
+            <a role="menuitem" href="${linkBase}inventory/" style="${itemStyle}">VER LOJA FANTASMA &amp; INVENTÁRIO &gt;&gt;&gt;</a>
+            <a role="menuitem" href="${linkBase}khan/" style="${itemStyle}">KHAN &gt;&gt;&gt;</a>
+          </div>`;
+        const dot = document.getElementById('profAdminDot');
+        const menu = document.getElementById('profAdminMenu');
+        const closeMenu = () => { menu.style.display = 'none'; dot.setAttribute('aria-expanded', 'false'); };
+        dot.addEventListener('click', event => {
+          event.stopPropagation();
+          if (menu.style.display !== 'none') { closeMenu(); return; }
+          const rect = dot.getBoundingClientRect();
+          menu.style.top = (rect.bottom + 8) + 'px';
+          menu.style.right = Math.max(8, window.innerWidth - rect.right) + 'px';
+          menu.style.display = 'block';
+          dot.setAttribute('aria-expanded', 'true');
+        });
+        menu.addEventListener('click', event => event.stopPropagation());
+        document.addEventListener('click', () => { if (document.body.contains(menu)) closeMenu(); });
+        document.addEventListener('keydown', event => { if (event.key === 'Escape' && document.body.contains(menu)) closeMenu(); });
+        window.addEventListener('resize', () => { if (document.body.contains(menu)) closeMenu(); });
+        document.getElementById('profAdminPhotosBtn').addEventListener('click', () => {
+          closeMenu();
+          activeProfTab = 'photos';
+          window.location.hash = '#photos';
+          renderProfileTabView();
+        });
       }
 
       onAuthChange(user => {
