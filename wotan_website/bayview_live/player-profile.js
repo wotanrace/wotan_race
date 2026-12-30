@@ -1865,10 +1865,21 @@
     link.href = 'https://www.tiktok.com';
     document.head.appendChild(link);
   }
+  /* The embed/v2 player is capped at 325x578 inside a white page body;
+     the iframe gets that exact box and is scaled uniformly to the frame
+     (scale 1 at full size) so no white strip can appear around it. */
+  function fitCollectedVideo(modal) {
+    const embed = modal.querySelector('.bv-collected-video-embed');
+    const iframe = embed && embed.querySelector('iframe');
+    if (!embed || !iframe || !embed.clientWidth) return;
+    const scale = embed.clientWidth / 325;
+    iframe.style.transform = scale === 1 ? '' : `scale(${scale})`;
+  }
   function closeCollectedVideo(modal) {
     const back = modal._bvVideoReturnFocus;
     modal.remove();
     document.removeEventListener('keydown', modal._bvVideoOnKey, true);
+    window.removeEventListener('resize', modal._bvVideoOnResize);
     if (back && document.body.contains(back)) back.focus();
   }
   function openCollectedVideo(playBtn) {
@@ -1881,7 +1892,7 @@
     modal.setAttribute('role', 'dialog');
     modal.setAttribute('aria-modal', 'true');
     modal.setAttribute('aria-label', caption);
-    modal.innerHTML = `<div class="bv-collected-video-frame"><button type="button" class="bv-collected-video-close" aria-label="Close video">&times;</button><div class="bv-collected-video-embed"><iframe src="https://www.tiktok.com/embed/v2/${videoId}" title="${esc(caption)}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen referrerpolicy="strict-origin-when-cross-origin"></iframe></div><p class="bv-collected-video-modal-caption">${esc(caption)}</p></div>`;
+    modal.innerHTML = `<div class="bv-collected-video-frame"><button type="button" class="bv-collected-video-close" aria-label="Close video">&times;</button><div class="bv-collected-video-embed"><iframe src="https://www.tiktok.com/embed/v2/${videoId}" title="${esc(caption)}" allow="autoplay; encrypted-media; fullscreen; picture-in-picture" allowfullscreen scrolling="no" referrerpolicy="strict-origin-when-cross-origin"></iframe></div><p class="bv-collected-video-modal-caption">${esc(caption)}</p></div>`;
     modal._bvVideoReturnFocus = playBtn;
     modal._bvVideoOnKey = event => {
       if (event.key !== 'Escape') return;
@@ -1892,8 +1903,11 @@
     modal.addEventListener('click', event => {
       if (event.target === modal || event.target.closest('.bv-collected-video-close')) closeCollectedVideo(modal);
     });
+    modal._bvVideoOnResize = () => fitCollectedVideo(modal);
     document.addEventListener('keydown', modal._bvVideoOnKey, true);
+    window.addEventListener('resize', modal._bvVideoOnResize);
     document.body.appendChild(modal);
+    fitCollectedVideo(modal);
     modal.querySelector('.bv-collected-video-close').focus();
   }
   if (!window.__bvCollectedVideoWired) {
