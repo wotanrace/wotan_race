@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T05:49:30.167207+00:00",
+  "updatedAt": "2026-12-31T05:59:44.426124+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -15936,6 +15936,66 @@
         },
         "toretodimic": {
           "nickname": "ToretoDimic"
+        },
+        "1_8t_neverlose": {
+          "nickname": "1_8T_neverlose"
+        },
+        "beardhunter": {
+          "nickname": "Beardhunter"
+        },
+        "codzy": {
+          "nickname": "codzy"
+        },
+        "dikiialii": {
+          "nickname": "dikiiAlii"
+        },
+        "ghjkl": {
+          "nickname": "ghjkl"
+        },
+        "hokazonosugar": {
+          "nickname": "HokazonoSugar"
+        },
+        "jass__": {
+          "nickname": "Jass__"
+        },
+        "jxshhhh": {
+          "nickname": "jxshhhh"
+        },
+        "kbra": {
+          "nickname": "kbra"
+        },
+        "kkkklll": {
+          "nickname": "Kkkklll"
+        },
+        "mik34mjj": {
+          "nickname": "mik34mjj"
+        },
+        "nefiss": {
+          "nickname": "Nefiss"
+        },
+        "nick_34": {
+          "nickname": "nick_34"
+        },
+        "ozy724": {
+          "nickname": "Ozy724"
+        },
+        "saxorok": {
+          "nickname": "SAXOROK"
+        },
+        "tastemyturbo": {
+          "nickname": "TasteMyTurbo"
+        },
+        "tenk": {
+          "nickname": "TenK"
+        },
+        "trancesco": {
+          "nickname": "Trancesco"
+        },
+        "wayf1ndervii": {
+          "nickname": "WAYF1NDERVII"
+        },
+        "what_s_up_man": {
+          "nickname": "What_s_up_man"
         }
       }
     },
