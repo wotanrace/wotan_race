@@ -2041,9 +2041,9 @@ function makeWotanGlass(THREE, ensureEnv) {
      bolsters/headrests/stitching, dash + gauge cluster + centre stack,
      console/shifter, 3-spoke wheel, door panels, rear bench, mirror.
      Lit enough to read through insulfilm, never poking through glass. */
-  function buildCabin(bb) {
+  function buildProceduralCabin(bb) {
     const g = new THREE.Group();
-    g.name = 'wotanGlassCabin';
+    g.name = 'wotanGlassCabinFallback';
     const M = (c, r, m, e, ei) => new THREE.MeshStandardMaterial({
       color: c, roughness: r, metalness: m || 0,
       emissive: e || 0x000000, emissiveIntensity: ei || 0 });
@@ -2159,6 +2159,187 @@ function makeWotanGlass(THREE, ensureEnv) {
     return g;
   }
 
+  /* DR-89/nfsu2-vr shared cockpit (owner order 2026-12-31 17:14):
+     real textured cabin (dash, wheel, console, seats, rear bench,
+     door interiors) fitted inside the measured glass bbox, replacing
+     the procedural silhouette once loaded. Asset is the DR-89 Tripo
+     cabin with its own full-cabin-fit exclude/mirror lists applied,
+     merged to front+rear meshes (2 draw calls) with one atlas.
+     Source space: +x driver side, +y up, +z front. Garage space:
+     x right, y up, z rear, so LHD mirrors x and flips z; Skyline/A3
+     are RHD in the stock assets and keep the wheel on the right.
+     Miata/350Z/short cabins omit the rear bench (DR-89 fit rule). */
+  const COCKPIT_DR89_URL = '../assets/cockpit-dr89.v20261231dr891.glb.b64.txt';
+  const COCKPIT_SRC = { mn: [-0.2608, -0.28955, -0.48959], mx: [0.26096, 0.06310, 0.48981] };
+  const cockpitStats = { state: 'idle', applied: 0, queued: 0, bytes: 0, loadMs: 0,
+    tris: 0, draws: 0, error: null, url: COCKPIT_DR89_URL };
+  try { window.__wotanCockpitStats = cockpitStats; } catch (e) {}
+  let cockpitTemplate = null, cockpitPromise = null;
+  const cockpitPending = new Set();
+  function cockpitCarKey(opts) {
+    let key = String((opts && opts.carId) || '').toUpperCase().replace(/_TUNED$/, '');
+    const host = String((opts && opts.hostName) || '').toUpperCase();
+    const m = host.match(/^(SKYLINE|A3|MIATA|350Z|S2000)(_|$)/);
+    if (m) key = m[1];
+    if (!CARSET.has(key)) {
+      try {
+        const sub = document.getElementById('grCarSubtitle');
+        const s = sub ? String(sub.textContent || '').toUpperCase() : '';
+        const sm = s.match(/SKYLINE|\bA3\b|MIATA|350Z|S2000/);
+        if (sm) key = sm[0].trim();
+      } catch (e) {}
+    }
+    return key;
+  }
+  function cockpitFit(bb, opts) {
+    const key = cockpitCarKey(opts);
+    const W = bb.mx[0] - bb.mn[0], L = bb.mx[2] - bb.mn[2];
+    const sill = bb.mn[1], top = bb.mx[1], zF = bb.mn[2], zR = bb.mx[2];
+    const cx = (bb.mn[0] + bb.mx[0]) / 2;
+    const noRear = key === 'MIATA' || key === '350Z' || key === 'S2000' || L < 2.35;
+    const rhd = key === 'SKYLINE' || key === 'A3';
+    const srcW = COCKPIT_SRC.mx[0] - COCKPIT_SRC.mn[0];
+    const srcH = COCKPIT_SRC.mx[1] - COCKPIT_SRC.mn[1];
+    const srcL = COCKPIT_SRC.mx[2] - COCKPIT_SRC.mn[2];
+    const sx = Math.min(W * 0.92, 1.44) / srcW;
+    const floorY = sill - 0.46;
+    const topY = Math.min(top - 0.10, sill + 0.54);
+    const sy = Math.max(1.7, Math.min(3.1, (topY - floorY) / srcH));
+    let sz, frontZ;
+    if (noRear) {
+      /* front bucket only: dash front to seatbacks, keep proportions */
+      sz = Math.min(sx * 1.04, 2.85);
+      frontZ = zF + 0.34;
+    } else {
+      const targetL = Math.min(L - 0.44, 2.72);
+      sz = targetL / srcL;
+      frontZ = zF + Math.max(0.30, (L - targetL) / 2);
+      if (frontZ + targetL > zR - 0.06) frontZ = zR - 0.06 - targetL;
+    }
+    return { key, rhd, noRear, sx, sy, sz,
+      pos: [cx, floorY - sy * COCKPIT_SRC.mn[1], frontZ + sz * COCKPIT_SRC.mx[2]] };
+  }
+  function cockpitApply(entry) {
+    if (!cockpitTemplate || entry.done) return;
+    entry.done = true;
+    const fit = entry.fit;
+    const inner = new THREE.Group();
+    inner.name = 'wotanCockpitDR89';
+    const front = new THREE.Mesh(cockpitTemplate.front.geometry, cockpitTemplate.material);
+    front.name = 'cockpitDR89Front';
+    front.position.copy(cockpitTemplate.front.position);
+    front.scale.copy(cockpitTemplate.front.scale);
+    front.frustumCulled = false;
+    inner.add(front);
+    let draws = 1, tris = cockpitTemplate.frontTris;
+    if (!fit.noRear) {
+      const rear = new THREE.Mesh(cockpitTemplate.rear.geometry, cockpitTemplate.material);
+      rear.name = 'cockpitDR89Rear';
+      rear.position.copy(cockpitTemplate.rear.position);
+      rear.scale.copy(cockpitTemplate.rear.scale);
+      rear.frustumCulled = false;
+      inner.add(rear);
+      draws = 2; tris += cockpitTemplate.rearTris;
+    }
+    inner.scale.set(fit.rhd ? fit.sx : -fit.sx, fit.sy, -fit.sz);
+    inner.position.set(fit.pos[0], fit.pos[1], fit.pos[2]);
+    entry.group.add(inner);
+    if (entry.fallback) {
+      entry.group.remove(entry.fallback);
+      entry.fallback.traverse((o) => {
+        if (o.geometry) o.geometry.dispose();
+        if (o.material) o.material.dispose();
+      });
+      entry.fallback = null;
+    }
+    entry.group.userData.wotanCockpitDR89 = { car: fit.key, rhd: fit.rhd, noRear: fit.noRear, draws, tris };
+    cockpitStats.applied++;
+    cockpitStats.draws = draws;
+    cockpitStats.tris = tris;
+  }
+  function cockpitLoad() {
+    if (cockpitPromise) return cockpitPromise;
+    cockpitStats.state = 'loading';
+    const t0 = Date.now();
+    cockpitPromise = (async () => {
+      const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
+        import('three/addons/loaders/GLTFLoader.js'),
+        import('three/addons/libs/meshopt_decoder.module.js')
+      ]);
+      const url = new URL(COCKPIT_DR89_URL, document.baseURI).href;
+      const res = await fetch(url);
+      if (!res.ok) throw new Error('cockpit fetch ' + res.status);
+      const b64 = (await res.text()).trim();
+      cockpitStats.bytes = b64.length;
+      const bin = atob(b64);
+      const buf = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+      const loader = new GLTFLoader();
+      loader.setMeshoptDecoder(MeshoptDecoder);
+      const gltf = await loader.parseAsync(buf.buffer, '');
+      let front = null, rear = null;
+      gltf.scene.traverse((o) => {
+        if (!o.isMesh) return;
+        if (o.name === 'cockpitDR89Rear') rear = o; else front = o;
+      });
+      if (!front || !rear) throw new Error('cockpit meshes missing');
+      const mat = front.material;
+      mat.side = THREE.DoubleSide;
+      mat.roughness = 0.92;
+      mat.metalness = 0;
+      if (mat.map) {
+        mat.map.anisotropy = 4;
+        mat.emissive = new THREE.Color(0xffffff);
+        mat.emissiveMap = mat.map;
+        mat.emissiveIntensity = 0.34;
+      }
+      if (mat.color) mat.color.setRGB(1.28, 1.28, 1.28);
+      mat.envMapIntensity = 0.25;
+      const triCount = (m) => Math.round((m.geometry.index ? m.geometry.index.count
+        : m.geometry.attributes.position.count) / 3);
+      cockpitTemplate = { front, rear, material: mat,
+        frontTris: triCount(front), rearTris: triCount(rear) };
+      cockpitStats.loadMs = Date.now() - t0;
+      cockpitStats.state = 'ready';
+      for (const entry of [...cockpitPending]) cockpitApply(entry);
+      cockpitPending.clear();
+      cockpitStats.queued = 0;
+    })().catch((e) => {
+      cockpitStats.state = 'error';
+      cockpitStats.error = String(e && e.message || e);
+      cockpitPending.clear();
+      cockpitStats.queued = 0;
+    });
+    return cockpitPromise;
+  }
+  function buildCabin(bb, opts) {
+    const g = new THREE.Group();
+    g.name = 'wotanGlassCabin';
+    const fallback = buildProceduralCabin(bb);
+    if (opts && opts.fused) {
+      /* fused glass path scaled the procedural cabin by .88 around
+         the origin; keep that exact placement for the fallback only,
+         the DR-89 cabin is fitted directly to the glass bbox */
+      fallback.scale.setScalar(0.88);
+      fallback.position.y = bb.mn[1] * 0.12;
+    }
+    g.add(fallback);
+    const entry = { group: g, fallback, fit: cockpitFit(bb, opts || {}), done: false };
+    g.userData.wotanCockpitFit = entry.fit;
+    if (cockpitTemplate) cockpitApply(entry);
+    else {
+      cockpitPending.add(entry);
+      cockpitStats.queued = cockpitPending.size;
+      if (!cockpitPromise) {
+        const start = () => cockpitLoad();
+        if (typeof requestIdleCallback === 'function')
+          requestIdleCallback(start, { timeout: 1800 });
+        else setTimeout(start, 700);
+      }
+    }
+    return g;
+  }
+
 
   /* per-pane fade: each pane carries the full top->bottom gradient
      (bbox-height bake left the windshield almost all top colour).
@@ -2270,9 +2451,7 @@ function makeWotanGlass(THREE, ensureEnv) {
     done.meshes++;
     if (bb && !mesh.userData.wotanGlassCabin) {
       try {
-        const cabin = buildCabin(bb);
-        cabin.scale.setScalar(0.88);
-        cabin.position.y = bb.mn[1] * 0.12;
+        const cabin = buildCabin(bb, { carId, hostName: mesh.name, fused: true });
         mesh.add(cabin);
         mesh.userData.wotanGlassCabin = true;
         done.cabins++;
@@ -2386,7 +2565,7 @@ function makeWotanGlass(THREE, ensureEnv) {
     }
     if (cabinHost && cabinBB && !cabinHost.userData.wotanGlassCabin) {
       try {
-        cabinHost.add(buildCabin(cabinBB));
+        cabinHost.add(buildCabin(cabinBB, { carId: wanted, hostName: cabinHost.name, fused: false }));
         cabinHost.userData.wotanGlassCabin = true;
         done.cabins++;
       } catch (e) { /* cosmetic: never break the car */ }
@@ -3489,4 +3668,4 @@ window.__wotanPlate = {
   detectPlateMount, PLATE_TYPES, drawPlateFace,
 };
 
-</script><script type="module" src="core.min.js?v=20261231plateslocal1glassgrad1exhaustmetal4glasstab2glassalpha1cockpit1glassangle2glassangle3"></script></body></html>
+</script><script type="module" src="core.min.js?v=20261231plateslocal1glassgrad1exhaustmetal4glasstab2glassalpha1cockpit1glassangle2glassangle3dr89cockpit1"></script></body></html>
