@@ -1739,7 +1739,9 @@
     return out;
   }
   /* COLLECTED-CARS (owner order 2026-12-30): a harvested victim's car
-     fills the COLLECTED CARS slots first (left slot first), generic for
+     fills the COLLECTED CARS slots first, CENTER slot first (owner order
+     2026-12-30: section centered, the first collected car of each DOOM
+     always in the middle of the 3, then left, then right), generic for
      ANY collector. Source of truth = recorded harvest
      (collectorHarvestsFor: backend getSoulCollectorState + seed cache),
      enriched by data/player_cars.json doomCollection (car label, plate,
@@ -1818,8 +1820,13 @@
     const featured = chosen.map((car, i) => ({ car: String(car || '').trim(), key: showcase[i] || '' }))
       .filter(f => f.car && !collectedLabels.has(f.car.toLowerCase()));
     const filled = Math.min(3, collected.length + featured.length);
+    /* Centered section: 1st harvest -> center slot, 2nd -> left, 3rd ->
+       right, so the first collected car never leaves the middle. */
+    const collectedBySlot = [null, null, null];
+    [1, 0, 2].forEach((slot, i) => { if (collected[i]) collectedBySlot[slot] = collected[i]; });
+    let featuredIdx = 0;
     const slots = [0, 1, 2].map(i => {
-      const got = collected[i];
+      const got = collectedBySlot[i];
       if (got) {
         const flag = got.countryCode
           ? `<img class="bv-collected-car-flag" src="https://flagcdn.com/w160/${esc(got.countryCode)}.png" alt="${esc(got.countryCode.toUpperCase())}" loading="lazy">`
@@ -1827,9 +1834,9 @@
         const plate = got.plate || got.victim.toUpperCase();
         const inner = `${got.image ? `<img class="bv-featured-car-img is-collected-car-img" src="${esc(got.image)}" alt="${esc(got.carLabel)}" loading="lazy">` : ''}<span class="bv-featured-car-name">${esc(got.carLabel)} · ${esc(plate)}</span><span class="bv-collected-car-owner">${flag}${got.trophies > 0 ? `<span class="bv-collected-car-trophies">🏆 ${got.trophies.toLocaleString('en-US')} TROPHIES</span>` : ''}</span>`;
         const video = collectedCarVideoFor(name, got.victim);
-        return `<div class="bv-featured-car-slot is-filled is-collected${video ? ' has-collected-video' : ''}" title="Collected car">${inner}${video ? collectedVideoOverlayHtml(video) : ''}</div>`;
+        return `<div class="bv-featured-car-slot is-filled is-collected${i === 1 ? ' is-center-slot' : ''}${video ? ' has-collected-video' : ''}" title="Collected car">${inner}${video ? collectedVideoOverlayHtml(video) : ''}</div>`;
       }
-      const feat = featured[i - collected.length];
+      const feat = featured[featuredIdx++];
       const car = feat ? feat.car : '';
       const key = feat ? feat.key : '';
       const src = key ? cachedMediaSrc(key) : '';

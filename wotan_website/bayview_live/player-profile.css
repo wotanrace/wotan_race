@@ -1338,6 +1338,8 @@ button.bv-featured-car-slot:hover .bv-featured-car-plus{color:#ff4b53}
 .bv-featured-car-empty{font:700 8.5px Orbitron,sans-serif;letter-spacing:.1em;color:#77809a}
 .bv-featured-car-img{width:100%;height:94px;object-fit:cover;border-radius:8px}
 .bv-featured-car-slot.is-collected{border-color:#7a1d22;background:linear-gradient(180deg,#1a0d12,#10131c);justify-content:flex-start}
+/* COLLECTED-CENTER (2026-12-30): first collected car pinned to the middle column of the 3 */
+.bv-featured-car-slot.is-collected.is-center-slot{grid-column:2}
 .bv-featured-car-img.is-collected-car-img{object-fit:cover}
 .bv-collected-car-owner{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:7px;width:100%;margin-top:auto;padding:6px 8px;border:1px solid #3a4256;border-radius:8px;background:#0b0e16}
 .bv-collected-car-flag{width:26px;height:18px;object-fit:cover;border-radius:3px;flex:0 0 auto}
