@@ -1722,8 +1722,47 @@ function makeWotanGlass(THREE, ensureEnv) {
     orangeBlack:  { top: [0.85, 0.30, 0.02], bot: [0.008, 0.004, 0.003], curve: 1.25, split: 0.45, env: 1.10, irid: 0.12 },
     silverBlack:  { top: [0.62, 0.66, 0.72], bot: [0.004, 0.005, 0.007], curve: 1.80, split: 0.34, env: 1.45, irid: 0.08 },
     cyanBlack:    { top: [0.02, 0.48, 0.55], bot: [0.003, 0.007, 0.009], curve: 0.70, split: 0.60, env: 1.15, irid: 0.22 },
+    /* GLASS tab only (owner order 2026-12-31): plain insulfilm and
+       direction/intensity fade variants, never in the per-car hash */
+    insulfilm:       { top: [0.012, 0.035, 0.055], bot: [0.002, 0.006, 0.010], curve: 1.0, split: 0.5, env: 1.0, irid: 0.12 },
+    redBlackReverse: { top: [0.004, 0.004, 0.007], bot: [0.62, 0.03, 0.04], curve: 1.35, split: 0.58, env: 1.10, irid: 0.14 },
+    greenBlackHard:  { top: [0.015, 0.42, 0.13], bot: [0.003, 0.006, 0.005], curve: 3.2, split: 0.72, env: 1.05, irid: 0.18 },
+    yellowSilverSoft:{ top: [1.00, 0.62, 0.05], bot: [0.52, 0.56, 0.62], curve: 0.55, split: 0.5, env: 1.25, irid: 0.10 },
   };
-  const PALETTE_NAMES = Object.keys(PALETTES);
+  const PALETTE_NAMES = ['redBlack', 'greenBlack', 'yellowSilver', 'blueBlack',
+    'purpleBlack', 'orangeBlack', 'silverBlack', 'cyanBlack'];
+  /* GLASS tab presets: a pick overrides the per-car palette on every
+     car (DEFAULTS + DOOM/custom, same scan path; the 700ms rescan
+     swaps materials live). AUTO keeps the per-car fade. Pick is saved
+     on this device only (localStorage wotanGlassV1). */
+  const GLASS_PRESETS = [
+    { id: 'auto', name: 'AUTO PER CAR', palette: null, top: 0xc3c9d1, bottom: 0x050505 },
+    { id: 'insulfilm', name: 'INSULFILM', palette: 'insulfilm', top: 0x14242e, bottom: 0x060e14 },
+    { id: 'red-black', name: 'RED / BLACK', palette: 'redBlack', top: 0xd41a20, bottom: 0x050505 },
+    { id: 'red-black-reverse', name: 'RED / BLACK REVERSE', palette: 'redBlackReverse', top: 0x050505, bottom: 0xd41a20 },
+    { id: 'green-black', name: 'GREEN / BLACK', palette: 'greenBlack', top: 0x1fae4f, bottom: 0x050505 },
+    { id: 'green-black-hard', name: 'GREEN / BLACK HARD FADE', palette: 'greenBlackHard', top: 0x1fae4f, bottom: 0x050505 },
+    { id: 'yellow-silver', name: 'YELLOW / SILVER', palette: 'yellowSilver', top: 0xffd400, bottom: 0xc3c9d1 },
+    { id: 'yellow-silver-soft', name: 'YELLOW / SILVER SOFT FADE', palette: 'yellowSilverSoft', top: 0xffd400, bottom: 0xc3c9d1 },
+    { id: 'blue-black', name: 'BLUE / BLACK', palette: 'blueBlack', top: 0x1a5fd4, bottom: 0x050505 },
+    { id: 'purple-black', name: 'PURPLE / BLACK', palette: 'purpleBlack', top: 0x8a2be2, bottom: 0x050505 },
+    { id: 'orange-black', name: 'ORANGE / BLACK', palette: 'orangeBlack', top: 0xe86a10, bottom: 0x050505 },
+    { id: 'silver-black', name: 'SILVER / BLACK', palette: 'silverBlack', top: 0xc3c9d1, bottom: 0x050505 },
+    { id: 'cyan-black', name: 'CYAN / BLACK', palette: 'cyanBlack', top: 0x12b5c9, bottom: 0x050505 },
+  ];
+  let glassPreset = GLASS_PRESETS[0];
+  try {
+    const saved = JSON.parse(localStorage.getItem('wotanGlassV1') || '{}');
+    const found = GLASS_PRESETS.find(p => p.id === saved.preset);
+    if (found) glassPreset = found;
+  } catch (e) { /* fresh / private mode: AUTO */ }
+  function setGlassPreset(id) {
+    const found = GLASS_PRESETS.find(p => p.id === id);
+    if (!found) return glassPreset.id;
+    glassPreset = found;
+    try { localStorage.setItem('wotanGlassV1', JSON.stringify({ preset: id })); } catch (e) { /* private mode */ }
+    return glassPreset.id;
+  }
   const CAR_PALETTE = {
     '240SX': 'blueBlack', '3000GT': 'purpleBlack', '350Z': 'orangeBlack',
     A3: 'silverBlack', CELICA: 'redBlack', CIVIC: 'greenBlack',
@@ -1738,6 +1777,7 @@ function makeWotanGlass(THREE, ensureEnv) {
     CORSA: 'greenBlack', PEUGOT106: 'yellowSilver', PEUGOT206: 'blueBlack',
   };
   function paletteFor(carId) {
+    if (glassPreset.palette) return glassPreset.palette;
     const id = String(carId || '').toUpperCase().replace(/_TUNED$/, '').trim();
     if (CAR_PALETTE[id]) return CAR_PALETTE[id];
     /* custom / DOOM COLLECTION / soul: stable hash of the id, so the
@@ -2246,7 +2286,8 @@ function makeWotanGlass(THREE, ensureEnv) {
     }
     return done;
   }
-  return { scanGlass, glassMaterial, classifyValues, tagMaterial, isGlassMat, groupStats, kindFor, buildCabin, paletteFor, PALETTES, CAR_PALETTE, carIdFromDom, resolveCarId };
+  return { scanGlass, glassMaterial, classifyValues, tagMaterial, isGlassMat, groupStats, kindFor, buildCabin, paletteFor, PALETTES, CAR_PALETTE, carIdFromDom, resolveCarId,
+    glassPresets: GLASS_PRESETS, setGlassPreset, glassPreset: () => glassPreset.id };
 }
 
 const wotanGlass = makeWotanGlass(THREE, ensureEnv);
@@ -2286,8 +2327,7 @@ if (typeof wotanGlassPrevAdd === 'function') {
   };
 }
 setInterval(() => { for (const sc of wotanGlassScenes) wotanGlassScanAll(sc); }, 700);
-window.__wotanGlass = { stats: () => wotanGlassStats, rescan: () => { for (const sc of wotanGlassScenes) wotanGlassScanAll(sc); return wotanGlassStats; }, paletteFor: (id) => wotanGlass.paletteFor(id) };
-
+window.__wotanGlass = { stats: () => wotanGlassStats, rescan: () => { for (const sc of wotanGlassScenes) wotanGlassScanAll(sc); return wotanGlassStats; }, paletteFor: (id) => wotanGlass.paletteFor(id),
   presets: wotanGlass.glassPresets.map(p => p.id),
   preset: () => wotanGlass.glassPreset(),
   setPreset: (id) => wotanGlass.setGlassPreset(id) };
@@ -3342,4 +3382,4 @@ window.__wotanPlate = {
   detectPlateMount, PLATE_TYPES, drawPlateFace,
 };
 
-</script><script type="module" src="core.min.js?v=20261231plateslocal1glassgrad1exhaustmetal4glasstab1"></script></body></html>
+</script><script type="module" src="core.min.js?v=20261231plateslocal1glassgrad1exhaustmetal4glasstab2"></script></body></html>
