@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T13:23:26.124921+00:00",
+  "updatedAt": "2026-12-31T13:34:18.005710+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -18039,6 +18039,72 @@
         },
         "you_coming": {
           "nickname": "You_coming"
+        },
+        "1nfernal": {
+          "nickname": "1nfernal"
+        },
+        "35ahmet35": {
+          "nickname": "35ahmet35"
+        },
+        "ad6974": {
+          "nickname": "AD6974"
+        },
+        "adamczol": {
+          "nickname": "Adamczol"
+        },
+        "ahmmad": {
+          "nickname": "ahmmad"
+        },
+        "altaire": {
+          "nickname": "Altaire"
+        },
+        "aviransr": {
+          "nickname": "Aviransr"
+        },
+        "ballsacxk": {
+          "nickname": "ballsacxk"
+        },
+        "blonger": {
+          "nickname": "Blonger"
+        },
+        "brk31": {
+          "nickname": "brk31"
+        },
+        "comet_6": {
+          "nickname": "Comet_6"
+        },
+        "gery86": {
+          "nickname": "gery86"
+        },
+        "h4m0uda": {
+          "nickname": "h4m0uda"
+        },
+        "i_mahatma_i": {
+          "nickname": "I_Mahatma_I"
+        },
+        "kilcekru": {
+          "nickname": "Kilcekru"
+        },
+        "kokoa": {
+          "nickname": "Kokoa"
+        },
+        "mafijox": {
+          "nickname": "Mafijox"
+        },
+        "mishaka": {
+          "nickname": "Mishaka"
+        },
+        "mt_obala": {
+          "nickname": "mt_obala"
+        },
+        "skabloi": {
+          "nickname": "skabloi"
+        },
+        "ton_4": {
+          "nickname": "ton_4"
+        },
+        "yourmatthewball": {
+          "nickname": "YourMatthewBall"
         }
       }
     },
@@ -18166,6 +18232,9 @@
         },
         "shouko": {
           "nickname": "Shouko"
+        },
+        "1nfernal": {
+          "nickname": "1nfernal"
         }
       }
     },
