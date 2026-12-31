@@ -1901,22 +1901,24 @@ function makeWotanGlass(THREE, ensureEnv) {
          Escalade white solid): film alpha lower still and the
          reflection wash cut below, so the cabin reads through
          the gradient at EVERY angle, never a solid pane. */
+      /* glassangle3 (reposicao2): film, never paint - alpha down
+         again so stacked panes + cabin read as tint over interior */
       const cfg = {
-        windshield: { opacity: 0.15, aTop: 0.18, aBot: 0.07 },
-        side:       { opacity: 0.20, aTop: 0.24, aBot: 0.11 },
-        rear:       { opacity: 0.22, aTop: 0.26, aBot: 0.13 },
+        windshield: { opacity: 0.13, aTop: 0.15, aBot: 0.06 },
+        side:       { opacity: 0.16, aTop: 0.17, aBot: 0.08 },
+        rear:       { opacity: 0.18, aTop: 0.19, aBot: 0.09 },
       }[kind];
       const pal = PALETTES[palName];
       mat = new THREE.MeshPhysicalMaterial({
-        color: 0xffffff, metalness: 0, roughness: 0.045,
+        color: 0xffffff, metalness: 0, roughness: 0.08,
         transparent: true, opacity: cfg.opacity, depthWrite: false,
-        clearcoat: 0.65, clearcoatRoughness: 0.06,
-        ior: 1.52, specularIntensity: 0.70,
-        iridescence: pal.irid, iridescenceIOR: 1.3,
+        clearcoat: 0.45, clearcoatRoughness: 0.08,
+        ior: 1.52, specularIntensity: 0.50,
+        iridescence: pal.irid * 0.5, iridescenceIOR: 1.3,
         envMap: ensureEnv ? ensureEnv() : null,
-        /* glassangle2: env x.55 - full env + clearcoat was the
-           white/solid wash at grazing angles (Escalade silver) */
-        envMapIntensity: pal.env * 0.55,
+        /* glassangle3: env x.35 - reflection wash was still
+           erasing the cabin at angle (Escalade white solid) */
+        envMapIntensity: pal.env * 0.35,
         side: THREE.DoubleSide,
       });
       mat.userData.wotanGlassPalette = palName;
@@ -1939,22 +1941,25 @@ function makeWotanGlass(THREE, ensureEnv) {
              float wgT = clamp(vWgFade, 0.0, 1.0);
              float wgFade = pow(smoothstep(0.0, 1.0, wgT), uWgCurve);
              wgFade = mix(wgFade, smoothstep(uWgSplit - 0.28, uWgSplit + 0.28, wgT), 0.45);
-             diffuseColor.rgb = mix(uWgBot, uWgTop, wgFade);
+             /* glassangle3: tint x.62 - saturated top colour as lit
+                diffuse read as solid paint over the dark cabin;
+                hue + fade direction unchanged */
+             diffuseColor.rgb = mix(uWgBot, uWgTop, wgFade) * 0.62;
              diffuseColor.a = mix(uWgAlpha.x, uWgAlpha.y, wgFade);
              vec3 wgV = normalize(vViewPosition);
              float wgNdv = clamp(dot(normalize(normal), wgV), 0.0, 1.0);
              float wgFres = pow(1.0 - wgNdv, 3.0);
              /* glassangle2: grazing fresnel is a sheen, never a
                 solid mirror - cap .45, weight .35 */
-             diffuseColor.a = mix(diffuseColor.a, 0.45, wgFres * 0.35);
-             diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.15 + vec3(0.01), wgFres * 0.25);
+             diffuseColor.a = mix(diffuseColor.a, 0.32, wgFres * 0.22);
+             diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.08 + vec3(0.005), wgFres * 0.18);
              /* far pane seen through the cabin is a backface: keep
                 it a faint depth cue only, never a second solid
                 layer stacking over the near pane (glassalpha1) */
-             if (!gl_FrontFacing) diffuseColor.a *= 0.18; /* glassangle2 */
+             if (!gl_FrontFacing) diffuseColor.a *= 0.10; /* glassangle3 */
            }`);
       };
-      mat.customProgramCacheKey = () => 'wotan-glass-angle2-' + palName;
+      mat.customProgramCacheKey = () => 'wotan-glass-angle3-' + palName;
     }
     mat.userData.wotanGlassAll = kind;
     mats[key] = mat;
@@ -2042,11 +2047,13 @@ function makeWotanGlass(THREE, ensureEnv) {
     const M = (c, r, m, e, ei) => new THREE.MeshStandardMaterial({
       color: c, roughness: r, metalness: m || 0,
       emissive: e || 0x000000, emissiveIntensity: ei || 0 });
-    const leather = M(0x1d2026, 0.58, 0.02);
-    const fabric  = M(0x252a33, 0.96, 0);
-    const fabric2 = M(0x22262e, 0.96, 0);
-    const dash    = M(0x1a1d22, 0.72, 0.02);
-    const carpet  = M(0x131519, 1.0, 0);
+    /* glassangle3: cabin tones lifted so seats/dash read as
+       interior through the film instead of one black mass */
+    const leather = M(0x2e333d, 0.58, 0.02);
+    const fabric  = M(0x39404c, 0.96, 0);
+    const fabric2 = M(0x323945, 0.96, 0);
+    const dash    = M(0x292e36, 0.72, 0.02);
+    const carpet  = M(0x1e2128, 1.0, 0);
     const silver  = M(0xb9c1cc, 0.32, 0.92);
     const stitch  = M(0x6b7688, 0.8, 0);
     const gaugeF  = M(0x0b0d10, 0.4, 0.1, 0xff7a1a, 0.55);
@@ -3482,4 +3489,4 @@ window.__wotanPlate = {
   detectPlateMount, PLATE_TYPES, drawPlateFace,
 };
 
-</script><script type="module" src="core.min.js?v=20261231plateslocal1glassgrad1exhaustmetal4glasstab2glassalpha1cockpit1glassangle2"></script></body></html>
+</script><script type="module" src="core.min.js?v=20261231plateslocal1glassgrad1exhaustmetal4glasstab2glassalpha1cockpit1glassangle2glassangle3"></script></body></html>
