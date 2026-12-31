@@ -1805,3 +1805,14 @@ button.bv-featured-car-slot:hover .bv-featured-car-plus{color:#ff4b53}
 @media(max-width:860px){.bv-car-records-layout.is-loading-3d{grid-template-rows:minmax(0,1fr)}.bv-car-records-layout.is-loading-3d .bv-car-records-stage{height:auto;min-height:0}}
 
 .bv-car-records-poster{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover;background:#020304;pointer-events:none}
+/* CAR RECORDS frame = profile popup frame exactly (owner 2026-12-30):
+   same width/height/max-height and modal padding, PC and mobile, in
+   every state (loading, no-3D, has-3D). Scoped to the car modal only;
+   other .bv-profile-data-dialog modals keep their size. */
+#bvCarRankingModal{padding:20px}
+#bvCarRankingModal .bv-profile-data-dialog{width:min(1400px,96vw);height:min(790px,92vh);max-height:min(850px,92vh)}
+#bvCarRankingModal .bv-profile-data-body{flex:1 1 auto;min-height:0}
+#bvCarRankingModal .bv-profile-data-table-wrap thead th{color:#fff}
+.bv-car-ranking-flag{display:inline-flex;margin-right:6px;vertical-align:-2px}
+.bv-car-ranking-flag img{display:block;width:18px;height:13px;border-radius:2px;object-fit:cover}
+@media(max-width:640px){#bvCarRankingModal{padding:7px}#bvCarRankingModal .bv-profile-data-dialog{width:100%;height:95vh;max-height:95vh}}

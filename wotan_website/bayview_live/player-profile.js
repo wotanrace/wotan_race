@@ -4786,9 +4786,21 @@
         const body = modal.querySelector('.bv-profile-data-body');
         const noteBest = (timeRows[0] && timeRows[0].time)
           || ((car && car.bestTime && !matchExcommunicado(car.bestDriver || car.recordHolder || '')) ? car.bestTime : '—');
+        const carFlagHtml = row => {
+          let prof = {};
+          try { prof = (provider && provider.getProfile && provider.getProfile(row.nickname || row.winner || '')) || {}; } catch (_) {}
+          const country = row.country || row.nationality || prof.nationality || '';
+          let code = String(row.countryCode || prof.countryCode || '').trim().toLowerCase();
+          if (!/^[a-z]{2}$/.test(code) && window.WotanApp && window.WotanApp.resolveCountryCode) {
+            code = String(window.WotanApp.resolveCountryCode(country) || '').trim().toLowerCase();
+          }
+          if (!/^[a-z]{2}$/.test(code)) return '';
+          const label = country || code.toUpperCase();
+          return `<span class="bv-car-ranking-flag" title="${esc(label)}"><img src="https://flagcdn.com/w40/${esc(code)}.png" alt="${esc(label)} flag" loading="lazy" onerror="this.parentElement.remove()"></span>`;
+        };
         const renderCarRows = mode => {
           const rows = mode === 'wins' ? winsRows : timeRows;
-          body.innerHTML = rows.length ? `<div class="bv-profile-data-table-wrap"><table><thead><tr><th>#</th><th>DRIVER</th><th>${mode === 'wins' ? 'WINS' : 'BEST TIME'}</th><th>${mode === 'wins' ? 'BEST TIME' : 'COUNTRY'}</th></tr></thead><tbody>${rows.map((row,index)=>`<tr><td>${index+1}</td><td><button type="button" class="bv-profile-ranking-player" data-player-profile="${esc(row.nickname || row.winner || '')}">${esc(row.nickname || row.winner || '')}</button>${row.excommunicadoReset ? ' <span class="bv-excom-race-tag">BANNED · ANNULLED</span>' : ''}</td><td>${mode === 'wins' ? Number(row.wins || 0).toLocaleString() : esc(row.time)}</td><td>${mode === 'wins' ? esc(row.bestTime || row.time || '—') : esc(row.country || '—')}</td></tr>`).join('')}</tbody></table></div><p class="bv-profile-data-note">Car rank #${car.rank || '—'} · ${Number(car.totalWins || 0).toLocaleString()} wins · overall best ${esc(noteBest)}.</p>` : `<p class="bv-profile-data-empty">No ${mode === 'wins' ? 'wins' : 'recorded times'} for this car yet.</p>`;
+          body.innerHTML = rows.length ? `<div class="bv-profile-data-table-wrap"><table><thead><tr><th>#</th><th>DRIVER</th><th>${mode === 'wins' ? 'WINS' : 'BEST TIME'}</th><th>${mode === 'wins' ? 'BEST TIME' : 'COUNTRY'}</th></tr></thead><tbody>${rows.map((row,index)=>`<tr><td>${index+1}</td><td>${carFlagHtml(row)}<button type="button" class="bv-profile-ranking-player" data-player-profile="${esc(row.nickname || row.winner || '')}">${esc(row.nickname || row.winner || '')}</button>${row.excommunicadoReset ? ' <span class="bv-excom-race-tag">BANNED · ANNULLED</span>' : ''}</td><td>${mode === 'wins' ? Number(row.wins || 0).toLocaleString() : esc(row.time)}</td><td>${mode === 'wins' ? esc(row.bestTime || row.time || '—') : esc(row.country || '—')}</td></tr>`).join('')}</tbody></table></div><p class="bv-profile-data-note">Car rank #${car.rank || '—'} · ${Number(car.totalWins || 0).toLocaleString()} wins · overall best ${esc(noteBest)}.</p>` : `<p class="bv-profile-data-empty">No ${mode === 'wins' ? 'wins' : 'recorded times'} for this car yet.</p>`;
         };
         renderCarRows('wins');
         modal.querySelectorAll('[data-car-ranking]').forEach(button => button.addEventListener('click', () => { modal.querySelectorAll('[data-car-ranking]').forEach(tab => tab.classList.toggle('active', tab === button)); renderCarRows(button.dataset.carRanking); }));
