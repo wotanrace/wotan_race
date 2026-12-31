@@ -534,6 +534,234 @@
     }, 30000);
   }
 
+
+  // ===== Internal profile popup (20261231profpop1) =====
+  // Owner order 2026-12-31: after login, PROFILE is ALWAYS an overlay popup
+  // over the current page (login-popup frame 1400x850), never a navigation.
+  // Strategy: same-origin iframe of the real /profile/ page, so every tab /
+  // function (friends, soul collector, settings, avatar, garage...) is the
+  // complete current one with zero porting/duplication. The EXTERNAL player
+  // profile (bayview_live/player-profile.js, other racers) is untouched;
+  // only links that point at the OWN /profile/ are intercepted.
+  const PROFPOP_TABS = ['info', 'spotify', 'garage', 'carcards', 'avatar',
+    'tuning', 'doom', 'friends', 'soul-collector', 'notifications', 'photos'];
+  let profPopSavedScroll = 0;
+  let profPopPrevOverflow = '';
+  let profPopSuppressPop = false;
+  let profPopLoginWatch = null;
+
+  function profPopNormalizeTab(raw) {
+    let tab = String(raw || '').replace(/^#/, '').trim().toLowerCase();
+    if (tab === 'settings' || tab === 'profile' || tab === '1') tab = 'info';
+    if (tab === 'soul' || tab === 'soulcollector') tab = 'soul-collector';
+    return PROFPOP_TABS.includes(tab) ? tab : '';
+  }
+  function profPopIsFrame() {
+    return /[?&]profpop=1(?:&|$)/.test(String(window.location.search || ''));
+  }
+  function profPopOverlayEl() { return document.getElementById('wotanProfPopOverlay'); }
+  function profPopIsOpen() {
+    const o = profPopOverlayEl();
+    return Boolean(o && !o.hidden);
+  }
+  function profPopEnsureStyles() {
+    if (document.getElementById('wotanProfPopStyle')) return;
+    const style = document.createElement('style');
+    style.id = 'wotanProfPopStyle';
+    style.textContent = `
+      .wotan-profpop-overlay{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.78);backdrop-filter:blur(6px)}
+      .wotan-profpop-overlay[hidden]{display:none!important}
+      .wotan-profpop-frame{box-sizing:border-box;position:relative;width:min(1400px,96vw);max-width:1400px;height:min(850px,92vh);max-height:min(850px,92vh);border:1px solid #383b46;border-radius:14px;background:#111217;box-shadow:0 24px 80px rgba(0,0,0,.7);overflow:hidden}
+      .wotan-profpop-frame iframe{display:block;width:100%;height:100%;border:0;background:#111217}
+      .wotan-profpop-close{position:absolute;top:10px;right:10px;z-index:2;width:40px;height:40px;border:1px solid rgba(255,255,255,.28);border-radius:10px;background:rgba(10,12,16,.88);color:#fff;font-size:22px;line-height:1;cursor:pointer}
+      .wotan-profpop-close:hover{border-color:#39ff14;color:#39ff14}
+      @media(max-width:640px){.wotan-profpop-overlay{padding:7px}.wotan-profpop-frame{width:100%;max-width:100%;height:min(850px,95vh);max-height:95vh}}
+    `;
+    (document.head || document.documentElement).appendChild(style);
+  }
+  function profPopSwitchTab(tab) {
+    tab = profPopNormalizeTab(tab);
+    if (!tab) return;
+    const frame = document.getElementById('wotanProfPopFrame');
+    const win = frame && frame.contentWindow;
+    if (!win) return;
+    try {
+      const doc = win.document;
+      const btn = doc.querySelector('[data-prof-tab="' + tab + '"]');
+      if (btn) { btn.click(); return; }
+      // Hash-only tabs (soul-collector/doom/photos): vault reads the hash
+      // on load only. NOTE data-altar-open-tab enters the altar fullscreen,
+      // it does not switch tabs, so never click it for #soul-collector.
+      if (String(win.location.hash || '') !== '#' + tab) {
+        frame.src = '/profile/?profpop=1#' + tab;
+      }
+    } catch (_) {
+      frame.src = '/profile/?profpop=1#' + tab;
+    }
+  }
+  function profPopWireFrame(frame) {
+    frame.addEventListener('load', () => {
+      try {
+        const win = frame.contentWindow;
+        const doc = win.document;
+        if (!/\/profile(?:\/index\.html)?\/?$/.test(win.location.pathname)) return;
+        // Clean frame: hide the duplicated site nav inside the popup only.
+        // All profile content/tabs stay.
+        const st = doc.createElement('style');
+        st.textContent = '.top-nav,#wotanGlobalFixedNav,.wotan-nav-spacer{display:none!important}';
+        (doc.head || doc.documentElement).appendChild(st);
+        doc.addEventListener('click', event => {
+          const a = event.target && event.target.closest ? event.target.closest('a[href]') : null;
+          if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
+          let url;
+          try { url = new URL(a.getAttribute('href'), win.location.href); } catch (_) { return; }
+          if (url.origin !== window.location.origin) return;
+          if (/^\/profile(?:\/index\.html)?\/?$/.test(url.pathname)) {
+            event.preventDefault();
+            profPopSwitchTab(url.hash);
+            return;
+          }
+          // Leaving the profile (inventory, garage...): close the popup and
+          // navigate the real page, never trap the destination in the frame.
+          event.preventDefault();
+          profPopClose();
+          window.location.href = url.pathname + url.search + url.hash;
+        }, true);
+        doc.addEventListener('keydown', event => {
+          if (event.key === 'Escape') { event.preventDefault(); profPopClose(); }
+          else if (event.key === 'F1') { event.preventDefault(); profPopClose(); }
+          else if (event.key === 'F4') { event.preventDefault(); profPopSwitchTab('friends'); }
+        }, true);
+      } catch (_) { /* same-origin expected; never break the host page */ }
+    });
+  }
+  function profPopEnsureOverlay() {
+    profPopEnsureStyles();
+    let overlay = profPopOverlayEl();
+    if (overlay) return overlay;
+    overlay = document.createElement('div');
+    overlay.id = 'wotanProfPopOverlay';
+    overlay.className = 'wotan-profpop-overlay';
+    overlay.hidden = true;
+    overlay.innerHTML =
+      '<div class="wotan-profpop-frame" role="dialog" aria-modal="true" aria-label="Pilot Profile">' +
+      '<button type="button" class="wotan-profpop-close" aria-label="Close profile">&times;</button>' +
+      '<iframe id="wotanProfPopFrame" title="Pilot Profile" allowfullscreen></iframe></div>';
+    overlay.addEventListener('click', event => {
+      if (event.target === overlay) profPopClose();
+    });
+    overlay.querySelector('.wotan-profpop-close')
+      .addEventListener('click', () => profPopClose());
+    profPopWireFrame(overlay.querySelector('#wotanProfPopFrame'));
+    document.body.appendChild(overlay);
+    return overlay;
+  }
+  function profPopWatchLogin(tab) {
+    if (profPopLoginWatch) return;
+    const started = Date.now();
+    profPopLoginWatch = setInterval(() => {
+      if (readSession()) {
+        clearInterval(profPopLoginWatch); profPopLoginWatch = null;
+        profPopOpen(tab);
+      } else if (Date.now() - started > 5 * 60 * 1000) {
+        clearInterval(profPopLoginWatch); profPopLoginWatch = null;
+      }
+    }, 500);
+  }
+  function profPopOpen(rawTab) {
+    const tab = profPopNormalizeTab(rawTab);
+    if (profPopIsFrame()) { profPopSwitchTab(tab); return true; }
+    if (!readSession()) {
+      // Logged out: the current login popup (loginpop4), then the profile
+      // popup opens by itself once the session exists.
+      profPopWatchLogin(tab);
+      fkeysRequireLogin('Sign in to open your profile.');
+      return false;
+    }
+    const overlay = profPopEnsureOverlay();
+    const frame = document.getElementById('wotanProfPopFrame');
+    const wanted = '/profile/?profpop=1' + (tab ? '#' + tab : '');
+    if (!profPopIsOpen()) {
+      profPopSavedScroll = window.scrollY || window.pageYOffset || 0;
+      profPopPrevOverflow = document.body.style.overflow || '';
+      document.body.style.overflow = 'hidden';
+      overlay.hidden = false;
+      try {
+        if (!window.history.state || !window.history.state.wotanProfPop) {
+          window.history.pushState({ wotanProfPop: 1 }, '', window.location.href);
+        }
+      } catch (_) {}
+    }
+    let loaded = '';
+    try { loaded = frame.contentWindow.location.pathname + frame.contentWindow.location.search; } catch (_) {}
+    if (loaded !== '/profile/?profpop=1') frame.src = wanted;
+    else if (tab) profPopSwitchTab(tab);
+    const closeBtn = overlay.querySelector('.wotan-profpop-close');
+    if (closeBtn) closeBtn.focus();
+    return true;
+  }
+  function profPopClose(fromPopState) {
+    const overlay = profPopOverlayEl();
+    if (!overlay || overlay.hidden) return;
+    overlay.hidden = true;
+    document.body.style.overflow = profPopPrevOverflow;
+    window.scrollTo(0, profPopSavedScroll);
+    if (!fromPopState) {
+      try {
+        if (window.history.state && window.history.state.wotanProfPop) {
+          profPopSuppressPop = true;
+          window.history.back();
+        }
+      } catch (_) {}
+    }
+  }
+  function profPopInit() {
+    if (window.__wotanProfPopBound) return;
+    window.__wotanProfPopBound = true;
+    window.WotanProfilePopup = { open: profPopOpen, close: profPopClose, isOpen: profPopIsOpen };
+    if (profPopIsFrame()) return; // inside the popup: real page, no nesting
+    // Deep link /profile/#tab: land on the home base with the popup open;
+    // closing returns to that base, no reload of the profile as a page.
+    if (fkeysIsProfile()) {
+      const tab = profPopNormalizeTab(window.location.hash);
+      window.location.replace('/bayview_live/?profpop=' + (tab || '1'));
+      return;
+    }
+    // Auto-open intent (?profpop=tab) from the deep-link redirect.
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.has('profpop')) {
+        const tab = profPopNormalizeTab(params.get('profpop'));
+        params.delete('profpop');
+        const qs = params.toString();
+        window.history.replaceState(null, '',
+          window.location.pathname + (qs ? '?' + qs : '') + window.location.hash);
+        setTimeout(() => profPopOpen(tab), 60);
+      }
+    } catch (_) {}
+    window.addEventListener('popstate', () => {
+      if (profPopSuppressPop) { profPopSuppressPop = false; return; }
+      if (profPopIsOpen()) profPopClose(true);
+    });
+    // Every internal trigger: any link to the OWN /profile/ (nav PROFILE
+    // dot/avatar/nick, /profile/#friends|soul|settings..., OPEN PROFILE
+    // PAGE inside the external popup). Other racers' profiles never match
+    // this path, so the external popup opens exactly as before.
+    document.addEventListener('click', event => {
+      if (event.defaultPrevented || event.button !== 0 ||
+          event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+      const a = event.target && event.target.closest ? event.target.closest('a[href]') : null;
+      if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
+      let url;
+      try { url = new URL(a.getAttribute('href'), window.location.href); } catch (_) { return; }
+      if (url.origin !== window.location.origin) return;
+      if (!/^\/profile(?:\/index\.html)?\/?$/.test(url.pathname)) return;
+      event.preventDefault();
+      event.stopPropagation();
+      profPopOpen(url.hash);
+    }, true);
+  }
+
   // ===== F1-F12 shortcuts (20261230fkeys1) =====
   const FKEYS_INTENT_KEY = 'wotan_fkeys_intent_v1';
   const FKEYS_LABELS = [
@@ -681,6 +909,12 @@
   function fkeysHandle(event) {
     const key = String(event.key || '');
     if (key === 'Escape') {
+      if (profPopIsOpen()) {
+        event.preventDefault();
+        event.stopPropagation();
+        profPopClose();
+        return;
+      }
       if (!fkeysOverlayOpen()) return;
       event.preventDefault();
       event.stopPropagation();
@@ -696,8 +930,8 @@
     const loggedIn = fkeysLoggedIn();
     switch (key) {
       case 'F1':
-        if (loggedIn) fkeysGo('/profile/');
-        else fkeysRequireLogin('Sign in to open your profile.');
+        if (profPopIsOpen()) profPopClose();
+        else profPopOpen('');
         break;
       case 'F2':
         if (loggedIn) fkeysGo('/garage/');
@@ -708,12 +942,7 @@
         else { fkeysSetIntent('search'); fkeysGo('/bayview_live/'); }
         break;
       case 'F4':
-        if (!loggedIn) { fkeysRequireLogin('Sign in to open your friends.'); break; }
-        if (fkeysIsProfile()) {
-          const tab = document.querySelector('[data-prof-tab="friends"]');
-          if (tab) tab.click();
-          else window.location.hash = 'friends';
-        } else fkeysGo('/profile/#friends');
+        profPopOpen('friends');
         break;
       case 'F5':
         if (typeof window.__wotanRefreshLive === 'function') {
@@ -749,6 +978,7 @@
     }
   }
   function initFKeys() {
+    profPopInit();
     if (window.__wotanFKeysBound) return;
     window.__wotanFKeysBound = true;
     window.addEventListener('keydown', fkeysHandle, true);
