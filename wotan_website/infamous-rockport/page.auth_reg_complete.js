@@ -119,7 +119,7 @@
         const hint = document.createElement('p');
         hint.id = 'authOauthHint';
         hint.className = 'auth-oauth-hint';
-        hint.textContent = 'New Google/GitHub pilots complete Nickname, Nationality & Car right after sign-in (Discord optional).';
+        hint.textContent = 'New Google pilots complete Nickname, Nationality & Car right after sign-in (Discord optional).';
         providerStack.insertAdjacentElement('afterend', hint);
       }
 
@@ -209,9 +209,7 @@
         }
       };
       const gBtn = document.getElementById('authGoogleDriveBtn');
-      const ghBtn = document.getElementById('authGithubBtn');
       if (gBtn) gBtn.addEventListener('click', stashDraft, true);
-      if (ghBtn) ghBtn.addEventListener('click', stashDraft, true);
 
       authForm.addEventListener('submit', async ev => {
         const isReg = Boolean(tabReg && tabReg.classList.contains('active'));
