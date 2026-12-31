@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T13:45:22.753296+00:00",
+  "updatedAt": "2026-12-31T13:55:53.227881+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -18147,6 +18147,63 @@
         },
         "sxlolikas": {
           "nickname": "SXLolikas"
+        },
+        "1ronmoon": {
+          "nickname": "1ronmoon"
+        },
+        "alfarome": {
+          "nickname": "alfarome"
+        },
+        "alias13": {
+          "nickname": "Alias13"
+        },
+        "andrei8164": {
+          "nickname": "Andrei8164"
+        },
+        "birakma": {
+          "nickname": "BIRAKMA"
+        },
+        "cope585": {
+          "nickname": "COPE585"
+        },
+        "dalsa": {
+          "nickname": "DALSA"
+        },
+        "de420": {
+          "nickname": "DE420"
+        },
+        "defook": {
+          "nickname": "Defook"
+        },
+        "fabiobw": {
+          "nickname": "FabioBw"
+        },
+        "gilermo": {
+          "nickname": "GILERMO"
+        },
+        "gt0": {
+          "nickname": "GT0"
+        },
+        "hidoep_jokowi": {
+          "nickname": "HIDOEP_JOKOWI"
+        },
+        "karibe": {
+          "nickname": "KARIBE"
+        },
+        "limj": {
+          "nickname": "LIMJ"
+        },
+        "mejiro_bright": {
+          "nickname": "Mejiro_Bright"
+        },
+        "nazgun": {
+          "nickname": "Nazgun"
+        },
+        "saiber5": {
+          "nickname": "saiber5"
+        },
+        "seb3079": {
+          "nickname": "Seb3079"
         }
       }
     },
@@ -18277,6 +18334,12 @@
         },
         "1nfernal": {
           "nickname": "1nfernal"
+        },
+        "nbzr": {
+          "nickname": "NbZr"
+        },
+        "titan69": {
+          "nickname": "Titan69"
         }
       }
     },
