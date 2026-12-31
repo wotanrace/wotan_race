@@ -1702,7 +1702,7 @@ setInterval(exhaustRescanAll, 700);
 window.__wotanExhaust = { stats: () => ({ done: exhaustDone }),
   apply: exhaustScan, rescan: exhaustRescanAll };
 
-/* WOTAN RACE window glass ALL CARS unified (lotes A-H+I-P+Q-Z/numeric+GLB extras) - owner order 2026-12-31: PS5 insulfilm, rear line, never solid. Scope WINDOW GLASS ONLY; paint/headlights/plates/exhaust untouched. Cause: WINDSHIELD+WINDOWMASK+texture-less banner share one solid glass material; rear banner = line. Fix transparent MeshPhysicalMaterial insulfilm, fresnel cap .90, frit borders (GTO/SKYLINE combined-pane guards), banner hide, dark cabin. */
+/* WOTAN RACE window glass ALL CARS - owner order 2026-12-31 15:08: DIFFERENT glass materials, DIFFERENT gradient fades per car (red to black, green to black, yellow to silver, blue/purple/orange/silver to black), latest-gen transparency. Deterministic per car id (same car = same fade, never random per load); custom/soul ids hash to a palette. Scope WINDOW GLASS ONLY; paint/headlights/plates/exhaust untouched. Transparent MeshPhysicalMaterial insulfilm, gradient baked as aWgFade vertex attribute over the glass bbox height, fresnel cap .90, frit borders, banner hide, dark cabin, never solid. */
 function makeWotanGlass(THREE, ensureEnv) {
   const CARS = /^(240SX|3000GT|350Z|A3|CELICA|CIVIC|COROLLA|ECLIPSE|ESCALADE|FOCUS|G35|GOLF|GTO|HUMMER|IMPREZAWRX|IS300|LANCEREVO8|MIATA|MUSTANGGT|NAVIGATOR|PEUGOT|RSX|RX7|RX8|SENTRA|SKYLINE|SUPRA|TIBURON|TT|S2000|CORSA|PEUGOT106|PEUGOT206)(_|$)/;
   const CARSET = new Set('240SX 3000GT 350Z A3 CELICA CIVIC COROLLA ECLIPSE ESCALADE FOCUS G35 GOLF GTO HUMMER IMPREZAWRX IS300 LANCEREVO8 MIATA MUSTANGGT NAVIGATOR PEUGOT RSX RX7 RX8 SENTRA SKYLINE SUPRA TIBURON TT S2000 CORSA PEUGOT106 PEUGOT206'.split(' '));
@@ -1710,6 +1710,97 @@ function makeWotanGlass(THREE, ensureEnv) {
      in a multi-car scene (supervisor scope-leak fix, lote3) */
   const OTHER = /^$/;
   const mats = {};
+  /* gradient fades: top colour -> bottom colour over pane height.
+     curve/split differ per palette so the fades themselves differ,
+     not only the hues. alphaTop/alphaBot scale the insulfilm. */
+  const PALETTES = {
+    redBlack:     { top: [0.62, 0.03, 0.04], bot: [0.004, 0.004, 0.007], curve: 1.35, split: 0.42, env: 1.10, irid: 0.14 },
+    greenBlack:   { top: [0.015, 0.42, 0.13], bot: [0.003, 0.006, 0.005], curve: 0.80, split: 0.55, env: 1.05, irid: 0.18 },
+    yellowSilver: { top: [1.00, 0.62, 0.05], bot: [0.52, 0.56, 0.62], curve: 1.10, split: 0.48, env: 1.35, irid: 0.10 },
+    blueBlack:    { top: [0.02, 0.16, 0.62], bot: [0.003, 0.004, 0.010], curve: 1.60, split: 0.38, env: 1.12, irid: 0.20 },
+    purpleBlack:  { top: [0.34, 0.05, 0.55], bot: [0.006, 0.003, 0.010], curve: 0.95, split: 0.50, env: 1.08, irid: 0.24 },
+    orangeBlack:  { top: [0.85, 0.30, 0.02], bot: [0.008, 0.004, 0.003], curve: 1.25, split: 0.45, env: 1.10, irid: 0.12 },
+    silverBlack:  { top: [0.62, 0.66, 0.72], bot: [0.004, 0.005, 0.007], curve: 1.80, split: 0.34, env: 1.45, irid: 0.08 },
+    cyanBlack:    { top: [0.02, 0.48, 0.55], bot: [0.003, 0.007, 0.009], curve: 0.70, split: 0.60, env: 1.15, irid: 0.22 },
+  };
+  const PALETTE_NAMES = Object.keys(PALETTES);
+  const CAR_PALETTE = {
+    '240SX': 'blueBlack', '3000GT': 'purpleBlack', '350Z': 'orangeBlack',
+    A3: 'silverBlack', CELICA: 'redBlack', CIVIC: 'greenBlack',
+    COROLLA: 'silverBlack', ECLIPSE: 'purpleBlack', ESCALADE: 'silverBlack',
+    FOCUS: 'blueBlack', G35: 'purpleBlack', GOLF: 'greenBlack',
+    GTO: 'orangeBlack', HUMMER: 'greenBlack', IMPREZAWRX: 'blueBlack',
+    IS300: 'silverBlack', LANCEREVO8: 'redBlack', MIATA: 'yellowSilver',
+    MUSTANGGT: 'redBlack', NAVIGATOR: 'silverBlack', PEUGOT: 'blueBlack',
+    RSX: 'orangeBlack', RX7: 'purpleBlack', RX8: 'cyanBlack',
+    SENTRA: 'greenBlack', SKYLINE: 'redBlack', SUPRA: 'greenBlack',
+    TIBURON: 'orangeBlack', TT: 'yellowSilver', S2000: 'cyanBlack',
+    CORSA: 'greenBlack', PEUGOT106: 'yellowSilver', PEUGOT206: 'blueBlack',
+  };
+  function paletteFor(carId) {
+    const id = String(carId || '').toUpperCase().replace(/_TUNED$/, '').trim();
+    if (CAR_PALETTE[id]) return CAR_PALETTE[id];
+    /* custom / DOOM COLLECTION / soul: stable hash of the id, so the
+       same custom car always wears the same fade */
+    let h = 2166136261;
+    const key = id || 'SKYLINE';
+    for (let i = 0; i < key.length; i++) { h ^= key.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return PALETTE_NAMES[(h >>> 0) % PALETTE_NAMES.length];
+  }
+  /* car identity: __wotanGarageWanted is only set on standalone/
+     wrapper loads, NOT on the main garage page (measured 2026-12-31:
+     undefined while clicking DEFAULTS). Fall back to the active
+     DEFAULTS card, then the title (model name for defaults, nick
+     for DOOM COLLECTION customs -> stable hash). */
+  const TITLE_MODEL = [
+    [/SKYLINE/, 'SKYLINE'], [/SUPRA/, 'SUPRA'], [/350Z/, '350Z'],
+    [/240SX/, '240SX'], [/RX-?7/, 'RX7'], [/RX-?8/, 'RX8'],
+    [/S2000/, 'S2000'], [/CIVIC/, 'CIVIC'], [/GOLF/, 'GOLF'],
+    [/MIATA|MX-?5/, 'MIATA'], [/\bTT\b/, 'TT'], [/\bA3\b/, 'A3'],
+    [/RSX/, 'RSX'], [/G35/, 'G35'], [/ESCALADE/, 'ESCALADE'],
+    [/NAVIGATOR/, 'NAVIGATOR'], [/HUMMER/, 'HUMMER'],
+    [/MUSTANG/, 'MUSTANGGT'], [/ECLIPSE/, 'ECLIPSE'],
+    [/CELICA/, 'CELICA'], [/COROLLA/, 'COROLLA'], [/FOCUS/, 'FOCUS'],
+    [/SENTRA/, 'SENTRA'], [/TIBURON/, 'TIBURON'],
+    [/IMPREZA|WRX/, 'IMPREZAWRX'], [/LANCER|EVO/, 'LANCEREVO8'],
+    [/IS300/, 'IS300'], [/3000GT/, '3000GT'], [/\bGTO\b/, 'GTO'],
+    [/CORSA/, 'CORSA'], [/106/, 'PEUGOT106'], [/206/, 'PEUGOT206'],
+    [/PEUGEOT|PEUGOT/, 'PEUGOT'],
+  ];
+  function carIdFromDom() {
+    try {
+      if (typeof document === 'undefined') return '';
+      const def = document.querySelector('#grDefaultsList .gr-default-card.is-active');
+      const defTab = document.querySelector('[data-gr-panel-tab="defaults"]');
+      if (def && def.dataset && def.dataset.defaultCar
+          && (!defTab || defTab.getAttribute('aria-selected') === 'true'))
+        return def.dataset.defaultCar;
+      const title = document.getElementById('grCarTitle');
+      const t = title ? String(title.textContent || '').trim() : '';
+      if (t) {
+        const up = t.toUpperCase();
+        for (const [re, id] of TITLE_MODEL) if (re.test(up)) return id;
+        return t; /* custom nick */
+      }
+      if (def && def.dataset && def.dataset.defaultCar) return def.dataset.defaultCar;
+    } catch (e) { /* identity never breaks the car */ }
+    return '';
+  }
+  function resolveCarId(wantedCar) {
+    const w = String(wantedCar || '').trim();
+    return w || carIdFromDom();
+  }
+  /* bake 0..1 height fade over the glass bbox into aWgFade */
+  function bakeFade(geo, bb) {
+    const pos = geo.attributes && geo.attributes.position;
+    if (!pos || !bb) return 0;
+    const lo = bb.mn[1], span = Math.max(1e-4, bb.mx[1] - bb.mn[1]);
+    const arr = new Float32Array(pos.count);
+    for (let i = 0; i < pos.count; i++)
+      arr[i] = Math.min(1, Math.max(0, (pos.getY(i) - lo) / span));
+    geo.setAttribute('aWgFade', new THREE.BufferAttribute(arr, 1));
+    return pos.count;
+  }
 
   function classifyValues(p) {
     if (!p || typeof p !== 'object') return false;
@@ -1741,71 +1832,10 @@ function makeWotanGlass(THREE, ensureEnv) {
     return !!(u && u.uHasMap && u.uHasMap.value > 0.5 && u.uMap && u.uMap.value);
   }
 
-  /* GLASS tab materials (owner order 2026-12-31): gradient tint films
-     over the same insulfilm base. One shared uniform set drives every
-     pane kind, so a pick applies live to DEFAULTS and DOOM/custom cars
-     through the same singleton materials. Alpha stays capped in the
-     shader: gradient glass is never solid. Frit is never recolored. */
-  const GLASS_PRESETS = [
-    { id: 'insulfilm', name: 'INSULFILM', top: 0x14242e, bottom: 0x060e14, mix: 0, sharp: 1, envMul: 1, metal: 0, irid: 0.12, rough: 0.05, alphaMul: 1 },
-    { id: 'red-black', name: 'RED / BLACK', top: 0xff1020, bottom: 0x050505, mix: 0.95, sharp: 1.15, envMul: 1.1, metal: 0, irid: 0.25, rough: 0.05, alphaMul: 0.88 },
-    { id: 'red-black-reverse', name: 'RED / BLACK REVERSE', top: 0x050505, bottom: 0xff1020, mix: 0.95, sharp: 1.15, envMul: 1.1, metal: 0, irid: 0.25, rough: 0.05, alphaMul: 0.88 },
-    { id: 'green-black', name: 'GREEN / BLACK', top: 0x12d94f, bottom: 0x050505, mix: 0.95, sharp: 1.15, envMul: 1.1, metal: 0, irid: 0.25, rough: 0.05, alphaMul: 0.88 },
-    { id: 'green-black-hard', name: 'GREEN / BLACK HARD FADE', top: 0x12d94f, bottom: 0x050505, mix: 0.95, sharp: 3.2, envMul: 1.1, metal: 0, irid: 0.25, rough: 0.05, alphaMul: 0.88 },
-    { id: 'yellow-silver', name: 'YELLOW / SILVER', top: 0xffd400, bottom: 0xc3c9d1, mix: 0.94, sharp: 1.1, envMul: 1.7, metal: 0.5, irid: 0.4, rough: 0.08, alphaMul: 0.85 },
-    { id: 'yellow-silver-soft', name: 'YELLOW / SILVER SOFT FADE', top: 0xffd400, bottom: 0xc3c9d1, mix: 0.92, sharp: 0.55, envMul: 1.45, metal: 0.35, irid: 0.35, rough: 0.08, alphaMul: 0.85 },
-    { id: 'blue-silver', name: 'BLUE / SILVER', top: 0x1a6cff, bottom: 0xc3c9d1, mix: 0.94, sharp: 1.1, envMul: 1.6, metal: 0.45, irid: 0.4, rough: 0.08, alphaMul: 0.85 },
-    { id: 'purple-black', name: 'PURPLE / BLACK', top: 0x9b30d9, bottom: 0x050505, mix: 0.95, sharp: 1.15, envMul: 1.1, metal: 0, irid: 0.3, rough: 0.05, alphaMul: 0.88 },
-  ];
-  const GLASS_BASE = {
-    windshield: { color: 0x14242e, opacity: 0.52, env: 1.15 },
-    side:       { color: 0x081118, opacity: 0.80, env: 1.0 },
-    rear:       { color: 0x060e14, opacity: 0.82, env: 0.95 },
-  };
-  const wgUniforms = {
-    uWgTop: { value: new THREE.Color(0x14242e) },
-    uWgBottom: { value: new THREE.Color(0x060e14) },
-    uWgMix: { value: 0 },
-    uWgSharp: { value: 1 },
-    uWgYMin: { value: 0.95 },
-    uWgYMax: { value: 1.38 },
-  };
-  let glassPreset = GLASS_PRESETS[0];
-  try {
-    const saved = JSON.parse(localStorage.getItem('wotanGlassV1') || '{}');
-    const found = GLASS_PRESETS.find(p => p.id === saved.preset);
-    if (found) glassPreset = found;
-  } catch (e) { /* fresh / private mode: insulfilm */ }
-  function applyGlassPresetToMat(mat, kind) {
-    const base = GLASS_BASE[kind];
-    if (!base || !mat) return;
-    mat.opacity = Math.min(0.86, base.opacity * glassPreset.alphaMul);
-    mat.envMapIntensity = base.env * glassPreset.envMul;
-    mat.metalness = glassPreset.metal;
-    mat.iridescence = glassPreset.irid;
-    mat.roughness = glassPreset.rough;
-    mat.transparent = true;
-    mat.depthWrite = false;
-  }
-  function syncGlassUniforms() {
-    wgUniforms.uWgTop.value.setHex(glassPreset.top);
-    wgUniforms.uWgBottom.value.setHex(glassPreset.bottom);
-    wgUniforms.uWgMix.value = glassPreset.mix;
-    wgUniforms.uWgSharp.value = glassPreset.sharp;
-    for (const kind of Object.keys(mats)) applyGlassPresetToMat(mats[kind], kind);
-  }
-  function setGlassPreset(id) {
-    const found = GLASS_PRESETS.find(p => p.id === id);
-    if (!found) return glassPreset.id;
-    glassPreset = found;
-    syncGlassUniforms();
-    try { localStorage.setItem('wotanGlassV1', JSON.stringify({ preset: id })); } catch (e) { /* private mode */ }
-    return glassPreset.id;
-  }
-  syncGlassUniforms();
-
-  function glassMaterial(kind) {
-    if (mats[kind]) return mats[kind];
+  function glassMaterial(kind, carId) {
+    const palName = kind === 'frit' ? 'frit' : paletteFor(carId);
+    const key = kind + ':' + palName;
+    if (mats[key]) return mats[key];
     let mat;
     if (kind === 'frit') {
       mat = new THREE.MeshPhysicalMaterial({
@@ -1821,52 +1851,53 @@ function makeWotanGlass(THREE, ensureEnv) {
          2026-12-31 rejected env 1.7 / fresnel cap 0.97 as solid
          white on the rear pane) */
       const cfg = {
-        windshield: { color: 0x14242e, opacity: 0.52, env: 1.15 },
-        side:       { color: 0x081118, opacity: 0.80, env: 1.0 },
-        rear:       { color: 0x060e14, opacity: 0.82, env: 0.95 },
+        windshield: { opacity: 0.52, aTop: 0.56, aBot: 0.34 },
+        side:       { opacity: 0.76, aTop: 0.80, aBot: 0.62 },
+        rear:       { opacity: 0.78, aTop: 0.82, aBot: 0.64 },
       }[kind];
+      const pal = PALETTES[palName];
       mat = new THREE.MeshPhysicalMaterial({
-        color: cfg.color, metalness: 0, roughness: 0.05,
+        color: 0xffffff, metalness: 0, roughness: 0.045,
         transparent: true, opacity: cfg.opacity, depthWrite: false,
-        clearcoat: 1.0, clearcoatRoughness: 0.04,
-        ior: 1.52, specularIntensity: 0.85,
-        iridescence: 0.12, iridescenceIOR: 1.3,
-        envMap: ensureEnv ? ensureEnv() : null, envMapIntensity: cfg.env,
+        clearcoat: 1.0, clearcoatRoughness: 0.03,
+        ior: 1.52, specularIntensity: 0.95,
+        iridescence: pal.irid, iridescenceIOR: 1.3,
+        envMap: ensureEnv ? ensureEnv() : null, envMapIntensity: pal.env,
         side: THREE.DoubleSide,
       });
+      mat.userData.wotanGlassPalette = palName;
       /* fresnel insulfilm: head-on you see through the tint film,
          at grazing angles the pane turns into a mirror */
       mat.onBeforeCompile = (shader) => {
-        Object.assign(shader.uniforms, wgUniforms);
-        shader.vertexShader = 'varying float vWgLocalY;\n' + shader.vertexShader.replace(
-          '#include <begin_vertex>',
-          '#include <begin_vertex>\n vWgLocalY = (modelMatrix * vec4(position, 1.0)).y;');
-        shader.fragmentShader = ('varying float vWgLocalY;\n'
-          + 'uniform vec3 uWgTop; uniform vec3 uWgBottom;\n'
-          + 'uniform float uWgMix; uniform float uWgSharp;\n'
-          + 'uniform float uWgYMin; uniform float uWgYMax;\n'
-          + shader.fragmentShader).replace(
+        shader.uniforms.uWgTop = { value: new THREE.Vector3(pal.top[0], pal.top[1], pal.top[2]) };
+        shader.uniforms.uWgBot = { value: new THREE.Vector3(pal.bot[0], pal.bot[1], pal.bot[2]) };
+        shader.uniforms.uWgCurve = { value: pal.curve };
+        shader.uniforms.uWgSplit = { value: pal.split };
+        shader.uniforms.uWgAlpha = { value: new THREE.Vector2(cfg.aBot, cfg.aTop) };
+        shader.vertexShader = 'attribute float aWgFade;\nvarying float vWgFade;\n'
+          + shader.vertexShader.replace('#include <begin_vertex>',
+              '#include <begin_vertex>\n vWgFade = aWgFade;');
+        shader.fragmentShader = 'varying float vWgFade;\nuniform vec3 uWgTop;\nuniform vec3 uWgBot;\nuniform float uWgCurve;\nuniform float uWgSplit;\nuniform vec2 uWgAlpha;\n'
+          + shader.fragmentShader.replace(
           '#include <normal_fragment_maps>',
           `#include <normal_fragment_maps>
            {
+             float wgT = clamp(vWgFade, 0.0, 1.0);
+             float wgFade = pow(smoothstep(0.0, 1.0, wgT), uWgCurve);
+             wgFade = mix(wgFade, smoothstep(uWgSplit - 0.28, uWgSplit + 0.28, wgT), 0.45);
+             diffuseColor.rgb = mix(uWgBot, uWgTop, wgFade);
+             diffuseColor.a = mix(uWgAlpha.x, uWgAlpha.y, wgFade);
              vec3 wgV = normalize(vViewPosition);
              float wgNdv = clamp(dot(normalize(normal), wgV), 0.0, 1.0);
              float wgFres = pow(1.0 - wgNdv, 3.0);
-             float wgT = smoothstep(uWgYMin, uWgYMax, vWgLocalY);
-             wgT = pow(clamp(wgT, 0.0, 1.0), uWgSharp);
-             vec3 wgGrad = mix(uWgBottom, uWgTop, wgT);
-             diffuseColor.rgb = mix(diffuseColor.rgb, wgGrad, uWgMix);
-             diffuseColor.a = mix(diffuseColor.a, 0.90, wgFres * 0.55);
-             diffuseColor.a = min(diffuseColor.a
-               + uWgMix * 0.06 * (1.0 - wgT), 0.90);
-             diffuseColor.rgb *= 0.90 + 0.12 * wgFres;
+             diffuseColor.a = mix(diffuseColor.a, 0.90, wgFres * 0.45);
+             diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.35 + vec3(0.03), wgFres * 0.35);
            }`);
       };
-      mat.customProgramCacheKey = () => 'wotan-glass-grad1';
-      applyGlassPresetToMat(mat, kind);
+      mat.customProgramCacheKey = () => 'wotan-glass-grad1-' + palName;
     }
     mat.userData.wotanGlassAll = kind;
-    mats[kind] = mat;
+    mats[key] = mat;
     return mat;
   }
 
@@ -1982,13 +2013,33 @@ function makeWotanGlass(THREE, ensureEnv) {
   }
 
 
+  /* per-pane fade: each pane carries the full top->bottom gradient
+     (bbox-height bake left the windshield almost all top colour).
+     Shared verts average the panes they belong to. */
+  function bakeFadePanes(geo, panes) {
+    const pos = geo.attributes && geo.attributes.position;
+    if (!pos || !panes.length) return 0;
+    const sum = new Float32Array(pos.count), cnt = new Float32Array(pos.count);
+    for (const pane of panes) {
+      const lo = pane.mn[1], span = Math.max(1e-4, pane.mx[1] - pane.mn[1]);
+      for (const v of pane.verts) {
+        sum[v] += Math.min(1, Math.max(0, (pos.getY(v) - lo) / span));
+        cnt[v] += 1;
+      }
+    }
+    const arr = new Float32Array(pos.count);
+    for (let i = 0; i < pos.count; i++) arr[i] = cnt[i] ? sum[i] / cnt[i] : 0;
+    geo.setAttribute('aWgFade', new THREE.BufferAttribute(arr, 1));
+    return pos.count;
+  }
+
   /* Fused scene (real garage): core merges all window glass into ONE
      mesh named "glass", one solid material, no groups. Split by
      connected component (measured Skyline: windshield pane+mask, rear
      pane+quarters, side panes+masks, 4-tri banner strips wide/short
      at the rear pane = the rear-window line). Banner components are
      dropped; mask components (area/bbox ratio low) become frit. */
-  function scanFusedGlass(mesh, done) {
+  function scanFusedGlass(mesh, done, carId) {
     const geo = mesh.geometry, pos = geo.attributes.position, idx = geo.index;
     if (!pos || !idx) return false;
     const triCount = idx.count / 3;
@@ -2013,6 +2064,7 @@ function makeWotanGlass(THREE, ensureEnv) {
       comps.get(r).push(t);
     }
     const buckets = { windshield: [], side: [], rear: [], frit: [] };
+    const panes = [];
     let bb = null;
     for (const ts of comps.values()) {
       const vs = new Set();
@@ -2043,6 +2095,7 @@ function makeWotanGlass(THREE, ensureEnv) {
       else if (Math.abs(cx) > 0.4) kind = 'side';
       else kind = cz < 0.45 ? 'windshield' : 'rear';
       buckets[kind].push(...ts);
+      if (kind !== 'frit') panes.push({ verts: [...vs], mn, mx });
       done.kinds[kind] = (done.kinds[kind] || 0) + 1;
       done.groups++;
       if (!bb) bb = { mn: [...mn], mx: [...mx] };
@@ -2059,7 +2112,11 @@ function makeWotanGlass(THREE, ensureEnv) {
       geo.addGroup(start, buckets[kind].length * 3, order.indexOf(kind));
     }
     geo.setIndex(newIdx);
-    mesh.material = order.map(k => glassMaterial(k));
+    bakeFadePanes(geo, panes);
+    mesh.material = order.map(k => glassMaterial(k, carId));
+    done.palette = paletteFor(carId);
+    mesh.userData.wotanGlassKinds = order.slice();
+    mesh.userData.wotanGlassPalette = done.palette;
     mesh.renderOrder = Math.max(mesh.renderOrder || 0, 5);
     done.normalsFixed += smoothGlassNormals(geo, geo.groups);
     mesh.userData.wotanGlassAllDone = true;
@@ -2080,18 +2137,37 @@ function makeWotanGlass(THREE, ensureEnv) {
   function scanGlass(scene, wantedCar) {
     const done = { meshes: 0, groups: 0, kinds: {}, bannersHidden: 0, normalsFixed: 0, cabins: 0 };
     if (!scene) return done;
-    const wanted = String(wantedCar || '').toUpperCase().replace(/_TUNED$/, '');
+    const wanted = resolveCarId(wantedCar).toUpperCase().replace(/_TUNED$/, '');
     const meshes = [];
     scene.traverse((o) => { if (o.isMesh && o.geometry) meshes.push(o); });
     let cabinHost = null, cabinBB = null;
     for (const mesh of meshes) {
       const name = mesh.name || '';
       if (/HEADLIGHT|BRAKELIGHT|TAILLIGHT|LAMP/i.test(name)) continue;
-      if (mesh.userData.wotanGlassAllDone) continue;
+      if (mesh.userData.wotanGlassAllDone) {
+        const pal = paletteFor(wanted);
+        if (wanted && mesh.userData.wotanGlassPalette && mesh.userData.wotanGlassPalette !== pal) {
+          try {
+            if (mesh.userData.wotanGlassKinds && Array.isArray(mesh.material))
+              mesh.material = mesh.userData.wotanGlassKinds.map(k => glassMaterial(k, wanted));
+            else if (mesh.userData.wotanGlassSlots) {
+              if (Array.isArray(mesh.material)) {
+                const arr = mesh.material.slice();
+                for (const sl of mesh.userData.wotanGlassSlots) arr[sl.index] = glassMaterial(sl.kind, wanted);
+                mesh.material = arr;
+              } else if (mesh.userData.wotanGlassSlots.length)
+                mesh.material = glassMaterial(mesh.userData.wotanGlassSlots[0].kind, wanted);
+            }
+            mesh.userData.wotanGlassPalette = pal;
+            done.palette = pal;
+          } catch (e) { /* glass never breaks the car */ }
+        }
+        continue;
+      }
       /* fused real scene: one "glass" mesh, solid tagged material */
       if (name === 'glass' || (!CARS.test(name) && isGlassMat(Array.isArray(mesh.material) ? mesh.material[0] : mesh.material)
           && !/body_paint|tire|rim|exhaust/i.test(name))) {
-        try { scanFusedGlass(mesh, done); } catch (e) { /* glass never breaks the car */ }
+        try { scanFusedGlass(mesh, done, wanted); } catch (e) { /* glass never breaks the car */ }
         continue;
       }
       const inLote = CARS.test(name) || (!name && CARSET.has(wanted)); /* scope by prefix; wanted only unnamed */
@@ -2122,6 +2198,8 @@ function makeWotanGlass(THREE, ensureEnv) {
       /* glass groups may share one core material index (BASE): split each onto its own slot (lote3) */
       const out = matArr.slice();
       const glassGroups = [];
+      const slots = [];
+      const panes = [];
       let touched = false, glassBB = null;
       for (const g of groups) {
         const mi = g ? (g.materialIndex || 0) : 0;
@@ -2129,10 +2207,17 @@ function makeWotanGlass(THREE, ensureEnv) {
         if (!isGlassMat(mat) || (mat.userData && mat.userData.wotanGlassAll)) continue;
         const st = groupStats(geo, g);
         const kind = kindFor(st);
+        if (kind !== 'frit') {
+          const vs = new Set();
+          const idx2 = geo.index;
+          const start = g ? g.start : 0, count = g ? g.count : (idx2 ? idx2.count : geo.attributes.position.count);
+          for (let i = start; i < start + count; i++) vs.add(idx2 ? idx2.getX(i) : i);
+          panes.push({ verts: [...vs], mn: st.mn, mx: st.mx });
+        }
         done.kinds[kind] = (done.kinds[kind] || 0) + 1;
         done.groups++; touched = true;
-        if (g) { glassGroups.push(g); out.push(glassMaterial(kind)); g.materialIndex = out.length - 1; }
-        else out[0] = glassMaterial(kind);
+        if (g) { glassGroups.push(g); out.push(glassMaterial(kind, wanted)); g.materialIndex = out.length - 1; slots.push({ index: out.length - 1, kind }); }
+        else { out[0] = glassMaterial(kind, wanted); slots.push({ index: 0, kind }); }
         if (!glassBB) glassBB = { mn: [...st.mn], mx: [...st.mx] };
         else for (let o = 0; o < 3; o++) {
           glassBB.mn[o] = Math.min(glassBB.mn[o], st.mn[o]);
@@ -2140,6 +2225,10 @@ function makeWotanGlass(THREE, ensureEnv) {
         }
       }
       if (!touched) continue;
+      bakeFadePanes(geo, panes);
+      done.palette = paletteFor(wanted);
+      mesh.userData.wotanGlassSlots = slots;
+      mesh.userData.wotanGlassPalette = done.palette;
       mesh.material = (Array.isArray(mesh.material) || groups.length > 1) ? out : out[0];
       mesh.renderOrder = Math.max(mesh.renderOrder || 0, 5);
       if (glassGroups.length) done.normalsFixed += smoothGlassNormals(geo, glassGroups);
@@ -2157,9 +2246,7 @@ function makeWotanGlass(THREE, ensureEnv) {
     }
     return done;
   }
-  return { scanGlass, glassMaterial, classifyValues, tagMaterial, isGlassMat, groupStats, kindFor, buildCabin,
-    glassPresets: GLASS_PRESETS, setGlassPreset,
-    glassPreset: () => glassPreset.id, wgUniforms };
+  return { scanGlass, glassMaterial, classifyValues, tagMaterial, isGlassMat, groupStats, kindFor, buildCabin, paletteFor, PALETTES, CAR_PALETTE, carIdFromDom, resolveCarId };
 }
 
 const wotanGlass = makeWotanGlass(THREE, ensureEnv);
@@ -2171,7 +2258,7 @@ if (typeof wotanGlassPrevSetValues === 'function') {
     return result;
   };
 }
-let wotanGlassStats = { meshes: 0, groups: 0, kinds: {}, bannersHidden: 0, normalsFixed: 0, cabins: 0, scenes: 0, error: null };
+let wotanGlassStats = { meshes: 0, groups: 0, kinds: {}, bannersHidden: 0, normalsFixed: 0, cabins: 0, scenes: 0, palette: null, error: null };
 function wotanGlassScanAll(scene) {
   try {
     const s = wotanGlass.scanGlass(scene, window.__wotanGarageWanted);
@@ -2179,6 +2266,7 @@ function wotanGlassScanAll(scene) {
       wotanGlassStats.meshes += s.meshes; wotanGlassStats.groups += s.groups;
       wotanGlassStats.bannersHidden += s.bannersHidden;
       wotanGlassStats.normalsFixed += s.normalsFixed; wotanGlassStats.cabins += s.cabins;
+      if (s.palette) wotanGlassStats.palette = s.palette;
       for (const k in s.kinds) wotanGlassStats.kinds[k] = (wotanGlassStats.kinds[k] || 0) + s.kinds[k];
     }
     return s;
@@ -2198,7 +2286,8 @@ if (typeof wotanGlassPrevAdd === 'function') {
   };
 }
 setInterval(() => { for (const sc of wotanGlassScenes) wotanGlassScanAll(sc); }, 700);
-window.__wotanGlass = { stats: () => wotanGlassStats, rescan: () => { for (const sc of wotanGlassScenes) wotanGlassScanAll(sc); return wotanGlassStats; },
+window.__wotanGlass = { stats: () => wotanGlassStats, rescan: () => { for (const sc of wotanGlassScenes) wotanGlassScanAll(sc); return wotanGlassStats; }, paletteFor: (id) => wotanGlass.paletteFor(id) };
+
   presets: wotanGlass.glassPresets.map(p => p.id),
   preset: () => wotanGlass.glassPreset(),
   setPreset: (id) => wotanGlass.setGlassPreset(id) };
@@ -3253,4 +3342,4 @@ window.__wotanPlate = {
   detectPlateMount, PLATE_TYPES, drawPlateFace,
 };
 
-</script><script type="module" src="core.min.js?v=20261231plateslocal1glassall3exhaustmetal4glasstab1"></script></body></html>
+</script><script type="module" src="core.min.js?v=20261231plateslocal1glassgrad1exhaustmetal4glasstab1"></script></body></html>
