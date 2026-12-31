@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T20:23:42.315648+00:00",
+  "updatedAt": "2026-12-31T20:34:08.559426+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -19738,6 +19738,30 @@
         },
         "zserp": {
           "nickname": "ZSerp"
+        },
+        "2ev": {
+          "nickname": "2ev"
+        },
+        "blanquito": {
+          "nickname": "Blanquito"
+        },
+        "indioh": {
+          "nickname": "Indioh"
+        },
+        "mannruxx": {
+          "nickname": "MaNnRuXx"
+        },
+        "realevil": {
+          "nickname": "RealEvil"
+        },
+        "rex2681": {
+          "nickname": "Rex2681"
+        },
+        "ronimoh": {
+          "nickname": "RONIMOH"
+        },
+        "tabosa": {
+          "nickname": "Tabosa"
         }
       }
     },
