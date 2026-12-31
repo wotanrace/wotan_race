@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T20:02:49.447521+00:00",
+  "updatedAt": "2026-12-31T20:13:11.022019+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -14025,6 +14025,12 @@
         },
         "ambatron_rusdi": {
           "nickname": "Ambatron_RUSDI"
+        },
+        "ken1886": {
+          "nickname": "Ken1886"
+        },
+        "kh0nshu": {
+          "nickname": "KH0NSHU"
         }
       }
     },
@@ -19669,6 +19675,18 @@
         },
         "wongwrd": {
           "nickname": "Wongwrd"
+        },
+        "-gg-bandyta": {
+          "nickname": "-GG-bandyta"
+        },
+        "axol_fr": {
+          "nickname": "Axol_FR"
+        },
+        "liver": {
+          "nickname": "LiVeR"
+        },
+        "mauzer43": {
+          "nickname": "Mauzer43"
         }
       }
     },
