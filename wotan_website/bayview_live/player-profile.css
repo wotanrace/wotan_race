@@ -1382,6 +1382,7 @@ button.bv-featured-car-slot:hover .bv-featured-car-plus{color:#ff4b53}
 .bv-mortal-chip.is-immortal{border-color:#d4af37;color:#ffd95e;background:rgba(212,175,55,.12);box-shadow:0 0 12px rgba(212,175,55,.25)}
 .bv-ach-mode{padding:3px 8px;border-radius:999px;font:800 8.5px Orbitron,sans-serif;letter-spacing:.1em;border:1px solid #3a4256;color:#8b93a5}
 .bv-ach-mode.is-featured{border-color:#1ed760;color:#1ed760}
+.bv-ach-mode.is-random{border-color:#22d3ee;color:#22d3ee}
 .bv-featured-choose{padding:4px 9px;border:1px solid #3a4256;border-radius:999px;background:#141926;color:#e8ecf4;font:800 8.5px Orbitron,sans-serif;letter-spacing:.08em;cursor:pointer}
 .bv-featured-choose:hover{border-color:#e3212a;color:#fff}
 .bv-featured-picker-note{margin:0 0 10px;color:#aeb6c8;font:600 12px 'Exo 2',sans-serif}

@@ -835,23 +835,11 @@
     });
     return out;
   }
-  // Canonical 2027 titles (owner rename): a stale Apps Script payload,
-  // old localStorage cache or fallback definition must never revert
-  // these two titles/subtitles to the pre-2027 wording.
-  const CANONICAL_NEW_YEAR_2027 = {
-    new_era_racer: { title: 'NEW ERA RACER 2027', subtitle: 'NEW ERA 2027 // 01 JAN LOOP' },
-    battle_world_conqueror: { title: 'INQUISITOR OF THE NEW DYNASTY 2027', subtitle: 'NEW DYNASTY 2027 // FIRST WIN OF THE DYNASTY' },
-  };
-  function canonicalNewYearDef(def) {
-    if (!def || !def.id) return def;
-    const canon = CANONICAL_NEW_YEAR_2027[String(def.id).toLowerCase()];
-    return canon ? Object.assign({}, def, canon) : def;
-  }
   function mergeAchievementDefinitions(prevDefs, nextDefs) {
     const prev = Array.isArray(prevDefs) ? prevDefs : [];
     const next = Array.isArray(nextDefs) ? nextDefs : [];
-    if (!prev.length) return next.map(canonicalNewYearDef);
-    if (!next.length) return prev.map(canonicalNewYearDef);
+    if (!prev.length) return next.slice();
+    if (!next.length) return prev.slice();
     const byId = new Map();
     prev.forEach(def => {
       if (!def || !def.id) return;
@@ -866,7 +854,7 @@
       const players = mergeAchievementPlayers(old ? old.players : null, def.players);
       byId.set(id, Object.assign({}, old || {}, def, { players }));
     });
-    return Array.from(byId.values()).map(canonicalNewYearDef);
+    return Array.from(byId.values());
   }
   // [new-year-guard-pure:end]
   function loadAchievements(forceFresh) {
@@ -1566,7 +1554,7 @@
     BUILTIN_NEW_ERA_ACHIEVEMENTS.forEach(m => { if (!seen.has(m.id)) { raw.push(Object.assign({}, m)); seen.add(m.id); } });
     const modeBuiltins = (window.WotanSiteNav && window.WotanSiteNav.MODE_ACHIEVEMENTS) || [];
     modeBuiltins.forEach(m => { if (!seen.has(m.id)) { raw.push(Object.assign({}, m)); seen.add(m.id); } });
-    return raw.map(canonicalNewYearDef).filter(d => d && d.enabled !== false).sort((a, b) => (Number(a.order != null ? a.order : 99) - Number(b.order != null ? b.order : 99)) || String(a.title || '').localeCompare(String(b.title || '')));
+    return raw.filter(d => d && d.enabled !== false).sort((a, b) => (Number(a.order != null ? a.order : 99) - Number(b.order != null ? b.order : 99)) || String(a.title || '').localeCompare(String(b.title || '')));
   }
   function resolveDriverWins(name) {
     const key = String(name || '').trim().toLowerCase();
@@ -1585,14 +1573,11 @@
     // dynastyStreakLevel, default 1 for a grant without level recorded.
     const dynastyStreakLevel = String(def.id || '').toLowerCase() === 'battle_world_conqueror'
       ? Math.max(1, dynastyStreakLevelOf(override)) : 0;
-    const canonTitle = canonicalNewYearDef({ id: def.id,
-      title: String(override.title || def.title || 'ACHIEVEMENT'),
-      subtitle: String(override.subtitle || def.subtitle || '') });
     return {
       dynastyStreakLevel,
       id: String(def.id || ''),
-      title: canonTitle.title,
-      subtitle: canonTitle.subtitle,
+      title: String(override.title || def.title || 'ACHIEVEMENT'),
+      subtitle: String(override.subtitle || def.subtitle || ''),
       badgeLabel: String(override.badgeLabel || def.badgeLabel || ''),
       metricLabel: dynastyStreakLevel ? 'DYNASTY STREAK' : String(override.metricLabel || def.metricLabel || ''),
       metricValue: dynastyStreakLevel ? ('LEVEL ' + dynastyStreakLevel) : String(override.metricValue || def.metricValue || (isAutoWin ? (driverWins + ' WINS') : '')),
@@ -1610,6 +1595,7 @@
       footer: String(override.footer || def.footer || 'WOTAN RACE'),
       logicNote: String(override.logicNote || def.logicNote || ''),
       order: Number(override.order != null ? override.order : (def.order != null ? def.order : 99)),
+      status: Number(def.status != null ? def.status : 0) || 0,
       displayName: String(override.nickname || name || ''),
     };
   }
@@ -1860,6 +1846,63 @@
     });
     overlay.querySelector('.bv-ach3d-close').focus();
   }
+  /* RANDOM deck (owner order 2026-12-31): no forced
+     interleaving. True random draw weighted by each badge's status
+     (0-100 importance, none at 100 for now): key = u^(1/status),
+     highest keys first, so important badges tend to the front
+     without ever becoming a fixed order. Status lives here, the
+     single source the profile deck reads; a def may override it
+     with its own numeric `status` field. */
+  const ACHIEVEMENT_STATUS = {
+    'damned-soul': 95,
+    'goat_winners': 92,
+    'wins_999': 90,
+    'bug_bounty': 88,
+    'milionario': 85,
+    'wins_666': 82,
+    'final_winner_2026': 80,
+    'battle_world_conqueror': 78,
+    'xmas_winner': 75,
+    'wins_333': 72,
+    'cards_5v5_10': 70,
+    'survivor_9x': 68,
+    'cards_3v3_10': 66,
+    'cards_1v1_10': 64,
+    'wins_111': 60,
+    'cards_5v5_5': 58,
+    'survivor_7x': 56,
+    'cards_3v3_5': 54,
+    'goat_registered': 52,
+    'cards_1v1_5': 50,
+    'cards_forge_5': 48,
+    'survivor_5x': 46,
+    'wins_33': 42,
+    'new_era_racer': 40,
+    'last_ride_2026': 38,
+    'cards_5v5_1': 36,
+    'survivor_3x': 34,
+    'xmas_2026': 32,
+    'cards_3v3_1': 30,
+    'cards_1v1_1': 28,
+    'cards_forge_3': 26,
+    'survivor_1x': 24,
+    'wins_11': 20,
+    'cards_forge_1': 18,
+    'trickster': 5
+  };
+  function achievementStatusOf(badge) {
+    const own = Number(badge && badge.status);
+    if (Number.isFinite(own) && own > 0) return Math.min(100, own);
+    const table = ACHIEVEMENT_STATUS[String((badge && badge.id) || '').toLowerCase()];
+    return table != null ? table : 10;
+  }
+  function weightedRandomBadges(badges, count) {
+    return (badges || [])
+      .map(b => ({ b, key: Math.pow(Math.random(), 1 / Math.max(1, achievementStatusOf(b))) }))
+      .sort((x, y) => y.key - x.key)
+      .slice(0, count)
+      .map(x => x.b);
+  }
   function renderAchievementsSection(name, winsOverride) {
     const badges = getPlayerAchievements(name, winsOverride);
     const damnedOnly = badges.find(b => b.id === 'damned-soul') || null;
@@ -1881,19 +1924,15 @@
     const featuredIds = (social && Array.isArray(social.featuredAchievements)) ? social.featuredAchievements : [];
     const featured = featuredIds.map(id => badges.find(b => String(b.id) === String(id))).filter(Boolean).slice(0, 3);
     const isFeatured = featured.length > 0;
-    const damnedBadge = badges.find(b => b.id === 'damned-soul') || null;
-    const shown = isFeatured ? featured
-      : (damnedBadge
-        ? [damnedBadge].concat(badges.filter(b => b !== damnedBadge).sort(() => Math.random() - 0.5)).slice(0, 3)
-        : badges.slice().sort(() => Math.random() - 0.5).slice(0, 3));
-    const modeLabel = isFeatured ? 'FEATURED' : 'SHUFFLE';
+    const shown = isFeatured ? featured : weightedRandomBadges(badges, 3);
+    const modeLabel = isFeatured ? 'FEATURED' : 'RANDOM';
     const ownerBtn = (social && social.isOwner && !(badges.length === 1 && badges[0].id === 'trickster')) ? `<button type="button" class="bv-featured-choose" data-featured-achievements>CHOOSE 3</button>` : '';
     achDeckBadges = shown;
     achDeckName = name;
     const body = badges.length
       ? `<div class="bv-ach-deck">${shown.map((b, i) => buildAchCardMarkup(b, name).replace('<article ', `<article data-ach-deck-index="${i}" tabindex="0" role="button" aria-haspopup="dialog" `)).join('')}</div>`
       : `<div class="bv-ach-empty"><span>${achievementsData ? 'NO ACHIEVEMENTS YET' : 'LOADING ACHIEVEMENTS…'}</span><small>${achievementsData ? 'Win 11+ Bayview races or join events to unlock badges.' : ''}</small></div>`;
-    return `<section class="bv-profile-achievements"><header class="bv-ach-head"><div class="bv-status-title-wrap"><h3>ACHIEVEMENTS</h3><span class="bv-ach-mode ${isFeatured ? 'is-featured' : 'is-shuffle'}">${modeLabel}</span>${ownerBtn}</div><span>${badges.length} ${badges.length === 1 ? 'BADGE' : 'BADGES'}</span></header>${body}</section>`;
+    return `<section class="bv-profile-achievements"><header class="bv-ach-head"><div class="bv-status-title-wrap"><h3>ACHIEVEMENTS</h3><span class="bv-ach-mode ${isFeatured ? 'is-featured' : 'is-random'}">${modeLabel}</span>${ownerBtn}</div><span>${badges.length} ${badges.length === 1 ? 'BADGE' : 'BADGES'}</span></header>${body}</section>`;
   }
   function featuredCarCandidates(name, profile, carSummary) {
     const out = [], seen = new Set();
