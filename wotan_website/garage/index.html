@@ -259,11 +259,16 @@ const FRAG_BODY = /* glsl */`
   float flutes = 0.5 + 0.5 * sin( lensN.x * 90.0 );
   float structure = 0.62 + 0.38 * rings * ndv + 0.12 * flutes * ndv;
   /* dark outer rim -> lit structure -> hot nucleus, all gated by lensOn */
-  totalEmissiveRadiance *= structure * ( 0.50 + 0.70 * core );
-  totalEmissiveRadiance += uLensHot * ( core * core * 0.80 ) * lensOn;
-  /* glass edge reflection at grazing angles, also gated: LIGHTS OFF
-     must emit ~0 at every angle */
-  totalEmissiveRadiance += uLensRim * fres * 0.40 * lensOn;
+  totalEmissiveRadiance *= structure * ( 0.42 + 0.62 * core );
+  /* small hot nucleus: crosses bloom head-on only, soft side falloff */
+  totalEmissiveRadiance += uLensHot * ( pow( ndv, 10.0 ) * 1.05 ) * lensOn;
+  /* glass layer: prism striations + fresnel edge + specular streak,
+     gated so LIGHTS OFF still emits ~0 at every angle */
+  float prism = sin( dot( lensN.xy, vec2( 140.0, 110.0 ) )
+    + sin( dot( lensN.zy, vec2( 90.0, 160.0 ) ) ) * 1.4 );
+  totalEmissiveRadiance *= 1.0 + 0.05 * prism * ndv;
+  totalEmissiveRadiance += uLensRim * fres * 0.55 * lensOn
+    + vec3( 0.85, 0.90, 0.98 ) * pow( fres, 2.0 ) * 0.18 * lensOn;
 }
 `;
 
@@ -299,13 +304,21 @@ const FRAG_TAIL_SPATIAL = /* glsl */`
     * smoothstep( 0.62, 0.34, tailU ) * ( 1.0 - tailRim );
   tailFn = mix( tailFn, vec3( 1.0, 0.42, 0.05 ), tailAmber * 0.90 );
   tailFn = mix( tailFn, vec3( 0.82, 0.88, 0.94 ), tailClear * 0.85 );
-  totalEmissiveRadiance *= tailStruct * tailView * 1.35
-    * ( 1.0 - 0.55 * tailRim ) * ( 1.0 + 0.035 * tailPrism );
+  /* housing mask: lit lens inset in the piece, dark smoked housing
+     outside (centre garnish/margins never glow red) */
+  vec2 tailQ = tailLp * vec2( 1.35, 1.30 );
+  float tailSE = pow( pow( abs( tailQ.x ), 4.0 )
+    + pow( abs( tailQ.y ), 4.0 ), 0.25 );
+  float tailMask = smoothstep( 1.02, 0.86, tailSE );
+  totalEmissiveRadiance *= tailStruct * tailView * 1.22 * tailMask
+    * ( 1.0 - 0.55 * tailRim ) * ( 1.0 + 0.05 * tailPrism );
   totalEmissiveRadiance.r *= 1.0 - 0.70 * tailClear;
   totalEmissiveRadiance += ( tailFn * ( tailAmber * 0.42 + tailClear * 0.36 )
-      * tailView * ( 1.0 - 0.55 * tailRim )
-    + tailFn * tailCore * tailCore * 0.62 * smoothstep( 0.95, 0.20, tailD )
-    + vec3( 0.45, 0.05, 0.05 ) * tailFres * 0.35 ) * tailOn;
+      * tailView * ( 1.0 - 0.55 * tailRim ) * tailMask
+    + tailFn * pow( tailNdv, 8.0 ) * 0.55
+      * smoothstep( 0.95, 0.20, tailD ) * tailMask
+    + vec3( 0.45, 0.05, 0.05 ) * tailFres * 0.45
+    + vec3( 0.80, 0.85, 0.92 ) * pow( tailFres, 2.0 ) * 0.14 ) * tailOn;
 }
 `;
 const FRAG_TAIL_MAPPED = /* glsl */`
@@ -319,9 +332,14 @@ const FRAG_TAIL_MAPPED = /* glsl */`
   float tailRings = 0.5 + 0.5 * sin( tailNdv * 46.0 );
   float tailStruct = 0.58 + 0.42 * tailRings * tailNdv;
   float tailView = 0.30 + 0.70 * pow( tailNdv, 2.0 );
-  totalEmissiveRadiance *= tailStruct * tailView * 1.25;
-  totalEmissiveRadiance += ( tailTex * tailCore * tailCore * 0.55
-    + tailTex * tailFres * 0.25 ) * tailOn;
+  /* texel gate: dark housing texels stay dark, bright lens texels lit */
+  float tailGate = smoothstep( 0.04, 0.42,
+    dot( tailTex, vec3( 0.2126, 0.7152, 0.0722 ) ) * 1.85 );
+  totalEmissiveRadiance *= tailStruct * tailView * 1.18
+    * ( 0.16 + 0.84 * tailGate );
+  totalEmissiveRadiance += ( tailTex * pow( tailNdv, 8.0 ) * 0.50 * tailGate
+    + tailTex * tailFres * 0.30
+    + vec3( 0.80, 0.85, 0.92 ) * pow( tailFres, 2.0 ) * 0.14 ) * tailOn;
 }
 `;
 
@@ -417,4 +435,4 @@ if (typeof origSetValues === 'function') {
     return result;
   };
 }
-</script><script type="module" src="core.min.js?v=20261230lights4"></script></body></html>
+</script><script type="module" src="core.min.js?v=20261230lights5"></script></body></html>

@@ -10,8 +10,8 @@
   'use strict';
   var SEARCH_API = 'https://wotan-profiles-search.wotan-khan-live.workers.dev';
   var TRACKER_RAW_BASE = 'https://raw.githubusercontent.com/wotanrace/wotan_race/main/RACE_TRACKER';
-  var POPUP_SRC = '/bayview_live/player-profile.js?v=20261230lights4';
-  var RESOLVER_SRC = '/bayview_live/car-records-3d-resolver.js?v=20261230lights4';
+  var POPUP_SRC = '/bayview_live/player-profile.js?v=20261230lights5';
+  var RESOLVER_SRC = '/bayview_live/car-records-3d-resolver.js?v=20261230lights5';
   var deepTab = ''; /* ?tab=garage deep link (COLLECTED -> collector garage) */
   var MIN_CHARS = 2;
   var MAX_RESULTS = 30;

@@ -6,7 +6,7 @@
 //          modal renders exactly as before. Never a wrong/default car:
 //          the garage opens on a default Skyline, so a src without a
 //          confirmed selection would show the wrong car.
-//   { src } = '<root prefix>garage/?embed=1&clean=1&v=20261230lights4&car=<DEFAULTS id>' where
+//   { src } = '<root prefix>garage/?embed=1&clean=1&v=20261230lights5&car=<DEFAULTS id>' where
 //          the root prefix is depth-correct for the page the modal is on:
 //          player-profile.js runs on bayview_live/ (depth 1, '../') AND
 //          bv/profiles/ (depth 2, its WotanApp stub returns '/'), where a
@@ -162,11 +162,11 @@
     try {
       var app = root.WotanApp;
       if (!app || typeof app.getRootPrefix !== 'function') {
-        return '../garage/?embed=1&clean=1&v=20261230lights4&';
+        return '../garage/?embed=1&clean=1&v=20261230lights5&';
       }
       var pfx = app.getRootPrefix();
       if (typeof pfx !== 'string' || !/^(?:\/|(?:\.\.\/)+)$/.test(pfx)) return null;
-      return pfx + 'garage/?embed=1&clean=1&v=20261230lights4&';
+      return pfx + 'garage/?embed=1&clean=1&v=20261230lights5&';
     } catch (_) {
       return null;
     }

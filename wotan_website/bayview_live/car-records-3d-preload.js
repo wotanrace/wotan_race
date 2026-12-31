@@ -4,7 +4,7 @@
 // opening / swapping the CAR RECORDS // TOP 10 modal is fast, under a hard
 // per-session background byte cap chosen from the MEASURED connection.
 // Measured facts (2026-12-30, f2-preload): opening a car boots
-// garage/?embed=1&clean=1&v=20261230lights4&car=<ID>: garage HTML + core.min.js (938 KB) +
+// garage/?embed=1&clean=1&v=20261230lights5&car=<ID>: garage HTML + core.min.js (938 KB) +
 // three@0.170.0 (15 modules, 1.53 MB) + garage CSS/JS/images, then the
 // vault (ticket POST /__t + X-Wotan-Ticket): manifest, shared packs, per
 // car GEOMETRY.BIN (~7.5 MB) + TEXTURES.BIN (~0.8 MB). S2000 / Peugeot 106
@@ -220,7 +220,7 @@
     return true;
   }
   function garageEmbedUrl(prefix, carId) {
-    return prefix + 'garage/?embed=1&clean=1&v=20261230lights4&car=' + encodeURIComponent(carId);
+    return prefix + 'garage/?embed=1&clean=1&v=20261230lights5&car=' + encodeURIComponent(carId);
   }
   function queueEngine(prefix) {
     if (engineQueued) return;
