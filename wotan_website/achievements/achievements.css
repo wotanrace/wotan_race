@@ -94,8 +94,10 @@ body.ach-codex-page {
   display: flex;
   flex-wrap: wrap;
   align-items: flex-start;
-  justify-content: space-evenly;
-  gap: 10px;
+  /* grouped right after the tier label, fixed small gap (owner
+     2026-12-31: never spread cards across the row width) */
+  justify-content: flex-start;
+  gap: 12px;
   padding-left: 14px;
 }
 
