@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T15:10:14.796366+00:00",
+  "updatedAt": "2026-12-31T15:20:38.688236+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -18567,6 +18567,78 @@
         },
         "zus": {
           "nickname": "ZUS"
+        },
+        "-livera-": {
+          "nickname": "-Livera-"
+        },
+        "azani": {
+          "nickname": "azani"
+        },
+        "bidar": {
+          "nickname": "bidar"
+        },
+        "burzaxd": {
+          "nickname": "BurzaXD"
+        },
+        "d0kb": {
+          "nickname": "D0KB"
+        },
+        "dariuss3573": {
+          "nickname": "DariusS3573"
+        },
+        "dogaustu577": {
+          "nickname": "dogaustu577"
+        },
+        "edthane": {
+          "nickname": "EDthane"
+        },
+        "elitestef": {
+          "nickname": "Elitestef"
+        },
+        "flowslou": {
+          "nickname": "flowslou"
+        },
+        "hiraeth00": {
+          "nickname": "Hiraeth00"
+        },
+        "ignas1992": {
+          "nickname": "Ignas1992"
+        },
+        "jinkazuya": {
+          "nickname": "JinKazuya"
+        },
+        "kirwin": {
+          "nickname": "Kirwin"
+        },
+        "krille2611": {
+          "nickname": "Krille2611"
+        },
+        "maipippato": {
+          "nickname": "maipippato"
+        },
+        "mechatroniker": {
+          "nickname": "Mechatroniker"
+        },
+        "pong666": {
+          "nickname": "Pong666"
+        },
+        "ry_7327": {
+          "nickname": "ry_7327"
+        },
+        "seroja2": {
+          "nickname": "SEROJA2"
+        },
+        "skibidi3169": {
+          "nickname": "Skibidi3169"
+        },
+        "theiamilis": {
+          "nickname": "Theiamilis"
+        },
+        "winky3647": {
+          "nickname": "Winky3647"
+        },
+        "yuurei": {
+          "nickname": "Yuurei"
         }
       }
     },
@@ -18718,6 +18790,9 @@
         },
         "wolf90": {
           "nickname": "Wolf90"
+        },
+        "-livera-": {
+          "nickname": "-Livera-"
         }
       }
     },
