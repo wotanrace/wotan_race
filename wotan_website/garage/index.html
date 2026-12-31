@@ -257,14 +257,16 @@ document.write('<script src="../widgets/site-nav.js?v=20261230fkeys1"><\/script>
    for truly flat strips (cell h <= 0.07 m); wide tall tail blocks
    (Eclipse 0.77x0.153, Supra 0.479x0.109) use the rings branch, so
    no orange coin discs spill past the lens ends. Front untouched.
-   lampglass7 (owner order 2026-12-31 01:51, front dust only): motes
+   lampglass8 (owner order 2026-12-31 01:51, front dust only): motes
    no longer oscillate around a fixed point (read as parked). Each
-   mote travels vertically across the whole cone height at its own
-   constant speed - down to the lower edge of the beam volume, then
-   back up (triangle wave, |vy| never zero) - random phase, so about
-   half are falling and half rising at any instant, with a light
-   lateral drift. Alpha fades at the cone boundary, so the highlight
-   lives only on the volumetric cone; LIGHTS OFF still kills it.
+   mote travels vertically the full way from above the beam down to
+   the ground (or back up from the ground), at its own constant
+   signed speed (|vy| never zero), random phase and direction, so
+   about half are falling and half rising at any instant, with a
+   light lateral drift. Alpha is strong only inside the volumetric
+   cone and fades to zero at/outside its surface, so the highlight
+   lives only on the volumetric cone even though the trajectory
+   reaches the ground; LIGHTS OFF still kills it.
    Cone opacity 0.18, dust intensity, interior, rear, paint and
    textures untouched.
      generated interior -> housing tub, fluted reflector bowls, twin
@@ -679,9 +681,10 @@ function flareQuad(front, size) {
 /* dust motes inside the front volumetric beam (lampglass3/7): one
    Points cloud per projector cone, additive soft sprites, twinkle
    in the vertex shader, view-dependent like the flare, synced with
-   LIGHTS on/off, no new pass; fewer motes on mobile. lampglass7:
-   real vertical travel (fall to the beam's lower edge, rise back)
-   instead of sinusoidal drift around a fixed point. */
+   LIGHTS on/off, no new pass; fewer motes on mobile. lampglass8:
+   real vertical travel (fall to the ground / rise from the ground,
+   highlight only inside the cone) instead of sinusoidal drift
+   around a fixed point. */
 const DUST = [];
 function dustMaterial() {
   if (DUST.length) return DUST[0];
@@ -702,17 +705,22 @@ function dustMaterial() {
       void main() {
         vec3 p = position;
         float ph = aSeed * 37.0;
-        /* lampglass7 vertical travel: triangle wave between the upper
-           and lower edges of the cone volume at this mote's z (aYLim,
-           computed per mote in dustPoints so x stays inside the cone).
-           |vy| = 0.035 + 0.045*aSpeed m/s (aSpeed 0.45..3.20, so
-           0.055..0.179 m/s), constant magnitude, sign flips only at
-           the edges: never parked, never zero speed. Random phase
-           (aSeed) => ~half falling, ~half rising at any instant. */
-        float vy = 0.035 + 0.045 * aSpeed;
-        float cyc = fract(aSeed * 7.31 + uTime * vy / (4.0 * aYLim));
-        p.y = (1.0 - 4.0 * abs(cyc - 0.5)) * aYLim;
-        /* light lateral/axial drift only (lampglass7: smaller than the
+        /* lampglass8 vertical travel: full ground-to-beam trajectory
+           in cone-local space (axis at the lamp, pitched down 0.115
+           rad). Top +0.30 m above the axis, bottom -0.62 m below it:
+           lote4 lamp centres sit 0.44..0.56 m over the ground, so
+           every mote reaches y<=0 in world space before recycling
+           (wrap is invisible: alpha is zero outside the cone, see
+           vEdge). Signed speed: direction from aSeed (~half falling,
+           half rising), |vy| = 0.050 + 0.050*aSpeed m/s (aSpeed
+           0.45..3.20, so 0.072..0.210 m/s), constant per mote and
+           never zero: no mote is ever parked. Cycle 0.92 m takes
+           4.4..12.7 s depending on the mote. */
+        float dir = fract(aSeed * 7.31) < 0.5 ? -1.0 : 1.0;
+        float vy = dir * (0.050 + 0.050 * aSpeed);
+        float rel = fract(fract(aSeed * 13.73) - uTime * vy / 0.92);
+        p.y = 0.30 - rel * 0.92;
+        /* light lateral/axial drift only (lampglass8: smaller than the
            old parked oscillation, never the main motion) */
         p.x += sin(uTime * 0.35 * aSpeed + ph) * 0.006;
         p.z += sin(uTime * 0.22 * aSpeed + ph * 2.3) * 0.010;
@@ -742,7 +750,7 @@ function dustMaterial() {
         float align = pow(max(dot(viewDir, normalize(vAxisW)), 0.0), 1.5);
         float axial = pow(1.0 - vAxial, 1.2);
         float a = uOn * uIntensity * disc * vTwinkle * axial * vEdge
-                * (0.30 + 0.70 * align); /* lampglass7: vEdge confines
+                * (0.30 + 0.70 * align); /* lampglass8: vEdge confines
                    the highlight to the volumetric cone volume */
         gl_FragColor = vec4(uColor, a); /* lampglass5: no 0.85 dimming */
       }`,
@@ -754,7 +762,7 @@ function dustMaterial() {
 function dustPoints(r0) {
   /* deterministic motes inside the front cone volume (z 0.04..1.05,
      radius growing with the cone), seeded so every lamp matches */
-  const N = MOBILE ? 48 : 120;
+  const N = MOBILE ? 128 : 320; /* lampglass8: denser, only ~1/3 of each ground-to-top cycle is inside the cone; still one Points draw per cone */
   const pos = new Float32Array(N * 3), seed = new Float32Array(N);
   const speed = new Float32Array(N);
   const yLim = new Float32Array(N), coneR = new Float32Array(N);
@@ -769,10 +777,9 @@ function dustPoints(r0) {
     pos[i * 3] = Math.cos(ang) * rr;
     pos[i * 3 + 1] = Math.sin(ang) * rr;
     pos[i * 3 + 2] = z;
-    /* lampglass7: cone radius at this z and the vertical half-travel
-       that keeps the mote (plus its 6 mm lateral drift) inside 88% of
-       that radius, so it falls to near the lower edge of the beam
-       volume and rises back without leaving the volumetric cone */
+    /* lampglass8: cone radius at this z (aConeR, for the alpha
+       falloff) and the vertical half-travel inside the cone (aYLim,
+       kept for the initial in-cone placement) */
     coneR[i] = r0 + (0.30 - r0) * (z / 1.15);
     const rAllow = coneR[i] * 0.88;
     const xAbs = Math.abs(pos[i * 3]) + 0.008;
@@ -1199,4 +1206,4 @@ window.__wotanLamp = {
   stats: () => ({ tagged: taggedCount, lightsOn, frame, lastTagged, env: !!envTex }),
   rebuildMesh, buildInterior, buildMaterials, rearEmitterCells, dustPoints,
 };
-</script><script type="module" src="core.min.js?v=20261231lampglass7"></script></body></html>
+</script><script type="module" src="core.min.js?v=20261231lampglass8"></script></body></html>
