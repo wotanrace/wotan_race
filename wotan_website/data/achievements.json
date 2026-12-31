@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T19:52:09.639673+00:00",
+  "updatedAt": "2026-12-31T20:02:49.447521+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -19651,6 +19651,24 @@
         },
         "yamanir": {
           "nickname": "Yamanir"
+        },
+        "adr1987": {
+          "nickname": "ADR1987"
+        },
+        "daree": {
+          "nickname": "daree"
+        },
+        "forbidden_potat": {
+          "nickname": "Forbidden_Potat"
+        },
+        "joblessderrick": {
+          "nickname": "JoblessDerrick"
+        },
+        "metonik": {
+          "nickname": "metonik"
+        },
+        "wongwrd": {
+          "nickname": "Wongwrd"
         }
       }
     },
