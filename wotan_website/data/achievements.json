@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T05:27:10.334387+00:00",
+  "updatedAt": "2026-12-31T05:39:14.491903+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -15876,6 +15876,21 @@
         },
         "taiyai": {
           "nickname": "TaiYai"
+        },
+        "1108": {
+          "nickname": "1108"
+        },
+        "barges86": {
+          "nickname": "Barges86"
+        },
+        "diosito225": {
+          "nickname": "Diosito225"
+        },
+        "jhonwicck": {
+          "nickname": "JhonWicck"
+        },
+        "namerlu": {
+          "nickname": "Namerlu"
         }
       }
     },
