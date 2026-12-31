@@ -1528,10 +1528,300 @@ function exhaustScan(scene) {
 }
 window.__wotanExhaust = { stats: () => ({ done: exhaustDone }) };
 
+/* WOTAN RACE window glass ALL CARS unified (lotes A-H+I-P+Q-Z/numeric+GLB extras) - owner order 2026-12-31: PS5 insulfilm, rear line, never solid. Scope WINDOW GLASS ONLY; paint/headlights/plates/exhaust untouched. Cause: WINDSHIELD+WINDOWMASK+texture-less banner share one solid glass material; rear banner = line. Fix transparent MeshPhysicalMaterial insulfilm, fresnel cap .90, frit borders (GTO/SKYLINE combined-pane guards), banner hide, dark cabin. */
+function makeWotanGlass(THREE, ensureEnv) {
+  const CARS = /^(240SX|3000GT|350Z|A3|CELICA|CIVIC|COROLLA|ECLIPSE|ESCALADE|FOCUS|G35|GOLF|GTO|HUMMER|IMPREZAWRX|IS300|LANCEREVO8|MIATA|MUSTANGGT|NAVIGATOR|PEUGOT|RSX|RX7|RX8|SENTRA|SKYLINE|SUPRA|TIBURON|TT|S2000|CORSA|PEUGOT106|PEUGOT206)(_|$)/;
+  const CARSET = new Set('240SX 3000GT 350Z A3 CELICA CIVIC COROLLA ECLIPSE ESCALADE FOCUS G35 GOLF GTO HUMMER IMPREZAWRX IS300 LANCEREVO8 MIATA MUSTANGGT NAVIGATOR PEUGOT RSX RX7 RX8 SENTRA SKYLINE SUPRA TIBURON TT S2000 CORSA PEUGOT106 PEUGOT206'.split(' '));
+  /* other lots' cars: wanted-car fallback must never touch them
+     in a multi-car scene (supervisor scope-leak fix, lote3) */
+  const OTHER = /^$/;
+  const mats = {};
+
+  function classifyValues(p) {
+    if (!p || typeof p !== 'object') return false;
+    const u = p.uniforms;
+    if (u && u.uIsGlass && u.uIsGlass.value > 0.5) return true;
+    if (p.color === 0x05070a && p.metalness === 1 && p.roughness === 0.04
+        && p.transparent === false && p.opacity === 1) return true;
+    return false;
+  }
+  function tagMaterial(mat) {
+    if (mat && mat.userData && !mat.userData.wotanGlassTag) {
+      mat.userData.wotanGlassTag = true;
+      return true;
+    }
+    return false;
+  }
+  function isGlassMat(mat) {
+    if (!mat) return false;
+    if (mat.userData && (mat.userData.wotanGlassTag || mat.userData.wotanGlassAll)) return true;
+    if (mat.uniforms && mat.uniforms.uIsGlass && mat.uniforms.uIsGlass.value > 0.5) return true;
+    if (mat.color && mat.color.getHex && mat.color.getHex() === 0x05070a
+        && mat.metalness === 1 && mat.roughness === 0.04 && !mat.transparent) return true;
+    return false;
+  }
+  function hasMap(mat) {
+    if (!mat) return false;
+    if (mat.map) return true;
+    const u = mat.uniforms;
+    return !!(u && u.uHasMap && u.uHasMap.value > 0.5 && u.uMap && u.uMap.value);
+  }
+
+  function glassMaterial(kind) {
+    if (mats[kind]) return mats[kind];
+    let mat;
+    if (kind === 'frit') {
+      mat = new THREE.MeshPhysicalMaterial({
+        color: 0x050607, metalness: 0, roughness: 0.42,
+        clearcoat: 0.35, clearcoatRoughness: 0.18,
+        envMap: ensureEnv ? ensureEnv() : null, envMapIntensity: 0.65,
+        side: THREE.DoubleSide,
+      });
+    } else {
+      /* insulfilm smoke, never a white mirror plate: env kept low
+         enough that the dark cabin reads through the tint and the
+         rear pane stays dark at grazing angles (supervisor prints
+         2026-12-31 rejected env 1.7 / fresnel cap 0.97 as solid
+         white on the rear pane) */
+      const cfg = {
+        windshield: { color: 0x14242e, opacity: 0.52, env: 1.15 },
+        side:       { color: 0x081118, opacity: 0.80, env: 1.0 },
+        rear:       { color: 0x060e14, opacity: 0.82, env: 0.95 },
+      }[kind];
+      mat = new THREE.MeshPhysicalMaterial({
+        color: cfg.color, metalness: 0, roughness: 0.05,
+        transparent: true, opacity: cfg.opacity, depthWrite: false,
+        clearcoat: 1.0, clearcoatRoughness: 0.04,
+        ior: 1.52, specularIntensity: 0.85,
+        iridescence: 0.12, iridescenceIOR: 1.3,
+        envMap: ensureEnv ? ensureEnv() : null, envMapIntensity: cfg.env,
+        side: THREE.DoubleSide,
+      });
+      /* fresnel insulfilm: head-on you see through the tint film,
+         at grazing angles the pane turns into a mirror */
+      mat.onBeforeCompile = (shader) => {
+        shader.fragmentShader = shader.fragmentShader.replace(
+          '#include <normal_fragment_maps>',
+          `#include <normal_fragment_maps>
+           {
+             vec3 wgV = normalize(vViewPosition);
+             float wgNdv = clamp(dot(normalize(normal), wgV), 0.0, 1.0);
+             float wgFres = pow(1.0 - wgNdv, 3.0);
+             diffuseColor.a = mix(diffuseColor.a, 0.90, wgFres * 0.55);
+             diffuseColor.rgb *= 0.90 + 0.12 * wgFres;
+           }`);
+      };
+      mat.customProgramCacheKey = () => 'wotan-glass-all1';
+    }
+    mat.userData.wotanGlassAll = kind;
+    mats[kind] = mat;
+    return mat;
+  }
+
+  /* group bbox + surface area: mask/frit frame groups cover only
+     a perimeter strip of their bbox (ratio <= 0.414 measured
+     lote1), pane groups cover it (ratio >= 0.59, GTO exc.) */
+  function groupStats(geo, group) {
+    const pos = geo.attributes.position, idx = geo.index;
+    const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
+    const start = group ? group.start : 0;
+    const count = group ? group.count : (idx ? idx.count : pos.count);
+    let area = 0;
+    const P = (i) => { const v = idx ? idx.getX(i) : i; return [pos.getX(v), pos.getY(v), pos.getZ(v)]; };
+    for (let i = start; i < start + count; i++) {
+      const a = P(i);
+      for (let o = 0; o < 3; o++) { if (a[o] < mn[o]) mn[o] = a[o]; if (a[o] > mx[o]) mx[o] = a[o]; }
+    }
+    for (let i = start; i + 2 < start + count; i += 3) {
+      const a = P(i), b = P(i + 1), c = P(i + 2);
+      const u = [b[0]-a[0], b[1]-a[1], b[2]-a[2]], w = [c[0]-a[0], c[1]-a[1], c[2]-a[2]];
+      area += 0.5 * Math.hypot(u[1]*w[2]-u[2]*w[1], u[2]*w[0]-u[0]*w[2], u[0]*w[1]-u[1]*w[0]);
+    }
+    const d = [mx[0]-mn[0], mx[1]-mn[1], mx[2]-mn[2]];
+    const proj = Math.max(d[0]*d[1], d[0]*d[2], d[1]*d[2]);
+    return { mn, mx, area, ratio: proj > 0 ? area / proj : 1 };
+  }
+  function kindFor(st) {
+    /* GTO combined L+R side pane: ratio 0.268 but wide, mid-car,
+       short - its mask twin is ratio 0.105, so 0.20 splits them */
+    const gw = st.mx[0] - st.mn[0], gh = st.mx[1] - st.mn[1];
+    const gcz = (st.mn[2] + st.mx[2]) / 2;
+    if (st.ratio >= 0.20 && st.ratio < 0.42 && gw > 1.4 && gh < 0.35
+        && gcz > 0.3 && gcz < 1.3) return 'side';
+    if (st.ratio < 0.42 && st.area < 0.55) return 'frit'; /* SKYLINE combined pane ratio .25 area .90 stays glass */
+    const cx = (st.mn[0] + st.mx[0]) / 2, cz = (st.mn[2] + st.mx[2]) / 2;
+    const w = st.mx[0] - st.mn[0];
+    if (st.mx[2] - st.mn[2] > 1.8) return 'side'; /* combined front+rear pane */
+    if (w > 0.7 && cz < -0.15) return 'windshield';
+    if (w > 0.7 && cz > 0.55) return 'rear';
+    if (Math.abs(cx) > 0.45) return 'side';
+    return cz < 0 ? 'windshield' : 'rear';
+  }
+
+  function smoothGlassNormals(geo, glassGroups) {
+    const pos = geo.attributes.position, nrm = geo.attributes.normal;
+    if (!pos || !nrm || !geo.index) return 0;
+    const idx = geo.index;
+    const glassVert = new Set(), otherVert = new Set();
+    const glassStarts = new Set(glassGroups.map(g => g.start));
+    for (const g of geo.groups) {
+      const set = glassStarts.has(g.start) ? glassVert : otherVert;
+      for (let i = g.start; i < g.start + g.count; i++) set.add(idx.getX(i));
+    }
+    const byPos = new Map();
+    for (const v of glassVert) {
+      if (otherVert.has(v)) continue;
+      const k = pos.getX(v).toFixed(4) + ',' + pos.getY(v).toFixed(4) + ',' + pos.getZ(v).toFixed(4);
+      if (!byPos.has(k)) byPos.set(k, []);
+      byPos.get(k).push(v);
+    }
+    let fixed = 0;
+    for (const vs of byPos.values()) {
+      if (vs.length < 2) continue;
+      let x = 0, y = 0, z = 0;
+      for (const v of vs) { x += nrm.getX(v); y += nrm.getY(v); z += nrm.getZ(v); }
+      const l = Math.hypot(x, y, z);
+      if (l < 1e-6) continue;
+      for (const v of vs) { nrm.setXYZ(v, x / l, y / l, z / l); fixed++; }
+    }
+    if (fixed) nrm.needsUpdate = true;
+    return fixed;
+  }
+
+  /* dark cabin fitted inside the measured glass bbox of the BASE
+     mesh: dash, front seats + headrests, rear bench, wheel.
+     Silhouettes behind insulfilm, never poking through glass. */
+  function buildCabin(bb) {
+    const g = new THREE.Group();
+    g.name = 'wotanGlassCabin';
+    const fabric = new THREE.MeshStandardMaterial({ color: 0x0e1013, roughness: 0.98, metalness: 0 });
+    const trim = new THREE.MeshStandardMaterial({ color: 0x0c0e11, roughness: 0.85, metalness: 0.05 });
+    const top = bb.mx[1], sill = bb.mn[1];
+    const wf = Math.min(1.3, Math.max(0.82, (bb.mx[0] - bb.mn[0]) / 1.6));
+    const zF = bb.mn[2], zR = bb.mx[2], midZ = (zF + zR) / 2;
+    const box = (w, h, d, x, y, z, mat, rx) => {
+      const m = new THREE.Mesh(new THREE.BoxGeometry(w * wf, h, d), mat || fabric);
+      m.position.set(x * wf, y, z); if (rx) m.rotation.x = rx; g.add(m); return m;
+    };
+    /* dashboard + centre console */
+    box(1.14, 0.11, 0.34, 0, sill + 0.01, zF + 0.60, trim, 0.18);
+    box(0.24, 0.14, 0.62, 0, sill - 0.16, midZ - 0.18, trim);
+    /* front seats */
+    for (const sx of [-0.33, 0.33]) {
+      box(0.52, 0.14, 0.52, sx, sill - 0.24, midZ - 0.02);
+      box(0.52, 0.62, 0.13, sx, sill + 0.02, midZ + 0.26, fabric, -0.16);
+      box(0.26, 0.16, 0.09, sx, Math.min(top - 0.16, sill + 0.42), midZ + 0.33, fabric, -0.16);
+    }
+    /* rear bench */
+    box(1.12, 0.14, 0.46, 0, sill - 0.22, zR - 0.52);
+    box(1.12, 0.46, 0.12, 0, sill - 0.08, zR - 0.42, fabric, -0.22);
+    for (const sx of [-0.34, 0.34])
+      box(0.26, 0.13, 0.08, sx, Math.min(top - 0.26, sill + 0.24), zR - 0.38, fabric, -0.22);
+    /* steering wheel (LHD) */
+    const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.019, 10, 28), trim);
+    wheel.position.set(-0.33 * wf, sill + 0.04, zF + 0.80);
+    wheel.rotation.x = -0.42;
+    g.add(wheel);
+    const column = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.30, 8), trim);
+    column.position.set(-0.33 * wf, sill - 0.02, zF + 0.68);
+    column.rotation.x = Math.PI / 2 - 0.42;
+    g.add(column);
+    return g;
+  }
+
+  function scanGlass(scene, wantedCar) {
+    const done = { meshes: 0, groups: 0, kinds: {}, bannersHidden: 0, normalsFixed: 0, cabins: 0 };
+    if (!scene) return done;
+    const wanted = String(wantedCar || '').toUpperCase().replace(/_TUNED$/, '');
+    const meshes = [];
+    scene.traverse((o) => { if (o.isMesh && o.geometry) meshes.push(o); });
+    let cabinHost = null, cabinBB = null;
+    for (const mesh of meshes) {
+      const name = mesh.name || '';
+      const inLote = CARS.test(name) || (!name && CARSET.has(wanted)); /* scope by prefix; wanted only unnamed */
+      if (!inLote) continue;
+      if (/HEADLIGHT|BRAKELIGHT|TAILLIGHT|LAMP/i.test(name)) continue;
+      const matArr = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+      /* texture-less window banner strip = the rear-window line.
+         _WIN not _WINDOW: banner names truncate at 24 chars. */
+      if (/_DECAL_(FRONT|REAR)_WIN/.test(name)) {
+        const textured = matArr.some(hasMap);
+        if (!textured && matArr.some(isGlassMat)) {
+          if (mesh.visible) { mesh.visible = false; done.bannersHidden++; }
+          mesh.userData.wotanGlassBannerHidden = true;
+          continue;
+        }
+        if (textured) {
+          if (mesh.userData.wotanGlassBannerHidden) {
+            mesh.visible = true; mesh.userData.wotanGlassBannerHidden = false;
+          }
+          mesh.renderOrder = Math.max(mesh.renderOrder || 0, 6);
+          for (const m of matArr) if (m) { m.polygonOffset = true; m.polygonOffsetFactor = -4; }
+        }
+        continue;
+      }
+      if (mesh.userData.wotanGlassAllDone) continue;
+      const geo = mesh.geometry;
+      if (!geo.attributes || !geo.attributes.position) continue;
+      const groups = (geo.groups && geo.groups.length) ? geo.groups : [null];
+      /* glass groups may share one core material index (BASE): split each onto its own slot (lote3) */
+      const out = matArr.slice();
+      const glassGroups = [];
+      let touched = false, glassBB = null;
+      for (const g of groups) {
+        const mi = g ? (g.materialIndex || 0) : 0;
+        const mat = matArr[mi];
+        if (!isGlassMat(mat) || (mat.userData && mat.userData.wotanGlassAll)) continue;
+        const st = groupStats(geo, g);
+        const kind = kindFor(st);
+        done.kinds[kind] = (done.kinds[kind] || 0) + 1;
+        done.groups++; touched = true;
+        if (g) { glassGroups.push(g); out.push(glassMaterial(kind)); g.materialIndex = out.length - 1; }
+        else out[0] = glassMaterial(kind);
+        if (!glassBB) glassBB = { mn: [...st.mn], mx: [...st.mx] };
+        else for (let o = 0; o < 3; o++) {
+          glassBB.mn[o] = Math.min(glassBB.mn[o], st.mn[o]);
+          glassBB.mx[o] = Math.max(glassBB.mx[o], st.mx[o]);
+        }
+      }
+      if (!touched) continue;
+      mesh.material = (Array.isArray(mesh.material) || groups.length > 1) ? out : out[0];
+      mesh.renderOrder = Math.max(mesh.renderOrder || 0, 5);
+      if (glassGroups.length) done.normalsFixed += smoothGlassNormals(geo, glassGroups);
+      mesh.userData.wotanGlassAllDone = true;
+      done.meshes++;
+      /* cabin host = BASE mesh (front+rear+side glass in one bbox) */
+      if (/_BASE(_|$)/.test(name) && glassBB && !cabinHost) { cabinHost = mesh; cabinBB = glassBB; }
+    }
+    if (cabinHost && cabinBB && !cabinHost.userData.wotanGlassCabin) {
+      try {
+        cabinHost.add(buildCabin(cabinBB));
+        cabinHost.userData.wotanGlassCabin = true;
+        done.cabins++;
+      } catch (e) { /* cosmetic: never break the car */ }
+    }
+    return done;
+  }
+  return { scanGlass, glassMaterial, classifyValues, tagMaterial, isGlassMat, groupStats, kindFor, buildCabin };
+}
+
+const wotanGlass = makeWotanGlass(THREE, ensureEnv);
+const wotanGlassPrevSetValues = THREE.Material.prototype.setValues;
+if (typeof wotanGlassPrevSetValues === 'function') {
+  THREE.Material.prototype.setValues = function (values) {
+    const result = wotanGlassPrevSetValues.call(this, values);
+    try { if (wotanGlass.classifyValues(values)) wotanGlass.tagMaterial(this); } catch (e) {}
+    return result;
+  };
+}
+let wotanGlassStats = null;
+window.__wotanGlass = { stats: () => wotanGlassStats };
+
 function scan(scene) {
   if (!scene) return;
   try { fitFixScan(THREE, scene); } catch (e) { /* fit fix never breaks the car */ }
   try { exhaustScan(scene); } catch (e) { /* exhaust finish never breaks the car */ }
+  try { wotanGlassStats = wotanGlass.scanGlass(scene, window.__wotanGarageWanted); } catch (e) { /* glass never breaks the car */ }
   const found = [];
   scene.traverse((o) => { if (o.isMesh && !o.userData.wotanLampDone) found.push(o); });
   for (const mesh of found) {
@@ -2243,4 +2533,4 @@ window.__wotanPlate = {
   detectPlateMount, PLATE_TYPES, drawPlateFace,
 };
 
-</script><script type="module" src="core.min.js?v=20261231exhaustmetal1"></script></body></html>
+</script><script type="module" src="core.min.js?v=20261231glassall1"></script></body></html>
