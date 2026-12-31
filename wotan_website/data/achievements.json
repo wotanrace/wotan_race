@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T23:33:30.722711+00:00",
+  "updatedAt": "2026-12-31T23:44:03.891918+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -14067,6 +14067,9 @@
         },
         "tequilafestival": {
           "nickname": "TequilaFestival"
+        },
+        "uicideboys": {
+          "nickname": "UICIDEBOYS"
         }
       }
     },
@@ -20454,6 +20457,45 @@
         },
         "yngflama": {
           "nickname": "yngflama"
+        },
+        "4eburek": {
+          "nickname": "4ebureK"
+        },
+        "bendors": {
+          "nickname": "Bendors"
+        },
+        "by_prof": {
+          "nickname": "By_PROF"
+        },
+        "cukru": {
+          "nickname": "cukru"
+        },
+        "dzajs": {
+          "nickname": "Dzajs"
+        },
+        "feri_kafdar": {
+          "nickname": "Feri_kafdar"
+        },
+        "fntsk": {
+          "nickname": "fntsK"
+        },
+        "foxifox": {
+          "nickname": "Foxifox"
+        },
+        "sanghetti": {
+          "nickname": "Sanghetti"
+        },
+        "slksls": {
+          "nickname": "slksls"
+        },
+        "tapo4ka_v_pol": {
+          "nickname": "Tapo4ka_v_pol"
+        },
+        "vuduz": {
+          "nickname": "vuduz"
+        },
+        "xogador_caro": {
+          "nickname": "xogador_caro"
         }
       }
     },
