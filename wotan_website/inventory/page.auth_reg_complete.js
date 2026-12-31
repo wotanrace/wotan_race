@@ -156,14 +156,6 @@
         authForm.appendChild(group);
       }
 
-      const providerStack = authModal.querySelector('.auth-provider-stack');
-      if (providerStack && !document.getElementById('authOauthHint')) {
-        const hint = document.createElement('p');
-        hint.id = 'authOauthHint';
-        hint.className = 'auth-oauth-hint';
-        hint.textContent = 'New Google pilots complete Nickname, Nationality & Car right after sign-in (Discord optional).';
-        providerStack.insertAdjacentElement('afterend', hint);
-      }
 
       const tabReg = document.getElementById('authTabRegister');
       const tabLogin = document.getElementById('authTabLogin');
