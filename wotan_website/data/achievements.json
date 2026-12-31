@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T16:44:06.907739+00:00",
+  "updatedAt": "2026-12-31T16:54:21.005965+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -18928,6 +18928,81 @@
         },
         "seif_eldeen": {
           "nickname": "Seif_Eldeen"
+        },
+        "902": {
+          "nickname": "902"
+        },
+        "_mcqueen_": {
+          "nickname": "_McQueen_"
+        },
+        "aaaahhh": {
+          "nickname": "AAAAHHH"
+        },
+        "akalepsia": {
+          "nickname": "Akalepsia"
+        },
+        "blueshift": {
+          "nickname": "BlueShift"
+        },
+        "cos6839": {
+          "nickname": "COS6839"
+        },
+        "dangerted": {
+          "nickname": "dangerted"
+        },
+        "denizzh": {
+          "nickname": "DenizzH"
+        },
+        "encik_razlin": {
+          "nickname": "Encik_Razlin"
+        },
+        "fedya_gay": {
+          "nickname": "fedya_gay"
+        },
+        "hy4rspts": {
+          "nickname": "HY4RSPTS"
+        },
+        "itsjado": {
+          "nickname": "ItsJado"
+        },
+        "jay1": {
+          "nickname": "jay1"
+        },
+        "mach_1": {
+          "nickname": "Mach_1"
+        },
+        "oktay1": {
+          "nickname": "OKTAY1"
+        },
+        "pima": {
+          "nickname": "PIMA"
+        },
+        "rayray808": {
+          "nickname": "RayRay808"
+        },
+        "rope2106": {
+          "nickname": "rope2106"
+        },
+        "scyentifik": {
+          "nickname": "Scyentifik"
+        },
+        "staspetl": {
+          "nickname": "staspetl"
+        },
+        "tolianeus": {
+          "nickname": "Tolianeus"
+        },
+        "tortuga_volcada": {
+          "nickname": "tortuga_volcada"
+        },
+        "urzg56": {
+          "nickname": "urzg56"
+        },
+        "xelpa": {
+          "nickname": "Xelpa"
+        },
+        "z750": {
+          "nickname": "z750"
         }
       }
     },
