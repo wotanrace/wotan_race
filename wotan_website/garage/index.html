@@ -1365,7 +1365,7 @@ function fitFixScan(THREE, scene) {
   return done;
 }
 
-/* WOTAN RACE exhaust texture - owner order 2026-12-31 (lote4).
+/* WOTAN RACE exhaust texture - owner order 2026-12-31 (lotes 3+4+5, reposicao).
    Scope: EXHAUST / MUFFLER meshes ONLY. Body, paint, lamps and plates
    are never touched.
    Measured cause (live garage, SKYLINE/SUPRA dump 2026-12-31): the
@@ -1400,7 +1400,7 @@ function exhaustMaterial(mat, mesh) {
   mat.metalness = 0.92;
   mat.roughness = 0.34;
   if ('clearcoat' in mat) mat.clearcoat = 0.35;
-  mat.envMapIntensity = 1.35;
+  mat.envMapIntensity = 1.15;
   mat.side = THREE.DoubleSide;
   const prevCompile = mat.onBeforeCompile;
   mat.onBeforeCompile = (shader, renderer) => {
@@ -1436,30 +1436,35 @@ function exhaustMaterial(mat, mesh) {
         float exhTipT = clamp(1.0 - exhTipDist / (uExhLen * 0.55), 0.0, 1.0);
         /* brushed metal: streaks stretched along the pipe axis */
         vec3 exhBrushP = uExhAxis == 2
-          ? vec3(vExhPos.x * 340.0, vExhPos.y * 340.0, vExhPos.z * 16.0)
-          : vec3(vExhPos.x * 16.0, vExhPos.y * 340.0, vExhPos.z * 340.0);
+          ? vec3(vExhPos.x * 540.0, vExhPos.y * 540.0, vExhPos.z * 9.0)
+          : vec3(vExhPos.x * 9.0, vExhPos.y * 540.0, vExhPos.z * 540.0);
         float exhBrush = exhNoise(exhBrushP) * 0.65
                        + exhNoise(exhBrushP * 2.7) * 0.35;
         float exhGrain = exhNoise(vExhPos * 620.0);
         float exhMottle = exhNoise(vExhPos * 34.0);
         /* steel first: the flat exhaustColor tint keeps only a hint of hue */
-        float exhLuma = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+        float exhLuma = clamp(dot(diffuseColor.rgb,
+          vec3(0.299, 0.587, 0.114)), 0.34, 0.85);
+        /* neutral warm steel: only a hint of the chosen tint survives,
+           never the green/turquoise cast of the first graft */
         diffuseColor.rgb = mix(diffuseColor.rgb,
-          vec3(exhLuma) * vec3(0.90, 0.97, 1.06), 0.58);
+          vec3(exhLuma) * vec3(1.0, 0.99, 0.96), 0.88);
         diffuseColor.rgb *= 0.80 + exhBrush * 0.32 + exhGrain * 0.10;
         diffuseColor.rgb *= 0.86 + exhMottle * 0.28;
         /* heat tint at the tip: straw -> purple -> blue bands */
         float exhBand = sin(exhTipDist * 210.0) * 0.5 + 0.5;
-        vec3 exhHeat = mix(vec3(1.05, 0.82, 0.45), vec3(0.45, 0.42, 0.95),
+        vec3 exhHeat = mix(vec3(1.04, 0.88, 0.66), vec3(0.72, 0.70, 0.98),
                            exhBand);
         diffuseColor.rgb = mix(diffuseColor.rgb,
-          diffuseColor.rgb * exhHeat, exhTipT * exhTipT * 0.55);
+          diffuseColor.rgb * exhHeat, exhTipT * exhTipT * 0.20);
         /* soot: interior (backface) and the flat tip cap read as the
            dark inside of the pipe, never flat chrome */
         float exhAxialNrm = uExhAxis == 2 ? vExhNrm.z
                           : (uExhAxis == 0 ? vExhNrm.x : vExhNrm.y);
-        float exhCap = smoothstep(0.82, 0.97, exhAxialNrm * uExhSign)
-                     * smoothstep(0.035, 0.004, exhTipDist);
+        /* cap faces either way in the merged geometry: axial normal
+           near the tip is the dark mouth, whichever sign it carries */
+        float exhCap = smoothstep(0.70, 0.92, abs(exhAxialNrm))
+                     * smoothstep(0.07, 0.012, exhTipDist);
         float exhSoot = gl_FrontFacing ? exhCap : 1.0;
         diffuseColor.rgb *= mix(1.0, 0.045, exhSoot);
         /* road grime underneath, light dust on top */
@@ -1477,7 +1482,7 @@ function exhaustMaterial(mat, mesh) {
         '#include <metalnessmap_fragment>\n metalnessFactor = mix(metalnessFactor, 0.12, vExhSoot);');
     shader.fragmentShader = 'float vExhRough;\nfloat vExhSoot;\n' + shader.fragmentShader;
   };
-  mat.customProgramCacheKey = () => 'wotan-exhaust1';
+  mat.customProgramCacheKey = () => 'wotan-exhaust345';
   mat.userData.wotanExhaust = true;
   mat.needsUpdate = true;
   return true;
@@ -1662,7 +1667,7 @@ const exhaustLote1 = makeExhaustLote1(THREE, ensureEnv);
 function scan(scene) {
   if (!scene) return;
   try { fitFixScan(THREE, scene); } catch (e) { /* fit fix never breaks the car */ }
-  try { exhaustLote1.scanExhaust(scene); } catch (e) { /* exhaust never breaks the car */ }
+  /* lote1 scan superseded by the global exhaustScan below (all cars) */
   try { exhaustScan(scene); } catch (e) { /* exhaust finish never breaks the car */ }
   const found = [];
   scene.traverse((o) => { if (o.isMesh && !o.userData.wotanLampDone) found.push(o); });
@@ -2078,4 +2083,4 @@ window.__wotanPlate = {
   setStyle: id => { plateStyle = byId(id).id; fittedKey = ''; fitPlates(); },
   detect: plateDetect, buildPlateMesh, paintPlate,
 };
-</script><script type="module" src="core.min.js?v=20261231exhaustlote1e"></script></body></html>
+</script><script type="module" src="core.min.js?v=20261231exhaust345"></script></body></html>
