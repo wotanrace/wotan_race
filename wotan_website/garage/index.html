@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="en"><head>
-  <script src="/widgets/excomm-guard.js?v=20261228excomm2"></script><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>3D GARAGE // Wotan Race</title><script>(function(){try{var p=new URLSearchParams(location.search);if(p.get('embed')==='1'){var d=document.documentElement;d.classList.add('is-embed');if(p.get('clean')==='1')d.classList.add('is-clean-embed');}}catch(e){}})();</script><style>[hidden]{display:none!important}#grImportBtn,#grPickFolderBtn,#grPickGlbTopBtn{display:none!important}/* owner 2026-12-31: upload buttons never visible; nodes kept for core listeners */html.is-embed,html.is-embed body{margin:0;overflow:hidden;background:#020304}html.is-embed #garageNavMount,html.is-embed .gr-topbar,html.is-embed .gr-right-rail,html.is-embed #grStatusLine,html.is-embed .gr-drop-overlay{display:none!important}html.is-clean-embed .gr-hud-tl,html.is-clean-embed .gr-hud-bottom{display:none!important}</style><style>html.gr-car-pending .gr-shell{visibility:hidden!important}</style><script>/* CAR RECORDS 3D warm engine (owner order 2026-12-30): the parent modal
+  <script src="/widgets/excomm-guard.js?v=20261228excomm2"></script><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>3D GARAGE // Wotan Race</title><script>(function(){try{var p=new URLSearchParams(location.search);if(p.get('embed')==='1'){var d=document.documentElement;d.classList.add('is-embed');if(p.get('clean')==='1')d.classList.add('is-clean-embed');if(p.get('slot')==='1')d.classList.add('is-slot-embed');}}catch(e){}})();</script><style>[hidden]{display:none!important}#grImportBtn,#grPickFolderBtn,#grPickGlbTopBtn{display:none!important}/* owner 2026-12-31: upload buttons never visible; nodes kept for core listeners */html.is-embed,html.is-embed body{margin:0;overflow:hidden;background:#020304}html.is-embed #garageNavMount,html.is-embed .gr-topbar,html.is-embed .gr-right-rail,html.is-embed #grStatusLine,html.is-embed .gr-drop-overlay{display:none!important}html.is-clean-embed .gr-hud-tl,html.is-clean-embed .gr-hud-bottom{display:none!important}html.is-slot-embed,html.is-slot-embed body{height:100%}html.is-slot-embed .gr-viewport{height:100vh!important;min-height:0!important}</style><style>html.gr-car-pending .gr-shell{visibility:hidden!important}</style><script>/* CAR RECORDS 3D warm engine (owner order 2026-12-30): the parent modal
 keeps ONE garage iframe alive between opens/car swaps instead of reloading
 the whole engine per car. Embed-only on purpose: standalone ?car=<soul slug>
 links (cturix, hummer) and no-param visits stay byte-for-byte the old
@@ -47,7 +47,14 @@ new IntersectionObserver(function(entries){
 var vis=entries.some(function(e){return e.isIntersecting;});
 setGatePaused(!vis||!shellWanted||frozen);
 }).observe(document.documentElement);}
-var id=String(p.get('car')||'').trim().toUpperCase();window.__wotanGarageWanted=id;
+var carRaw=String(p.get('car')||'').trim();
+/* COLLECTED LIVE (owner order 2026-12-31): soul=1&car=<slug>&model=<ID>
+   embeds a DOOM-collection relic car (e.g. the collected Skyline) in a
+   profile slot. The core already loads ?car=<slug> standalone; this
+   wrapper only gates reveal on the exact soul card + real geometry. */
+var soulSlug=(p.get('soul')==='1'&&/^[a-z][a-z0-9_-]{1,40}$/.test(carRaw))?carRaw:'';
+var soulModel=/^[A-Z0-9]+$/.test(String(p.get('model')||'').trim())?String(p.get('model')).trim():'';
+var id=soulSlug?soulModel:carRaw.toUpperCase();window.__wotanGarageWanted=id;
 /* INSTANT (owner 2026-12-30): verdict ok must mean the CAR is painted,
 not just the DEFAULTS card .is-active. The old verdict fired on is-active
 (200ms poll) while GEOMETRY/TEXTURES were still loading/parsing, so the
@@ -61,10 +68,10 @@ try{var _trackFetch=window.fetch;window.fetch=function(input,init){
 var u='';try{u=typeof input==='string'?input:(input&&input.url)||String(input);}catch(e){}
 var track=isModelUrl(u);
 if(track){modelFetchesPending++;lastModelActivity=Date.now();}
-var done=function(){if(track){modelFetchesPending=Math.max(0,modelFetchesPending-1);lastModelActivity=Date.now();}};
+var done=function(status){if(track){modelFetchesPending=Math.max(0,modelFetchesPending-1);lastModelActivity=Date.now();if((id&&u.indexOf('/CARS/'+id+'/GEOMETRY.BIN')>=0)||(id&&u.indexOf('/assets/cars_3d/'+id+'.glb.b64.txt')>=0)){if(status===200||status===206)window.__wotanModelGeometryOk=true;}}};
 return _trackFetch.call(window,input,init).then(function(r){
-if(track){try{var c=r.clone();c.arrayBuffer().then(done,done);}catch(e){done();}}
-return r;},function(err){done();throw err;});};}catch(e){}
+if(track){try{var c=r.clone();c.arrayBuffer().then(function(){done(r.status);},function(){done(0);});}catch(e){done();}}
+return r;},function(err){done(0);throw err;});};}catch(e){}
 /* F2 wrappers: clean embed only (embed without clean keeps full garage). */
 if(p.get('clean')==='1'){
 /* F2 embed cut: core preloads GLB models "missing from the vault"
@@ -163,6 +170,52 @@ tick();
 if(!done)nativeRAF(rafLoop);};
 nativeRAF(rafLoop);
 selectTimer=setInterval(tick,1000); /* safety net if rAF/observer stall */}
+function selectSoul(slug){
+window.__wotanModelGeometryOk=false;
+var token=++selectToken;
+clearInterval(selectTimer);if(selectObserver){selectObserver.disconnect();selectObserver=null;}
+frozen=false;shellWanted=true;setGatePaused(false);
+document.documentElement.classList.add('gr-car-pending');
+var lastClick=0,t0=Date.now(),activeSince=0,framesAfterActive=0,done=false;
+function finish(ok,reason){
+if(done||token!==selectToken)return;done=true;clearInterval(selectTimer);
+if(selectObserver){selectObserver.disconnect();selectObserver=null;}
+if(ok)document.documentElement.classList.remove('gr-car-pending');
+postVerdict(ok,slug,reason);}
+var tick=function(){
+if(done||token!==selectToken)return;
+/* Anti-fallback gate: vault/import failure paints the stock fallback
+   binary (wrong car). Never verdict ok over it: fail closed so the
+   parent keeps its poster. */
+var statusEl=document.getElementById('grStatusLine');
+var statusText=statusEl?String(statusEl.textContent||''):'';
+if(/Import unavailable|stock fallback/i.test(statusText))return finish(false,'import-unavailable');
+var card=document.querySelector('#grSoulsList [data-soul-preset="collection:'+slug+'"]');
+if(card&&card.classList.contains('is-active')){
+if(!activeSince)activeSince=Date.now();
+var quiet=Date.now()-Math.max(activeSince,lastModelActivity);
+var geometryOk=window.__wotanModelGeometryOk===true;
+if(geometryOk&&modelFetchesPending===0&&quiet>=2500&&framesAfterActive>=20&&!/^\s*Loading/i.test(statusText))
+return finish(true,'soul-selected');
+if(Date.now()-activeSince>180000)return finish(false,geometryOk?'verify-timeout':'geometry-not-loaded');
+return;}
+activeSince=0;framesAfterActive=0;
+if(card&&Date.now()-lastClick>2000){lastClick=Date.now();card.click();return;}
+if(Date.now()-t0>180000)return finish(false,card?'verify-timeout':'no-soul-card');
+};
+tick();
+if(done)return;
+try{
+selectObserver=new MutationObserver(tick);
+selectObserver.observe(document.documentElement,{childList:true,subtree:true,attributes:true,attributeFilter:['class']});
+}catch(e){}
+var rafLoop=function(){
+if(done||token!==selectToken)return;
+if(activeSince)framesAfterActive++;
+tick();
+if(!done)nativeRAF(rafLoop);};
+nativeRAF(rafLoop);
+selectTimer=setInterval(tick,1000);}
 function park(){
 selectToken++;clearInterval(selectTimer);
 if(selectObserver){selectObserver.disconnect();selectObserver=null;}
@@ -179,7 +232,8 @@ window.addEventListener('message',function(event){
 if(!event||event.origin!==location.origin||event.source!==window.parent)return;
 var data=event.data;
 if(!data||typeof data!=='object')return;
-if(data.type==='wotan-garage-select')select(data.id);
+if(data.type==='wotan-garage-select'&&data.soul&&/^[a-z][a-z0-9_-]{1,40}$/.test(String(data.soul)))selectSoul(String(data.soul));
+else if(data.type==='wotan-garage-select')select(data.id);
 else if(data.type==='wotan-garage-park')park();
 else if(data.type==='wotan-garage-freeze')freeze();
 else if(data.type==='wotan-garage-resume')resume();
@@ -188,13 +242,13 @@ var pingId=data.id;
 nativeRAF(function(){nativeRAF(function(){
 try{parent.postMessage({type:'wotan-garage-frame',id:pingId},location.origin);}catch(e){}});});}
 });
-if(p.has('car'))select(p.get('car'));
+if(soulSlug)selectSoul(soulSlug);else if(p.has('car'))select(p.get('car'));
 /* ESC with focus inside the iframe never reaches the parent: forward it
    so the modal stack closes the top layer exactly like a parent ESC. */
 window.addEventListener('keydown',function(event){
 if(event&&event.key==='Escape'){
 try{parent.postMessage({type:'wotan-garage-esc'},location.origin);}catch(e){}}});
-if(p.has('car'))select(p.get('car'));
+if(soulSlug)selectSoul(soulSlug);else if(p.has('car'))select(p.get('car'));
 }catch(e){}})();</script>
 <meta name="theme-color" content="#39ff14"><meta property="og:title" content="3D GARAGE // Wotan Race"><meta property="og:description" content="Wotan Race 3D Car Vault & DOOM Death Relics Garage."><meta property="og:url" content="https://www.wotanrace.org/garage/"><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&family=Orbitron:wght@700;800;900&display=swap" rel="stylesheet"><script>/* F2 embed cut: page.style (195084B) + auth CSS (4575B) style the site nav/auth
    UI, which is display:none in embed/clean/car. Load them everywhere else,
@@ -2169,4 +2223,4 @@ if (typeof window !== 'undefined') {
     requestAnimationFrame(tick);
   }
 }
-</script><script type="module" src="core.min.js?v=20261231exhaust5"></script></body></html>
+</script><script type="module" src="core.min.js?v=20261231platefit3"></script></body></html>
