@@ -1234,9 +1234,16 @@
     return `<span class="bv-utc-tag" title="${esc(z.tag + ' · ' + z.city)}">${inner}</span>`;
   }
 
+  // LAST WIN column header: the timezone flag dot lives here once (smaller,
+  // see .bv-th-tz-flag in CSS) instead of repeating on every row.
+  function renderLastWinHeaderHtml() {
+    return `LAST WIN <span class="bv-th-tz-flag" data-time-zone-flag>${buildTzFlagDotHtml()}</span>`;
+  }
+
   function renderUtcTimeNode(value, opts) {
     const ms = toEpochMs(value);
-    if (!ms) return `<span class="bv-mono bv-lastwin-empty"><span>--</span>${buildTzFlagDotHtml()}</span>`;
+    const hideTzFlag = Boolean(opts && opts.hideTzFlag);
+    if (!ms) return `<span class="bv-mono bv-lastwin-empty"><span>--</span>${hideTzFlag ? '' : buildTzFlagDotHtml()}</span>`;
     const includeSeconds = Boolean(opts && opts.seconds);
     const tabularClock = Boolean(opts && opts.tabularClock);
     const utcClock = formatSingleUtc(ms, includeSeconds);
@@ -1244,7 +1251,7 @@
     return `
       <span class="bv-utc-wrap">
         <span class="bv-utc-time${tabularClock ? ' is-tabular' : ''}" tabindex="0" role="button" aria-label="${esc(utcClock + ' ' + getSelectedTimeZone().city + '; choose timezone')}" data-ts="${esc(ms)}" data-secs="${includeSeconds ? '1' : '0'}" data-tabular="${tabularClock ? '1' : '0'}" title="Choose a timezone">
-          ${clockHtml}${buildTzFlagDotHtml()}
+          ${clockHtml}${hideTzFlag ? '' : buildTzFlagDotHtml()}
         </span>
       </span>
     `;
@@ -1449,6 +1456,7 @@
       node.setAttribute('aria-label', time + ' ' + zone.city + '; choose timezone');
     });
     document.querySelectorAll('[data-time-zone-heading]').forEach(node => { node.textContent = zone.tag; });
+    document.querySelectorAll('[data-time-zone-flag]').forEach(node => { node.innerHTML = buildTzFlagDotHtml(zone); });
   }
 
   function renderPlayersGrid(players, limit, profileLookup, bountyHuntActive, raceTotals) {
@@ -2028,7 +2036,7 @@
                     <th title="General Lifetime Wins">WIN (ALL)</th>
                     <th class="bv-th-winpct">WIN %</th>
                     <th class="bv-th-besttime">BEST TIME</th>
-                    <th class="bv-th-lastwin">LAST WIN</th>
+                    <th class="bv-th-lastwin">${renderLastWinHeaderHtml()}</th>
                     <th class="bv-th-bounty">BOUNTY</th>
                     <th class="bv-report-th">REPORT</th>
                   </tr>
@@ -4803,10 +4811,10 @@
           <th class="bv-th-pos">POS</th><th class="bv-th-flag">FLAG</th><th class="bv-th-driver">DRIVER</th>
           <th class="bv-th-car">CAR</th>
 ${streaksMode
-            ? '<th class="bv-th-streak">CURRENT STREAK</th><th class="bv-th-streak">BEST STREAK</th><th class="bv-th-lastwin">LAST WIN</th>'
+            ? '<th class="bv-th-streak">CURRENT STREAK</th><th class="bv-th-streak">BEST STREAK</th><th class="bv-th-lastwin">' + renderLastWinHeaderHtml() + '</th>'
             : skullsMode
             ? '<th class="bv-th-skull is-gold">GOLD <span class="bv-skull-emoji is-gold" aria-hidden="true">💀</span></th><th class="bv-th-skull is-silver">SILVER <span class="bv-skull-emoji is-silver" aria-hidden="true">💀</span></th><th class="bv-th-skull is-bronze">BRONZE <span class="bv-skull-emoji is-bronze" aria-hidden="true">💀</span></th><th class="bv-th-besttime">BEST TIME</th><th class="bv-th-bounty">BOUNTY</th>'
-            : '<th class="bv-th-wins" title="General Lifetime Wins">WINS</th>' + (hideDoomColumn ? '' : '<th class="bv-th-doom" title="DOOM Season Wins in 10,000-race cycle (target: 777)">DOOM</th>') + '<th class="bv-th-winpct">WIN %</th><th class="bv-th-besttime">BEST TIME</th><th class="bv-th-lastwin">LAST WIN</th><th class="bv-th-bounty">BOUNTY</th>'}
+            : '<th class="bv-th-wins" title="General Lifetime Wins">WINS</th>' + (hideDoomColumn ? '' : '<th class="bv-th-doom" title="DOOM Season Wins in 10,000-race cycle (target: 777)">DOOM</th>') + '<th class="bv-th-winpct">WIN %</th><th class="bv-th-besttime">BEST TIME</th><th class="bv-th-lastwin">' + renderLastWinHeaderHtml() + '</th><th class="bv-th-bounty">BOUNTY</th>'}
           <th class="bv-report-th">REPORT</th>`;
       }
       const totalPages = Math.max(1, Math.ceil(rows.length / PAGE_SIZE));
@@ -4911,7 +4919,7 @@ ${streaksMode
                   <td class="bv-table-prof-td bv-td-car">${carTdHtml}</td>
                   <td class="bv-mono bv-streak-current ${streak.currentStreak ? 'is-active' : ''}">${esc(currentLabel)}</td>
                   <td class="bv-mono bv-streak-best">${esc(bestLabel)}<small>#${esc(streak.recordStartRaceNumber || '—')}–#${esc(streak.recordEndRaceNumber || '—')}</small></td>
-                  <td class="bv-mono bv-td-lastwin">${renderUtcTimeNode(streak.lastWinAt, { seconds: false, tabularClock: true })}</td>
+                  <td class="bv-mono bv-td-lastwin">${renderUtcTimeNode(streak.lastWinAt, { seconds: false, tabularClock: true, hideTzFlag: true })}</td>
                   <td class="bv-report-td">${buildReportOrImmortalHtml(p.winner, raceId, raceNum, soulState, false, reportIconSvg)}</td>
                 </tr>`;
               }
@@ -4970,7 +4978,7 @@ ${streaksMode
                   ${skullsMode ? `<td class="bv-skull-cell is-gold"><span class="bv-skull-emoji is-gold" aria-hidden="true">💀</span> ${esc(displaySkullCount(skullCounts.goldSkulls))}</td><td class="bv-skull-cell is-silver"><span class="bv-skull-emoji is-silver" aria-hidden="true">💀</span> ${esc(displaySkullCount(skullCounts.silverSkulls))}</td><td class="bv-skull-cell is-bronze"><span class="bv-skull-emoji is-bronze" aria-hidden="true">💀</span> ${esc(displaySkullCount(skullCounts.bronzeSkulls))}</td>` : ''}
                   ${!skullsMode && !streaksMode ? `<td class="bv-mono bv-td-winpct">${esc(sharePct)}</td>` : ''}
 ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-besttime">${formatRaceTimeHtml(p.bestTime)}</td>` : ''}
-                  ${!skullsMode && !streaksMode ? `<td class="bv-mono bv-td-lastwin">${renderUtcTimeNode(p.lastAt, { seconds: false, tabularClock: true })}</td>` : ''}
+                  ${!skullsMode && !streaksMode ? `<td class="bv-mono bv-td-lastwin">${renderUtcTimeNode(p.lastAt, { seconds: false, tabularClock: true, hideTzFlag: true })}</td>` : ''}
                   <td class="bv-prize bv-bounty-val">${bountyHtml(skullsMode ? formatMoney(skullCounts.totalBountyValue || skullCounts.totalBounty) : formatMoney(p.totalPrizeValue || p.totalPrize), bountyValueOf(p) / maxBountyValue)}</td>
                   <td class="bv-report-td">
                     ${buildReportOrImmortalHtml(p.winner, rIdStr, rNum, soulState, false, reportIconSvg)}

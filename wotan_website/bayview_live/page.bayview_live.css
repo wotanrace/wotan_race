@@ -1862,9 +1862,9 @@ body {
 
 .bv-table th.bv-th-lastwin,
 .bv-table td.bv-td-lastwin {
-  width: 86px;
-  max-width: 86px;
-  min-width: 86px;
+  width: 94px;
+  max-width: 94px;
+  min-width: 94px;
 }
 .bv-table td.bv-td-lastwin {
   padding-left: 3px;
@@ -1903,6 +1903,22 @@ body {
 .bv-table td.bv-td-lastwin .bv-utc-tag {
   margin-left: 0;
   flex: 0 0 auto;
+}
+
+/* Timezone flag dot once in the LAST WIN header, smaller than the old
+   per-row dot (20px). */
+.bv-table th.bv-th-lastwin .bv-th-tz-flag {
+  display: inline-flex;
+  vertical-align: middle;
+  margin-left: 2px;
+}
+.bv-table th.bv-th-lastwin .bv-th-tz-flag .bv-utc-tag {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 14px;
+}
+.bv-table th.bv-th-lastwin .bv-th-tz-flag .bv-tz-globe {
+  font-size: 9px;
 }
 
 .bv-lastwin-empty {
