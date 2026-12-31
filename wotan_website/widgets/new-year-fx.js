@@ -143,7 +143,7 @@
   }
   function preload() {
     if (preloadPromise) return preloadPromise;
-    if (!assets) { ADAPTER.preloadSamples(); preloadPromise = Promise.resolve(true); return preloadPromise; }
+    if (!assets) { preloadPromise = Promise.resolve(true); return preloadPromise; } /* [ny-frame] preload loads code only; decode waits for a new-year card gesture */
     var jobs = [];
     if (assets.badge2026Css && !ADAPTER.badge2026()) jobs.push(loadCss(assets.badge2026Css));
     if (assets.badge2027Css && !ADAPTER.badge2027()) jobs.push(loadCss(assets.badge2027Css));
@@ -151,9 +151,8 @@
     preloadPromise = (assets.audio && !ADAPTER.audio()
         ? loadScript(assets.audio) : Promise.resolve(true))
       .then(function () {
-        // Decode FX samples as soon as the audio module lands (tab
-        // render / hover), so they are ready before the click.
-        ADAPTER.preloadSamples();
+        /* [ny-frame] no sample decode / AudioContext on tab render or
+           generic hover: unlock() on a new-year card does it. */
         if (assets.badge2026Js && !ADAPTER.badge2026()) jobs.push(loadScript(assets.badge2026Js));
         if (assets.badge2027Js && !ADAPTER.badge2027()) jobs.push(loadScript(assets.badge2027Js));
         return Promise.all(jobs);
@@ -169,7 +168,15 @@
   function onCardGesture(e) {
     var t = e.target;
     if (!t || !t.closest) return;
-    if (!t.closest('.bv-ach-card, [data-new-year-fx]')) return;
+    var card = t.closest('.bv-ach-card, [data-new-year-fx]');
+    if (!card) return;
+    /* [ny-frame] only the 4 new-year cards warm audio (2026 face class,
+       2027 titles, or explicit marker); other achievements cost zero. */
+    var isNewYear = card.hasAttribute('data-new-year-fx') ||
+      card.classList.contains('is-ny26') ||
+      /NEW ERA RACER 2027|INQUISITOR OF THE NEW DYNASTY 2027/.test(
+        card.getAttribute('title') || card.textContent || '');
+    if (!isNewYear) return;
     var p = preload();
     if (e.type === 'pointerdown') {
       ADAPTER.unlockAudio(); // synchronous, inside the gesture (iOS)

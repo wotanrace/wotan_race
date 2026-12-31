@@ -198,15 +198,15 @@
     var W = 0, H = 0, dpr = 1, rockets = [], sparks = [], embers = [], stars = [];
     var mode = 'happy'; // happy -> dying (after explosion) -> embers
     function resize() {
-      dpr = Math.min(global.devicePixelRatio || 1, 1.5);
+      dpr = Math.min(global.devicePixelRatio || 1, 1.25); /* [ny-frame] CPU cap */
       W = canvas.clientWidth; H = canvas.clientHeight;
       canvas.width = Math.max(1, W * dpr); canvas.height = Math.max(1, H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       stars = [];
-      for (var i = 0; i < 55; i++) stars.push({ x: Math.random() * W, y: Math.random() * H, r: rand(.5, 1.2), p: rand(0, 6.28) });
+      for (var i = 0; i < 28; i++) stars.push /* [ny-frame] star cap */({ x: Math.random() * W, y: Math.random() * H, r: rand(.5, 1.2), p: rand(0, 6.28) });
     }
     function burst(x, y, color, big, fast) {
-      var n = reduced ? 30 : (big ? 110 : 70);
+      var n = reduced ? 24 : (big ? 68 : 44); /* [ny-frame] particle cap */
       var ring = Math.random() < 0.22;
       for (var i = 0; i < n; i++) {
         var a = ring ? (i / n) * Math.PI * 2 : Math.random() * Math.PI * 2;
@@ -217,7 +217,7 @@
           color: Math.random() < .18 ? '#ffffff' : color, tw: rand(0, 6.28)
         });
       }
-      if (sparks.length > 900) sparks.splice(0, sparks.length - 900);
+      if (sparks.length > 420) sparks.splice(0, sparks.length - 420); /* [ny-frame] hard cap 420 */
     }
     function launch() {
       /* zona segura: explosões em volta/atrás do número (canvas atrás do
@@ -248,7 +248,7 @@
       if ((mode === 'happy' || mode === 'anticipation') && now >= nextLaunch) {
         launch(); if (mode === 'happy' && Math.random() < .5) launch();
         nextLaunch = now + (mode === 'anticipation' ? rand(650, 950)
-          : reduced ? rand(650, 1000) : rand(170, 340));
+          : reduced ? rand(650, 1000) : rand(300, 520) /* [ny-frame] launch throttle */);
       }
       for (i = rockets.length - 1; i >= 0; i--) {
         var r = rockets[i];
@@ -274,8 +274,7 @@
         ctx.fillStyle = s.color; ctx.strokeStyle = s.color;
         ctx.lineWidth = s.r * s.life;
         ctx.beginPath(); ctx.moveTo(s.x - s.vx * 4.5, s.y - s.vy * 4.5); ctx.lineTo(s.x, s.y); ctx.stroke();
-        ctx.globalAlpha *= .3; ctx.lineWidth = s.r * s.life * 2.6; /* halo */
-        ctx.beginPath(); ctx.moveTo(s.x - s.vx * 2, s.y - s.vy * 2); ctx.lineTo(s.x, s.y); ctx.stroke();
+        /* [ny-frame] halo pass removed (CPU): stroke + head only */
         ctx.globalAlpha = Math.max(0, Math.min(1, s.life)) * .7;
         ctx.beginPath(); ctx.arc(s.x, s.y, s.r * s.life * .6 + .4, 0, 6.29); ctx.fill();
       }
@@ -299,7 +298,7 @@
       explodeAt: function (x, y) {
         /* explosão do olho cai pra baixo: não cobre nome/título acima do número */
         for (var i = 0; i < 3; i++) burst(x + rand(-30, 30), y + rand(14, 42), i ? '#ff5a2e' : '#ffffff', false, true);
-        for (var j = 0; j < 60; j++) {
+        for (var j = 0; j < 36; j++) { /* [ny-frame] explosion cap */
           var a = Math.random() * Math.PI * 2, sp = rand(1.2, 5.2);
           sparks.push({ x: x, y: y + 14, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp + 1.4,
             life: 1, decay: rand(.014, .026), r: rand(1.4, 3.0),
@@ -347,7 +346,7 @@
     root.innerHTML =
       '<div class="wb27-shadow" aria-hidden="true"></div>' +
       '<div class="wb27-scene"><div class="wb27-card">' +
-        '<div class="wb27-face wb27-face-front">' +
+        '<div class="wb27-face wb27-face-front"><div class="wb27-panel">' +
           '<canvas class="wb27-canvas"></canvas><div class="wb27-vignette"></div><div class="wb27-scan"></div>' +
           '<button type="button" class="wb27-close" aria-label="Close badge">&times;</button>' +
           '<div class="wb27-kicker">' + esc(opts.kicker || v.kicker) + '</div>' +
@@ -368,7 +367,7 @@
           '<div class="wb27-foot"><div class="wb27-progress"><i></i></div></div>' +
           '<div class="wb27-ring"></div><div class="wb27-flash"></div>' +
           '<span class="wb27-gloss" aria-hidden="true"></span>' +
-        '</div>' +
+        '</div><div class="wb27-frame-footer">WOTAN RACE</div></div>' +
         '<div class="wb27-face wb27-face-back">' +
           '<div class="wb27-back-kicker">WOTAN RACE // ACHIEVEMENT</div>' +
           '<div class="wb27-back-year">2027</div>' +

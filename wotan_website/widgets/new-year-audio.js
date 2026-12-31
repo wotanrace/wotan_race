@@ -1010,6 +1010,10 @@
     var pendingStart = 0; // token: stopAll() cancels a not-yet-started sequence
     var sampleBuffers = {};   // decoded CC0 FX samples, by name
     var samplesPromise = null;
+    /* [ny-frame] CPU fix (owner 2026-12-31): buffers + master graph are
+       built ONCE per context, not on every badge open. */
+    var cachedBuffers = null; // {sampleRate, ir, noise}
+    var masterGraph = null;   // {ctx, master, verbIn, nodes}
 
     function isOffline(c) { return c && typeof c.startRendering === 'function'; }
 
@@ -1031,11 +1035,37 @@
 
     /* ---------------- session graph ---------------- */
 
-    function buildSession() {
-      var c = ensureContext();
+    function getBuffers(c) {
+      if (cachedBuffers && cachedBuffers.sampleRate === c.sampleRate) {
+        return cachedBuffers;
+      }
+      // Generated impulse-response reverb (decaying noise, no asset file).
+      // 1.8s (was 2.4s) and d^2.5 via multiply/sqrt instead of Math.pow
+      // per sample: same tail character, far less convolver + build CPU.
+      var irLen = Math.floor(c.sampleRate * 1.8);
+      var ir = c.createBuffer(2, irLen, c.sampleRate);
+      var rngIr = mulberry32(777);
+      for (var ch = 0; ch < 2; ch++) {
+        var data = ir.getChannelData(ch);
+        for (var i = 0; i < irLen; i++) {
+          var d = 1 - i / irLen;
+          data[i] = (rngIr() * 2 - 1) * d * d * Math.sqrt(d);
+        }
+      }
+      // Shared white-noise buffer for fireworks / explosion / whisper.
+      var noiseLen = c.sampleRate * 2;
+      var noise = c.createBuffer(1, noiseLen, c.sampleRate);
+      var nd = noise.getChannelData(0);
+      var rngNoise = mulberry32(2027);
+      for (var j = 0; j < noiseLen; j++) nd[j] = rngNoise() * 2 - 1;
+      cachedBuffers = { sampleRate: c.sampleRate, ir: ir, noise: noise };
+      return cachedBuffers;
+    }
+
+    function getMasterGraph(c) {
+      if (masterGraph && masterGraph.ctx === c) return masterGraph;
       var safety = c.createGain(); safety.gain.value = 0.95;
       safety.connect(c.destination);
-
       var limiter = c.createDynamicsCompressor();
       limiter.threshold.value = -8;
       limiter.knee.value = 6;
@@ -1043,43 +1073,29 @@
       limiter.attack.value = 0.003;
       limiter.release.value = 0.24;
       limiter.connect(safety);
-
       var master = c.createGain(); master.gain.value = 0.9;
       master.connect(limiter);
+      var verbIn = c.createGain(); verbIn.gain.value = 1;
+      var convolver = c.createConvolver();
+      convolver.buffer = getBuffers(c).ir;
+      var verbOut = c.createGain(); verbOut.gain.value = 0.48;
+      verbIn.connect(convolver); convolver.connect(verbOut);
+      verbOut.connect(master);
+      masterGraph = { ctx: c, master: master, verbIn: verbIn,
+        nodes: [verbIn, convolver, verbOut, master, limiter, safety] };
+      return masterGraph;
+    }
 
+    function buildSession() {
+      var c = ensureContext();
+      var mg = getMasterGraph(c);
       var sessionGain = c.createGain(); sessionGain.gain.value = 1;
-      sessionGain.connect(master);
-
+      sessionGain.connect(mg.master);
       function bus(gainValue) {
         var g = c.createGain(); g.gain.value = gainValue;
         g.connect(sessionGain);
         return g;
       }
-
-      // Generated impulse-response reverb (decaying noise, no asset file).
-      var verbIn = c.createGain(); verbIn.gain.value = 1;
-      var convolver = c.createConvolver();
-      var irLen = Math.floor(c.sampleRate * 2.4);
-      var ir = c.createBuffer(2, irLen, c.sampleRate);
-      var rngIr = mulberry32(777);
-      for (var ch = 0; ch < 2; ch++) {
-        var data = ir.getChannelData(ch);
-        for (var i = 0; i < irLen; i++) {
-          data[i] = (rngIr() * 2 - 1) * Math.pow(1 - i / irLen, 2.6);
-        }
-      }
-      convolver.buffer = ir;
-      var verbOut = c.createGain(); verbOut.gain.value = 0.42;
-      verbIn.connect(convolver); convolver.connect(verbOut);
-      verbOut.connect(sessionGain);
-
-      // Shared white-noise buffer for fireworks / explosion / whisper.
-      var noiseLen = c.sampleRate * 2;
-      var noiseBuffer = c.createBuffer(1, noiseLen, c.sampleRate);
-      var nd = noiseBuffer.getChannelData(0);
-      var rngNoise = mulberry32(2027);
-      for (var j = 0; j < noiseLen; j++) nd[j] = rngNoise() * 2 - 1;
-
       var happyBus = bus(1);
       var sinisterBus = bus(1);
       return {
@@ -1087,28 +1103,74 @@
         sessionGain: sessionGain,
         happyBus: happyBus,
         sinisterBus: sinisterBus,
-        verbIn: verbIn,
-        noiseBuffer: noiseBuffer,
+        verbIn: mg.verbIn,
+        noiseBuffer: getBuffers(c).noise,
         voices: new Set(),
         rng: mulberry32(20270101),
         exploded: false,
         explodedAt: null,
         stopped: false,
         graphDisposed: false,
-        // Every node that keeps this session reachable from destination.
-        // Without disconnecting these, each badge open leaks one whole
-        // graph (master/limiter/safety/reverb + per-voice reverb sends).
-        graphNodes: [sessionGain, happyBus, sinisterBus, verbIn, convolver,
-          verbOut, master, limiter, safety]
+        /* [ny-frame] JIT scheduling state: voices are only created
+           ~0.6s before they sound (see deferVoice). Before this, all
+           442-458 voices were created+connected in the click tick and
+           Chromium processed their silent chains for the whole 11s. */
+        pending: [],
+        scheduler: null,
+        kills: [],
+        stopAt: null,
+        graphNodes: [sessionGain, happyBus, sinisterBus]
       };
     }
 
     function disposeGraph(s) {
       if (!s || s.graphDisposed) return;
       s.graphDisposed = true;
+      if (s.scheduler) { clearInterval(s.scheduler); s.scheduler = null; }
+      s.pending = [];
       s.graphNodes.forEach(function (n) {
         try { n.disconnect(); } catch (e) { /* already gone */ }
       });
+      /* [ny-frame] idle context costs DSP wakeups: suspend it until the
+         next unlock/open resumes it inside a gesture. */
+      if (session === s && ownsContext && ctx && !isOffline(ctx) &&
+          ctx.state === 'running' && ctx.suspend) {
+        try { ctx.suspend(); } catch (e) { /* already suspended */ }
+      }
+    }
+
+    /* [ny-frame] Just-in-time voice creation. Returns true when the
+       voice was queued instead of created now. Offline renders create
+       everything immediately (deterministic tests/peaks unchanged). */
+    var JIT_LOOKAHEAD = 0.6;
+    function deferVoice(s, t, group, fn) {
+      if (isOffline(s.ctx)) return false;
+      if (s.stopAt != null && t >= s.stopAt) return true; // past the end: drop
+      for (var i = 0; i < s.kills.length; i++) {
+        if (s.kills[i].group === group && t >= s.kills[i].at) return true;
+      }
+      if (t <= s.ctx.currentTime + JIT_LOOKAHEAD) return false;
+      s.pending.push({ t: t, group: group, fn: fn });
+      if (!s.scheduler) {
+        s.scheduler = setInterval(function () {
+          var horizon = s.ctx.currentTime + JIT_LOOKAHEAD;
+          s.pending.sort(function (a, b) { return a.t - b.t; });
+          while (s.pending.length && s.pending[0].t <= horizon) {
+            var item = s.pending.shift();
+            if (s.stopAt != null && item.t >= s.stopAt) continue;
+            var killed = false;
+            for (var k = 0; k < s.kills.length; k++) {
+              if (s.kills[k].group === item.group &&
+                  item.t >= s.kills[k].at) { killed = true; break; }
+            }
+            if (!killed) item.fn();
+          }
+          if (!s.pending.length && s.scheduler) {
+            clearInterval(s.scheduler); s.scheduler = null;
+          }
+        }, 120);
+      }
+      return true;
     }
 
     // Disconnect a finished session's graph after its fade. Live contexts
@@ -1131,6 +1193,10 @@
 
     // Kill every voice of a group at time `at` (used to cut the party at 7s).
     function killGroup(s, group, at, fadeSeconds) {
+      s.kills.push({ group: group, at: at });
+      s.pending = s.pending.filter(function (item) {
+        return !(item.group === group && item.t >= at);
+      });
       s.voices.forEach(function (v) {
         if (v.group !== group || v.end <= at) return;
         try {
@@ -1146,6 +1212,7 @@
     //       decay (pure exponential decay, bells/booms), detune, pan,
     //       filterType, filterFreq, filterFreqEnd, filterQ, reverb (0..1)
     function tone(s, o) {
+      if (deferVoice(s, o.t, o.group, function () { tone(s, o); })) return null;
       var c = s.ctx;
       var osc = c.createOscillator();
       osc.type = o.type || 'sine';
@@ -1186,6 +1253,7 @@
     }
 
     function noise(s, o) {
+      if (deferVoice(s, o.t, o.group, function () { noise(s, o); })) return null;
       var c = s.ctx;
       var src = c.createBufferSource();
       src.buffer = s.noiseBuffer;
@@ -1267,6 +1335,9 @@
     function playSample(s, name, t, o) {
       var buf = sampleBuffers[name];
       if (!buf) return false;
+      if (deferVoice(s, t, o.group, function () {
+        playSample(s, name, t, o);
+      })) return true;
       var c = s.ctx;
       var src = c.createBufferSource();
       src.buffer = buf;
@@ -1304,6 +1375,7 @@
     // + sub sine) and exhaust noise through a lowpass that opens with RPM,
     // with putter AM whose rate rises with pitch. Pitch ramps f0 -> f1.
     function engineRev(s, t, dur, f0, f1, gain, group, bus) {
+      if (deferVoice(s, t, group, function () { engineRev(s, t, dur, f0, f1, gain, group, bus); })) return;
       var c = s.ctx;
       var env = c.createGain();
       envelope(env.gain, { t: t, dur: dur, gain: gain,
@@ -1370,6 +1442,7 @@
     // bandpasses (vowel-like resonances sweeping down) and a tanh
     // waveshaper, with slow growl AM. Pure synthesis, no voice sample.
     function demonGrowl(s, t, dur, gain, f0, f1) {
+      if (deferVoice(s, t, 'sinister', function () { demonGrowl(s, t, dur, gain, f0, f1); })) return;
       var c = s.ctx;
       var env = c.createGain();
       envelope(env.gain, { t: t, dur: dur, gain: gain,
@@ -1455,33 +1528,34 @@
         freq: 71, freqEnd: 29, gain: 0.34 * size, attack: 0.004,
         decay: true, pan: pan });
       // Crackles raining down.
-      var n = Math.round(10 + size * 8);
+      var n = Math.round(6 + size * 4); /* [ny-frame] crackle cap */
       for (var i = 0; i < n; i++) {
         noise(s, { group: 'happy', bus: bus,
           t: boom + 0.12 + s.rng() * 0.85, dur: 0.03 + s.rng() * 0.05,
           filterType: 'highpass', filterFreq: 2600 + s.rng() * 2200,
-          gain: 0.05 + s.rng() * 0.05, attack: 0.002, decay: true,
+          gain: 0.07 + s.rng() * 0.06, attack: 0.002, decay: true,
           pan: Math.max(-0.85, Math.min(0.85, pan + (s.rng() - 0.5))) });
       }
     }
 
-    function brass(s, t, freq, dur, gain) {
-      [-6, 6].forEach(function (detune) {
+    function brass(s, t, freq, dur, gain, single) {
+      (single ? [0] : [-6, 6]).forEach(function (detune) {
         tone(s, { group: 'happy', bus: s.happyBus, type: 'sawtooth',
-          t: t, dur: dur, freq: freq, detune: detune, gain: gain / 2,
+          t: t, dur: dur, freq: freq, detune: detune,
+          gain: single ? gain : gain / 2,
           attack: 0.035, release: Math.min(0.25, dur * 0.5),
           filterType: 'lowpass', filterFreq: 2100, filterFreqEnd: 1200,
           reverb: 0.35 });
       });
     }
 
-    function glock(s, t, freq, gain) {
+    function glock(s, t, freq, gain, full) {
       tone(s, { group: 'happy', bus: s.happyBus, type: 'sine', t: t,
         dur: 0.9, freq: freq, gain: gain, attack: 0.003, decay: true,
         reverb: 0.45 });
-      tone(s, { group: 'happy', bus: s.happyBus, type: 'sine', t: t,
-        dur: 0.35, freq: freq * 2.76, gain: gain * 0.32, attack: 0.002,
-        decay: true, reverb: 0.3 });
+      if (full) tone(s, { group: 'happy', bus: s.happyBus, type: 'sine',
+        t: t, dur: 0.35, freq: freq * 2.76, gain: gain * 0.32,
+        attack: 0.002, decay: true, reverb: 0.3 });
     }
 
     var NOTE = { C2: 65.41, G2: 98.0, F2: 87.31, A2: 110.0,
@@ -1493,9 +1567,9 @@
     // Warm string pad under a chord (detuned saws, dark lowpass, big verb).
     function stringPad(s, t, freqs, dur) {
       freqs.forEach(function (freq) {
-        [-9, 0, 9].forEach(function (detune) {
+        [-8, 8].forEach(function (detune) { /* [ny-frame] pad 3->2 detunes */
           tone(s, { group: 'happy', bus: s.happyBus, type: 'sawtooth',
-            t: t, dur: dur, freq: freq * 2, detune: detune, gain: 0.016,
+            t: t, dur: dur, freq: freq * 2, detune: detune, gain: 0.021,
             attack: 0.22, release: 0.45,
             filterType: 'lowpass', filterFreq: 1500, filterFreqEnd: 900,
             reverb: 0.75 });
@@ -1507,9 +1581,7 @@
       tone(s, { group: 'happy', bus: s.happyBus, type: 'sine', t: t,
         dur: 0.85, freq: freq, freqEnd: freq * 0.82, gain: gain,
         attack: 0.005, decay: true, reverb: 0.5 });
-      noise(s, { group: 'happy', bus: s.happyBus, t: t, dur: 0.12,
-        filterType: 'bandpass', filterFreq: 900, filterQ: 1.2,
-        gain: gain * 0.22, attack: 0.002, decay: true, reverb: 0.4 });
+      /* [ny-frame] timpani noise layer dropped (sample+boom carry it) */
     }
 
     function happyScore(s, t0, anticipation) {
@@ -1550,7 +1622,7 @@
       stabs.forEach(function (stab, idx) {
         var last = idx === stabs.length - 1;
         stab[1].forEach(function (freq) {
-          brass(s, t0 + stab[0], freq, last ? 1.7 : 0.85, last ? 0.075 : 0.06);
+          brass(s, t0 + stab[0], freq, last ? 1.7 : 0.85, last ? 0.075 : 0.06, true); /* [ny-frame] stab single voice, pad fills */
         });
         stringPad(s, t0 + stab[0], stab[1], last ? 1.8 : 1.05);
         timpani(s, t0 + stab[0], idx % 2 ? 98 : 65.41, last ? 0.3 : 0.2);
@@ -1573,16 +1645,14 @@
         NOTE.F2, NOTE.G2, NOTE.C2, NOTE.G2, NOTE.C2];
       bassLine.forEach(function (freq, i) {
         tone(s, { group: 'happy', bus: s.happyBus, type: 'triangle',
-          t: t0 + i * 0.56, dur: 0.5, freq: freq, gain: 0.16,
+          t: t0 + i * 0.56, dur: 0.5, freq: freq, gain: 0.2,
           attack: 0.01, release: 0.15 });
-        tone(s, { group: 'happy', bus: s.happyBus, type: 'sine',
-          t: t0 + i * 0.56, dur: 0.5, freq: freq / 2, gain: 0.1,
-          attack: 0.01, release: 0.15 });
+        /* [ny-frame] bass sub-octave dropped, triangle gain covers it */
       });
 
       // Sparkle arpeggio over the final chord, decaying into the 6s mark.
       [NOTE.C6, NOTE.E6, NOTE.G6, NOTE.C7].forEach(function (freq, i) {
-        glock(s, t0 + 5.05 + i * 0.22, freq, 0.055);
+        glock(s, t0 + 5.05 + i * 0.22, freq, 0.055, true);
       });
 
       // Soft crowd-cheer wash at the open and at the final chord.
@@ -1649,6 +1719,7 @@
     }
 
     function whisper(s, t, dur) {
+      if (deferVoice(s, t, 'sinister', function () { whisper(s, t, dur); })) return;
       var c = s.ctx;
       var src = c.createBufferSource();
       src.buffer = s.noiseBuffer; src.loop = true;
@@ -1802,6 +1873,13 @@
         var now = c.currentTime;
         session.sessionGain.gain.cancelScheduledValues(now);
         session.sessionGain.gain.setTargetAtTime(0, now, 0.02);
+        session.stopAt = now; session.pending = [];
+        if (session.scheduler) {
+          clearInterval(session.scheduler); session.scheduler = null;
+        }
+        session.voices.forEach(function (v) {
+          try { v.src.stop(now + 0.1); } catch (e) { /* done */ }
+        });
         killGroup(session, 'happy', now, 0.05);
         killGroup(session, 'sinister', now, 0.05);
         scheduleGraphDispose(session, 200);
@@ -1858,6 +1936,21 @@
       g.cancelScheduledValues(at);
       g.setValueAtTime(1, at);
       g.linearRampToValueAtTime(0, at + fade);
+      /* [ny-frame] nothing may materialize or keep sounding past the
+         stop: drop queued voices and stop() the live ones. */
+      session.stopAt = at;
+      session.pending = session.pending.filter(function (item) {
+        return item.t < at;
+      });
+      if (immediate) {
+        session.pending = [];
+        if (session.scheduler) {
+          clearInterval(session.scheduler); session.scheduler = null;
+        }
+        session.voices.forEach(function (v) {
+          try { v.src.stop(at + fade + 0.05); } catch (e) { /* done */ }
+        });
+      }
       killGroup(session, 'happy', at, fade);
       killGroup(session, 'sinister', at, fade);
       if (immediate) session.stopped = true;
@@ -1931,6 +2024,7 @@
     // so call this synchronously there if the sequence itself starts later.
     function unlock() {
       var c = ensureContext();
+      getBuffers(c); getMasterGraph(c); /* [ny-frame] warm IR/noise/graph on gesture, not on play */
       preloadSamples(); // decode CC0 FX ahead of the click that plays
       return { contextState: c.state };
     }
@@ -1944,6 +2038,7 @@
         stopped: !!(session && session.stopped),
         graphDisposed: !!(session && session.graphDisposed),
         activeVoices: session ? session.voices.size : 0,
+        pendingVoices: session ? session.pending.length : 0,
         currentTime: ctx ? ctx.currentTime : 0
       };
     }

@@ -105,7 +105,7 @@
     var deco = variant === 'winner'
       ? '<div class="wb26-rays" aria-hidden="true"></div><div class="wb26-laurel" aria-hidden="true">' + laurelSVG() + '</div>'
       : '<div class="wb26-road" aria-hidden="true"></div><div class="wb26-checker" aria-hidden="true"></div>';
-    return deco +
+    return '<div class="wb26-panel">' + deco +
       '<div class="wb26-inner">' +
         '<div class="wb26-kicker">WOTAN RACE <b>//</b> ACHIEVEMENT</div>' +
         '<div class="wb26-emblem">' + EMBLEM[variant] + '</div>' +
@@ -114,8 +114,8 @@
         '<div class="wb26-rule"></div>' +
         '<div class="wb26-sub">' + v.sub + '</div>' +
         '<div class="wb26-name">' + esc(playerName || '') + '</div>' +
-        '<div class="wb26-footer">WOTAN RACE</div>' +
-      '</div><span class="wb26-gloss" aria-hidden="true"></span>';
+      '</div></div><div class="wb26-frame-footer">WOTAN RACE</div>' +
+      '<span class="wb26-gloss" aria-hidden="true"></span>';
   }
 
   function renderFaceHTML(variant, opts) {
@@ -133,7 +133,7 @@
     this.resize();
   }
   Fireworks.prototype.resize = function () {
-    var dpr = Math.min(global.devicePixelRatio || 1, 1.5);
+    var dpr = Math.min(global.devicePixelRatio || 1, 1.25); /* [ny-frame] CPU cap */
     this.w = this.canvas.clientWidth || 264; this.h = this.canvas.clientHeight || 372; /* fogos dentro do card */
     this.canvas.width = Math.round(this.w * dpr);
     this.canvas.height = Math.round(this.h * dpr);
@@ -158,7 +158,7 @@
       ? ['peony', 'willow', 'ring', 'peony', 'strobe', 'willow']
       : ['peony', 'ring', 'strobe', 'peony', 'palm', 'ring'];
     var type = types[(Math.random() * types.length) | 0];
-    var n = r.big ? 120 : 85 + (Math.random() * 30 | 0);
+    var n = r.big ? 76 : 44 + (Math.random() * 16 | 0); /* [ny-frame] particle cap */
     var base = this.palette[(Math.random() * this.palette.length) | 0];
     var alt = this.palette[(Math.random() * this.palette.length) | 0];
     var power = (r.big ? 9.4 : 7.2) * (0.8 + Math.random() * 0.45) * Math.min(1, this.w / 360); /* escala do card 264 */
@@ -179,10 +179,10 @@
         strobe: type === 'strobe', seed: Math.random() * 20
       });
     }
-    if (this.parts.length > 1000) this.parts.splice(0, this.parts.length - 1000);
+    if (this.parts.length > 420) this.parts.splice(0, this.parts.length - 420); /* [ny-frame] hard cap 420 */
   };
   Fireworks.prototype.rain = function () { // finale: gold rain / neon streaks
-    for (var i = 0; i < 90; i++) {
+    for (var i = 0; i < 48; i++) { /* [ny-frame] rain cap */
       var gold = this.variant === 'winner';
       this.parts.push({
         x: Math.random() * this.w, y: -20 - Math.random() * this.h * 0.35,
@@ -231,21 +231,15 @@
       if (p.life <= 0 || p.y > this.h + 30) { this.parts.splice(i, 1); continue; }
       var tw = p.strobe ? (Math.sin(now * 0.03 + p.seed) > 0 ? 1 : 0.08)
                         : 0.75 + 0.25 * Math.sin(now * 0.012 + p.seed);
-      ctx.globalAlpha = Math.max(0, Math.min(1, p.life)) * tw * 0.4;
-      ctx.strokeStyle = p.color; ctx.lineWidth = p.size;
+      ctx.globalAlpha = Math.max(0, Math.min(1, p.life)) * tw * 0.55;
+      ctx.strokeStyle = p.color; ctx.lineWidth = p.size * 1.4;
       ctx.beginPath(); ctx.moveTo(p.px - p.vx * 1.6, p.py - p.vy * 1.6);
-      ctx.lineTo(p.x, p.y); ctx.stroke();
-      ctx.globalAlpha *= 0.3; ctx.lineWidth = p.size * 3.0;   // halo pass
-      ctx.beginPath(); ctx.moveTo(p.px, p.py); ctx.lineTo(p.x, p.y); ctx.stroke();
+      ctx.lineTo(p.x, p.y); ctx.stroke(); /* [ny-frame] single pass, no halo stroke */
     }
     ctx.globalAlpha = 1;
-    var self = this;
-    this.raf = global.requestAnimationFrame(function (t) { self.frame(t); });
+    /* [ny-frame] no own rAF: driven by the card render loop (30fps) */
   };
-  Fireworks.prototype.start = function () {
-    var self = this;
-    this.raf = global.requestAnimationFrame(function (t) { self.frame(t); });
-  };
+  Fireworks.prototype.start = function () { /* driven by render loop */ };
   Fireworks.prototype.stop = function () {
     this.dead = true;
     if (this.raf) global.cancelAnimationFrame(this.raf);
@@ -367,14 +361,15 @@
     var canvas = overlay.querySelector('.wb26-canvas');
     /* fogos DENTRO da face do card (correção do dono: nada fullscreen) */
     var frontFace = overlay.querySelector('.wb26-face-front');
-    frontFace.insertBefore(canvas, frontFace.firstChild);
+    var panel = frontFace.querySelector('.wb26-panel') || frontFace;
+    panel.insertBefore(canvas, panel.firstChild); /* [ny-frame] fireworks inside panel, not over frame */
     var fw = reduced ? null : new Fireworks(canvas, v.palette, variant);
     if (fw) fw.start();
 
     var timers = [], finished = false, celebrated = false, finaleDone = false;
     var t0 = performance.now();
     var rotX = -8, rotY = -18, dragging = false, lastX = 0, lastY = 0;
-    var parX = 0, parY = 0, rafId = 0;
+    var parX = 0, parY = 0, rafId = 0, frameNo = 0;
 
     function easeOut(t) { return 1 - Math.pow(1 - t, 3); }
     function render(now) {
@@ -394,6 +389,7 @@
         (50 + 42 * Math.sin(ry * Math.PI / 180)).toFixed(1) + '%');
       var flat = Math.abs(Math.cos(ry * Math.PI / 180));
       shadow.style.transform = 'translateX(-50%) scaleX(' + (0.35 + 0.65 * flat).toFixed(3) + ')';
+      if (fw && (frameNo++ & 1) === 0) fw.frame(now); /* [ny-frame] canvas 30fps, single rAF */
       if (el >= duration) { finish('auto'); return; }
       if (el >= closingAt) beginClose('auto');
       else if (!reduced && el >= finaleAt) finale();
