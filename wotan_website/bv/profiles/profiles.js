@@ -10,8 +10,8 @@
   'use strict';
   var SEARCH_API = 'https://wotan-profiles-search.wotan-khan-live.workers.dev';
   var TRACKER_RAW_BASE = 'https://raw.githubusercontent.com/wotanrace/wotan_race/main/RACE_TRACKER';
-  var POPUP_SRC = '/bayview_live/player-profile.js?v=20261231newyear5';
-  var FX_SRC = '/widgets/new-year-fx.js?v=20261231newyear5';
+  var POPUP_SRC = '/bayview_live/player-profile.js?v=20261231streak1';
+  var FX_SRC = '/widgets/new-year-fx.js?v=20261231streak1';
   var RESOLVER_SRC = '/bayview_live/car-records-3d-resolver.js?v=20261230lampglass1';
   var deepTab = ''; /* ?tab=garage deep link (COLLECTED -> collector garage) */
   var MIN_CHARS = 2;
@@ -244,7 +244,7 @@
     return new Promise(function (resolve) {
       var done=false; var finish=function(){if(!done){done=true;resolve();}};
       var s=document.createElement('script'); s.src=FX_SRC;
-      s.onload=function(){ try{ if(window.WotanNewYearFx) WotanNewYearFx.configure({assets:{audio:'/widgets/new-year-audio.js?v=20261231newyear5',badge2026Js:'/widgets/badge-2026.js?v=20261231newyear5',badge2026Css:'/widgets/badge-2026.css?v=20261231newyear5',badge2027Js:'/widgets/badge-2027.js?v=20261231newyear5',badge2027Css:'/widgets/badge-2027.css?v=20261231newyear5'}}); }catch(_ ){} finish(); };
+      s.onload=function(){ try{ if(window.WotanNewYearFx) WotanNewYearFx.configure({assets:{audio:'/widgets/new-year-audio.js?v=20261231streak1',badge2026Js:'/widgets/badge-2026.js?v=20261231streak1',badge2026Css:'/widgets/badge-2026.css?v=20261231streak1',badge2027Js:'/widgets/badge-2027.js?v=20261231streak1',badge2027Css:'/widgets/badge-2027.css?v=20261231streak1'}}); }catch(_ ){} finish(); };
       s.onerror=finish; setTimeout(finish,3000); document.head.appendChild(s);
     });
   }

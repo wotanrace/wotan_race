@@ -271,7 +271,7 @@
     function openVisualOnly() {
       sess.visualOpen = true;
       sess.handle = ADAPTER.badge2027().open({
-        variant: sess.id, playerName: playerName,
+        variant: sess.id, playerName: playerName, dynastyStreakLevel: sess.dynastyStreakLevel,
         onOpen: function () { sess.visualOpen = true; },
         onClose: function (info) { finish(sess, (info && info.reason) || 'auto'); }
       });
@@ -279,6 +279,7 @@
     sess.handle = ADAPTER.open2027({
       variant: sess.id,
       playerName: playerName,
+      dynastyStreakLevel: sess.dynastyStreakLevel,
       reducedMotion: !allowAudio,
       onOpen: function () {
         sess.visualOpen = true;
@@ -318,6 +319,7 @@
     if (session && !session.finished) closeSession(session, 'replaced');
 
     var sess = newSession(id, year, opts.onClose);
+    sess.dynastyStreakLevel = Math.max(0, Math.floor(Number(opts.dynastyStreakLevel || badge.dynastyStreakLevel)) || 0);
     session = sess;
     var playerName = badge.displayName || opts.fallbackName || '';
     var allowAudio = !reducedMotion(); // reduced-motion gate (contract)

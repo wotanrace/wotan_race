@@ -318,6 +318,8 @@
     var ALIAS = { racer:'explorer', new_era_racer:'explorer',
                 conqueror:'winner', battle_world_conqueror:'winner' };
     var variant = VARIANTS[opts.variant] ? opts.variant : (ALIAS[opts.variant] || 'explorer');
+    var streakLevel = variant === 'winner' ? Math.max(0, Math.floor(Number(opts.dynastyStreakLevel)) || 0) : 0;
+    var levelText = streakLevel > 0 ? 'LEVEL ' + streakLevel : '';
     var v = VARIANTS[variant];
     var reduced = typeof opts.reducedMotion === 'boolean' ? opts.reducedMotion
       : !!(global.matchMedia && global.matchMedia('(prefers-reduced-motion: reduce)').matches);
@@ -351,7 +353,7 @@
           '<div class="wb27-emblem">' + emblemSVG(variant) + '</div>' +
           '<h2 class="wb27-title">' + esc(opts.title || v.title) + '</h2>' +
           '<p class="wb27-sub">' + esc(opts.subtitle || v.subtitle) + '</p>' +
-          '<div class="wb27-player">' + esc(opts.playerName || '') + '</div>' +
+          '<div class="wb27-player">' + esc(opts.playerName || '') + (levelText ? ' &middot; ' + esc(levelText) : '') + '</div>' +
           '<div class="wb27-stage">' +
             '<div class="wb27-halo"></div>' +
             '<div class="wb27-number" aria-hidden="true">' +
@@ -371,7 +373,7 @@
           '<div class="wb27-back-year">2027</div>' +
           '<div class="wb27-back-title">' + esc(opts.title || v.title) + '</div>' +
           '<p class="wb27-back-note">' + esc(opts.subtitle || v.subtitle) + '</p>' +
-          '<span class="wb27-chip">NEW ERA</span>' +
+          '<span class="wb27-chip">' + esc(levelText || 'NEW ERA') + '</span>' +
           '<div class="wb27-back-name">' + esc(opts.playerName || '') + '</div>' +
           '<div class="wb27-back-footer">WOTAN RACE</div>' +
           '<span class="wb27-gloss" aria-hidden="true"></span>' +
@@ -521,6 +523,11 @@
       if (closed && state === 'closed') return;
       fx.frame(now);
       var elapsed = now - t0;
+      /* rAF clock: setTimeout can starve seconds behind audio/profile
+         long tasks in sequence; the frame loop is already running. */
+      if (!closed && state === 'happy' && timing.anticipationMs > 0 && elapsed >= timing.happyMs) anticipate();
+      if (!closed && (state === 'happy' || state === 'anticipation') && elapsed >= timing.explodeAtMs) explode();
+      if (!closed && elapsed >= totalMs) close('auto');
       bar.style.width = Math.min(100, (elapsed / totalMs) * 100).toFixed(2) + '%';
       /* iris: follows cursor/touch, otherwise slow sinister wander */
       var tx, ty;

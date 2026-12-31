@@ -55,6 +55,36 @@
   // Last-good union (same rule as player-profile.js): a seeded payload
   // with an emptied roster or a missing def never removes a badge/holder
   // already shown. Incoming fields win per def; players are unioned.
+  function dynastyStreakLevelOf(player) {
+    if (!player || typeof player !== 'object') return 0;
+    const n = Math.floor(Number(player.dynastyStreakLevel));
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  }
+  // Per-player union: fields from both sides survive a partial payload,
+  // and dynastyStreakLevel (max win streak, STREAK-PLAN) only ever grows:
+  // a stale/partial payload can never lower the displayed LEVEL.
+  function mergeAchievementPlayers(prevPlayers, nextPlayers) {
+    const prev = (prevPlayers && typeof prevPlayers === 'object') ? prevPlayers : {};
+    const next = (nextPlayers && typeof nextPlayers === 'object') ? nextPlayers : {};
+    const out = {};
+    Object.keys(prev).forEach(key => {
+      const p = prev[key];
+      out[key] = (p && typeof p === 'object') ? Object.assign({}, p) : p;
+    });
+    Object.keys(next).forEach(key => {
+      const old = out[key];
+      const inc = next[key];
+      if (old && inc && typeof old === 'object' && typeof inc === 'object') {
+        const merged = Object.assign({}, old, inc);
+        const level = Math.max(dynastyStreakLevelOf(old), dynastyStreakLevelOf(inc));
+        if (level > 0) merged.dynastyStreakLevel = level;
+        out[key] = merged;
+      } else if (inc != null) {
+        out[key] = inc;
+      }
+    });
+    return out;
+  }
   function mergeAchievementDefinitions(prevDefs, nextDefs) {
     const prev = Array.isArray(prevDefs) ? prevDefs : [];
     const next = Array.isArray(nextDefs) ? nextDefs : [];
@@ -64,15 +94,14 @@
     prev.forEach(def => {
       if (!def || !def.id) return;
       byId.set(String(def.id).toLowerCase(), Object.assign({}, def, {
-        players: Object.assign({}, (def.players && typeof def.players === 'object') ? def.players : {}),
+        players: mergeAchievementPlayers(null, def.players),
       }));
     });
     next.forEach(def => {
       if (!def || !def.id) return;
       const id = String(def.id).toLowerCase();
       const old = byId.get(id);
-      const players = Object.assign({}, old ? old.players : {},
-        (def.players && typeof def.players === 'object') ? def.players : {});
+      const players = mergeAchievementPlayers(old ? old.players : null, def.players);
       byId.set(id, Object.assign({}, old || {}, def, { players }));
     });
     return Array.from(byId.values());

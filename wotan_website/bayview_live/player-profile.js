@@ -805,6 +805,36 @@
   // unioned per def (incoming per-player override wins), defs only in the
   // previous payload are retained. Intentional removals therefore do not
   // propagate through this path - that is the owner's last-good rule.
+  function dynastyStreakLevelOf(player) {
+    if (!player || typeof player !== 'object') return 0;
+    const n = Math.floor(Number(player.dynastyStreakLevel));
+    return Number.isFinite(n) && n > 0 ? n : 0;
+  }
+  // Per-player union: fields from both sides survive a partial payload,
+  // and dynastyStreakLevel (max win streak, STREAK-PLAN) only ever grows:
+  // a stale/partial payload can never lower the displayed LEVEL.
+  function mergeAchievementPlayers(prevPlayers, nextPlayers) {
+    const prev = (prevPlayers && typeof prevPlayers === 'object') ? prevPlayers : {};
+    const next = (nextPlayers && typeof nextPlayers === 'object') ? nextPlayers : {};
+    const out = {};
+    Object.keys(prev).forEach(key => {
+      const p = prev[key];
+      out[key] = (p && typeof p === 'object') ? Object.assign({}, p) : p;
+    });
+    Object.keys(next).forEach(key => {
+      const old = out[key];
+      const inc = next[key];
+      if (old && inc && typeof old === 'object' && typeof inc === 'object') {
+        const merged = Object.assign({}, old, inc);
+        const level = Math.max(dynastyStreakLevelOf(old), dynastyStreakLevelOf(inc));
+        if (level > 0) merged.dynastyStreakLevel = level;
+        out[key] = merged;
+      } else if (inc != null) {
+        out[key] = inc;
+      }
+    });
+    return out;
+  }
   function mergeAchievementDefinitions(prevDefs, nextDefs) {
     const prev = Array.isArray(prevDefs) ? prevDefs : [];
     const next = Array.isArray(nextDefs) ? nextDefs : [];
@@ -814,15 +844,14 @@
     prev.forEach(def => {
       if (!def || !def.id) return;
       byId.set(String(def.id).toLowerCase(), Object.assign({}, def, {
-        players: Object.assign({}, (def.players && typeof def.players === 'object') ? def.players : {}),
+        players: mergeAchievementPlayers(null, def.players),
       }));
     });
     next.forEach(def => {
       if (!def || !def.id) return;
       const id = String(def.id).toLowerCase();
       const old = byId.get(id);
-      const players = Object.assign({}, old ? old.players : {},
-        (def.players && typeof def.players === 'object') ? def.players : {});
+      const players = mergeAchievementPlayers(old ? old.players : null, def.players);
       byId.set(id, Object.assign({}, old || {}, def, { players }));
     });
     return Array.from(byId.values());
@@ -1523,13 +1552,18 @@
   }
   function normalizeBadgeCard(def, key, name, driverWins, isAutoWin) {
     const override = (def.players && def.players[key] && typeof def.players[key] === 'object') ? def.players[key] : {};
+    // INQUISITOR level = max dynasty win streak (STREAK-PLAN): roster
+    // dynastyStreakLevel, default 1 for a grant without level recorded.
+    const dynastyStreakLevel = String(def.id || '').toLowerCase() === 'battle_world_conqueror'
+      ? Math.max(1, dynastyStreakLevelOf(override)) : 0;
     return {
+      dynastyStreakLevel,
       id: String(def.id || ''),
       title: String(override.title || def.title || 'ACHIEVEMENT'),
       subtitle: String(override.subtitle || def.subtitle || ''),
       badgeLabel: String(override.badgeLabel || def.badgeLabel || ''),
-      metricLabel: String(override.metricLabel || def.metricLabel || ''),
-      metricValue: String(override.metricValue || def.metricValue || (isAutoWin ? (driverWins + ' WINS') : '')),
+      metricLabel: dynastyStreakLevel ? 'DYNASTY STREAK' : String(override.metricLabel || def.metricLabel || ''),
+      metricValue: dynastyStreakLevel ? ('LEVEL ' + dynastyStreakLevel) : String(override.metricValue || def.metricValue || (isAutoWin ? (driverWins + ' WINS') : '')),
       image: String(override.image || def.image || '').trim(),
       imageKey: String(override.imageKey || def.imageKey || '').trim(),
       bgImage: String(override.bgImage || def.bgImage || '').trim(),
@@ -1689,7 +1723,7 @@
     const newYearFxYear = { last_ride_2026: 2026, final_winner_2026: 2026, new_era_racer: 2027, battle_world_conqueror: 2027 }[String(b.id || '').toLowerCase()];
     if (newYearFxYear && window.WotanNewYearFx && typeof window.WotanNewYearFx.play === 'function') {
       try {
-        if (window.WotanNewYearFx.play({ badge: b, year: newYearFxYear, fallbackName, sourceCard, onClose: () => {} })) return;
+        if (window.WotanNewYearFx.play({ badge: b, year: newYearFxYear, fallbackName, sourceCard, dynastyStreakLevel: b.dynastyStreakLevel || 0, onClose: () => {} })) return;
       } catch (_) { /* fall through to the 3D card */ }
     }
     document.getElementById('bvAchCard3dModal')?.remove();
