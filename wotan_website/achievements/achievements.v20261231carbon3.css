@@ -1,0 +1,292 @@
+/* WOTAN RACE // Achievements catalog — vertical tier ranking
+   (owner correction 2026-12-31 02:58): 7 horizontal rows stacked
+   one over another, VALHALLA on top down to COMMON. Cards of the
+   tier sit side by side inside their row, art only (only listing
+   text = tier name labelling the row), hover scales the tile,
+   click opens details. */
+:root {
+  --ach-bg: #080a0f;
+  --ach-border: #282f3e;
+  --ach-text: #eef2f8;
+  --ach-muted: #a6b0c3;
+  --ach-cyan: #38bdf8;
+}
+* { box-sizing: border-box; }
+html, body { overflow-x: clip; }
+body.ach-codex-page {
+  margin: 0;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(920px 420px at 14% 0%, rgba(250,204,21,.08), transparent 62%),
+    radial-gradient(900px 420px at 88% 4%, rgba(56,189,248,.10), transparent 62%),
+    var(--ach-bg);
+  color: var(--ach-text);
+  font-family: 'Exo 2', 'Inter', sans-serif;
+  line-height: 1.5;
+}
+.achc-shell {
+  flex: 1 1 auto;
+  display: flex;
+  width: min(1560px, 98.5vw);
+  margin: 0 auto;
+  padding: 10px 0 14px;
+}
+
+/* ---------- ranking: 7 tier rows stacked, VALHALLA first ---------- */
+.achc-board {
+  /* Tile height derives from viewport height so the 7 rows fit a
+     desktop screen without vertical scroll; capped so a wide/tall
+     screen never makes giant tiles, floored so short screens keep
+     readable cards and scroll naturally instead. */
+  --achc-tile-h: clamp(84px, calc((100dvh - 280px) / 7), 150px);
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.achc-loading {
+  place-self: center;
+  margin: auto;
+  width: 42px; height: 42px;
+  border-radius: 50%;
+  border: 3px solid #262e3e;
+  border-top-color: var(--ach-cyan);
+  animation: achc-spin .8s linear infinite;
+}
+@keyframes achc-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .achc-loading { animation: none; } }
+
+.achc-row {
+  --tier: #9aa3ad;
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--tier) 38%, transparent);
+  border-radius: 14px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--tier) 9%, transparent), transparent 42%);
+}
+.achc-row.is-common    { --tier: #9aa3ad; }
+.achc-row.is-uncommon  { --tier: #22c55e; }
+.achc-row.is-rare      { --tier: #3b82f6; }
+.achc-row.is-carbon    { --tier: #d7dde6; }
+.achc-row.is-epic      { --tier: #e879f9; }
+.achc-row.is-valhalla  { --tier: #d4af37; }
+.achc-row.is-infernal  { --tier: #ff2b3d; }
+.achc-row-head {
+  flex: 0 0 148px;
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding-right: 14px;
+  border-right: 2px solid var(--tier);
+  color: var(--tier);
+  font: 900 14px Orbitron, sans-serif;
+  letter-spacing: .14em;
+  white-space: nowrap;
+}
+.achc-row.is-infernal .achc-row-head { color: #fff; text-shadow: 0 0 10px rgba(255,43,61,.85); }
+.achc-row-cards {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  /* grouped right after the tier label, fixed small gap (owner
+     2026-12-31: never spread cards across the row width) */
+  justify-content: flex-start;
+  gap: 12px;
+  padding-left: 14px;
+}
+
+/* ---------- tile: art only, hover grows, click = details ---------- */
+.achc-tile {
+  position: relative;
+  flex: 0 0 auto;
+  height: var(--achc-tile-h);
+  aspect-ratio: 132 / 186;
+  padding: 0;
+  border: 2px solid var(--tier);
+  border-radius: 12px;
+  background: transparent;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.achc-row:first-child .achc-tile { transform-origin: center top; }
+.achc-row:last-child .achc-tile { transform-origin: center bottom; }
+.achc-tile:first-child { transform-origin: left center; }
+.achc-tile:last-child { transform-origin: right center; }
+.achc-row:first-child .achc-tile:first-child { transform-origin: left top; }
+.achc-row:first-child .achc-tile:last-child { transform-origin: right top; }
+.achc-row:last-child .achc-tile:first-child { transform-origin: left bottom; }
+.achc-row:last-child .achc-tile:last-child { transform-origin: right bottom; }
+@media (hover: hover) and (pointer: fine) {
+  .achc-tile:hover {
+    transform: scale(1.4);
+    z-index: 30;
+    box-shadow: 0 18px 42px rgba(0,0,0,.72), 0 0 18px color-mix(in srgb, var(--tier) 55%, transparent);
+  }
+}
+.achc-tile:focus-visible {
+  transform: scale(1.4);
+  z-index: 30;
+  outline: 2px solid #42dafa;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) { .achc-tile { transition: none; } }
+
+/* card shell fills the tile; emblem is the whole show (no text) */
+.achc-tile .bv-ach-card {
+  width: 100%;
+  height: 100%;
+  flex: none;
+  padding: 7% 4.5% 9%;
+  border-radius: 10px;
+  pointer-events: none;
+}
+.achc-tile .bv-ach-inner { justify-content: center; padding: 4%; }
+.achc-tile .bv-ach-emblem {
+  width: 84%;
+  height: auto;
+  aspect-ratio: 1;
+  margin: 0;
+}
+.achc-tile .bv-ach-card.is-money .bv-ach-emblem,
+.achc-tile .bv-ach-card.is-damned-soul .bv-ach-emblem { width: 92%; height: auto; }
+.achc-tile .bv-ach-png { max-width: 100%; max-height: 100%; width: auto; height: auto; }
+.achc-tile .bv-ach-card.is-money .bv-ach-png { max-width: 100%; max-height: 100%; }
+.achc-tile .bv-ach-svg,
+.achc-tile .bv-ach-card.is-damned-soul .bv-ach-svg { width: 100%; height: 100%; }
+.achc-tile .bv-ach-svg svg,
+.achc-tile .bv-ach-card.is-damned-soul .bv-ach-svg svg { width: 100%; height: 100%; }
+.achc-tile .bv-ach-watermark svg { width: 72%; height: auto; aspect-ratio: 1; }
+.achc-tile .bv-ny26-inner { justify-content: center; padding: 6%; }
+.achc-tile .bv-ny26-emblem,
+.achc-tile .bv-ach-card.is-ny26.is-winner .bv-ny26-emblem {
+  width: 72%;
+  height: auto;
+  aspect-ratio: 1;
+  margin: 0;
+}
+
+
+/* mobile: rows stay stacked, cards wrap inside the row */
+@media (max-width: 700px) {
+  .achc-row { padding: 8px; }
+  .achc-row-head { flex-basis: 92px; padding-right: 10px; font-size: 10px; letter-spacing: .08em; }
+  .achc-row-cards { padding-left: 10px; gap: 8px; }
+}
+
+/* ---------- details modal (click) ---------- */
+.achc-detail[hidden] { display: none; }
+.achc-detail { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; }
+.achc-detail-backdrop { position: absolute; inset: 0; background: rgba(3,5,9,.82); }
+.achc-detail-panel {
+  position: relative;
+  width: min(780px, 94vw);
+  max-height: 92dvh;
+  overflow-y: auto;
+  padding: 26px 28px;
+  border: 1px solid var(--ach-border);
+  border-radius: 14px;
+  background: linear-gradient(150deg, #131722 0%, #0d1018 100%);
+  box-shadow: 0 24px 70px rgba(0,0,0,.7);
+}
+.achc-detail-close {
+  position: absolute;
+  top: 10px; right: 12px;
+  width: 36px; height: 36px;
+  border: 1px solid #4b5568;
+  border-radius: 50%;
+  background: #141722;
+  color: #fff;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  z-index: 2;
+}
+.achc-detail-close:hover { border-color: var(--ach-cyan); color: #a5f3fc; }
+.achc-detail-body {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  gap: 24px;
+  align-items: center;
+}
+.achc-stage { display: grid; place-items: center; width: 198px; height: 279px; margin: 0 auto; }
+.achc-scale { transform: scale(1.5); transform-origin: center; }
+.achc-meta { min-width: 0; }
+.achc-badges { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 8px; }
+.achc-tag {
+  padding: 3px 8px; border: 1px solid #3b4559; border-radius: 5px; background: #1a202d;
+  color: #b8c2d4; font: 800 9px Orbitron, sans-serif; letter-spacing: .08em;
+}
+.achc-tag.is-milestone { border-color: #266c80; background: #0e2530; color: #7dd3fc; }
+.achc-tag.is-event { border-color: #8c6a1e; background: #261e0c; color: #fde68a; }
+.achc-tag.achc-rarity.is-common{border-color:#9aa3ad;background:#171a1f;color:#c7ced6}
+.achc-tag.achc-rarity.is-uncommon{border-color:#22c55e;background:#0a2415;color:#4ade80}
+.achc-tag.achc-rarity.is-rare{border-color:#3b82f6;background:#0a1a33;color:#60a5fa}
+.achc-tag.achc-rarity.is-carbon{border-color:#d7dde6;background:repeating-linear-gradient(45deg,#17171c 0 3px,#0a0a0c 3px 6px);color:#fff}
+.achc-tag.achc-rarity.is-epic{border-color:#e879f9;background:#2b0a33;color:#f0abfc}
+.achc-tag.achc-rarity.is-valhalla{border-color:#d4af37;background:#2b2103;color:#ffd34d}
+.achc-tag.achc-rarity.is-infernal{border-color:#ff2b3d;background:linear-gradient(90deg,#000,#5c0a0a);color:#fff}
+.achc-meta h2 { margin: 0 0 6px; font: 900 22px Orbitron, sans-serif; letter-spacing: .05em; color: #fff; }
+.achc-meta > p { margin: 0 0 12px; color: #c3ccdc; font-size: 14px; }
+.achc-chip-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin-bottom: 12px; }
+.achc-chip {
+  padding: 9px 11px; border: 1px solid #2b3344; border-left: 3px solid var(--chip-accent, #38bdf8);
+  border-radius: 7px; background: rgba(10,12,18,.72);
+}
+.achc-chip span { display: block; color: var(--chip-accent, #38bdf8); font: 800 8px Orbitron, sans-serif; letter-spacing: .09em; }
+.achc-chip strong { display: block; margin-top: 2px; color: #fff; font: 800 12.5px 'Exo 2', sans-serif; }
+.achc-holders { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: #9ea9bd; }
+.achc-holder-pill {
+  padding: 3px 8px; border: 1px solid #30394b; border-radius: 999px; background: #161b26;
+  color: #e4eaf4; font: 700 11px 'Exo 2', sans-serif;
+}
+@media (max-width: 640px) {
+  .achc-detail-body { grid-template-columns: 1fr; }
+  .achc-chip-grid { grid-template-columns: 1fr; }
+  .achc-stage { width: 152px; height: 214px; }
+  .achc-scale { transform: scale(1.15); }
+}
+
+/* CARBON and above: black carbon weave band, tier-colored edge/glow */
+.achc-row.is-carbon,.achc-row.is-infernal,.achc-row.is-valhalla{
+  background:
+    repeating-linear-gradient(45deg,rgba(255,255,255,.035) 0 2px,transparent 2px 5px),
+    repeating-linear-gradient(-45deg,rgba(255,255,255,.035) 0 2px,transparent 2px 5px),
+    linear-gradient(90deg,color-mix(in srgb,var(--tier) 10%,#0a0a0c),#0a0a0c 46%);
+}
+.achc-row.is-carbon .achc-row-head{color:#fff;text-shadow:0 0 10px rgba(215,221,230,.8)}
+.achc-row.is-valhalla .achc-row-head{text-shadow:0 0 10px rgba(212,175,55,.75)}
+.achc-tile{box-shadow:0 0 12px color-mix(in srgb,var(--tier) 38%,transparent)}
+.achc-row.is-valhalla .achc-row-head{color:#fff;text-shadow:0 0 10px rgba(212,175,55,.9)}
+
+/* Catalog copy of FRAME=GRADE so the board does not depend on player-profile.css cache. Keep in sync. */
+/* FRAME = GRADE (owner 2026-12-31 04:07-04:09): the card's outer
+   frame matches its rarity tier, readable from afar. EPIC and below:
+   outer frame in the tier color. CARBON and above (CARBON silver,
+   INFERNAL red, VALHALLA gold/white): black carbon weave frame with
+   tier-colored border/glow. Inner art/emblem untouched. Tier class
+   comes from ACHIEVEMENT_RARITY in both renderers (profile+catalog). */
+.bv-ach-card[class*="is-tier-"]{--tier:#9aa3ad;border:1px solid var(--tier);background:linear-gradient(160deg,color-mix(in srgb,var(--tier) 86%,#fff 14%) 0%,var(--tier) 45%,color-mix(in srgb,var(--tier) 60%,#10131a 40%) 100%);box-shadow:0 6px 18px rgba(0,0,0,.55),0 0 14px color-mix(in srgb,var(--tier) 45%,transparent),inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(0,0,0,.35)}
+.bv-ach-card.is-tier-common{--tier:#9aa3ad}
+.bv-ach-card.is-tier-uncommon{--tier:#22c55e}
+.bv-ach-card.is-tier-rare{--tier:#3b82f6}
+.bv-ach-card.is-tier-epic{--tier:#e879f9}
+.bv-ach-card.is-tier-carbon{--tier:#d7dde6}
+.bv-ach-card.is-tier-valhalla{--tier:#d4af37}
+.bv-ach-card.is-tier-infernal{--tier:#ff2b3d}
+.bv-ach-card.is-tier-carbon,.bv-ach-card.is-tier-valhalla,.bv-ach-card.is-tier-infernal{background-color:#0a0a0c;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.05) 0 2px,transparent 2px 5px),repeating-linear-gradient(-45deg,rgba(255,255,255,.05) 0 2px,transparent 2px 5px),linear-gradient(160deg,#17171c 0%,#0a0a0c 55%,#050506 100%);box-shadow:0 6px 20px rgba(0,0,0,.7),0 0 16px color-mix(in srgb,var(--tier) 55%,transparent),inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(0,0,0,.6)}
+.bv-ach3d-back[class*="is-tier-"]{--tier:#9aa3ad;border:2px solid var(--tier);box-shadow:inset 0 0 0 3px rgba(0,0,0,.45),0 0 18px color-mix(in srgb,var(--tier) 45%,transparent)}
+.bv-ach3d-back.is-tier-common{--tier:#9aa3ad}
+.bv-ach3d-back.is-tier-uncommon{--tier:#22c55e}
+.bv-ach3d-back.is-tier-rare{--tier:#3b82f6}
+.bv-ach3d-back.is-tier-epic{--tier:#e879f9}
+.bv-ach3d-back.is-tier-carbon{--tier:#d7dde6}
+.bv-ach3d-back.is-tier-valhalla{--tier:#d4af37}
+.bv-ach3d-back.is-tier-infernal{--tier:#ff2b3d}
