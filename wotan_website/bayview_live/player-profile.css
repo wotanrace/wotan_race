@@ -1343,6 +1343,13 @@ button.bv-featured-car-slot:hover .bv-featured-car-plus{color:#ff4b53}
 /* COLLECTED-CENTER (2026-12-30): first collected car pinned to the middle column of the 3 */
 .bv-featured-car-slot.is-collected.is-center-slot{grid-column:2}
 .bv-featured-car-img.is-collected-car-img{object-fit:cover}
+/* COLLECTED LIVE: garage preview engine over the poster, same box */
+.bv-collected-car-stage{position:relative;display:block;width:100%;height:94px}
+@media(max-width:900px){.bv-collected-car-stage{height:76px}}
+.bv-collected-car-stage .bv-featured-car-img{display:block}
+.bv-collected-car-live{position:absolute;inset:0;display:block;border-radius:8px;overflow:hidden;opacity:0;transition:opacity .35s ease;pointer-events:none}
+.bv-collected-car-live.is-live{opacity:1}
+.bv-collected-car-live-frame{position:absolute;width:185%;height:185%;left:-30%;top:-50%;border:0;display:block;background:#020304;pointer-events:none}
 .bv-collected-car-owner{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:7px;width:100%;margin-top:auto;padding:6px 8px;border:1px solid #3a4256;border-radius:8px;background:#0b0e16}
 .bv-collected-car-flag{width:26px;height:18px;object-fit:cover;border-radius:3px;flex:0 0 auto}
 .bv-collected-car-nick{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:800 11px Orbitron,sans-serif;letter-spacing:.04em;color:#ffd700}
