@@ -91,6 +91,14 @@
     unlockAudio: function () {
       var a = ADAPTER.audio();
       if (a && typeof a.unlock === 'function') { try { a.unlock(); } catch (e) {} }
+    },
+    preloadSamples: function () {
+      var a = ADAPTER.audio();
+      if (!a) return;
+      try {
+        if (typeof a.preloadSamples === 'function') a.preloadSamples();
+        else if (typeof a.unlock === 'function') a.unlock();
+      } catch (e) {}
     }
   };
   /* ================= /ADAPTER ======================================== */
@@ -135,7 +143,7 @@
   }
   function preload() {
     if (preloadPromise) return preloadPromise;
-    if (!assets) { preloadPromise = Promise.resolve(true); return preloadPromise; }
+    if (!assets) { ADAPTER.preloadSamples(); preloadPromise = Promise.resolve(true); return preloadPromise; }
     var jobs = [];
     if (assets.badge2026Css && !ADAPTER.badge2026()) jobs.push(loadCss(assets.badge2026Css));
     if (assets.badge2027Css && !ADAPTER.badge2027()) jobs.push(loadCss(assets.badge2027Css));
@@ -143,6 +151,9 @@
     preloadPromise = (assets.audio && !ADAPTER.audio()
         ? loadScript(assets.audio) : Promise.resolve(true))
       .then(function () {
+        // Decode FX samples as soon as the audio module lands (tab
+        // render / hover), so they are ready before the click.
+        ADAPTER.preloadSamples();
         if (assets.badge2026Js && !ADAPTER.badge2026()) jobs.push(loadScript(assets.badge2026Js));
         if (assets.badge2027Js && !ADAPTER.badge2027()) jobs.push(loadScript(assets.badge2027Js));
         return Promise.all(jobs);
@@ -159,8 +170,12 @@
     var t = e.target;
     if (!t || !t.closest) return;
     if (!t.closest('.bv-ach-card, [data-new-year-fx]')) return;
-    preload();
-    if (e.type === 'pointerdown') ADAPTER.unlockAudio();
+    var p = preload();
+    if (e.type === 'pointerdown') {
+      ADAPTER.unlockAudio(); // synchronous, inside the gesture (iOS)
+      // If the audio module was still loading, unlock+decode on arrival.
+      if (p && typeof p.then === 'function') p.then(function () { ADAPTER.unlockAudio(); });
+    }
   }
   if (typeof document !== 'undefined' && document.addEventListener) {
     document.addEventListener('pointerover', onCardGesture, true);
@@ -203,7 +218,7 @@
       if (e.key === 'Escape' || e.key === 'Esc') {
         // Module overlay handles its own ESC (registered first); this
         // net only matters while pending. closeSession is idempotent.
-        if (!sess.visualOpen) { e.preventDefault(); closeSession(sess, 'esc'); }
+        if (!sess.visualOpen) { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); closeSession(sess, 'esc'); }
       }
     };
     sess.onVis = function () {

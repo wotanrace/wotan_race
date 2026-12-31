@@ -43,7 +43,7 @@
       palette: ['#22d3ee', '#ff00ff', '#7c3aed', '#38bdf8', '#ffffff', '#f472b6']
     },
     winner: {
-      id: 'final_winner_2026', title: 'FINAL WINNER OF 2026',
+      id: 'final_winner_2026', title: 'LAST POLE POSITION 2026',
       sub: 'THE LAST CHECKERED FLAG OF THE YEAR<br>31 . 12 . 2026',
       note: 'You won on the last day of 2026. Nobody takes this flag from you.',
       chip: '31 DEC 2026 · WINNER',
@@ -65,7 +65,7 @@
       '<path d="M46 16c10-6 20 5 34 0v26c-14 5-24-6-34 0z" fill="currentColor" opacity=".28"/>' +
       '<path d="M46 16c10-6 20 5 34 0v26c-14 5-24-6-34 0z" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>' +
       '<path d="M57 13.5v25M69 15v25M46 29c10-6 20 5 34 0" stroke="currentColor" stroke-width="3" opacity=".8"/></svg>',
-    // trophy (winner / gold)
+    // badge icon (winner / gold)
     winner: '<svg viewBox="0 0 96 96" fill="none" aria-hidden="true">' +
       '<path d="M28 12h40v22c0 13-9 22-20 22S28 47 28 34z" fill="currentColor" opacity=".30"/>' +
       '<path d="M28 12h40v22c0 13-9 22-20 22S28 47 28 34z" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>' +
@@ -142,9 +142,10 @@
   Fireworks.prototype.launch = function (x, targetY, big) {
     var w = this.w, h = this.h;
     this.rockets.push({
-      x: x != null ? x : w * (0.12 + Math.random() * 0.76),
+      x: x != null ? x : w * (Math.random() < 0.5 ? 0.08 + Math.random() * 0.2 : 0.72 + Math.random() * 0.2),
       y: h + 10,
-      tx: 0, ty: targetY != null ? targetY : h * (0.14 + Math.random() * 0.34),
+      /* zona segura: explosão atrás do ano/título (canvas atrás do texto) */
+      tx: 0, ty: targetY != null ? targetY : h * (0.12 + Math.random() * 0.2),
       vy: -(h * 0.016 + Math.random() * h * 0.004),
       vx: (Math.random() - 0.5) * 1.6,
       hue: this.palette[(Math.random() * this.palette.length) | 0],
@@ -157,10 +158,10 @@
       ? ['peony', 'willow', 'ring', 'peony', 'strobe', 'willow']
       : ['peony', 'ring', 'strobe', 'peony', 'palm', 'ring'];
     var type = types[(Math.random() * types.length) | 0];
-    var n = r.big ? 270 : 160 + (Math.random() * 80 | 0);
+    var n = r.big ? 200 : 150 + (Math.random() * 50 | 0);
     var base = this.palette[(Math.random() * this.palette.length) | 0];
     var alt = this.palette[(Math.random() * this.palette.length) | 0];
-    var power = (r.big ? 9.4 : 7.2) * (0.8 + Math.random() * 0.45) * Math.min(1, this.w / 380); /* escala do card 264 */
+    var power = (r.big ? 9.4 : 7.2) * (0.8 + Math.random() * 0.45) * Math.min(1, this.w / 360); /* escala do card 264 */
     for (var i = 0; i < n; i++) {
       var a, sp;
       if (type === 'ring') { a = (i / n) * Math.PI * 2; sp = power * (0.92 + Math.random() * 0.1); }
@@ -173,7 +174,7 @@
                : 0.008 + Math.random() * 0.009,
         grav: type === 'willow' ? 0.028 : 0.052,
         drag: type === 'willow' ? 0.985 : 0.972,
-        size: type === 'willow' ? 2.0 : 2.4 + Math.random() * 1.9,
+        size: type === 'willow' ? 1.7 : 1.8 + Math.random() * 1.4,
         color: Math.random() < 0.72 ? base : alt,
         strobe: type === 'strobe', seed: Math.random() * 20
       });
@@ -181,7 +182,7 @@
     if (this.parts.length > 2600) this.parts.splice(0, this.parts.length - 2600);
   };
   Fireworks.prototype.rain = function () { // finale: gold rain / neon streaks
-    for (var i = 0; i < 130; i++) {
+    for (var i = 0; i < 90; i++) {
       var gold = this.variant === 'winner';
       this.parts.push({
         x: Math.random() * this.w, y: -20 - Math.random() * this.h * 0.35,
@@ -203,16 +204,16 @@
     this.last = now;
     var ctx = this.ctx, i, p, r;
     ctx.globalCompositeOperation = 'destination-out';
-    ctx.fillStyle = 'rgba(0,0,0,' + (1 - Math.pow(0.875, dt)).toFixed(3) + ')'; // trail fade, dt-scaled
+    ctx.fillStyle = 'rgba(0,0,0,' + (1 - Math.pow(0.84, dt)).toFixed(3) + ')'; // trail fade, dt-scaled
     ctx.fillRect(0, 0, this.w, this.h);
     ctx.globalCompositeOperation = 'lighter';       // additive glow
     ctx.lineCap = 'round';
     for (i = this.rockets.length - 1; i >= 0; i--) {
       r = this.rockets[i];
-      r.trail.push([r.x, r.y]); if (r.trail.length > 9) r.trail.shift();
+      r.trail.push([r.x, r.y]); if (r.trail.length > 6) r.trail.shift();
       r.x += r.vx * dt; r.y += r.vy * dt; r.vy += 0.11 * dt;
-      if (r.trail.length > 1) {
-        ctx.globalAlpha = 0.8; ctx.strokeStyle = r.hue; ctx.lineWidth = 3;
+      if (r.trail.length > 1) { /* trilha curta/fina: não vira risco vertical no texto */
+        ctx.globalAlpha = 0.45; ctx.strokeStyle = r.hue; ctx.lineWidth = 2;
         ctx.beginPath(); ctx.moveTo(r.trail[0][0], r.trail[0][1]);
         for (var t = 1; t < r.trail.length; t++) ctx.lineTo(r.trail[t][0], r.trail[t][1]);
         ctx.stroke();
@@ -230,11 +231,11 @@
       if (p.life <= 0 || p.y > this.h + 30) { this.parts.splice(i, 1); continue; }
       var tw = p.strobe ? (Math.sin(now * 0.03 + p.seed) > 0 ? 1 : 0.08)
                         : 0.75 + 0.25 * Math.sin(now * 0.012 + p.seed);
-      ctx.globalAlpha = Math.max(0, Math.min(1, p.life)) * tw;
+      ctx.globalAlpha = Math.max(0, Math.min(1, p.life)) * tw * 0.4;
       ctx.strokeStyle = p.color; ctx.lineWidth = p.size;
       ctx.beginPath(); ctx.moveTo(p.px - p.vx * 1.6, p.py - p.vy * 1.6);
       ctx.lineTo(p.x, p.y); ctx.stroke();
-      ctx.globalAlpha *= 0.42; ctx.lineWidth = p.size * 3.6;   // halo pass
+      ctx.globalAlpha *= 0.3; ctx.lineWidth = p.size * 3.0;   // halo pass
       ctx.beginPath(); ctx.moveTo(p.px, p.py); ctx.lineTo(p.x, p.y); ctx.stroke();
     }
     ctx.globalAlpha = 1;
@@ -295,7 +296,7 @@
       _finish: function (reason) { cancelPending(reason); }
     };
     function pendingKey(e) {
-      if (e.key === 'Escape' || e.key === 'Esc') { e.preventDefault(); cancelPending('esc'); }
+      if (e.key === 'Escape' || e.key === 'Esc') { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); cancelPending('esc'); }
     }
     function cancelPending(reason) {
       if (visualHandle) { visualHandle._finish(reason); return; }
@@ -462,13 +463,13 @@
     overlay.addEventListener('pointerdown', function (e) {
       downX = e.clientX; downY = e.clientY; downOnOverlay = e.target === overlay;
     });
-    overlay.addEventListener('click', function (e) {
+    overlay.addEventListener('click', function (e) { e.stopPropagation();
       if (e.target.closest && e.target.closest('.wb26-close')) { beginClose('button'); return; }
       var dragged = Math.hypot(e.clientX - downX, e.clientY - downY) > 6;
       if (e.target === overlay && downOnOverlay && !dragged) beginClose('click');
     });
     function onKey(e) {
-      if (e.key === 'Escape' || e.key === 'Esc') { e.preventDefault(); beginClose('esc'); }
+      if (e.key === 'Escape' || e.key === 'Esc') { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); beginClose('esc'); }
     }
     document.addEventListener('keydown', onKey, true);
     function onResize() { if (fw) fw.resize(); }
@@ -494,9 +495,9 @@
       overlay.classList.add('is-celebrating');
       call(opts.onCelebrate, payload());
       if (fw) {
-        fw.launch(fw.w * 0.28, fw.h * 0.22, true);
-        later(function () { if (fw && !finished) fw.launch(fw.w * 0.72, fw.h * 0.18, true); }, 160);
-        later(function () { if (fw && !finished) fw.launch(fw.w * 0.5, fw.h * 0.12, true); }, 340);
+        fw.launch(fw.w * 0.18, fw.h * 0.16, true);
+        later(function () { if (fw && !finished) fw.launch(fw.w * 0.82, fw.h * 0.14, true); }, 160);
+        later(function () { if (fw && !finished) fw.launch(fw.w * 0.5, fw.h * 0.1, false); }, 340);
         (function ambient() {
           if (finished || overlay.classList.contains('is-closing')) return;
           if (performance.now() - t0 > finaleAt) return;  // finale owns the sky after 5.2s

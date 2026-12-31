@@ -1,6 +1,6 @@
 /* WOTAN RACE — 2026 New Year badges presentation module.
    Self-contained, no framework, no CDN. Pair with badge-2026.js.
-   Variants: .is-player (neon road) / .is-winner (gold trophy), same family. */
+   Variants: .is-player (neon road) / .is-winner (gold badge), same family. */
 
 .wb26-overlay{
   --wb26-a:#22d3ee; --wb26-b:#f0f; --wb26-c:#7c3aed;
@@ -219,12 +219,13 @@
 .wb26-overlay.is-winner{background:rgba(3,5,9,.88)}
 .wb26-bar{display:none}
 .wb26-canvas{inset:auto;left:50%;top:50%;width:264px;height:372px;
-  transform:translate(-50%,-50%);border-radius:16px;z-index:4}
+  transform:translate(-50%,-50%);border-radius:16px;z-index:1} /* atrás do texto (.wb26-inner z2): trilha não risca a leitura */
 .wb26-vignette,.wb26-glow{display:none}
 .wb26-face{border-radius:16px;border:2px solid color-mix(in srgb,var(--wb26-a) 70%,transparent);
   box-shadow:inset 0 0 0 3px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.3),
              0 0 42px color-mix(in srgb,var(--wb26-a) 32%,transparent)}
 .wb26-inner{padding:18px 16px 24px}
+.wb26-kicker,.wb26-title,.wb26-sub,.wb26-name,.wb26-footer{text-shadow:0 1px 9px rgba(0,0,0,.85)} /* texto legível sobre os fogos, sem escurecer o ano */
 .wb26-kicker{font-size:9px;letter-spacing:.22em}
 .wb26-emblem{width:46px;height:46px;margin-top:8px}
 .is-winner .wb26-emblem{width:54px;height:54px}

@@ -162,7 +162,8 @@
 .wb27-eye-phase .wb27-title{filter:saturate(.22) brightness(.62) drop-shadow(0 3px 16px rgba(0,0,0,.8)); transition:filter 1.1s ease}
 .wb27-eye-phase .wb27-emblem{filter:grayscale(.75) brightness(.55); transition:filter 1.1s ease}
 [data-variant="winner"] .wb27-title{font-size:19px; letter-spacing:.045em}
-.wb27-eye-phase .wb27-sub,.wb27-eye-phase .wb27-player{opacity:.28; transition:opacity 1s ease}
+.wb27-eye-phase .wb27-sub{opacity:.28; transition:opacity 1s ease}
+.wb27-eye-phase .wb27-player{opacity:.92; text-shadow:0 1px 10px rgba(0,0,0,.95),0 0 16px rgba(255,205,80,.55); transition:opacity 1s ease} /* nome nunca some atrás da explosão */
 
 .wb27-foot{position:absolute; z-index:2; left:16px; right:16px; bottom:12px; display:flex; align-items:center}
 .wb27-progress{flex:1; height:3px; border-radius:99px; background:rgba(255,255,255,.14); overflow:hidden}
@@ -310,3 +311,4 @@
 .wb27-scene>.wb27-close{top:-52px;right:-8px;width:40px;height:40px;font-size:20px;z-index:8;
   border-color:#4b5568;background:#141722}
 @media(max-width:560px){.wb27-number{font-size:62px}}
+@media(max-width:560px){.wb27-scene,.wb27-card{width:211px;height:298px}}

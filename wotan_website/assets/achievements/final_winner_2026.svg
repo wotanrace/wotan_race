@@ -10,5 +10,5 @@
 <g fill="#fde047"><circle cx="84" cy="52" r="6"/><circle cx="428" cy="46" r="6"/><circle cx="256" cy="26" r="5"/><circle cx="150" cy="110" r="4"/><circle cx="366" cy="116" r="4"/></g>
 <g fill="url(#gold)" stroke="#fff7cc" stroke-width="4"><path d="M206 108h100v52c0 34-22 58-50 58s-50-24-50-58z"/><path d="M206 122h-34v22c0 24 18 40 40 40M306 122h34v22c0 24-18 40-40 40" fill="none" stroke-width="10"/><rect x="242" y="216" width="28" height="26"/><path d="M214 242h84l8 24H206z"/></g>
 <text x="256" y="392" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-size="132" font-weight="900" letter-spacing="2" fill="url(#gold)" stroke="#fff7cc" stroke-width="2">2026</text>
-<text x="256" y="452" text-anchor="middle" font-family="monospace" font-size="30" font-weight="bold" letter-spacing="10" fill="#d4af37">FINAL WINNER</text>
+<text x="256" y="452" text-anchor="middle" font-family="monospace" font-size="30" font-weight="bold" letter-spacing="6" fill="#d4af37">POLE POSITION</text>
 </svg>

@@ -1,5 +1,5 @@
 /* Wotan Race — 2027 badge presentation: NEW ERA RACER (player,
- * new_era_racer) + BATTLE WORLD CONQUEROR (winner, battle_world_conqueror).
+ * new_era_racer) + INQUISITOR OF THE NEW DYNASTY (winner, battle_world_conqueror).
  *
  * Self-contained: no framework, no CDN, no external assets. NO AUDIO here —
  * the audio module plugs into the hooks below (agent 5 owns sound).
@@ -73,8 +73,8 @@
     },
     winner: {
       kicker: 'Achievement unlocked',
-      title: 'Battle World Conqueror',
-      subtitle: 'First blood of 2027 — and it was yours. The battle world has a conqueror.',
+      title: 'Inquisitor of the New Dynasty',
+      subtitle: 'First blood of 2027 — and it was yours. The new dynasty has its inquisitor.',
       eyeCaption: 'IT KNOWS YOUR NAME',
       colors: ['#ffd76a', '#ffb53c', '#ff7a3c', '#ff3b57', '#fff3c4', '#ffffff'],
       iris: ['#ffc9a3', '#d94a16', '#6e060f', '#120103']
@@ -203,53 +203,65 @@
       canvas.width = Math.max(1, W * dpr); canvas.height = Math.max(1, H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       stars = [];
-      for (var i = 0; i < 110; i++) stars.push({ x: Math.random() * W, y: Math.random() * H, r: rand(.5, 1.6), p: rand(0, 6.28) });
+      for (var i = 0; i < 55; i++) stars.push({ x: Math.random() * W, y: Math.random() * H, r: rand(.5, 1.2), p: rand(0, 6.28) });
     }
-    function burst(x, y, color, big) {
-      var n = reduced ? 30 : (big ? 170 : 105);
+    function burst(x, y, color, big, fast) {
+      var n = reduced ? 30 : (big ? 190 : 120);
       var ring = Math.random() < 0.22;
       for (var i = 0; i < n; i++) {
         var a = ring ? (i / n) * Math.PI * 2 : Math.random() * Math.PI * 2;
-        var sp = (ring ? rand(1.6, 1.9) : Math.pow(Math.random(), .55) * 2.7) * (big ? 1.35 : 1); /* escala card 264 */
+        var sp = (ring ? rand(2.3, 2.7) : Math.pow(Math.random(), .5) * 3.6) * (big ? 1.3 : 1); /* explosão visível no card 264 */
         sparks.push({
           x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
-          life: 1, decay: rand(.004, .009), r: rand(1.6, 3.4),
+          life: 1, decay: fast ? rand(.010, .018) : rand(.004, .008), r: rand(1.5, 3.0),
           color: Math.random() < .18 ? '#ffffff' : color, tw: rand(0, 6.28)
         });
       }
+      if (sparks.length > 2200) sparks.splice(0, sparks.length - 2200);
     }
     function launch() {
+      /* zona segura: explosões em volta/atrás do número (canvas atrás do
+         texto), nunca no bloco kicker/título/nome da metade de cima */
       rockets.push({
-        x: rand(W * .08, W * .92), y: H + 8,
+        x: rand(W * .16, W * .84), y: H + 8,
         vx: rand(-.5, .5), vy: rand(-7.6, -5.9), /* sobe dentro do card 372 */
-        targetY: rand(H * .12, H * .46), color: pick(colors), big: Math.random() < .16
+        targetY: rand(H * .58, H * .78), color: pick(colors), big: Math.random() < .22, trail: []
       });
     }
     var nextLaunch = 0, lastNow = 0;
     function frame(now) {
       var step = lastNow ? Math.max(.4, Math.min(2.6, (now - lastNow) / 16.7)) : 1;
       lastNow = now;
-      ctx.clearRect(0, 0, W, H);
+      /* trails aditivos persistentes (fade, não clear) igual ao 2026 */
+      ctx.globalCompositeOperation = 'destination-out';
+      ctx.fillStyle = 'rgba(0,0,0,' + (1 - Math.pow(0.82, step)).toFixed(3) + ')';
+      ctx.fillRect(0, 0, W, H);
       var i, s;
+      ctx.globalCompositeOperation = 'lighter';
+      ctx.lineCap = 'round';
       for (i = 0; i < stars.length; i++) {
         s = stars[i];
-        ctx.globalAlpha = mode === 'happy' ? .35 + .4 * Math.abs(Math.sin(now / 900 + s.p)) : .12;
+        ctx.globalAlpha = mode === 'happy' ? .10 + .12 * Math.abs(Math.sin(now / 900 + s.p)) : .05;
         ctx.fillStyle = '#cfe9ff';
         ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, 6.29); ctx.fill();
       }
-      ctx.globalCompositeOperation = 'lighter';
       if ((mode === 'happy' || mode === 'anticipation') && now >= nextLaunch) {
-        launch(); if (mode === 'happy' && Math.random() < .65) launch();
+        launch(); if (mode === 'happy' && Math.random() < .5) launch();
         nextLaunch = now + (mode === 'anticipation' ? rand(650, 950)
-          : reduced ? rand(650, 1000) : rand(130, 300));
+          : reduced ? rand(650, 1000) : rand(170, 340));
       }
       for (i = rockets.length - 1; i >= 0; i--) {
         var r = rockets[i];
+        r.trail.push([r.x, r.y]); if (r.trail.length > 7) r.trail.shift();
         r.x += r.vx * step; r.y += r.vy * step; r.vy += .11 * step;
-        ctx.globalAlpha = .9; ctx.fillStyle = r.color;
-        ctx.beginPath(); ctx.arc(r.x, r.y, 2.4, 0, 6.29); ctx.fill();
-        ctx.globalAlpha = .35;
-        ctx.beginPath(); ctx.arc(r.x - r.vx * 2.4, r.y - r.vy * 2.4, 1.5, 0, 6.29); ctx.fill();
+        if (r.trail.length > 1) { /* trilha fina atrás do texto, sem riscar a leitura */
+          ctx.globalAlpha = .4; ctx.strokeStyle = r.color; ctx.lineWidth = 1.8;
+          ctx.beginPath(); ctx.moveTo(r.trail[0][0], r.trail[0][1]);
+          for (var t = 1; t < r.trail.length; t++) ctx.lineTo(r.trail[t][0], r.trail[t][1]);
+          ctx.stroke();
+        }
+        ctx.globalAlpha = .95; ctx.fillStyle = '#ffffff';
+        ctx.beginPath(); ctx.arc(r.x, r.y, 2.2, 0, 6.29); ctx.fill();
         if (r.y <= r.targetY || r.vy >= -1.4) { burst(r.x, r.y, r.color, r.big); rockets.splice(i, 1); }
       }
       for (i = sparks.length - 1; i >= 0; i--) {
@@ -258,11 +270,14 @@
         s.vx *= Math.pow(.985, step); s.vy = s.vy * Math.pow(.985, step) + .045 * step;
         s.life -= s.decay * step * (mode === 'happy' ? 1 : mode === 'anticipation' ? 1.25 : 1.7);
         if (s.life <= 0) { sparks.splice(i, 1); continue; }
-        ctx.globalAlpha = Math.max(0, s.life) * (.65 + .35 * Math.sin(now / 60 + s.tw));
+        ctx.globalAlpha = Math.max(0, Math.min(1, s.life)) * (mode === 'happy' || mode === 'anticipation' ? .55 : .34) * (.8 + .2 * Math.sin(now / 60 + s.tw));
         ctx.fillStyle = s.color; ctx.strokeStyle = s.color;
-        ctx.lineWidth = s.r * s.life * .8;
-        ctx.beginPath(); ctx.moveTo(s.x - s.vx * 3.2, s.y - s.vy * 3.2); ctx.lineTo(s.x, s.y); ctx.stroke();
-        ctx.beginPath(); ctx.arc(s.x, s.y, s.r * s.life + .5, 0, 6.29); ctx.fill();
+        ctx.lineWidth = s.r * s.life;
+        ctx.beginPath(); ctx.moveTo(s.x - s.vx * 4.5, s.y - s.vy * 4.5); ctx.lineTo(s.x, s.y); ctx.stroke();
+        ctx.globalAlpha *= .3; ctx.lineWidth = s.r * s.life * 2.6; /* halo */
+        ctx.beginPath(); ctx.moveTo(s.x - s.vx * 2, s.y - s.vy * 2); ctx.lineTo(s.x, s.y); ctx.stroke();
+        ctx.globalAlpha = Math.max(0, Math.min(1, s.life)) * .7;
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.r * s.life * .6 + .4, 0, 6.29); ctx.fill();
       }
       if (mode === 'embers' && embers.length < 46 && Math.random() < .5) {
         embers.push({ x: rand(0, W), y: H + 6, vx: rand(-.35, .35), vy: rand(-1.5, -.6), r: rand(1, 2.8), p: rand(0, 6.28) });
@@ -282,11 +297,12 @@
       resize: resize, frame: frame,
       setMode: function (m) { mode = m; if (m === 'dying' || m === 'embers') rockets.length = 0; },
       explodeAt: function (x, y) {
-        for (var i = 0; i < 3; i++) burst(x + rand(-26, 26), y + rand(-18, 18), i ? '#ff5a2e' : '#ffffff', true);
-        for (var j = 0; j < 90; j++) {
-          var a = Math.random() * Math.PI * 2, sp = rand(1.5, 8.5);
-          sparks.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1,
-            life: 1, decay: rand(.008, .02), r: rand(1.4, 3.4),
+        /* explosão do olho cai pra baixo: não cobre nome/título acima do número */
+        for (var i = 0; i < 3; i++) burst(x + rand(-30, 30), y + rand(14, 42), i ? '#ff5a2e' : '#ffffff', false, true);
+        for (var j = 0; j < 60; j++) {
+          var a = Math.random() * Math.PI * 2, sp = rand(1.2, 5.2);
+          sparks.push({ x: x, y: y + 14, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp + 1.4,
+            life: 1, decay: rand(.014, .026), r: rand(1.4, 3.0),
             color: pick(['#ffffff', '#ffd76a', '#ff7a3c', '#ff2e3e']), tw: rand(0, 6.28) });
         }
       }
@@ -456,7 +472,7 @@
     }
 
     function onKey(e) {
-      if (e.key === 'Escape' || e.key === 'Esc') { e.preventDefault(); close('esc'); }
+      if (e.key === 'Escape' || e.key === 'Esc') { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); close('esc'); }
     }
     function onVisibility() {
       /* Hidden tab throttles timers while audio runs on its own clock:
@@ -493,7 +509,7 @@
     function endDrag() { drag = null; card.classList.remove('wb27-dragging'); }
     sceneEl.addEventListener('pointerup', endDrag);
     sceneEl.addEventListener('pointercancel', endDrag);
-    root.addEventListener('click', function (e) {
+    root.addEventListener('click', function (e) { e.stopPropagation();
       if (dragMoved) { dragMoved = false; return; }
       close('click');
     });
@@ -538,10 +554,13 @@
       raf = requestAnimationFrame(loop);
     });
     if (timing.anticipationMs > 0) later(timing.happyMs, anticipate); // 6s riser
-    if (!opts.manual) {
-      later(timing.explodeAtMs, explode);                 // 7s explosion
-      later(totalMs, function () { close('auto'); });     // 11s back to achievements
-    }
+    /* Visual owns its clock even in audio-master (manual) mode: the
+       audio onExplode/onClose timers can lag seconds behind a busy
+       main thread (profile poll + fireworks), which left the eye
+       unrevealed in the harness. explode()/close() are idempotent,
+       so whichever clock fires first wins and the other is a no-op. */
+    later(timing.explodeAtMs, explode);                   // 7s explosion
+    later(totalMs, function () { close('auto'); });       // 11s back to achievements
     safeHook(opts.onOpen, info('open'));
     try { root.querySelector('.wb27-close').focus({ preventScroll: true }); } catch (e) {}
     return handle;
