@@ -6471,7 +6471,7 @@ button.bv-flag-sq.bv-country-flag-btn:hover,button.bv-flag-sq.bv-country-flag-bt
 .bv-country-row:hover td{background:rgba(255,26,26,.07)}
 .bv-country-row-name{font-family:var(--font-display);font-weight:800;letter-spacing:.02em}
 .bv-country-top-wins{color:#ffb300;font-weight:700}
-.bv-mob-rank-table.is-country .bv-mob-rank-row{grid-template-columns:44px 30px 1.2fr .8fr .6fr 1fr;cursor:pointer}
+.bv-mob-rank-table.is-country .bv-mob-rank-row{grid-template-columns:40px 28px 1.1fr .55fr .55fr .55fr .8fr .55fr 1fr;cursor:pointer}
 .bv-mob-country-name{font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .bv-mob-country-top{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#cbd5e1}
 /* Country popup */
@@ -6833,3 +6833,12 @@ html.bv-scrolling .bv-lw-trophy-3 { filter: none !important; }
 /* Automated anticheat flag triangle (2026-12-31): anomaly, not proof */
 .bv-anticheat-flag{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-left:5px;padding:0;border:1px solid rgba(255,210,61,.8);border-radius:4px;background:rgba(255,210,61,.16);color:#ffd23d;font-size:11px;line-height:1;cursor:pointer;vertical-align:middle;flex:0 0 auto}
 .bv-anticheat-flag:hover,.bv-anticheat-flag:focus-visible{background:rgba(255,210,61,.32);outline:2px solid rgba(255,210,61,.55);outline-offset:1px}
+
+/* countrytrophies1: gold/silver/bronze/total columns */
+.bv-th-medal,.bv-td-medal{text-align:right;white-space:nowrap}
+.bv-medal-gold{color:#ffd54a;font-weight:800}
+.bv-medal-silver{color:#d7dde8;font-weight:800}
+.bv-medal-bronze{color:#e09a5a;font-weight:800}
+.bv-country-player-wins{white-space:nowrap}
+@media (max-width:900px){.bv-country-player-wins{white-space:normal;text-align:right}}
+.bv-mob-rank-table.is-country .bv-mob-rank-thead{grid-template-columns:40px 28px 1.1fr .55fr .55fr .55fr .8fr .55fr 1fr}
