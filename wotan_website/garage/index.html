@@ -1917,14 +1917,40 @@ if (typeof wotanGlassPrevSetValues === 'function') {
     return result;
   };
 }
-let wotanGlassStats = null;
-window.__wotanGlass = { stats: () => wotanGlassStats };
+let wotanGlassStats = { meshes: 0, groups: 0, kinds: {}, bannersHidden: 0, normalsFixed: 0, cabins: 0, scenes: 0, error: null };
+function wotanGlassScanAll(scene) {
+  try {
+    const s = wotanGlass.scanGlass(scene, window.__wotanGarageWanted);
+    if (s.meshes) {
+      wotanGlassStats.meshes += s.meshes; wotanGlassStats.groups += s.groups;
+      wotanGlassStats.bannersHidden += s.bannersHidden;
+      wotanGlassStats.normalsFixed += s.normalsFixed; wotanGlassStats.cabins += s.cabins;
+      for (const k in s.kinds) wotanGlassStats.kinds[k] = (wotanGlassStats.kinds[k] || 0) + s.kinds[k];
+    }
+    return s;
+  } catch (e) { wotanGlassStats.error = String(e && e.message || e); }
+}
+const wotanGlassScenes = new Set();
+const wotanGlassPrevAdd = THREE.Object3D.prototype.add;
+if (typeof wotanGlassPrevAdd === 'function') {
+  THREE.Object3D.prototype.add = function (...objects) {
+    const result = wotanGlassPrevAdd.apply(this, objects);
+    try {
+      if (this.isScene) wotanGlassScenes.add(this);
+      for (const o of objects) if (o && o.isScene) wotanGlassScenes.add(o);
+      wotanGlassStats.scenes = wotanGlassScenes.size;
+    } catch (e) {}
+    return result;
+  };
+}
+setInterval(() => { for (const sc of wotanGlassScenes) wotanGlassScanAll(sc); }, 700);
+window.__wotanGlass = { stats: () => wotanGlassStats, rescan: () => { for (const sc of wotanGlassScenes) wotanGlassScanAll(sc); return wotanGlassStats; } };
 
 function scan(scene) {
   if (!scene) return;
   try { fitFixScan(THREE, scene); } catch (e) { /* fit fix never breaks the car */ }
   try { exhaustScan(scene); } catch (e) { /* exhaust finish never breaks the car */ }
-  try { wotanGlassStats = wotanGlass.scanGlass(scene, window.__wotanGarageWanted); } catch (e) { /* glass never breaks the car */ }
+  wotanGlassScanAll(scene);
   const found = [];
   scene.traverse((o) => { if (o.isMesh && !o.userData.wotanLampDone) found.push(o); });
   for (const mesh of found) {
@@ -2636,4 +2662,4 @@ window.__wotanPlate = {
   detectPlateMount, PLATE_TYPES, drawPlateFace,
 };
 
-</script><script type="module" src="core.min.js?v=20261231glassall2"></script></body></html>
+</script><script type="module" src="core.min.js?v=20261231glassall3"></script></body></html>
