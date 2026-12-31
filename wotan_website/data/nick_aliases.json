@@ -1,0 +1,21 @@
+{
+  "version": 1,
+  "updatedAt": "2026-12-30",
+  "note": "Declared nickname aliases. Lowercase nick is the key everywhere. canonical is the current in-game gametag/display. baseline = stats measured at confirmation, used only to avoid double-counting if the tracker later migrates alias wins into the canonical row. History is never rewritten; readers merge by canonicalKey.",
+  "aliases": [
+    {
+      "canonical": "ALTIS08_3zz",
+      "canonicalKey": "altis08_3zz",
+      "status": "confirmed",
+      "aliases": [
+        { "nickname": "GimJeongeun", "key": "gimjeongeun", "status": "confirmed" },
+        { "nickname": "ALTIS08", "key": "altis08", "status": "confirmed" }
+      ],
+      "baseline": {
+        "altis08_3zz": { "wins": 0, "doomSeasonWins": 0, "recordedRaces": 2, "totalPrizeValue": 0 },
+        "gimjeongeun": { "wins": 8, "doomSeasonWins": 8, "recordedRaces": 58, "totalPrizeValue": 14000 },
+        "altis08": { "wins": 0, "doomSeasonWins": 0, "recordedRaces": 10, "totalPrizeValue": 0 }
+      }
+    }
+  ]
+}

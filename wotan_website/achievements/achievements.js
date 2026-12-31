@@ -214,7 +214,7 @@
     try {
       const cached = JSON.parse(localStorage.getItem(ACH_CACHE_KEY) || '{}');
       if (cached && Array.isArray(cached.definitions)) {
-        defs = mergeBuiltins(cached.definitions);
+        defs = mergeBuiltins(window.WotanNickAlias ? window.WotanNickAlias.mergeAchievements(cached.definitions) : cached.definitions);
         render();
       }
     } catch (_) {}
@@ -230,14 +230,14 @@
     // Load overall.json + static achievements.json + live Apps Script in parallel
     const overallTask = fetch(TRACKER_OVERALL + '?_=' + Math.floor(Date.now() / 60000))
       .then(r => (r.ok ? r.json() : null))
-      .then(d => { if (d && Array.isArray(d.ranking)) { ranking = d.ranking; render(); } })
+      .then(d => { if (d && Array.isArray(d.ranking)) { ranking = window.WotanNickAlias ? window.WotanNickAlias.mergeRanking(d.ranking) : d.ranking; render(); } })
       .catch(() => {});
 
     const staticTask = fetch('../data/achievements.json?_=' + Math.floor(Date.now() / 60000))
       .then(r => (r.ok ? r.json() : null))
       .then(d => {
         if (d && Array.isArray(d.definitions) && !defs.length) {
-          defs = mergeBuiltins(d.definitions);
+          defs = mergeBuiltins(window.WotanNickAlias ? window.WotanNickAlias.mergeAchievements(d.definitions) : d.definitions);
           render();
         }
       }).catch(() => {});
@@ -248,7 +248,7 @@
           .then(r => (r.ok ? r.json() : null))
           .then(d => {
             if (d && d.ok && d.seeded && Array.isArray(d.definitions)) {
-              defs = mergeBuiltins(d.definitions);
+              defs = mergeBuiltins(window.WotanNickAlias ? window.WotanNickAlias.mergeAchievements(d.definitions) : d.definitions);
               render();
               hydrateMedia();
             }

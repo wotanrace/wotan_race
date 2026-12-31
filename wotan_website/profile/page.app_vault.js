@@ -3876,7 +3876,26 @@
             friendsState = await friendsPostWithRetry({ action: 'getFriendsState', sessionToken: vaultState.sessionToken });
           } catch (_) { friendsState = null; }
           if (activeProfTab !== 'friends' || !document.body.contains(tabBody)) return;
-          const renderFriends = (state, notice, noticeKind) => {
+          const renderFriends = (rawState, notice, noticeKind) => {
+            /* Declared aliases: lists show canonical nick, duplicates
+               collapse, actions target the canonical nick. */
+            const aliasApi = window.WotanNickAlias;
+            const canonList = list => {
+              const seen = new Set(); const out = [];
+              (Array.isArray(list) ? list : []).forEach(e => {
+                if (!e || !e.nickname) return;
+                const nick = aliasApi ? aliasApi.canonicalName(e.nickname) : e.nickname;
+                const k = nick.trim().toLowerCase();
+                if (seen.has(k)) return;
+                seen.add(k); out.push(Object.assign({}, e, { nickname: nick }));
+              });
+              return out;
+            };
+            const state = Object.assign({}, rawState, {
+              incoming: canonList(rawState && rawState.incoming),
+              outgoing: canonList(rawState && rawState.outgoing),
+              friends: canonList(rawState && rawState.friends)
+            });
             const profileHref = nick => linkBase + 'bv/profiles/?player=' + encodeURIComponent(nick);
             const rowHtml = (entry, actionsHtml) => `
               <div class="friends-row">

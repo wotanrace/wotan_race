@@ -10,7 +10,7 @@
   'use strict';
   var SEARCH_API = 'https://wotan-profiles-search.wotan-khan-live.workers.dev';
   var TRACKER_RAW_BASE = 'https://raw.githubusercontent.com/wotanrace/wotan_race/main/RACE_TRACKER';
-  var POPUP_SRC = '/bayview_live/player-profile.js?v=20261230collectedtitle1';
+  var POPUP_SRC = '/bayview_live/player-profile.js?v=20261230nickalias1';
   var RESOLVER_SRC = '/bayview_live/car-records-3d-resolver.js?v=20261230kireeetiktok2';
   var deepTab = ''; /* ?tab=garage deep link (COLLECTED -> collector garage) */
   var MIN_CHARS = 2;
@@ -32,6 +32,9 @@
     });
   };
   var norm = function (v) { return String(v || '').trim().toLowerCase(); };
+  var alias = function () { return window.WotanNickAlias || null; };
+  var canonName = function (n) { var a = alias(); return a ? a.canonicalName(n) : String(n || '').trim(); };
+  var canonKey = function (n) { var a = alias(); return a ? a.canonicalKey(n) : norm(n); };
 
   /* Minimal WotanApp surface the shared popup expects. The full app bundle
      renders whole pages, so this page provides only what the popup calls:
@@ -117,11 +120,12 @@
         .filter(function (d) { return d && d.nickname && !isBlocked(d.nickname); });
       indexedCount = drivers.length;
       drivers.forEach(function (d) { slugByNick.set(norm(d.nickname), String(d.slug || '')); });
-      rankingRows = (overall && Array.isArray(overall.ranking) ? overall.ranking : [])
+      rankingRows = (alias() ? alias().mergeRanking(overall && Array.isArray(overall.ranking) ? overall.ranking : []) : (overall && Array.isArray(overall.ranking) ? overall.ranking : []))
         .filter(function (row) { return row && row.winner && !isBlocked(row.winner); });
       rankingByNick = new Map(rankingRows.map(function (row) { return [norm(row.winner), row]; }));
       var profiles = claimed && claimed.profiles && typeof claimed.profiles === 'object' ? claimed.profiles : {};
-      Object.keys(profiles).forEach(function (k) { claimedByNick.set(norm(k), profiles[k]); });
+      var canonProfiles = alias() ? alias().mergeProfiles(profiles) : profiles;
+      Object.keys(canonProfiles).forEach(function (k) { claimedByNick.set(norm(k), canonProfiles[k]); });
       if (overall) {
         doomMeta = {
           totalRaces: Number(overall.totalRaces || 0),
@@ -176,6 +180,24 @@
         total: Number(body.total || 0),
         rows: body.results.filter(function (row) { return row && row.nickname && !isBlocked(row.nickname); })
       };
+      if (alias()) {
+        var byCanon = new Map();
+        out.rows.forEach(function (row) {
+          var ck = canonKey(row.nickname);
+          var cur = byCanon.get(ck);
+          var next = Object.assign({}, row, { nickname: canonName(row.nickname) });
+          if (!cur) { byCanon.set(ck, next); return; }
+          var mergedRows = alias().mergeRanking([
+            { winner: cur.nickname, wins: cur.wins || 0, rank: cur.rank || 0 },
+            { winner: row.nickname, wins: row.wins || 0, rank: row.rank || 0 }
+          ]);
+          cur.wins = mergedRows[0] ? mergedRows[0].wins : cur.wins;
+          if (!cur.profile && next.profile) cur.profile = next.profile;
+          if (!cur.slug && next.slug) cur.slug = next.slug;
+        });
+        out.rows = Array.from(byCanon.values());
+        out.total = out.rows.length;
+      }
       out.rows.forEach(function (row) { if (row.slug) slugByNick.set(norm(row.nickname), String(row.slug)); });
       searchCache.set(q, out);
       return out;
@@ -330,7 +352,7 @@
   }
 
   function openProfile(name, push) {
-    var nick = String(name || '').trim();
+    var nick = canonName(name);
     if (!nick) return;
     if (isBlocked(nick)) {
       setStatus('That driver is banned / excommunicado and has no public profile.');
@@ -345,11 +367,13 @@
       var d = body.driver;
       if (isBlocked(d.nickname)) return 'banned';
       if (d.slug) slugByNick.set(norm(d.nickname), String(d.slug));
-      if (d.profile) claimedByNick.set(norm(d.nickname), d.profile);
-      rankingRows = d.ranking ? [d.ranking] : [];
+      if (d.profile) claimedByNick.set(canonKey(d.nickname), d.profile);
+      rankingRows = d.ranking ? (alias() ? alias().mergeRanking([d.ranking]) : [d.ranking]) : [];
       if (body.meta) doomMeta = body.meta;
       indexedCount = Number(body.indexed || indexedCount);
-      return d.nickname;
+      /* Alias deep link: worker row may be the alias row; the popup
+         opens canonical and merges alias records/achievements. */
+      return canonName(d.nickname);
     }).catch(function (err) {
       if (err && err.rateLimited) throw err; // 429: no heavy fallback
       return ensureData().then(function () {
@@ -366,10 +390,35 @@
         setStatus('No driver found for “' + nick + '”. Check the spelling or try a search.');
         return null;
       }
-      return ensurePopup().then(function (popup) {
+      var aliasCtx = Promise.resolve();
+      if (alias() && alias().isDeclared(resolved)) {
+        aliasCtx = Promise.all(alias().namesFor(resolved).map(function (n) {
+          return driverRemote(n).catch(function () { return null; });
+        })).then(function (bodies) {
+          var rows = [], profs = {};
+          bodies.forEach(function (b) {
+            if (!b || !b.found || !b.driver) return;
+            if (b.driver.ranking) rows.push(b.driver.ranking);
+            if (b.driver.profile) profs[norm(b.driver.nickname)] = b.driver.profile;
+            if (b.driver.slug) slugByNick.set(canonKey(b.driver.nickname), String(b.driver.slug));
+          });
+          if (rows.length) rankingRows = alias().mergeRanking(rows);
+          var mergedProfs = alias().mergeProfiles(profs);
+          Object.keys(mergedProfs).forEach(function (k) { claimedByNick.set(k, mergedProfs[k]); });
+        });
+      }
+      return aliasCtx.then(function () { return ensurePopup(); }).then(function (popup) {
         if (isBlocked(resolved)) {
           setStatus('That driver is banned / excommunicado and has no public profile.');
           return;
+        }
+        var url0 = new URL(window.location.href);
+        if (!push && (url0.searchParams.get('nick') || url0.searchParams.get('player')) &&
+            canonName(url0.searchParams.get('nick') || url0.searchParams.get('player')) === resolved &&
+            (url0.searchParams.get('nick') || '') !== resolved) {
+          url0.searchParams.set('nick', resolved);
+          url0.searchParams.delete('player');
+          window.history.replaceState({ nick: resolved }, '', url0);
         }
         if (push) {
           var url = new URL(window.location.href);

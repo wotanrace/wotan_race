@@ -301,7 +301,9 @@
   ]).then(([ver, cl]) => {
     verifiedSettled = true;
     if (!ver || !cl || !Array.isArray(cl.claimed) || !Array.isArray(ver.nicknames)) return;
-    liveVerifiedSet = mergeVerifiedNames(liveVerifiedSet, ver.nicknames, cl.claimed);
+    liveVerifiedSet = mergeVerifiedNames(liveVerifiedSet,
+      window.WotanNickAlias ? window.WotanNickAlias.mergeNameList(ver.nicknames) : ver.nicknames,
+      window.WotanNickAlias ? window.WotanNickAlias.mergeNameList(cl.claimed) : cl.claimed);
     try { if (liveVerifiedSet.size) localStorage.setItem(VERIFIED_CACHE_KEY, JSON.stringify(Array.from(liveVerifiedSet))); } catch (_) {}
     document.dispatchEvent(new CustomEvent('wotan-verified-loaded'));
   }).catch(() => { verifiedSettled = true; });
@@ -373,6 +375,25 @@
     const e = recordsCache.get(String(name || '').trim().toLowerCase());
     return e ? e.data : null;
   }
+  /* Declared aliases: fetch each alias driver record and merge by
+     race identity (recentRaces dedupe by id, wins baseline dedupe).
+     Raw history entries keep their original winner field. */
+  async function mergeAliasDriverRecords(name, primary) {
+    const alias = window.WotanNickAlias;
+    if (!alias || !alias.isDeclared(name)) return primary;
+    const names = alias.namesFor(name);
+    const records = [];
+    if (primary) records.push(primary);
+    const have = new Set(records.map(r => String(r.nickname || '').trim().toLowerCase()));
+    await Promise.all(names.filter(n => !have.has(n.toLowerCase())).map(async n => {
+      try {
+        const slug = trackerSlug(n);
+        const res = await fetch(TRACKER_RAW_BASE + '/drivers/' + slug + '/profile.json');
+        if (res.ok) { const d = await res.json(); if (d) records.push(d); }
+      } catch (_) {}
+    }));
+    return records.length > 1 ? alias.mergeDriverRecords(records, name) : primary;
+  }
   function loadFastRecords(name, forceFresh) {
     const clean = String(name || '').trim();
     const key = clean.toLowerCase();
@@ -399,6 +420,7 @@
           data = await provider.loadPlayerRecords(clean);
           if (data && data.slug) slugFallbackCache.set(key, String(data.slug));
         }
+        data = await mergeAliasDriverRecords(clean, data);
         data = wipeResetProfileRecords(clean, data);
         if (data) recordsCache.set(key, { at: Date.now(), data });
         return data || (cached ? wipeResetProfileRecords(clean, cached.data) : null);
@@ -469,7 +491,7 @@
   function friendSelfKey() {
     const st = authState();
     const nick = String((st && st.user && (st.user.nickname || st.user.displayNick)) || '').trim();
-    return nick && nick.indexOf('@') === -1 ? nick.toLowerCase() : '';
+    return nick && nick.indexOf('@') === -1 ? (window.WotanNickAlias ? window.WotanNickAlias.canonicalKey(nick) : nick.toLowerCase()) : '';
   }
   function renderFriendActionHtml(name) {
     const key = String(name || '').trim().toLowerCase();
@@ -1422,7 +1444,8 @@
   const WIN_MILESTONE_MAP = Object.fromEntries(BUILTIN_WIN_MILESTONES.map(m => [m.id, m.minWins]));
   const WIN_MILESTONE_STAGE_MAP = Object.fromEntries(BUILTIN_WIN_MILESTONES.map((m, idx) => [m.id, idx + 1]));
   function getMergedAchievementDefs() {
-    const raw = (achievementsData && Array.isArray(achievementsData.definitions)) ? achievementsData.definitions.slice() : [];
+    const rawDefs = (achievementsData && Array.isArray(achievementsData.definitions)) ? achievementsData.definitions.slice() : [];
+    const raw = window.WotanNickAlias ? window.WotanNickAlias.mergeAchievements(rawDefs) : rawDefs;
     const seen = new Set(raw.map(d => String((d && d.id) || '').toLowerCase()));
     BUILTIN_WIN_MILESTONES.forEach(m => { if (!seen.has(m.id)) { raw.push(Object.assign({}, m)); seen.add(m.id); } });
     BUILTIN_BOUNTY_ACHIEVEMENTS.forEach(m => { if (!seen.has(m.id)) { raw.push(Object.assign({}, m)); seen.add(m.id); } });
@@ -2433,7 +2456,7 @@
     const hasCar = Boolean(car);
     const nickKey = String(name || '').trim().toLowerCase();
     const hasKnownClaim = Boolean((socialLoaded && social) || claimedSet);
-    const siteClaimed = verifiedSiteDiscord || Boolean(socialLoaded && social && social.claimed === true) || Boolean(claimedSet && nickKey && claimedSet.has(nickKey));
+    const siteClaimed = verifiedSiteDiscord || Boolean(socialLoaded && social && social.claimed === true) || Boolean(claimedSet && nickKey && (claimedSet.has(nickKey) || (window.WotanNickAlias && window.WotanNickAlias.nameSetHas(claimedSet, name))));
     const missing = [];
     if (!hasDiscord) missing.push('DISCORD');
     if (!hasNation) missing.push('NATION');
@@ -5183,8 +5206,38 @@
     const task = (async () => {
       const res = await fetch(apiUrl() + '?' + query.toString(), { cache: forceFresh ? 'no-store' : 'default' });
       if (!res.ok) throw new Error('Profile social data unavailable.');
-      const p = await res.json();
+      let p = await res.json();
       if (!p || !p.ok) throw new Error(cleanFriendError(p && p.error, 'Profile social data unavailable.'));
+      /* Declared alias: account may still live under the old nick
+         until the backend alias deploy; inherit its claimed/social
+         identity so the canonical profile is claimed on day one. */
+      if (window.WotanNickAlias && window.WotanNickAlias.isDeclared(targetName) && !p.claimed) {
+        for (const aliasName of window.WotanNickAlias.namesFor(targetName).slice(1)) {
+          try {
+            const aq = new URLSearchParams({ action: 'profileSocial', nickname: aliasName, includeMedia: '1' });
+            if (session) aq.set('session', session);
+            const ares = await fetch(apiUrl() + '?' + aq.toString(), { cache: 'default' });
+            const ap = ares.ok ? await ares.json() : null;
+            if (ap && ap.ok && ap.claimed) {
+              const seenComment = new Set((p.comments || []).map(c => String(c.id || (c.createdAt + '|' + c.author + '|' + c.text))));
+              const extraComments = (ap.comments || []).filter(c => !seenComment.has(String(c.id || (c.createdAt + '|' + c.author + '|' + c.text))));
+              p = Object.assign({}, ap, p, {
+                claimed: true,
+                comments: (p.comments || []).concat(extraComments),
+                nationality: p.nationality || ap.nationality || '',
+                countryCode: p.countryCode || ap.countryCode || '',
+                profilePhotoKey: p.profilePhotoKey || ap.profilePhotoKey || '',
+                avatarUrl: p.avatarUrl || ap.avatarUrl || '',
+                spotifyUrl: p.spotifyUrl || ap.spotifyUrl || '',
+                reflection: p.reflection || ap.reflection || '',
+                featuredAchievements: (p.featuredAchievements && p.featuredAchievements.length) ? p.featuredAchievements : (ap.featuredAchievements || []),
+                media: Object.assign({}, ap.media || {}, p.media || {})
+              });
+              break;
+            }
+          } catch (_) {}
+        }
+      }
       if (p.media && typeof p.media === 'object') storeMedia(p.media);
       const data = {
         ok: true, claimed: Boolean(p.claimed),
@@ -5212,7 +5265,7 @@
     return out;
   }
   function open(name, opts) {
-    currentName = String(name || '').trim();
+    currentName = (window.WotanNickAlias ? window.WotanNickAlias.canonicalName(name) : String(name || '').trim());
     if (!currentName || !apiUrl()) return;
     const myToken = ++openToken;
     const state = authState();

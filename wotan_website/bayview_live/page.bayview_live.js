@@ -1,5 +1,11 @@
 (function () {
   const TRACKER_RAW_BASE = 'https://raw.githubusercontent.com/wotanrace/wotan_race/main/RACE_TRACKER';
+  // Declared nick aliases (nickalias1): readers merge by canonicalKey;
+  // raw tracker/history is never rewritten. Resolver: widgets/nick-alias.js
+  const nickAlias = () => (typeof window !== 'undefined' ? window.WotanNickAlias : null);
+  const aliasMergeRanking = rows => { const a = nickAlias(); return a ? a.mergeRanking(rows) : rows; };
+  const aliasCanonicalName = name => { const a = nickAlias(); return a ? a.canonicalName(name) : String(name || '').trim(); };
+  const aliasCanonicalKey = name => { const a = nickAlias(); return a ? a.canonicalKey(name) : String(name || '').trim().toLowerCase(); };
   // Dedicated live-quick worker (own Cloudflare account): race values only.
   // Empty string disables the channel and returns 100% to the GitHub path.
   const LIVE_QUICK_BASE = 'https://wotan-live-quick.cavalariakadosh.workers.dev';
@@ -786,7 +792,9 @@
     // Last-good union (badgekeep1): a partial verified/claimed answer
     // never erases a seal that already showed. EXCOMMUNICADO still
     // overrides at render time in isVerifiedDriver.
-    mergeVerifiedNames(VERIFIED_DRIVERS, ver.nicknames, cl.claimed)
+    mergeVerifiedNames(VERIFIED_DRIVERS,
+      nickAlias() ? nickAlias().mergeNameList(ver.nicknames) : ver.nicknames,
+      nickAlias() ? nickAlias().mergeNameList(cl.claimed) : cl.claimed)
       .forEach(k => VERIFIED_DRIVERS.add(k));
     saveVerifiedCache();
     document.dispatchEvent(new CustomEvent('wotan-verified-loaded'));
@@ -1802,7 +1810,7 @@
         }
         lastSnapshotSig = snapshotSig;
         const payload = hydrateBoardPayload(lastValidCurrent);
-        payload.ranking = lastValidOverall.ranking;
+        payload.ranking = aliasMergeRanking(lastValidOverall.ranking);
         const newestFinal = mergeCanonicalFinalRaces([
           [lastValidLastRace],
           payload.races,
@@ -1858,6 +1866,7 @@
         lastRevision = Number(cached.revision);
         lastDisplayedRaceKey = `${raceIdentityKey(canonicalCached)}|${Number(canonicalCached && (canonicalCached.updatedAt || canonicalCached.finishedAt) || 0)}|${cached.totalRaces}`;
         if (cached.ranking.length >= 50) {
+          cached.ranking = aliasMergeRanking(cached.ranking);
           lastValidOverall = {
             ranking: cached.ranking,
             totalRaces: cached.totalRaces,
@@ -2621,7 +2630,7 @@
     }
 
     function getDriverProfile(name) {
-      const k = String(name || '').trim().toLowerCase();
+      const k = aliasCanonicalKey(name);
       const profile = k && state.profiles ? (state.profiles[k] || null) : null;
       if (!profile || !profile.nationality) return profile;
       const nationality = normalizeCountryName(profile.nationality, profile.countryCode);
@@ -2878,12 +2887,14 @@
 
     function mergeProfiles(incoming, saveToDisk) {
       if (!incoming || typeof incoming !== 'object' || !Object.keys(incoming).length) return;
-      const merged = Object.assign({}, state.profiles || {});
-      Object.keys(incoming).forEach(key => {
+      const alias = nickAlias();
+      const incomingCanon = alias ? alias.mergeProfiles(incoming) : incoming;
+      const merged = alias ? alias.mergeProfiles(state.profiles || {}) : Object.assign({}, state.profiles || {});
+      Object.keys(incomingCanon).forEach(key => {
         // Field-by-field last-good merge: partial/newer records never
         // blank known fields, downgrade a DISCORD identity or change
         // a locked country (badgekeep1).
-        merged[key] = mergeProfileRecord(merged[key], incoming[key]);
+        merged[key] = mergeProfileRecord(merged[key], incomingCanon[key]);
       });
       Object.keys(localClaimOverrides).forEach(key => {
         merged[key] = mergeProfileRecord(merged[key], localClaimOverrides[key]);
@@ -3346,7 +3357,7 @@
 
         const applyClaimedLocal = (nick, profObj) => {
           if (profObj && nick) {
-            const k = String(nick).trim().toLowerCase();
+            const k = aliasCanonicalKey(nick);
             if (!isDiscordRegistrationProfile(state.profiles[k])) {
               state.profiles[k] = mergeProfileRecord(state.profiles[k], profObj);
               localClaimOverrides[k] = state.profiles[k];
