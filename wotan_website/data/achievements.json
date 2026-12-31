@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T09:52:19.843400+00:00",
+  "updatedAt": "2026-12-31T10:03:05.044557+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -17118,6 +17118,63 @@
         },
         "stopwar": {
           "nickname": "STOPWAR"
+        },
+        "atorgan": {
+          "nickname": "ATORGAN"
+        },
+        "auto_monzate": {
+          "nickname": "AUTO_MONZATE"
+        },
+        "dayywalkerr": {
+          "nickname": "DayyWalkerr"
+        },
+        "domcsak_9": {
+          "nickname": "DomCsak_9"
+        },
+        "eternity_raven": {
+          "nickname": "Eternity_Raven"
+        },
+        "gumb_ls": {
+          "nickname": "gumb_ls"
+        },
+        "ismakontol": {
+          "nickname": "ismakontol"
+        },
+        "kardan11": {
+          "nickname": "KarDan11"
+        },
+        "killgen": {
+          "nickname": "Killgen"
+        },
+        "kuzen4607": {
+          "nickname": "KUZEN4607"
+        },
+        "kyroncz": {
+          "nickname": "KyronCZ"
+        },
+        "maxi7017": {
+          "nickname": "Maxi7017"
+        },
+        "mednyi": {
+          "nickname": "mednyi"
+        },
+        "ramirezy": {
+          "nickname": "RamiRezy"
+        },
+        "shadowjumper": {
+          "nickname": "Shadowjumper"
+        },
+        "stephen_l": {
+          "nickname": "Stephen_L"
+        },
+        "tommidutch91": {
+          "nickname": "TommiDutch91"
+        },
+        "vl7": {
+          "nickname": "VL7"
+        },
+        "zainuddin_zidan": {
+          "nickname": "Zainuddin_Zidan"
         }
       }
     },
@@ -17221,6 +17278,9 @@
         },
         "pukisan": {
           "nickname": "PUKISAN"
+        },
+        "nerv0us": {
+          "nickname": "nerv0us"
         }
       }
     },
