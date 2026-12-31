@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T05:06:16.371627+00:00",
+  "updatedAt": "2026-12-31T05:16:53.969449+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -15786,6 +15786,72 @@
         },
         "xinspv": {
           "nickname": "xinspv"
+        },
+        "baldo_norris": {
+          "nickname": "Baldo_Norris"
+        },
+        "d_jango7090": {
+          "nickname": "D_jango7090"
+        },
+        "dggames": {
+          "nickname": "DgGames"
+        },
+        "emnch06": {
+          "nickname": "Emnch06"
+        },
+        "fishman2_is_afk": {
+          "nickname": "fishman2_is_afk"
+        },
+        "gile2": {
+          "nickname": "Gile2"
+        },
+        "goofee": {
+          "nickname": "GooFee"
+        },
+        "gothsophia": {
+          "nickname": "gothsophia"
+        },
+        "hooliganbih": {
+          "nickname": "Hooliganbih"
+        },
+        "jah_min": {
+          "nickname": "JAH_MIN"
+        },
+        "keiver": {
+          "nickname": "Keiver"
+        },
+        "marikfb": {
+          "nickname": "marikfb"
+        },
+        "okto_vee": {
+          "nickname": "okto_vee"
+        },
+        "pbw": {
+          "nickname": "pbw"
+        },
+        "r_e_a_l_i_t_y": {
+          "nickname": "r_e_a_l_i_t_y"
+        },
+        "siroy_91": {
+          "nickname": "SIROY_91"
+        },
+        "stellardex": {
+          "nickname": "StellarDex"
+        },
+        "strgarm": {
+          "nickname": "strgarm"
+        },
+        "trapmoneylatino": {
+          "nickname": "TrapMoneyLatino"
+        },
+        "tui_dui_i_kuy": {
+          "nickname": "Tui_Dui_i_Kuy"
+        },
+        "vg1000": {
+          "nickname": "VG1000"
+        },
+        "ysaye": {
+          "nickname": "Ysaye"
         }
       }
     },
