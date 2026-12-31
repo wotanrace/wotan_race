@@ -1407,820 +1407,379 @@ window.__wotanLamp = {
   rebuildMesh, buildInterior, buildMaterials, rearEmitterCells, dustPoints,
 };
 </script><script type="module">
-/* WOTAN RACE license plates - front + rear, ONLY where the car model has a
-   real plate mount (flat centred panel on front/rear bumper or trunk,
-   detected from the actual geometry), or a plate mesh of its own.
-   No mount = no plate. Scope: plates only. Car, paint, lamps untouched.
-   Loaded BEFORE core.min.js; same importmap 'three' instance.
-   Editor: PLATES tab in the garage rail. 10 real plate types from around
-   the planet, custom text/numbers, symbol stamp, country/state flag. */
+/* WOTAN RACE license plates - owner order 2026-12-31 (frente2).
+   Catalog of 10 realistic country/planet plate types, fitted ONLY where
+   the car model itself has a flat, centred plate panel (front and/or
+   rear, per real geometry). Measured: 0 LICENSEPLATE material runs in
+   all 29 catalog GEOMETRY.BIN, so the core plate canvas never lands;
+   this module detects the panel from the surface geometry, conforms a
+   thin plate mesh to that surface (+4mm, never floating/intersecting)
+   and paints a sharp canvas texture per type. Car body, paint, lamps
+   and textures are never touched. Loaded BEFORE core.min.js, same
+   importmap 'three' instance as the lampglass module. */
 import * as THREE from 'three';
-/* Plate mount detector (pure, no THREE): finds a real license-plate support
-   panel on a car part geometry. A support is a flat, outward-facing,
-   near-centre rectangular panel (recess back or flat mount face) on a
-   front/rear bumper or trunk. No panel -> no plate. Ever.
-   Frame: x = width, y = up, z = length (front of car at -z, rear at +z),
-   metres. side: 'front' (outward -z) | 'rear' (outward +z). */
 
-function detectPlateMount(positions, normals, indices, side) {
-  const sgn = side === 'front' ? -1 : 1; // outward z sign
-  /* --- rasterise outward surface depth d = sgn*z on a 1 cm grid --- */
-  const X0 = -0.42, X1 = 0.42, Y0 = 0.02, Y1 = 0.98, STEP = 0.01;
-  const NX = Math.round((X1 - X0) / STEP) + 1;
-  const NY = Math.round((Y1 - Y0) / STEP) + 1;
-  const grid = new Float32Array(NX * NY).fill(NaN);
-  const triCount = indices ? indices.length / 3 : positions.length / 9;
-  for (let t = 0; t < triCount; t++) {
-    const vi = [0, 1, 2].map(k => indices ? indices[t * 3 + k] : t * 3 + k);
-    let nz = 0;
-    const px = [], py = [], pd = [];
-    for (const v of vi) {
-      px.push(positions[v * 3]); py.push(positions[v * 3 + 1]);
-      pd.push(sgn * positions[v * 3 + 2]);
-      if (normals) nz += sgn * normals[v * 3 + 2] / 3;
-    }
-    if (normals && nz < 0.5) continue;              // must face outward
-    const cx = (px[0] + px[1] + px[2]) / 3, cy = (py[0] + py[1] + py[2]) / 3;
-    if (Math.abs(cx) > 0.46 || cy < 0 || cy > 1.0) continue;
-    /* plane d = a x + b y + c through the triangle */
-    const ux = px[1] - px[0], uy = py[1] - py[0], ud = pd[1] - pd[0];
-    const vx = px[2] - px[0], vy = py[2] - py[0], vd = pd[2] - pd[0];
-    const det = ux * vy - vx * uy;
-    if (Math.abs(det) < 1e-9) continue;
-    const a = (ud * vy - vd * uy) / det, b = (vd * ux - ud * vx) / det;
-    if (Math.abs(a) > 1.2 || Math.abs(b) > 1.2) continue; // too slanted
-    const c = pd[0] - a * px[0] - b * py[0];
-    const gx0 = Math.max(0, Math.floor((Math.min(...px) - X0) / STEP));
-    const gx1 = Math.min(NX - 1, Math.ceil((Math.max(...px) - X0) / STEP));
-    const gy0 = Math.max(0, Math.floor((Math.min(...py) - Y0) / STEP));
-    const gy1 = Math.min(NY - 1, Math.ceil((Math.max(...py) - Y0) / STEP));
-    for (let gy = gy0; gy <= gy1; gy++) {
-      const y = Y0 + gy * STEP;
-      for (let gx = gx0; gx <= gx1; gx++) {
-        const x = X0 + gx * STEP;
-        /* barycentric inside test */
-        const w0 = ((py[1] - py[2]) * (x - px[2]) + (px[2] - px[1]) * (y - py[2])) / ((py[1] - py[2]) * (px[0] - px[2]) + (px[2] - px[1]) * (py[0] - py[2]));
-        const w1 = ((py[2] - py[0]) * (x - px[2]) + (px[0] - px[2]) * (y - py[2])) / ((py[1] - py[2]) * (px[0] - px[2]) + (px[2] - px[1]) * (py[0] - py[2]));
-        const w2 = 1 - w0 - w1;
-        if (w0 < -0.02 || w1 < -0.02 || w2 < -0.02) continue;
-        const d = a * x + b * y + c;
-        const cell = gy * NX + gx;
-        if (Number.isNaN(grid[cell]) || d > grid[cell]) grid[cell] = d; // outermost surface wins
-      }
-    }
-  }
-  /* --- integral images: fill, sum d, sum d^2, sum x*d, sum y*d --- */
-  const W = NX + 1;
-  const mk = () => new Float64Array(W * (NY + 1));
-  const iFill = mk(), iD = mk(), iD2 = mk(), iXD = mk(), iYD = mk();
-  for (let gy = 0; gy < NY; gy++) {
-    const y = Y0 + gy * STEP;
-    let rF = 0, rD = 0, rD2 = 0, rXD = 0, rYD = 0;
-    for (let gx = 0; gx < NX; gx++) {
-      const x = X0 + gx * STEP, d = grid[gy * NX + gx];
-      if (!Number.isNaN(d)) { rF++; rD += d; rD2 += d * d; rXD += x * d; rYD += y * d; }
-      const i = (gy + 1) * W + gx + 1, up = gy * W + gx + 1;
-      iFill[i] = iFill[up] + rF; iD[i] = iD[up] + rD; iD2[i] = iD2[up] + rD2;
-      iXD[i] = iXD[up] + rXD; iYD[i] = iYD[up] + rYD;
-    }
-  }
-  const rect = (img, x0, y0, x1, y1) => // inclusive cells
-    img[(y1 + 1) * W + x1 + 1] - img[y0 * W + x1 + 1] - img[(y1 + 1) * W + x0] + img[y0 * W + x0];
-
-  /* --- candidate rectangles --- */
-  const candidates = [];
-  const widths = [0.28, 0.32, 0.36, 0.40, 0.44, 0.48, 0.52];
-  const heights = [0.09, 0.11, 0.13, 0.15, 0.17, 0.20];
-  for (const w of widths) for (const h of heights) {
-    const cw = Math.round(w / STEP), ch = Math.round(h / STEP);
-    for (let gy = 2; gy + ch < NY - 1; gy++) {
-      const yBot = Y0 + gy * STEP, yTop = yBot + h;
-      if (yBot < 0.05 || yTop > 0.95) continue;
-      for (let gx = 1; gx + cw < NX - 1; gx++) {
-        const xL = X0 + gx * STEP, cx = xL + w / 2;
-        if (Math.abs(cx) > 0.055) continue;
-        const cells = (cw + 1) * (ch + 1);
-        const fill = rect(iFill, gx, gy, gx + cw, gy + ch);
-        if (fill < cells * 0.94) continue;
-        const sumD = rect(iD, gx, gy, gx + cw, gy + ch);
-        const meanD = sumD / fill;
-        /* plane fit via centred sums (x,y grids are uniform) */
-        const sumXD = rect(iXD, gx, gy, gx + cw, gy + ch);
-        const sumYD = rect(iYD, gx, gy, gx + cw, gy + ch);
-        const cy = yBot + h / 2;
-        const varX = (w * w) / 12, varY = (h * h) / 12;
-        const a = (sumXD / fill - cx * meanD) / varX;
-        const b = (sumYD / fill - cy * meanD) / varY;
-        if (Math.abs(a) > 0.30 || Math.abs(b) > 0.38) continue;
-        const sumD2 = rect(iD2, gx, gy, gx + cw, gy + ch);
-        const varD = sumD2 / fill - meanD * meanD;
-        const residVar = varD - a * a * varX - b * b * varY;
-        const rms = Math.sqrt(Math.max(0, residVar));
-        if (rms > 0.0075) continue;
-        /* border ring: surface just outside the rect */
-        const ringFill = rect(iFill, gx - 1, gy - 1, gx + cw + 1, gy + ch + 1) - fill;
-        const ringD = rect(iD, gx - 1, gy - 1, gx + cw + 1, gy + ch + 1) - sumD;
-        const inset = ringFill > 8 ? ringD / ringFill - meanD : 0; // >0 = recessed panel
-        /* score: flat + big + centred + recessed; penalise very low/high */
-        let score = (w * h) * 100 - rms * 900 - Math.abs(cx) * 2.2
-          - Math.abs(a) * 0.35 - Math.abs(b) * 0.25
-          + Math.min(Math.max(inset, -0.02), 0.06) * 22;
-        if (yBot < 0.09) score -= 0.25;               // splitter/lip, not a mount
-        score -= Math.abs(cy - (side === 'rear' ? 0.44 : 0.27)) * 3.2; // real plate height
-        if (cy > 0.78) score -= (cy - 0.78) * 2;      // spoiler/trunk lip
-        candidates.push({
-            side, score: +score.toFixed(3), rms: +rms.toFixed(4),
-            inset: +inset.toFixed(4), fill: +(fill / cells).toFixed(3),
-            cx: +cx.toFixed(3), cy: +cy.toFixed(3), w, h,
-            a: +a.toFixed(3), b: +b.toFixed(3),
-            c: +(meanD - a * cx - b * cy).toFixed(4), // d = a x + b y + c
-            gx, gy, cw, ch,
-          });
-      }
-    }
-  }
-  /* burial/gap check on the real surface grid: the plate plane must not be
-     buried behind bumper lips inside the rect, nor float far off it */
-  candidates.sort((p, q) => q.score - p.score);
-  let best = null;
-  for (const cand of candidates) {
-    let burial = -1, gap = -1;
-    for (let gy = cand.gy + 1; gy < cand.gy + cand.ch; gy++) {
-      const y = Y0 + gy * STEP;
-      for (let gx = cand.gx + 1; gx < cand.gx + cand.cw; gx++) {
-        const x = X0 + gx * STEP, d = grid[gy * NX + gx];
-        if (Number.isNaN(d)) continue;
-        const plane = cand.a * x + cand.b * y + cand.c;
-        burial = Math.max(burial, d - plane);
-        gap = Math.max(gap, plane - d);
-      }
-    }
-    cand.burial = +Math.max(0, burial).toFixed(4);
-    cand.gap = +Math.max(0, gap).toFixed(4);
-    if (cand.burial > 0.014 || cand.burial + cand.gap > 0.024) continue;
-    /* enclosed outline (frente4 fit audit): a real plate recess is outlined
-       by an outward step around its perimeter; a flat trunk panel is not.
-       Prefer the outlined recess over a bigger flat panel. */
-    let oN = 0, oHit = 0, oSum = 0;
-    const per = [];
-    for (let gx = cand.gx; gx <= cand.gx + cand.cw; gx++) {
-      per.push([gx, cand.gy + cand.ch, gx, cand.gy + cand.ch + 2]);
-      per.push([gx, cand.gy, gx, cand.gy - 2]);
-    }
-    for (let gy = cand.gy; gy <= cand.gy + cand.ch; gy++) {
-      per.push([cand.gx, gy, cand.gx - 2, gy]);
-      per.push([cand.gx + cand.cw, gy, cand.gx + cand.cw + 2, gy]);
-    }
-    for (const [x1, y1, x2, y2] of per) {
-      if (x2 < 0 || y2 < 0 || x2 >= NX || y2 >= NY) continue;
-      const d1 = grid[y1 * NX + x1], d2 = grid[y2 * NX + x2];
-      if (Number.isNaN(d1) || Number.isNaN(d2)) continue;
-      const st = d2 - d1;
-      oN++; oSum += Math.min(Math.max(st, -0.02), 0.06);
-      if (st > 0.004) oHit++;
-    }
-    cand.outline = oN ? +(oHit / oN).toFixed(3) : 0;
-    const outlineStep = oN ? oSum / oN : 0;
-    cand.score = +(cand.score - cand.burial * 260 - cand.gap * 120
-      + cand.outline * 3.2 + Math.min(outlineStep, 0.05) * 26).toFixed(3);
-    if (!best || cand.score > best.score) best = cand;
-  }
-  if (!best || best.score < 0.55) return null;
-  delete best.gx; delete best.gy; delete best.cw; delete best.ch;
-  /* outward normal + centre point in car frame */
-  const dC = best.a * best.cx + best.b * best.cy + best.c;
-  const n = [-best.a, -best.b, 1]; // in (x, y, d) space
-  const nl = Math.hypot(...n);
-  best.center = [best.cx, best.cy, sgn * dC];
-  best.normal = [n[0] / nl, n[1] / nl, sgn * n[2] / nl];
-  return best;
-}
-
-/* 10 real plate types from around the planet. Each entry carries the real
-   plate proportions (aspect = width/height), colours, header text, flag and
-   layout bands. The face is drawn on canvas at print resolution with stamped
-   (embossed) characters, a raised border and screw heads: a real plate,
-   never a cartoon. Symbols are user-picked glyphs stamped like characters. */
-
-const PLATE_SYMBOLS = ['★', '♥', '⚡', '☠', '♛', '⚜', '☀', '☾', '✚', '◆', '♞', '✿'];
-
-function flagBR(g, x, y, w, h) {
-  g.fillStyle = '#009739'; g.fillRect(x, y, w, h);
-  g.fillStyle = '#fedD00';
-  g.beginPath(); g.moveTo(x + w / 2, y + h * 0.08); g.lineTo(x + w * 0.94, y + h / 2);
-  g.lineTo(x + w / 2, y + h * 0.92); g.lineTo(x + w * 0.06, y + h / 2); g.closePath(); g.fill();
-  g.fillStyle = '#012169'; g.beginPath(); g.arc(x + w / 2, y + h / 2, h * 0.26, 0, 7); g.fill();
-  g.strokeStyle = '#fff'; g.lineWidth = h * 0.07;
-  g.beginPath(); g.arc(x + w / 2, y + h * 0.72, h * 0.42, Math.PI * 1.15, Math.PI * 1.75); g.stroke();
-}
-function flagUS(g, x, y, w, h) {
-  for (let i = 0; i < 7; i++) { g.fillStyle = i % 2 ? '#fff' : '#b22234'; g.fillRect(x, y + h * i / 7, w, h / 7 + 1); }
-  g.fillStyle = '#3c3b6e'; g.fillRect(x, y, w * 0.42, h * 0.54);
-  g.fillStyle = '#fff';
-  for (let r = 0; r < 4; r++) for (let c = 0; c < 5; c++) {
-    g.beginPath(); g.arc(x + w * (0.05 + c * 0.08), y + h * (0.08 + r * 0.13), h * 0.028, 0, 7); g.fill();
-  }
-}
-function flagCA(g, x, y, w, h) { /* Canada */
-  g.fillStyle = '#fff'; g.fillRect(x, y, w, h);
-  g.fillStyle = '#d80621'; g.fillRect(x, y, w * 0.25, h); g.fillRect(x + w * 0.75, y, w * 0.25, h);
-  const cx = x + w / 2, cy = y + h / 2, s = h * 0.34;
-  g.beginPath(); /* maple leaf, simplified polygon */
-  const pts = [[0,-1],[.14,-.55],[.38,-.78],[.34,-.38],[.62,-.42],[.44,-.08],[.72,.02],[.4,.22],[.46,.55],[.14,.38],[.08,1],[-.08,1],[-.14,.38],[-.46,.55],[-.4,.22],[-.72,.02],[-.44,-.08],[-.62,-.42],[-.34,-.38],[-.38,-.78],[-.14,-.55]];
-  pts.forEach(([px, py], i) => i ? g.lineTo(cx + px * s, cy + py * s) : g.moveTo(cx + px * s, cy + py * s));
-  g.closePath(); g.fill();
-}
-function flagDE(g, x, y, w, h) {
-  g.fillStyle = '#000'; g.fillRect(x, y, w, h / 3);
-  g.fillStyle = '#dd0000'; g.fillRect(x, y + h / 3, w, h / 3);
-  g.fillStyle = '#ffcc00'; g.fillRect(x, y + 2 * h / 3, w, h / 3 + 1);
-}
-function flagFR(g, x, y, w, h) {
-  g.fillStyle = '#0055a4'; g.fillRect(x, y, w / 3, h);
-  g.fillStyle = '#fff'; g.fillRect(x + w / 3, y, w / 3, h);
-  g.fillStyle = '#ef4135'; g.fillRect(x + 2 * w / 3, y, w / 3 + 1, h);
-}
-function flagGB(g, x, y, w, h) {
-  g.fillStyle = '#012169'; g.fillRect(x, y, w, h);
-  g.strokeStyle = '#fff'; g.lineWidth = h * 0.18;
-  g.beginPath(); g.moveTo(x, y); g.lineTo(x + w, y + h); g.moveTo(x + w, y); g.lineTo(x, y + h); g.stroke();
-  g.strokeStyle = '#c8102e'; g.lineWidth = h * 0.07;
-  g.beginPath(); g.moveTo(x, y); g.lineTo(x + w, y + h); g.moveTo(x + w, y); g.lineTo(x, y + h); g.stroke();
-  g.fillStyle = '#fff'; g.fillRect(x + w * 0.38, y, w * 0.24, h); g.fillRect(x, y + h * 0.34, w, h * 0.32);
-  g.fillStyle = '#c8102e'; g.fillRect(x + w * 0.425, y, w * 0.15, h); g.fillRect(x, y + h * 0.405, w, h * 0.19);
-}
-function flagJP(g, x, y, w, h) {
-  g.fillStyle = '#fff'; g.fillRect(x, y, w, h);
-  g.fillStyle = '#bc002d'; g.beginPath(); g.arc(x + w / 2, y + h / 2, h * 0.3, 0, 7); g.fill();
-}
-function flagAE(g, x, y, w, h) {
-  g.fillStyle = '#00732f'; g.fillRect(x, y, w, h / 3);
-  g.fillStyle = '#fff'; g.fillRect(x, y + h / 3, w, h / 3);
-  g.fillStyle = '#000'; g.fillRect(x, y + 2 * h / 3, w, h / 3 + 1);
-  g.fillStyle = '#ff0000';
-  g.beginPath(); g.moveTo(x, y); g.lineTo(x + w * 0.34, y + h / 2); g.lineTo(x, y + h); g.closePath(); g.fill();
-}
-function flagTX(g, x, y, w, h) {
-  g.fillStyle = '#002868'; g.fillRect(x, y, w * 0.34, h);
-  g.fillStyle = '#fff'; g.fillRect(x + w * 0.34, y, w * 0.66, h / 2);
-  g.fillStyle = '#bf0a30'; g.fillRect(x + w * 0.34, y + h / 2, w * 0.66, h / 2);
-  star(g, x + w * 0.17, y + h / 2, h * 0.2, '#fff');
-}
-function flagCAstate(g, x, y, w, h) { /* California Republic */
-  g.fillStyle = '#fff'; g.fillRect(x, y, w, h);
-  g.fillStyle = '#bf0a30'; g.fillRect(x, y + h * 0.82, w, h * 0.18);
-  star(g, x + w * 0.18, y + h * 0.3, h * 0.16, '#bf0a30');
-  g.fillStyle = '#5b3a1e'; /* bear silhouette block */
-  g.beginPath();
-  const bx = x + w * 0.36, by = y + h * 0.52, s = h;
-  g.moveTo(bx, by); g.lineTo(bx + s * 0.42, by - s * 0.06); g.lineTo(bx + s * 0.52, by + s * 0.02);
-  g.lineTo(bx + s * 0.5, by + s * 0.16); g.lineTo(bx + s * 0.42, by + s * 0.16); g.lineTo(bx + s * 0.4, by + s * 0.26);
-  g.lineTo(bx + s * 0.34, by + s * 0.26); g.lineTo(bx + s * 0.32, by + s * 0.16); g.lineTo(bx + s * 0.1, by + s * 0.16);
-  g.lineTo(bx + s * 0.08, by + s * 0.26); g.lineTo(bx + s * 0.02, by + s * 0.26); g.lineTo(bx, by + s * 0.1);
-  g.closePath(); g.fill();
-}
-function star(g, cx, cy, r, color) {
-  g.fillStyle = color; g.beginPath();
-  for (let i = 0; i < 10; i++) {
-    const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * 0.42 : r;
-    const px = cx + Math.cos(a) * rr, py = cy + Math.sin(a) * rr;
-    i ? g.lineTo(px, py) : g.moveTo(px, py);
-  }
-  g.closePath(); g.fill();
-}
-
-const PLATE_TYPES = [
-  { id: 'br-mercosul', name: 'Brazil · Mercosul', aspect: 400 / 130, bg: '#f4f6f8', fg: '#111318',
-    band: { color: '#003399', text: 'BRASIL', textColor: '#fff' }, flag: flagBR, flagPos: 'band-right',
-    leftTag: 'BR', sample: 'ABC1D23', header: '' },
-  { id: 'br-classic', name: 'Brazil · Classic', aspect: 400 / 130, bg: '#c8ccd2', fg: '#15181d',
-    band: null, flag: flagBR, flagPos: 'header-left', sample: 'ABC-1234', header: 'SAO PAULO - SP' },
-  { id: 'us-california', name: 'USA · California', aspect: 305 / 152, bg: '#f7f5ee', fg: '#1b3a6b',
-    band: null, flag: flagCAstate, flagPos: 'header-left', sample: '8ABC123', header: 'California', headerScript: true, accent: '#c8102e' },
-  { id: 'us-texas', name: 'USA · Texas', aspect: 305 / 152, bg: '#f4f6f8', fg: '#14181f',
-    band: null, flag: flagTX, flagPos: 'header-left', sample: 'ABC-1234', header: 'TEXAS', accent: '#bf0a30' },
-  { id: 'de-eu', name: 'Germany · EU', aspect: 520 / 110, bg: '#f5f6f7', fg: '#101216',
-    band: null, flag: flagDE, flagPos: 'eu-band', euLetter: 'D', sample: 'M AB 1234', header: '' },
-  { id: 'fr-eu', name: 'France · EU', aspect: 520 / 110, bg: '#f5f6f7', fg: '#101216',
-    band: null, flag: flagFR, flagPos: 'eu-band', euLetter: 'F', sample: 'AB-123-CD', header: '' },
-  { id: 'uk', name: 'United Kingdom', aspect: 520 / 111, bg: '#f5f6f7', bgRear: '#ffd200', fg: '#101216',
-    band: null, flag: flagGB, flagPos: 'eu-band', euLetter: 'UK', sample: 'AB12 CDE', header: '' },
-  { id: 'jp', name: 'Japan', aspect: 330 / 165, bg: '#f6f7f5', fg: '#0a6b34',
-    band: null, flag: flagJP, flagPos: 'header-left', sample: '12-34', header: 'TOKYO 330', symbolSlot: 'あ' },
-  { id: 'ae-dubai', name: 'UAE · Dubai', aspect: 520 / 110, bg: '#f5f6f7', fg: '#101216',
-    band: null, flag: flagAE, flagPos: 'header-left', sample: '12345', header: 'DUBAI', accent: '#c8102e' },
-  { id: 'ca-ontario', name: 'Canada · Ontario', aspect: 305 / 152, bg: '#f4f6f8', fg: '#1b3a6b',
-    band: null, flag: flagCA, flagPos: 'header-left', sample: 'ABCD-123', header: 'ONTARIO', footer: 'YOURS TO DISCOVER' },
+/* ---------------- catalog: 10 types ----------------
+   aspect = real plate width/height; the fitted rect keeps the panel
+   width and derives height from aspect, clamped inside the panel, so
+   glyphs are never stretched. UK rear is yellow, front white (real). */
+const TYPES = [
+  { id:'bayview',    name:'Bayview',        place:'Bayview (fictional US)', aspect:2.0,  fmt:'CTX-008' },
+  { id:'brazil',     name:'Brasil Mercosul',place:'Brazil',                aspect:3.04, fmt:'ABC1D23' },
+  { id:'germany',    name:'Deutschland EU', place:'Germany',               aspect:4.4,  fmt:'M-AB 1234' },
+  { id:'japan',      name:'Nihon',          place:'Japan',                 aspect:2.0,  fmt:'12-34' },
+  { id:'uk',         name:'United Kingdom', place:'UK',                    aspect:4.4,  fmt:'AB12 CDE' },
+  { id:'california', name:'California',     place:'USA · California',      aspect:2.0,  fmt:'1ABC234' },
+  { id:'france',     name:'France SIV',     place:'France',                aspect:4.4,  fmt:'AA-123-AA' },
+  { id:'italy',      name:'Italia EU',      place:'Italy',                 aspect:4.4,  fmt:'AA 123AA' },
+  { id:'mars',       name:'Ares Colony',    place:'Mars',                  aspect:3.0,  fmt:'MARS-01' },
+  { id:'luna',       name:'Luna Colony',    place:'Moon',                  aspect:3.0,  fmt:'LUNA-01' },
 ];
+const byId = id => TYPES.find(t => t.id === id) || TYPES[0];
 
-function plateTypeById(id) {
-  return PLATE_TYPES.find(t => t.id === id) || PLATE_TYPES[0];
-}
-
-/* Draw one plate face. opts: {text, symbol, showFlag, side:'front'|'rear'}
-   Returns the canvas (created via provided factory for node tests). */
-function drawPlateFace(type, opts, createCanvas) {
-  const W = 1024, H = Math.round(W / type.aspect);
-  const canvas = createCanvas(W, H);
-  const g = canvas.getContext('2d');
-  const bg = (opts.side === 'rear' && type.bgRear) ? type.bgRear : type.bg;
-  /* aluminium base with soft vertical sheen */
-  const grad = g.createLinearGradient(0, 0, 0, H);
-  grad.addColorStop(0, shade(bg, 14)); grad.addColorStop(0.5, bg); grad.addColorStop(1, shade(bg, -16));
-  g.fillStyle = grad; g.fillRect(0, 0, W, H);
-  /* reflective sheeting micro-noise */
-  g.globalAlpha = 0.05; g.fillStyle = '#ffffff';
-  for (let i = 0; i < 260; i++) g.fillRect((i * 397) % W, (i * 613) % H, 26, 2);
-  g.globalAlpha = 1;
-
-  let textX0 = W * 0.04, textX1 = W * 0.96, textY0 = H * 0.16, textY1 = H * 0.96;
-  const headerH = type.header ? H * 0.24 : 0;
-
-  if (type.band) { /* Mercosul blue band */
-    const bh = H * 0.27;
-    g.fillStyle = type.band.color; g.fillRect(0, 0, W, bh);
-    g.fillStyle = type.band.textColor;
-    g.font = `700 ${bh * 0.52}px Arial, sans-serif`;
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(type.band.text, W / 2, bh * 0.54);
-    if (opts.showFlag && type.flag) type.flag(g, W - bh * 1.9, bh * 0.14, bh * 1.55, bh * 0.72);
-    if (type.leftTag) {
-      g.font = `700 ${bh * 0.44}px Arial, sans-serif`; g.textAlign = 'left';
-      g.fillText(type.leftTag, W * 0.025, bh * 0.54);
-    }
-    textY0 = bh + H * 0.03;
-  }
-  if (type.flagPos === 'eu-band') { /* EU / UK left band */
-    const bw = W * 0.085;
-    g.fillStyle = '#003399'; g.fillRect(0, 0, bw, H);
-    /* circle of 12 stars */
-    for (let i = 0; i < 12; i++) {
-      const a = i / 12 * Math.PI * 2;
-      star(g, bw / 2 + Math.cos(a) * bw * 0.3, H * 0.3 + Math.sin(a) * bw * 0.3, bw * 0.09, '#ffcc00');
-    }
-    if (opts.showFlag && type.flag) type.flag(g, bw * 0.14, H * 0.52, bw * 0.72, H * 0.2);
-    g.fillStyle = '#fff'; g.font = `700 ${H * 0.17}px Arial, sans-serif`;
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(type.euLetter || '', bw / 2, H * 0.86);
-    textX0 = bw + W * 0.02;
-  }
-  if (type.header) {
-    g.fillStyle = type.accent || type.fg;
-    g.font = type.headerScript
-      ? `italic 700 ${headerH * 0.95}px Georgia, serif`
-      : `700 ${headerH * 0.72}px Arial, sans-serif`;
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(type.header, W / 2, headerH * 0.56);
-    if (opts.showFlag && type.flag) {
-      const fw = headerH * 1.7, fh = headerH * 0.85;
-      type.flag(g, W * 0.035, headerH * 0.1, fw, fh);
-      g.strokeStyle = 'rgba(0,0,0,0.25)'; g.lineWidth = 2; g.strokeRect(W * 0.035, headerH * 0.1, fw, fh);
-    }
-    textY0 = headerH + H * 0.02;
-  }
-  if (type.footer) {
-    g.fillStyle = type.fg; g.font = `700 ${H * 0.085}px Arial, sans-serif`;
-    g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.fillText(type.footer, W / 2, H * 0.93);
-    textY1 = H * 0.86;
-  }
-
-  /* main characters, stamped: dark face, light lower edge, dark upper edge */
-  const raw = String(opts.text || type.sample || '').toUpperCase().slice(0, 10);
-  const symbol = opts.symbol || (type.symbolSlot && !opts.text ? type.symbolSlot : '');
-  const label = symbol ? `${symbol} ${raw}` : raw;
-  const availW = textX1 - textX0, availH = textY1 - textY0;
-  let size = availH * 0.94;
-  g.textAlign = 'center'; g.textBaseline = 'middle';
-  const setFont = s => { g.font = `800 ${s}px "Arial Narrow", Arial, sans-serif`; };
-  setFont(size);
-  while (g.measureText(label).width > availW * 0.98 && size > 20) { size *= 0.94; setFont(size); }
-  const tx = (textX0 + textX1) / 2, ty = (textY0 + textY1) / 2 + size * 0.03;
-  g.fillStyle = 'rgba(255,255,255,0.55)'; g.fillText(label, tx, ty + size * 0.022);
-  g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillText(label, tx, ty - size * 0.018);
-  g.fillStyle = type.fg; g.fillText(label, tx, ty);
-
-  /* raised border */
-  const bw2 = Math.max(5, H * 0.035);
-  g.strokeStyle = 'rgba(0,0,0,0.45)'; g.lineWidth = bw2;
-  roundRect(g, bw2, bw2, W - bw2 * 2, H - bw2 * 2, H * 0.07); g.stroke();
-  g.strokeStyle = 'rgba(255,255,255,0.5)'; g.lineWidth = bw2 * 0.45;
-  roundRect(g, bw2 * 1.7, bw2 * 1.7, W - bw2 * 3.4, H - bw2 * 3.4, H * 0.055); g.stroke();
-  /* screw heads */
-  for (const sx of [W * 0.045, W * 0.955]) {
-    const sy = H * 0.5, r = H * 0.045;
-    const rg = g.createRadialGradient(sx - r * 0.3, sy - r * 0.3, r * 0.1, sx, sy, r);
-    rg.addColorStop(0, '#e8ecf0'); rg.addColorStop(1, '#7d858f');
-    g.fillStyle = rg; g.beginPath(); g.arc(sx, sy, r, 0, 7); g.fill();
-    g.strokeStyle = 'rgba(0,0,0,0.5)'; g.lineWidth = 2;
-    g.beginPath(); g.moveTo(sx - r * 0.6, sy); g.lineTo(sx + r * 0.6, sy); g.stroke();
-  }
-  return canvas;
-}
-
-function roundRect(g, x, y, w, h, r) {
-  g.beginPath();
-  g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r);
-  g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath();
-}
-function shade(hex, amt) {
-  const n = parseInt(hex.slice(1), 16);
-  const c = v => Math.max(0, Math.min(255, v + amt));
-  return `rgb(${c(n >> 16)},${c((n >> 8) & 255)},${c(n & 255)})`;
-}
-
-
-const REAL_W = { 'br-mercosul': 0.40, 'br-classic': 0.40, 'us-california': 0.305,
-  'us-texas': 0.305, 'de-eu': 0.52, 'fr-eu': 0.52, 'uk': 0.52, 'jp': 0.33,
-  'ae-dubai': 0.52, 'ca-ontario': 0.305 };
-
-let cfg = { type: 'br-mercosul', text: '', symbol: '', flag: true, front: true, rear: true };
-try { Object.assign(cfg, JSON.parse(localStorage.getItem('wotanPlateV1') || '{}')); } catch (e) { /* fresh */ }
-function saveCfg() { try { localStorage.setItem('wotanPlateV1', JSON.stringify(cfg)); } catch (e) { /* private mode */ } }
-
-function plateText() {
-  if (cfg.text) return cfg.text;
-  const pill = document.getElementById('grPlatePill');
-  const t = pill ? String(pill.textContent || '').trim().toUpperCase() : '';
-  return /^[A-Z0-9][A-Z0-9 -]{1,9}$/.test(t) ? t : '';
-}
-
-const makeCanvas = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return c; };
-
-function roundedShape(w, h, r) {
-  const s = new THREE.Shape(), x = -w / 2, y = -h / 2;
-  s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r);
-  s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
-  s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r);
-  s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y);
+/* ---------------- texture painting (canvas, sharp) ---------------- */
+function rr(ctx,x,y,w,h,r){ctx.beginPath();ctx.moveTo(x+r,y);ctx.arcTo(x+w,y,x+w,y+h,r);
+  ctx.arcTo(x+w,y+h,x,y+h,r);ctx.arcTo(x,y+h,x,y,r);ctx.arcTo(x,y,x+w,y,r);ctx.closePath();}
+function fitFont(ctx,text,maxW,weight,family,start){
+  let s=start; ctx.font=`${weight} ${s}px ${family}`;
+  while(ctx.measureText(text).width>maxW&&s>10){s-=4;ctx.font=`${weight} ${s}px ${family}`;}
   return s;
 }
-
-/* Build one physical plate fitted inside the mount rectangle: real type
-   aspect, never wider/taller than the mount, back flush on the panel. */
-function buildPlate(mount, side) {
-  const type = plateTypeById(cfg.type);
-  const availW = Math.max(0.12, mount.w - 0.018);
-  const availH = Math.max(0.05, mount.h - 0.018);
-  let pw = Math.min(availW, availH * type.aspect, (REAL_W[type.id] || 0.44) * 1.22);
-  let ph = pw / type.aspect;
-  const depth = 0.004;
-  const group = new THREE.Group();
-  group.name = 'wotan-plate-' + side;
-  const shape = roundedShape(pw, ph, Math.min(0.012, ph * 0.09));
-  const bodyGeo = new THREE.ExtrudeGeometry(shape, { depth, bevelEnabled: true, bevelThickness: 0.0012, bevelSize: 0.0012, bevelSegments: 2, curveSegments: 6 });
-  const body = new THREE.Mesh(bodyGeo, new THREE.MeshStandardMaterial({
-    color: 0x2a2e35, metalness: 0.55, roughness: 0.45 }));
-  body.name = 'wotan-plate-body';
-  group.add(body);
-  const faceCanvas = drawPlateFace(type,
-    { text: plateText(), symbol: cfg.symbol, showFlag: cfg.flag, side }, makeCanvas);
-  const tex = new THREE.CanvasTexture(faceCanvas);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 8;
-  const faceGeo = new THREE.ShapeGeometry(shape, 6);
-  /* remap shape XY coords to 0..1 UVs */
-  const pos = faceGeo.attributes.position, uv = faceGeo.attributes.uv;
-  for (let i = 0; i < pos.count; i++)
-    uv.setXY(i, (pos.getX(i) + pw / 2) / pw, (pos.getY(i) + ph / 2) / ph);
-  const face = new THREE.Mesh(faceGeo, new THREE.MeshPhysicalMaterial({
-    map: tex, metalness: 0.08, roughness: 0.32, clearcoat: 0.85,
-    clearcoatRoughness: 0.18, envMapIntensity: 0.9 }));
-  face.name = 'wotan-plate-face';
-  face.position.z = depth + 0.0014;
-  group.add(face);
-  /* orient: local +z along mount outward normal, +y as up as possible */
-  const n = new THREE.Vector3(...mount.normal).normalize();
-  const up = new THREE.Vector3(0, 1, 0);
-  const right = new THREE.Vector3().crossVectors(up, n).normalize();
-  if (right.lengthSq() < 0.5) right.set(1, 0, 0);
-  const trueUp = new THREE.Vector3().crossVectors(n, right).normalize();
-  const m = new THREE.Matrix4().makeBasis(right, trueUp, n);
-  group.quaternion.setFromRotationMatrix(m);
-  /* plate is always centred on the car (x=0); z from the mount plane there */
-  const sgn = side === 'front' ? -1 : 1;
-  const dAtCentre = mount.a * 0 + mount.b * mount.cy + mount.c;
-  group.position.set(0, mount.cy, sgn * dAtCentre)
-    .addScaledVector(n, 0.0016 + (mount.burial || 0));
-  group.userData.wotanPlate = { side, pw: +pw.toFixed(3), ph: +ph.toFixed(3),
-    mountW: mount.w, mountH: mount.h, score: mount.score, rms: mount.rms, inset: mount.inset, burial: mount.burial, gap: mount.gap };
-  return group;
+function stars(ctx,cx,cy,r,color){ctx.fillStyle=color;
+  for(let i=0;i<12;i++){const a=i/12*Math.PI*2;ctx.beginPath();
+    ctx.arc(cx+Math.cos(a)*r,cy+Math.sin(a)*r,r*0.16,0,7);ctx.fill();}}
+function paintPlate(type, text, side) {
+  const W=1024, H=Math.round(W/type.aspect);
+  const cv=document.createElement('canvas'); cv.width=W; cv.height=H;
+  const c=cv.getContext('2d'); const t=(text||'WOTAN').toUpperCase().replace(/[^A-Z0-9-]/g,'').slice(0,9)||'WOTAN';
+  const condensed='"Arial Narrow",Arial,sans-serif', sans='Arial,Helvetica,sans-serif';
+  c.textAlign='center'; c.textBaseline='middle';
+  const border=(col,lw)=>{c.strokeStyle=col;c.lineWidth=lw;rr(c,lw/2+2,lw/2+2,W-lw-4,H-lw-4,H*0.07);c.stroke();};
+  const screws=()=>{c.fillStyle='rgba(0,0,0,.35)';
+    for(const [x,y] of [[26,26],[W-26,26],[26,H-26],[W-26,H-26]]){
+      c.beginPath();c.arc(x,y,7,0,7);c.fill();
+      c.strokeStyle='rgba(255,255,255,.5)';c.lineWidth=2;
+      c.beginPath();c.moveTo(x-5,y);c.lineTo(x+5,y);c.stroke();}};
+  const main=(txt,col,cy,maxW,weight,family,start)=>{c.fillStyle=col;
+    fitFont(c,txt,maxW,weight,family,start); c.fillText(txt,W/2,cy);};
+  switch(type.id){
+    case 'bayview': {
+      const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#f4f7fb');g.addColorStop(0.55,'#dbe7f5');g.addColorStop(1,'#b9cfe8');
+      c.fillStyle=g;c.fillRect(0,0,W,H);
+      c.fillStyle='#123a6d';c.font=`italic 800 ${H*0.20}px Georgia,serif`;c.fillText('Bayview',W/2,H*0.20);
+      main(t,'#10243e',H*0.60,W*0.86,'800',condensed,H*0.52);
+      c.fillStyle='#c8102e';c.font=`700 ${H*0.11}px ${sans}`;c.fillText('THE CITY THAT NEVER LIFTS',W/2,H*0.88);
+      border('#123a6d',8); break; }
+    case 'brazil': {
+      c.fillStyle='#f7f7f2';c.fillRect(0,0,W,H);
+      c.fillStyle='#003da5';c.fillRect(0,0,W,H*0.24);
+      c.fillStyle='#fff';c.font=`800 ${H*0.15}px ${sans}`;c.textAlign='left';c.fillText('BRASIL',34,H*0.13);
+      c.textAlign='right';c.fillText('BR',W-34,H*0.13);c.textAlign='center';
+      c.fillStyle='#009739';c.beginPath();c.arc(W/2,H*0.12,H*0.075,0,7);c.fill();
+      c.fillStyle='#fedD00';c.beginPath();c.arc(W/2,H*0.12,H*0.045,0,7);c.fill();
+      main(t,'#111',H*0.62,W*0.88,'800',condensed,H*0.56);
+      border('#111',7); break; }
+    case 'germany': case 'france': case 'italy': {
+      c.fillStyle='#f8f8f6';c.fillRect(0,0,W,H);
+      const band=(x,letter)=>{c.fillStyle='#003399';c.fillRect(x,0,H*0.42,H);
+        stars(c,x+H*0.21,H*0.30,H*0.13,'#ffcc00');
+        c.fillStyle='#fff';c.font=`800 ${H*0.34}px ${sans}`;c.fillText(letter,x+H*0.21,H*0.72);};
+      band(0,type.id==='germany'?'D':type.id==='france'?'F':'I');
+      if(type.id!=='germany')band(W-H*0.42,type.id==='france'?'F':'I');
+      const inset=type.id==='germany'?H*0.42:H*0.84;
+      c.fillStyle='#111';fitFont(c,t,W-inset-40,'800',condensed,H*0.72);
+      c.fillText(t,H*0.42+(W-inset)/2,H*0.54);
+      border('#111',6); break; }
+    case 'japan': {
+      c.fillStyle='#f6f6f0';c.fillRect(0,0,W,H);
+      c.fillStyle='#0a6b35';c.font=`700 ${H*0.17}px ${sans}`;
+      c.fillText('東京 330',W/2,H*0.17);
+      c.font=`800 ${H*0.46}px ${condensed}`;
+      const num=t.replace(/[^0-9]/g,'').slice(-4)||'1234';
+      c.fillText('あ '+num.slice(0,2)+'-'+num.slice(2).padEnd(2,'0'),W/2,H*0.63);
+      border('#0a6b35',7); break; }
+    case 'uk': {
+      c.fillStyle=side>0?'#ffd200':'#f7f7f7';c.fillRect(0,0,W,H);
+      c.fillStyle='#003399';c.fillRect(0,0,H*0.42,H);
+      stars(c,H*0.21,H*0.30,H*0.13,'#ffcc00');
+      c.fillStyle='#fff';c.font=`800 ${H*0.32}px ${sans}`;c.fillText('GB',H*0.21,H*0.72);
+      c.fillStyle='#111';fitFont(c,t,W-H*0.42-40,'800',condensed,H*0.74);
+      c.fillText(t,H*0.42+(W-H*0.42)/2,H*0.54);
+      border('#111',6); break; }
+    case 'california': {
+      c.fillStyle='#f8f6ef';c.fillRect(0,0,W,H);
+      c.fillStyle='#c8102e';c.font=`italic 800 ${H*0.22}px Georgia,serif`;c.fillText('California',W/2,H*0.20);
+      main(t,'#173a6b',H*0.60,W*0.86,'800',condensed,H*0.52);
+      c.fillStyle='#173a6b';c.font=`700 ${H*0.10}px ${sans}`;c.fillText('dmv.ca.gov',W/2,H*0.89);
+      border('#173a6b',8); break; }
+    case 'mars': {
+      const g=c.createLinearGradient(0,0,W,H);g.addColorStop(0,'#2b140d');g.addColorStop(1,'#571f0e');
+      c.fillStyle=g;c.fillRect(0,0,W,H);
+      c.strokeStyle='#ff7a33';c.lineWidth=5;c.beginPath();c.arc(H*0.34,H*0.5,H*0.30,0,7);c.stroke();
+      c.fillStyle='#ff7a33';c.beginPath();c.arc(H*0.26,H*0.40,H*0.07,0,7);c.fill();
+      c.beginPath();c.arc(H*0.44,H*0.62,H*0.05,0,7);c.fill();
+      c.fillStyle='#ffe8d6';c.font=`800 ${H*0.16}px ${sans}`;c.fillText('ARES COLONY',W*0.58,H*0.20);
+      c.fillStyle='#fff';fitFont(c,t,W*0.72,'800',condensed,H*0.5);c.fillText(t,W*0.58,H*0.60);
+      border('#ff7a33',6); break; }
+    case 'luna': {
+      const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#dfe3e8');g.addColorStop(1,'#aeb6bf');
+      c.fillStyle=g;c.fillRect(0,0,W,H);
+      c.fillStyle='#8d97a3';c.beginPath();c.arc(H*0.34,H*0.5,H*0.30,0,7);c.fill();
+      c.fillStyle='#6e7885';
+      for(const [x,y,r] of [[0.26,0.40,0.07],[0.44,0.62,0.05],[0.36,0.55,0.035]]){
+        c.beginPath();c.arc(H*x,H*y,H*r,0,7);c.fill();}
+      c.fillStyle='#14263f';c.font=`800 ${H*0.16}px ${sans}`;c.fillText('LUNA COLONY',W*0.58,H*0.20);
+      c.fillStyle='#0d1b2e';fitFont(c,t,W*0.72,'800',condensed,H*0.5);c.fillText(t,W*0.58,H*0.60);
+      border('#14263f',6); break; }
+  }
+  screws();
+  const tex=new THREE.CanvasTexture(cv);
+  tex.colorSpace=THREE.SRGBColorSpace; tex.anisotropy=8;
+  return tex;
+}
+// Fast plate-support detector (integral images). Same criteria as v1.
+function plateBuildGrid(tris, side) {
+  const step=0.01,x0=-0.55,y0=0.04,nx=111,ny=115;
+  const depth=new Float32Array(nx*ny).fill(-Infinity);
+  for(let t=0;t<tris.length;t+=9){
+    const ax=tris[t],ay=tris[t+1],az=tris[t+2],bx=tris[t+3],by=tris[t+4],bz=tris[t+5],cx=tris[t+6],cy=tris[t+7],cz=tris[t+8];
+    if(Math.min(ax,bx,cx)>0.55||Math.max(ax,bx,cx)<-0.55||Math.max(ay,by,cy)<y0||Math.min(ay,by,cy)>1.18)continue;
+    const ux=bx-ax,uy=by-ay,uz=bz-az,vx=cx-ax,vy=cy-ay,vz=cz-az;
+    const nz=ux*vy-uy*vx, nl=Math.hypot(uy*vz-uz*vy,uz*vx-ux*vz,nz)||1;
+    if(nz/nl*side<0.45)continue;
+    const den=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy); if(!den)continue;
+    const gx0=Math.max(0,Math.ceil((Math.min(ax,bx,cx)-x0)/step)),gx1=Math.min(nx-1,Math.floor((Math.max(ax,bx,cx)-x0)/step));
+    const gy0=Math.max(0,Math.ceil((Math.min(ay,by,cy)-y0)/step)),gy1=Math.min(ny-1,Math.floor((Math.max(ay,by,cy)-y0)/step));
+    for(let gy=gy0;gy<=gy1;gy++){const y=y0+gy*step;
+      for(let gx=gx0;gx<=gx1;gx++){const x=x0+gx*step;
+        const w0=((by-cy)*(x-cx)+(cx-bx)*(y-cy))/den;
+        const w1=((cy-ay)*(x-cx)+(ax-cx)*(y-cy))/den, w2=1-w0-w1;
+        if(w0<-0.001||w1<-0.001||w2<-0.001)continue;
+        const d=side*(w0*az+w1*bz+w2*cz), i=gy*nx+gx;
+        if(d>depth[i])depth[i]=d;
+      }}
+  }
+  return {depth,nx,ny,step,x0,y0,at(x,y){const gx=Math.round((x-x0)/step),gy=Math.round((y-y0)/step);
+    return(gx<0||gy<0||gx>=nx||gy>=ny)?-Infinity:depth[gy*nx+gx];}};
+}
+function platePrefix(g,fn){const W=g.nx+1,P=new Float64Array(W*(g.ny+1));
+  for(let y=0;y<g.ny;y++){let row=0;for(let x=0;x<g.nx;x++){row+=fn(x,y,g.depth[y*g.nx+x]);P[(y+1)*W+x+1]=P[y*W+x+1]+row;}}
+  return (x0,y0,x1,y1)=>{x0=Math.max(0,x0);y0=Math.max(0,y0);x1=Math.min(g.nx,x1);y1=Math.min(g.ny,y1);
+    if(x1<=x0||y1<=y0)return 0;return P[y1*W+x1]-P[y0*W+x1]-P[y1*W+x0]+P[y0*W+x0];};}
+function plateDetect(tris,side){
+  const g=plateBuildGrid(tris,side);
+  const fin=(x,y,d)=>isFinite(d)?1:0;
+  const Pc=platePrefix(g,fin), Pd=platePrefix(g,(x,y,d)=>isFinite(d)?d:0),
+        Pd2=platePrefix(g,(x,y,d)=>isFinite(d)?d*d:0),
+        Pxd=platePrefix(g,(x,y,d)=>isFinite(d)?(g.x0+x*g.step)*d:0),
+        Pyd=platePrefix(g,(x,y,d)=>isFinite(d)?(g.y0+y*g.step)*d:0);
+  let maxDepth=-Infinity;for(const d of g.depth)if(isFinite(d)&&d>maxDepth)maxDepth=d;
+  const cands=[];
+  for(let wi=34;wi<=50;wi+=2)for(let hi=10;hi<=15;hi+=1)
+  for(let cxi=-5;cxi<=5;cxi++)for(let byi=10;byi<=98;byi++){
+    const cx=cxi/100,by=byi/100,w=wi/100,h=hi/100;
+    const gx0=Math.round((cx-w/2-g.x0)/g.step),gx1=gx0+wi;
+    const gy0=Math.round((by-g.y0)/g.step),gy1=gy0+hi;
+    const n=wi*hi,fill=Pc(gx0,gy0,gx1,gy1);
+    if(fill/n<0.94||fill<60)continue;
+    const sd=Pd(gx0,gy0,gx1,gy1),md=sd/fill;
+    const mx=g.x0+(gx0+gx1-1)/2*g.step,my=g.y0+(gy0+gy1-1)/2*g.step;
+    const Sxx=fill*(w*w/12),Syy=fill*(h*h/12);
+    const Sxd=Pxd(gx0,gy0,gx1,gy1)-mx*sd, Syd=Pyd(gx0,gy0,gx1,gy1)-my*sd;
+    const a=Sxd/Sxx,b=Syd/Syy;
+    if(Math.abs(a)>0.30||Math.abs(b)>0.45)continue;
+    if(md<maxDepth-0.30)continue; // hood/trunk-lid, not the plate end
+    if(side<0?my>0.58:my>0.80)continue;
+    const varr=Pd2(gx0,gy0,gx1,gy1)/fill-md*md-a*Sxd/fill-b*Syd/fill;
+    if(varr<0)continue; const rms=Math.sqrt(varr);
+    if(rms>0.007)continue;
+    // recess evidence per side (ring mean poisoned by trunk/ground):
+    // at least 2 of 4 sides stand proud of the panel plane
+    const sideMean=(sx0,sy0,sx1,sy1)=>{const c=Pc(sx0,sy0,sx1,sy1);if(c<8)return -1;
+      const d=Pd(sx0,sy0,sx1,sy1)/c,xd=Pxd(sx0,sy0,sx1,sy1)/c,yd=Pyd(sx0,sy0,sx1,sy1)/c;
+      return d-(md+a*(xd-mx)+b*(yd-my));};
+    const sides=[sideMean(gx0-5,gy0,gx0-1,gy1),sideMean(gx1+1,gy0,gx1+5,gy1),
+                 sideMean(gx0,gy0-5,gx1,gy0-1),sideMean(gx0,gy1+1,gx1,gy1+5)];
+    const proud=sides.filter(v=>v>=0.006).length;
+    const ringMean=Math.max(...sides);
+    if(sides[2]<-0.02&&proud<1)continue; // panel hanging over a drop
+    const cyBand=side<0?(my>0.20&&my<0.58):(my>0.28&&my<0.80);
+    const slopePen=side>0?1-Math.min(0.78,Math.max(0,Math.abs(b)-0.16)*1.9):1;
+    const heightPen=side>0?Math.exp(-Math.max(0,my-0.52)*(0.60+Math.abs(b)*6.5))
+                           :Math.exp(-Math.max(0,my-0.28)*4.2);
+    const score=(1-rms*55)*(1-Math.abs(cx)*7)*(0.65+Math.min(Math.max(sides[2],0),0.06)*5)*(cyBand?1:0.35)*(0.55+w)*(0.7+h*2)*slopePen*heightPen*(0.88+0.04*proud)*Math.exp(-my*(side>0?0.12:0.30));
+    cands.push({cx,cy:my,w,h,side,a,b,c:md-a*mx-b*my,rms,fill:fill/n,ringMean,score});
+  }
+  cands.sort((p,q)=>q.score-p.score);
+  // exact verify top candidates: max deviation + ring median
+  for(const cand of cands.slice(0,40)){
+    let mxdev=0;const ring=[];
+    for(let y=cand.cy-cand.h/2+0.005;y<cand.cy+cand.h/2;y+=0.01)
+      for(let x=cand.cx-cand.w/2+0.005;x<cand.cx+cand.w/2;x+=0.01){
+        const d=g.at(x,y);if(!isFinite(d))continue;
+        mxdev=Math.max(mxdev,Math.abs(d-(cand.a*x+cand.b*y+cand.c)));}
+    for(let y=cand.cy-cand.h/2-0.04;y<=cand.cy+cand.h/2+0.04;y+=0.01)
+      for(let x=cand.cx-cand.w/2-0.04;x<=cand.cx+cand.w/2+0.04;x+=0.01){
+        if(x>cand.cx-cand.w/2-0.015&&x<cand.cx+cand.w/2+0.015&&y>cand.cy-cand.h/2-0.015&&y<cand.cy+cand.h/2+0.015)continue;
+        const d=g.at(x,y);if(isFinite(d))ring.push(d-(cand.a*x+cand.b*y+cand.c));}
+    ring.sort((p,q)=>p-q);
+    cand.mxdev=mxdev;cand.ringMed=ring.length?ring[Math.floor(ring.length/2)]:0;
+    cand.grid=g;
+    if(mxdev<=0.022)return cand;
+  }
+  return null;
 }
 
-/* ---------- scene scan: find mounts, attach/remove plates ---------- */
-let capturedScene = null;
-const attached = new Map(); // side -> {mesh, group, key}
-const mountCache = new Map(); // geometry uuid + side -> mount|null
-let lastScanKey = '';
-
-function isVisibleChain(o) {
-  for (let p = o; p; p = p.parent) if (p.visible === false) return false;
-  return true;
-}
-
-function scanScene() {
-  if (!capturedScene) return;
-  const candidates = { front: [], rear: [] };
-  const plateMeshes = [];
-  capturedScene.traverse(o => {
-    if (!o.isMesh || o.name.startsWith('wotan-')) return;
-    const name = String(o.name || '').toUpperCase();
-    if (!name || !isVisibleChain(o)) return;
-    if (/PLATE|LICENSE/.test(name)) { plateMeshes.push(o); return; }
-    if (/AUDIO|UNDER|DECAL/.test(name)) return;
-    /* truncated part names on long car names: FRONT_BUMP/REAR_BUMPE;
-       GLB catalog cars carry the whole body in one body_paint mesh */
-    const sides = name === 'BODY_PAINT' ? ['front', 'rear']
-      : /FRONT_BUMP/.test(name) ? ['front']
-      : /(REAR_BUMP|TRUNK)/.test(name) ? ['rear'] : null;
-    if (!sides || !o.geometry || !o.geometry.attributes.position) return;
-    for (const side of sides) {
-      const cacheKey = o.geometry.uuid + ':' + side;
-      let mount = mountCache.get(cacheKey);
-      if (mount === undefined) {
-        const g = o.geometry;
-        const idx = g.index ? g.index.array : null;
-        mount = detectPlateMount(g.attributes.position.array,
-          g.attributes.normal ? g.attributes.normal.array : null, idx, side);
-        mountCache.set(cacheKey, mount);
-      }
-      if (mount) candidates[side].push({ mesh: o, mount });
-    }
+/* ---------------- fit: conforming plate mesh ----------------
+   Segmented plane whose vertices sit on the detected panel surface
+   (sampled from the depth grid) + 4mm outward: follows tilt/curvature,
+   never floats, never intersects, glyphs undistorted (aspect kept). */
+function buildPlateMesh(det, type, text) {
+  const w = Math.min(det.w, 0.50);
+  const h = Math.min(det.h, w / type.aspect);
+  const pw = h * type.aspect; // final plate width for this type
+  const segX = 24, segY = 8, pos = [], uv = [], idx = [];
+  for (let j = 0; j <= segY; j++) for (let i = 0; i <= segX; i++) {
+    const x = det.cx - pw / 2 + pw * i / segX;
+    const y = det.cy - h / 2 + h * j / segY;
+    let d = det.grid ? det.grid.at(x, y) : NaN;
+    if (!isFinite(d)) d = det.a * x + det.b * y + det.c;
+    pos.push(x, y, det.side * (d + 0.004));
+    uv.push(det.side > 0 ? i / segX : 1 - i / segX, j / segY);
+  }
+  for (let j = 0; j < segY; j++) for (let i = 0; i < segX; i++) {
+    const a = j * (segX + 1) + i, b = a + 1, cc = a + segX + 1, dd = cc + 1;
+    if (det.side > 0) idx.push(a, b, cc, b, dd, cc);
+    else idx.push(a, cc, b, b, cc, dd);
+  }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  geo.setIndex(idx); geo.computeVertexNormals();
+  const mat = new THREE.MeshStandardMaterial({
+    map: paintPlate(type, text, det.side),
+    roughness: 0.38, metalness: 0.08,
+    polygonOffset: true, polygonOffsetFactor: -2,
   });
-  /* one plate per side: the best real mount wins (bumper vs trunk) */
-  const wanted = {};
-  for (const side of ['front', 'rear']) {
-    if (!cfg[side]) continue;
-    candidates[side].sort((a, b) => b.mount.score - a.mount.score);
-    if (candidates[side][0]) wanted[side] = candidates[side][0];
-  }
-  const scanKey = ['front', 'rear'].map(s =>
-    wanted[s] ? wanted[s].mesh.uuid + ':' + cfg.type + ':' + plateText() + ':' + cfg.symbol + ':' + cfg.flag : '-').join('|')
-    + '#' + plateMeshes.map(m => m.uuid).join(',');
-  if (scanKey === lastScanKey) return;
-  lastScanKey = scanKey;
-  for (const side of ['front', 'rear']) {
-    const cur = attached.get(side), want = wanted[side];
-    if (cur && (!want || cur.mesh !== want.mesh || cur.key !== scanKey)) {
-      cur.mesh.remove(cur.group);
-      cur.group.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
-      attached.delete(side);
-    }
-    if (want && !attached.has(side)) {
-      const group = buildPlate(want.mount, side);
-      want.mesh.add(group);
-      attached.set(side, { mesh: want.mesh, group, key: scanKey });
-    }
-  }
-  /* GLB plate meshes: the model already has a plate; give it our face */
-  for (const mesh of plateMeshes) {
-    const side = new THREE.Box3().setFromObject(mesh).getCenter(new THREE.Vector3()).z >= 0 ? 'rear' : 'front';
-    if (!cfg[side]) continue;
-    const type = plateTypeById(cfg.type);
-    const canvas = drawPlateFace(type,
-      { text: plateText(), symbol: cfg.symbol, showFlag: cfg.flag, side }, makeCanvas);
-    const tex = new THREE.CanvasTexture(canvas);
-    tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
-    mesh.material = new THREE.MeshPhysicalMaterial({ map: tex, metalness: 0.08,
-      roughness: 0.32, clearcoat: 0.85, clearcoatRoughness: 0.18 });
-    mesh.userData.wotanPlateFace = cfg.type + ':' + plateText();
-  }
-  updateStatusLine(wanted);
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.name = 'wotan-plate-' + (det.side > 0 ? 'rear' : 'front');
+  mesh.userData.wotanPlate = { side: det.side, w: pw, h, cx: det.cx, cy: det.cy, rms: det.rms };
+  return mesh;
 }
 
-function updateStatusLine(wanted) {
-  const el = document.getElementById('grPlateMountStatus');
-  if (!el) return;
-  const f = wanted && wanted.front, r = wanted && wanted.rear;
-  el.textContent = 'Mounts on this car: front ' + (f ? 'yes' : 'none')
-    + ' · rear ' + (r ? 'yes' : 'none')
-    + (f || r ? '' : ' — no plate is fitted without a real mount.');
-}
-
-const origAdd = THREE.Object3D.prototype.add;
-if (typeof origAdd === 'function') {
+/* ---------------- runtime: find car, detect, fit ---------------- */
+let plateStyle = 'bayview';
+try { plateStyle = localStorage.getItem('wotanPlateStyle') || 'bayview'; } catch (e) {}
+let capturedScene = null, fittedKey = '', plateMeshes = [];
+const origAddPlate = THREE.Object3D.prototype.add;
+if (typeof origAddPlate === 'function') {
   THREE.Object3D.prototype.add = function (...objects) {
-    const result = origAdd.apply(this, objects);
+    const r = origAddPlate.apply(this, objects);
+    try { if (this.isScene) capturedScene = this; } catch (e) {}
+    return r;
+  };
+}
+function plateText() {
+  const el = document.getElementById('grPlatePill');
+  const t = el && el.textContent ? el.textContent.trim() : '';
+  return t || 'WOTAN';
+}
+function collectCarTris(scene) {
+  // meshes that look like car body parts: named, or large, near origin;
+  // skip lamp interiors / plate meshes / showroom props by size+name
+  const tris = []; let parent = null; const seen = [];
+  const v = new THREE.Vector3();
+  scene.traverse(o => {
+    if (!o.isMesh || o.userData.wotanPlate || o.userData.wotanLampDone) return;
+    if (/wotan-plate|lamp|beam|dust/i.test(o.name || '')) return;
+    const g = o.geometry; if (!g || !g.attributes || !g.attributes.position) return;
+    o.updateWorldMatrix(true, false);
+    const box = new THREE.Box3().setFromObject(o);
+    const size = box.getSize(new THREE.Vector3());
+    if (size.x > 3.2 || size.y > 2.2 || size.z > 6.5) return;      // showroom
+    if (Math.abs(box.getCenter(new THREE.Vector3()).x) > 1.4) return;
+    if (size.z < 0.6 && size.x < 0.6) return;                        // small props
+    const p = g.attributes.position, index = g.index;
+    const n = index ? index.count : p.count;
+    if (n > 400000) return;
+    for (let i = 0; i < n; i++) {
+      const vi = index ? index.getX(i) : i;
+      v.fromBufferAttribute(p, vi).applyMatrix4(o.matrixWorld);
+      tris.push(v.x, v.y, v.z);
+    }
+    seen.push(o.uuid); if (!parent) parent = o.parent;
+  });
+  return { tris, parent, key: seen.join(',') };
+}
+function clearPlates() {
+  for (const m of plateMeshes) {
+    if (m.parent) m.parent.remove(m);
+    m.geometry.dispose(); if (m.material.map) m.material.map.dispose(); m.material.dispose();
+  }
+  plateMeshes = [];
+}
+let lastStats = { front: null, rear: null, style: plateStyle };
+function fitPlates() {
+  if (!capturedScene) return;
+  const { tris, parent, key } = collectCarTris(capturedScene);
+  if (!tris.length || !parent) return;
+  const text = plateText();
+  const fullKey = key + '|' + plateStyle + '|' + text;
+  if (fullKey === fittedKey) return;
+  fittedKey = fullKey;
+  clearPlates();
+  const type = byId(plateStyle);
+  lastStats = { front: null, rear: null, style: plateStyle, text };
+  for (const side of [-1, 1]) {
     try {
-      if (this.isScene) capturedScene = this;
-      for (const o of objects) if (o && o.isScene) capturedScene = o;
-    } catch (e) { /* cosmetic */ }
-    return result;
-  };
-}
-let frame = 0;
-function tick() {
-  requestAnimationFrame(tick);
-  frame++;
-  if (frame % 10 === 0) { try { scanScene(); } catch (e) { /* never break the car */ } }
-}
-requestAnimationFrame(tick);
-
-/* ---------- editor UI: PLATES tab ---------- */
-function refreshPlates() { lastScanKey = ''; try { scanScene(); } catch (e) { /* cosmetic */ } }
-
-function buildEditor() {
-  const tabs = document.querySelector('.gr-tabs') || document.querySelector('[data-gr-tab="visual"]')?.parentElement;
-  const body = document.getElementById('grTabBody');
-  if (!tabs || !body || document.getElementById('grPlateTabBtn')) return;
-  const btn = document.createElement('button');
-  btn.type = 'button'; btn.className = 'gr-tab-btn'; btn.id = 'grPlateTabBtn';
-  btn.textContent = 'PLATES';
-  btn.addEventListener('click', () => {
-    tabs.querySelectorAll('.gr-tab-btn').forEach(b => b.classList.toggle('is-active', b === btn));
-    renderPanel(body);
-  });
-  tabs.appendChild(btn);
-  /* core tab clicks re-render the body; our button just loses active state */
-  tabs.addEventListener('click', e => {
-    if (e.target !== btn) btn.classList.remove('is-active');
-  });
-}
-
-function renderPanel(body) {
-  const type = plateTypeById(cfg.type);
-  body.innerHTML = `
-  <div style="display:grid;gap:10px;padding:4px 2px">
-    <div style="font:700 12px Arial;letter-spacing:.08em">LICENSE PLATES</div>
-    <div id="grPlateMountStatus" style="font:400 11px Arial;opacity:.75"></div>
-    <div id="grPlateTypes" style="display:grid;grid-template-columns:1fr 1fr;gap:6px"></div>
-    <label style="font:600 11px Arial">PLATE TEXT / NUMBERS
-      <input id="grPlateText" maxlength="10" value="${(cfg.text || '').replace(/"/g, '&quot;')}"
-        placeholder="${type.sample}" style="width:100%;margin-top:4px;padding:7px 8px;background:#0b0f14;color:#e8f2ff;border:1px solid #2b3a4a;border-radius:6px;font:700 14px Arial;text-transform:uppercase">
-    </label>
-    <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
-      <span style="font:600 11px Arial">SYMBOL</span><span id="grPlateSymbols" style="display:flex;gap:4px;flex-wrap:wrap"></span>
-    </div>
-    <div style="display:flex;gap:14px;font:600 11px Arial;flex-wrap:wrap">
-      <label><input type="checkbox" id="grPlateFlag" ${cfg.flag ? 'checked' : ''}> FLAG</label>
-      <label><input type="checkbox" id="grPlateFront" ${cfg.front ? 'checked' : ''}> FRONT</label>
-      <label><input type="checkbox" id="grPlateRear" ${cfg.rear ? 'checked' : ''}> REAR</label>
-    </div>
-    <div style="font:400 11px Arial;opacity:.65">Plates fit only on a real mount of the model. No mount, no plate.</div>
-  </div>`;
-  const grid = body.querySelector('#grPlateTypes');
-  for (const t of PLATE_TYPES) {
-    const cell = document.createElement('button');
-    cell.type = 'button';
-    cell.style.cssText = 'background:#0b0f14;border:1px solid ' + (t.id === cfg.type ? '#39ff14' : '#2b3a4a')
-      + ';border-radius:6px;padding:5px;cursor:pointer;text-align:left';
-    const preview = drawPlateFace(t, { text: cfg.text || t.sample, symbol: cfg.symbol, showFlag: cfg.flag, side: 'rear' }, makeCanvas);
-    preview.style.cssText = 'width:100%;height:auto;display:block;border-radius:3px';
-    const label = document.createElement('div');
-    label.textContent = t.name;
-    label.style.cssText = 'font:600 10px Arial;color:#cfe3f5;margin-top:3px';
-    cell.append(preview, label);
-    cell.addEventListener('click', () => { cfg.type = t.id; saveCfg(); refreshPlates(); renderPanel(body); });
-    grid.appendChild(cell);
+      const det = plateDetect(tris, side);
+      if (!det) continue; // no real plate panel on this end: no plate
+      const mesh = buildPlateMesh(det, type, text);
+      // convert world-space vertices into parent-local space
+      parent.updateWorldMatrix(true, false);
+      const inv = new THREE.Matrix4().copy(parent.matrixWorld).invert();
+      mesh.geometry.applyMatrix4(inv);
+      parent.add(mesh); plateMeshes.push(mesh);
+      lastStats[side > 0 ? 'rear' : 'front'] = mesh.userData.wotanPlate;
+    } catch (e) { /* one end failing never breaks the car */ }
   }
-  const symWrap = body.querySelector('#grPlateSymbols');
-  for (const s of ['', ...PLATE_SYMBOLS]) {
-    const b = document.createElement('button');
-    b.type = 'button'; b.textContent = s || '—';
-    b.style.cssText = 'background:#0b0f14;color:#e8f2ff;border:1px solid '
-      + ((cfg.symbol || '') === s ? '#39ff14' : '#2b3a4a')
-      + ';border-radius:5px;padding:3px 7px;cursor:pointer;font-size:13px';
-    b.addEventListener('click', () => { cfg.symbol = s; saveCfg(); refreshPlates(); renderPanel(body); });
-    symWrap.appendChild(b);
-  }
-  body.querySelector('#grPlateText').addEventListener('input', e => {
-    cfg.text = e.target.value.toUpperCase().replace(/[^A-Z0-9 -]/g, '').slice(0, 10);
-    saveCfg(); refreshPlates();
-  });
-  for (const [id, key] of [['#grPlateFlag', 'flag'], ['#grPlateFront', 'front'], ['#grPlateRear', 'rear']]) {
-    body.querySelector(id).addEventListener('change', e => { cfg[key] = e.target.checked; saveCfg(); refreshPlates(); });
-  }
-  updateStatusLine(null);
-  refreshPlates();
 }
+let plateFrame = 0;
+function plateTick() {
+  requestAnimationFrame(plateTick);
+  if (++plateFrame % 45 !== 0) return; // ~0.75s heartbeat, cheap when unchanged
+  try { fitPlates(); } catch (e) {}
+}
+requestAnimationFrame(plateTick);
 
+/* minimal style picker in the existing HUD (catalog choice only) */
+function mountPlatePicker() {
+  const host = document.querySelector('.gr-hud-bottom');
+  if (!host || document.getElementById('grPlateStyle')) return;
+  const sel = document.createElement('select');
+  sel.id = 'grPlateStyle'; sel.title = 'License plate';
+  sel.style.cssText = 'background:#0b0f0c;color:#c8ffd0;border:1px solid #2a4d2f;' +
+    'border-radius:6px;font:600 11px Arial;padding:3px 4px;max-width:132px';
+  for (const t of TYPES) {
+    const o = document.createElement('option');
+    o.value = t.id; o.textContent = 'PLATE · ' + t.name.toUpperCase();
+    if (t.id === plateStyle) o.selected = true;
+    sel.appendChild(o);
+  }
+  sel.addEventListener('change', () => {
+    plateStyle = sel.value;
+    try { localStorage.setItem('wotanPlateStyle', plateStyle); } catch (e) {}
+    fittedKey = ''; fitPlates();
+  });
+  host.appendChild(sel);
+}
 if (document.readyState === 'loading')
-  document.addEventListener('DOMContentLoaded', buildEditor);
-else buildEditor();
-new MutationObserver(() => buildEditor()).observe(document.documentElement, { childList: true, subtree: false });
+  document.addEventListener('DOMContentLoaded', mountPlatePicker);
+else mountPlatePicker();
 
-/* test / review surface */
 window.__wotanPlate = {
-  cfg: () => ({ ...cfg }),
-  attached: () => [...attached.entries()].map(([side, a]) => ({
-    side, mesh: a.mesh.name, ...a.group.userData.wotanPlate })),
-  setCfg: patch => { Object.assign(cfg, patch); saveCfg(); refreshPlates(); },
-  detectPlateMount, PLATE_TYPES, drawPlateFace,
+  types: TYPES, stats: () => lastStats,
+  setStyle: id => { plateStyle = byId(id).id; fittedKey = ''; fitPlates(); },
+  detect: plateDetect, buildPlateMesh, paintPlate,
 };
-
-</script><script type="module">
-/* WOTAN RACE exhaust metal - owner order 2026-12-31 (lote5).
-   Scope: EXHAUST / MUFFLER meshes ONLY. Body, paint, lamps and plates
-   are never touched. The core gave every exhaust mesh one flat chrome
-   material (metalness .96, roughness .14, no map, no vertex colours),
-   so the real tip geometry read as a textureless block and the dark
-   interior vanished. Audited all 29 catalog cars: 28 carry a stock
-   KIT00_EXHAUST mesh in the rig (7 of them dual), HUMMER has no stock
-   exhaust piece; the custom GLB cars (S2000/CORSA/106) name theirs
-   'exhaust'. This module re-materials only those meshes with brushed
-   metal (procedural streaks along the tube, soot speckle, faint heat
-   tint at the tip), keeps the original vertex colours where they
-   actually vary (SKYLINE/ECLIPSE/G35/SUPRA carry the dark interior in
-   them; the rest are all-0 or all-1 and would paint the tip black or
-   white), and darkens back faces / inward-facing walls so the inside
-   of the tip reads as a dark sooty tube, never a solid block. The
-   player's exhaust paint tint is preserved from the core material. */
-import * as THREE from 'three';
-
-const EXH_RE = /exhaust|muffler/i;
-let exhScene = null, exhFrame = 0, exhDone = 0;
-
-function exhMaterial(mesh) {
-  const old = Array.isArray(mesh.material) ? mesh.material[0] : mesh.material;
-  const tint = old && old.color ? old.color.clone() : new THREE.Color(0xb8bcc2);
-  const lum = 0.2126 * tint.r + 0.7152 * tint.g + 0.0722 * tint.b;
-  const sat = Math.max(tint.r, tint.g, tint.b) - Math.min(tint.r, tint.g, tint.b);
-  if (lum > 0.92) tint.set(0xb8bcc2);            /* white default -> chrome */
-  else if (lum < 0.04) tint.set(0x43464a);       /* black paint -> dark chrome, still metal */
-  const geo = mesh.geometry;
-  let useVC = false;
-  const col = geo && geo.attributes && geo.attributes.color;
-  if (col) {
-    let mn = 1, mx = 0;
-    for (let i = 0; i < col.count; i++) { const v = col.getX(i); if (v < mn) mn = v; if (v > mx) mx = v; }
-    useVC = mx > 0.55 && mn < 0.55 && mx - mn > 0.25;
-  }
-  if (geo && !geo.boundingBox) geo.computeBoundingBox();
-  const bb = geo && geo.boundingBox;
-  const mat = new THREE.MeshPhysicalMaterial({
-    color: tint, metalness: 0.92, roughness: 0.34,
-    clearcoat: 0.3, clearcoatRoughness: 0.45,
-    side: THREE.DoubleSide, vertexColors: useVC, envMapIntensity: 1.2,
-  });
-  mat.userData.wotanExhaust = true;
-  const uTip = { value: bb ? bb.max.z : 1 }, uBase = { value: bb ? bb.min.z : 0 };
-  const uHeat = { value: sat < 0.12 ? 1 : 0.25 };
-  mat.onBeforeCompile = (sh) => {
-    sh.uniforms.uExhTipZ = uTip; sh.uniforms.uExhBaseZ = uBase; sh.uniforms.uExhHeat = uHeat;
-    sh.vertexShader = 'varying vec3 vExhLocal;\nvarying vec3 vExhNormalL;\n' + sh.vertexShader.replace(
-      '#include <begin_vertex>',
-      '#include <begin_vertex>\nvExhLocal = position;\nvExhNormalL = normal;');
-    sh.fragmentShader = ('varying vec3 vExhLocal;\nvarying vec3 vExhNormalL;\n' +
-      'uniform float uExhTipZ;\nuniform float uExhBaseZ;\nuniform float uExhHeat;\n' +
-      'float exhHash(vec3 p){p=fract(p*0.3183099+vec3(0.1,0.17,0.13));p*=17.0;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}\n' +
-      'float exhNoise(vec3 p){vec3 i=floor(p);vec3 f=fract(p);f=f*f*(3.0-2.0*f);' +
-      'return mix(mix(mix(exhHash(i),exhHash(i+vec3(1,0,0)),f.x),mix(exhHash(i+vec3(0,1,0)),exhHash(i+vec3(1,1,0)),f.x),f.y),' +
-      'mix(mix(exhHash(i+vec3(0,0,1)),exhHash(i+vec3(1,0,1)),f.x),mix(exhHash(i+vec3(0,1,1)),exhHash(i+vec3(1,1,1)),f.x),f.y),f.z);}\n' +
-      'float exhFbm(vec3 p){return 0.55*exhNoise(p)+0.3*exhNoise(p*2.7)+0.15*exhNoise(p*6.1);}\n') +
-      sh.fragmentShader
-      .replace('#include <color_fragment>', `#include <color_fragment>
-        float exhBrush = exhFbm(vec3(vExhLocal.x*540.0, vExhLocal.y*540.0, vExhLocal.z*9.0));
-        float exhSoot = exhFbm(vExhLocal*150.0);
-        float exhNz = clamp((vExhLocal.z-uExhBaseZ)/max(uExhTipZ-uExhBaseZ,0.001),0.0,1.0);
-        float exhHeat = smoothstep(0.7,0.98,exhNz)*uExhHeat;
-        diffuseColor.rgb *= 0.88+0.24*exhBrush;
-        diffuseColor.rgb *= 0.93+0.12*exhSoot;
-        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb*vec3(0.72,0.68,1.05)+vec3(0.02,0.01,0.05), 0.35*exhHeat);
-        float exhInner = 0.0;
-        if (!gl_FrontFacing) exhInner = 1.0;
-        else if (normalize(vExhNormalL).z < -0.45) exhInner = 0.85;
-        if (gl_FrontFacing && normalize(vExhNormalL).z > 0.5 && exhNz > 0.88) exhInner = max(exhInner, 0.97); /* tip cap = dark mouth */
-        diffuseColor.rgb *= mix(1.0, 0.07, exhInner);`)
-      .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
-        roughnessFactor = clamp(0.22+0.32*exhBrush+0.14*exhSoot, 0.12, 0.8);
-        roughnessFactor = mix(roughnessFactor, 0.94, exhInner);`)
-      .replace('#include <metalnessmap_fragment>', `#include <metalnessmap_fragment>
-        metalnessFactor *= mix(1.0, 0.2, exhInner);`);
-  };
-  mat.customProgramCacheKey = () => 'wotan-exhaust1-' + (useVC ? 'vc' : 'plain');
-  return mat;
-}
-
-function exhApply(root) {
-  if (!root) return 0;
-  let n = 0;
-  root.traverse((o) => {
-    if (!o.isMesh || !EXH_RE.test(o.name || '')) return;
-    const cur = Array.isArray(o.material) ? o.material[0] : o.material;
-    if (cur && cur.userData && cur.userData.wotanExhaust) return;
-    try { o.material = exhMaterial(o); n++; exhDone++; } catch (e) { /* one bad tip never breaks the car */ }
-  });
-  return n;
-}
-
-if (typeof window !== 'undefined') {
-  window.__wotanExhaust = { apply: exhApply, stats: () => ({ done: exhDone, frame: exhFrame }) };
-  if (!window.__wotanExhaustHarness) {
-    const origAdd = THREE.Object3D.prototype.add;
-    THREE.Object3D.prototype.add = function (...objects) {
-      const result = origAdd.apply(this, objects);
-      try {
-        if (this.isScene) exhScene = this;
-        for (const o of objects) if (o && o.isScene) exhScene = o;
-      } catch (e) { /* cosmetic */ }
-      return result;
-    };
-    const tick = () => {
-      requestAnimationFrame(tick);
-      exhFrame++;
-      if (exhScene && exhFrame % 45 === 0) { try { exhApply(exhScene); } catch (e) { /* cosmetic */ } }
-    };
-    requestAnimationFrame(tick);
-  }
-}
-</script><script type="module" src="core.min.js?v=20261231platefit3"></script></body></html>
+</script><script type="module" src="core.min.js?v=20261231plates3"></script></body></html>
