@@ -16,29 +16,91 @@
   // refetches, so a long-lived tab still picks up new history. A
   // partial/invalid payload never replaces the last good copy, and a
   // failed load clears the promise so the next caller can retry.
-  const ARCHIVE_REUSE_MS = 120000;
+  // vital1: archive is NOT first-load vital (overall/current/last-winner
+  // paint table, last winner and the DOOM banner). Non-urgent callers
+  // wait for idle; popup/history/doom demand passes {urgent:true}.
+  // Fetch+JSON.parse run in a Worker and races return in 400-race
+  // chunks, so the 7.9 MB parse never becomes one main-thread long
+  // task. Reuse/bucket 300s = raw.githubusercontent max-age. A partial
+  // or shrunk copy never replaces the last good one.
+  const ARCHIVE_REUSE_MS = 300000;
   let _archivePromise = null;
   let _archiveValue = null;
   let _archiveFetchedAt = 0;
-  function loadSharedArchive() {
-    if (_archivePromise) return _archivePromise;
+  let _archiveIdleRelease = null;
+  function archiveIdleWait() {
+    return new Promise(resolve => {
+      let done = false;
+      const go = () => {
+        if (done) return;
+        done = true;
+        if (_archiveIdleRelease === go) _archiveIdleRelease = null;
+        resolve();
+      };
+      // Shared release: an urgent caller resolves this wait at once
+      // instead of inheriting the idle queue (popup/DOOM demand).
+      _archiveIdleRelease = go;
+      if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: 10000 });
+      else setTimeout(go, 1500);
+    });
+  }
+  function releaseArchiveIdle() {
+    if (_archiveIdleRelease) _archiveIdleRelease();
+  }
+  function fetchArchiveInWorker(url) {
+    return new Promise((resolve, reject) => {
+      let worker;
+      try {
+        const code = 'onmessage=async e=>{try{const r=await fetch(e.data,{cache:"default"});' +
+          'if(!r.ok)throw new Error(r.status);const j=await r.json();' +
+          'if(!j||j.v!==2||!Array.isArray(j.r)||!j.r.length)throw new Error("shape");' +
+          'postMessage({t:"meta",v:j.v,d:j.d,updatedAt:j.updatedAt,total:j.r.length});' +
+          'for(let i=0;i<j.r.length;i+=400)postMessage({t:"chunk",r:j.r.slice(i,i+400)});' +
+          'postMessage({t:"done"});}catch(err){postMessage({t:"err",m:String(err&&err.message||err)});}};';
+        worker = new Worker(URL.createObjectURL(new Blob([code], { type: 'text/javascript' })));
+      } catch (e) { reject(e); return; }
+      let meta = null; const races = [];
+      const fail = e => { try { worker.terminate(); } catch (_) {} reject(e); };
+      worker.onerror = e => fail(e);
+      worker.onmessage = e => {
+        const m = e.data || {};
+        if (m.t === 'meta') meta = m;
+        else if (m.t === 'chunk' && Array.isArray(m.r)) { for (const r of m.r) races.push(r); }
+        else if (m.t === 'done') {
+          try { worker.terminate(); } catch (_) {}
+          if (!meta || races.length !== meta.total) { reject(new Error('partial')); return; }
+          resolve({ v: meta.v, d: meta.d, r: races, updatedAt: meta.updatedAt });
+        } else if (m.t === 'err') fail(new Error(m.m || 'worker'));
+      };
+      worker.postMessage(url);
+    });
+  }
+  function loadSharedArchive(opts) {
+    const urgent = !!(opts && opts.urgent);
+    if (_archivePromise) {
+      if (urgent) releaseArchiveIdle();
+      return _archivePromise;
+    }
     if (_archiveValue && Date.now() - _archiveFetchedAt < ARCHIVE_REUSE_MS) {
       return Promise.resolve(_archiveValue);
     }
-    _archivePromise = fetch(ARCHIVE_URL + '?_=' + Math.floor(Date.now() / 120000), { cache: 'default' })
-      .then(r => (r.ok ? r.json() : null))
-      .then(json => {
-        _archivePromise = null;
-        if (json && json.v === 2 && Array.isArray(json.r) && json.r.length) {
-          _archiveValue = json;
-          _archiveFetchedAt = Date.now();
-        }
-        return _archiveValue;
-      })
-      .catch(() => {
-        _archivePromise = null;
-        return _archiveValue;
-      });
+    _archivePromise = (async () => {
+      if (!urgent && !_archiveValue) await archiveIdleWait();
+      const url = ARCHIVE_URL + '?_=' + Math.floor(Date.now() / 300000);
+      let json = null;
+      try { json = await fetchArchiveInWorker(url); }
+      catch (_) {
+        try { const r = await fetch(url, { cache: 'default' }); json = r.ok ? await r.json() : null; }
+        catch (__) { json = null; }
+      }
+      _archivePromise = null;
+      if (json && json.v === 2 && Array.isArray(json.r) && json.r.length &&
+          (!_archiveValue || json.r.length >= _archiveValue.r.length)) {
+        _archiveValue = json;
+        _archiveFetchedAt = Date.now();
+      }
+      return _archiveValue;
+    })();
     return _archivePromise;
   }
   function peekSharedArchive() {

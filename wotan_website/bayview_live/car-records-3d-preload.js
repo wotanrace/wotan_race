@@ -64,7 +64,9 @@
   if (typeof CONFIG.vaultBase === 'string' && CONFIG.vaultBase) VAULT_BASE = CONFIG.vaultBase.replace(/\/$/, '');
 
   var MB = 1000000;
-  var CAPS = { zero: 0, weak: 16 * MB, mobile: 24 * MB, mobileWifi: 48 * MB, desktop: 64 * MB, fast: 128 * MB };
+  // vital1 (owner 02:21): popup instant-click stays (hover intent
+  // bypasses cap as before), background budget shrinks hard.
+  var CAPS = { zero: 0, weak: 8 * MB, mobile: 16 * MB, mobileWifi: 24 * MB, desktop: 32 * MB, fast: 48 * MB };
   var TOP_N = 8; // cars past this index are phase 2 (fast tier only)
   var INTERACTION_PAUSE_MS = 6000;
 
@@ -486,9 +488,9 @@
   // engine immediately, so the click reveal is same-task (~1ms).
   function prewarmTopCount(tier) {
     if (tier.name === 'mobile') return 1;
-    if (tier.name === 'mobile-wifi') return 3;
-    if (tier.name === 'desktop') return 5;
-    if (tier.name === 'fast') return 8;
+    if (tier.name === 'mobile-wifi') return 2;
+    if (tier.name === 'desktop') return 3;
+    if (tier.name === 'fast') return 5;
     // Weak tier sampled once used to mean NO engine boot for the whole
     // session (transient downlink/rtt at load). Desktop weak still gets
     // engine + first visible car; mobile weak / saveData / 2g keep the
@@ -587,6 +589,10 @@
       });
       prewarmState.ids = prewarmState.ids.slice(0, prewarmState.idx).concat(rest);
       if (hardPausedReason()) { root.setTimeout(step, 500); return; }
+      // butter2: vital interaction pause (6s) + bvscroll1 scroll gate.
+      // Neither starts prewarm: startup stays vital-only (square loading).
+      if (scrollActive()) { stats.blockedReason = 'scrolling'; root.setTimeout(step, 300); return; }
+      if (Date.now() - lastInteraction < INTERACTION_PAUSE_MS) { root.setTimeout(step, 500); return; }
       var id = rest[0];
       prewarmState.idx++;
       prewarmCarNow(id).then(function () {
@@ -606,7 +612,12 @@
     // low-priority HTTP queue is queued behind it and yields while the
     // paint cycle runs (pump 'prewarm-cycle').
     startPrewarmCycle();
-    queueEngine(prefix);
+    // vital1 single-download: when the garage iframe prewarm exists it
+    // is the ONE downloader of engine/shared packs (GlobalB.lzc was
+    // fetched twice: iframe + HTTP queue, Vary: Origin/Referer made
+    // the second a miss). The HTTP queue then only warms cars the
+    // cycle has not painted.
+    if (!prewarmApi()) queueEngine(prefix);
     CAR_ORDER.forEach(function (carId) { queueCar(prefix, carId); });
     pump();
   }
@@ -619,8 +630,9 @@
     var prefix = siteRootPrefix();
     if (!prefix || CAR_ORDER.indexOf(carId) === -1) return false;
     if (connectionTier().cap === 0) { stats.blockedReason = 'connection'; return false; }
-    queueEngine(prefix);
-    queueCar(prefix, carId);
+    // vital1 single-download: garage iframe is the one downloader;
+    // HTTP queue only when there is no prewarm engine to paint with.
+    if (!prewarmApi()) { queueEngine(prefix); queueCar(prefix, carId); }
     var mine = [];
     queue = queue.filter(function (it) {
       if (it.carId === carId) { it.urgent = true; it.phase2 = false; mine.push(it); return false; }
@@ -644,7 +656,7 @@
         if (!prewarmState.cycleDone) startPrewarmCycle();
       });
     }
-    return mine.length > 0;
+    return mine.length > 0 || !!prewarmApi();
   }
 
   function carIdFromName(name) {
@@ -688,6 +700,16 @@
     } catch (_) {}
   }
   function noteInteraction() { lastInteraction = Date.now(); }
+  // bvscroll1: background paint cycle yields while the owner is actively
+  // scrolling (wheel, scrollbar, keys, touch) and resumes ~300ms after
+  // scroll idle. Hover/focus intent (preloadCarById) and the click path
+  // are NOT gated: popup click stays ~1ms on a painted car.
+  var lastScrollAt = 0;
+  function noteScroll() { lastScrollAt = Date.now(); noteInteraction(); }
+  function scrollActive() {
+    return (typeof root.__bvScrollActive === 'boolean' && root.__bvScrollActive)
+      || (Date.now() - lastScrollAt < 300);
+  }
 
   function arm() {
     if (!root.document || typeof root.document.addEventListener !== 'function') return;
@@ -698,6 +720,7 @@
     root.document.addEventListener('pointerdown', noteInteraction, { passive: true });
     root.document.addEventListener('keydown', noteInteraction, { passive: true });
     root.document.addEventListener('wheel', noteInteraction, { passive: true });
+    root.addEventListener('scroll', noteScroll, { passive: true }); // butter2: noteScroll also notes interaction
     root.document.addEventListener('visibilitychange', function () {
       if (!root.document.hidden) kick();
     });
@@ -715,11 +738,11 @@
         if (inFlight && inFlight.controller) inFlight.controller.abort();
       });
     }
-    // Embedded in load (owner 20:47): start as soon as the prewarm API
-    // exists (player-profile.js parsed, body present) instead of
-    // window load + requestIdleCallback, which on the busy live page
-    // delayed the first painted car past the first click. Poll is
-    // bounded; DOMContentLoaded/load are fallbacks, begin() is once.
+    // vital1 (owner 02:21): prewarm is popup insurance, not landing
+    // content: zero bytes before window load + idle. Hover/focus/
+    // touch intent on a car still starts that car immediately
+    // (preloadCarById), so the click stays ~instant. Background
+    // cycle/queue begin only at idle after load.
     var begun = false;
     var begin = function () {
       if (begun) return;
@@ -728,22 +751,12 @@
       startBackground();
       kick();
     };
-    var tries = 0;
-    var poll = root.setInterval(function () {
-      tries++;
-      if ((prewarmApi() && root.document.body) || tries > 200) {
-        root.clearInterval(poll);
-        begin();
-      }
-    }, 50);
-    if (root.document.readyState !== 'loading') {
-      root.setTimeout(function () { if (prewarmApi()) { root.clearInterval(poll); begin(); } }, 0);
-    } else {
-      root.document.addEventListener('DOMContentLoaded', function () {
-        if (prewarmApi()) { root.clearInterval(poll); begin(); }
-      }, { once: true });
-    }
-    root.addEventListener('load', function () { root.clearInterval(poll); begin(); }, { once: true });
+    var armIdle = function () {
+      loaded = true; // intent path may run; background waits for idle
+      idle(begin);
+    };
+    if (root.document.readyState === 'complete') armIdle();
+    else root.addEventListener('load', armIdle, { once: true });
   }
 
   root.WotanCarRecords3DPreload = {
