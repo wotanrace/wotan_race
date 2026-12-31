@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T20:55:01.341318+00:00",
+  "updatedAt": "2026-12-31T21:05:17.057413+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -14034,6 +14034,9 @@
         },
         "rockwire": {
           "nickname": "Rockwire"
+        },
+        "tkover": {
+          "nickname": "TKover"
         }
       }
     },
@@ -19804,6 +19807,24 @@
         },
         "rejsek": {
           "nickname": "REJSEK"
+        },
+        "dcbcub": {
+          "nickname": "DCBCUB"
+        },
+        "edekk7470": {
+          "nickname": "EDEKK7470"
+        },
+        "gambin0": {
+          "nickname": "Gambin0"
+        },
+        "gneez": {
+          "nickname": "Gneez"
+        },
+        "michio1977": {
+          "nickname": "Michio1977"
+        },
+        "scouser2103": {
+          "nickname": "Scouser2103"
         }
       }
     },
