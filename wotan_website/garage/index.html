@@ -1741,6 +1741,69 @@ function makeWotanGlass(THREE, ensureEnv) {
     return !!(u && u.uHasMap && u.uHasMap.value > 0.5 && u.uMap && u.uMap.value);
   }
 
+  /* GLASS tab materials (owner order 2026-12-31): gradient tint films
+     over the same insulfilm base. One shared uniform set drives every
+     pane kind, so a pick applies live to DEFAULTS and DOOM/custom cars
+     through the same singleton materials. Alpha stays capped in the
+     shader: gradient glass is never solid. Frit is never recolored. */
+  const GLASS_PRESETS = [
+    { id: 'insulfilm', name: 'INSULFILM', top: 0x14242e, bottom: 0x060e14, mix: 0, sharp: 1, envMul: 1, metal: 0, irid: 0.12, rough: 0.05, alphaMul: 1 },
+    { id: 'red-black', name: 'RED / BLACK', top: 0xff1020, bottom: 0x050505, mix: 0.95, sharp: 1.15, envMul: 1.1, metal: 0, irid: 0.25, rough: 0.05, alphaMul: 0.88 },
+    { id: 'red-black-reverse', name: 'RED / BLACK REVERSE', top: 0x050505, bottom: 0xff1020, mix: 0.95, sharp: 1.15, envMul: 1.1, metal: 0, irid: 0.25, rough: 0.05, alphaMul: 0.88 },
+    { id: 'green-black', name: 'GREEN / BLACK', top: 0x12d94f, bottom: 0x050505, mix: 0.95, sharp: 1.15, envMul: 1.1, metal: 0, irid: 0.25, rough: 0.05, alphaMul: 0.88 },
+    { id: 'green-black-hard', name: 'GREEN / BLACK HARD FADE', top: 0x12d94f, bottom: 0x050505, mix: 0.95, sharp: 3.2, envMul: 1.1, metal: 0, irid: 0.25, rough: 0.05, alphaMul: 0.88 },
+    { id: 'yellow-silver', name: 'YELLOW / SILVER', top: 0xffd400, bottom: 0xc3c9d1, mix: 0.94, sharp: 1.1, envMul: 1.7, metal: 0.5, irid: 0.4, rough: 0.08, alphaMul: 0.85 },
+    { id: 'yellow-silver-soft', name: 'YELLOW / SILVER SOFT FADE', top: 0xffd400, bottom: 0xc3c9d1, mix: 0.92, sharp: 0.55, envMul: 1.45, metal: 0.35, irid: 0.35, rough: 0.08, alphaMul: 0.85 },
+    { id: 'blue-silver', name: 'BLUE / SILVER', top: 0x1a6cff, bottom: 0xc3c9d1, mix: 0.94, sharp: 1.1, envMul: 1.6, metal: 0.45, irid: 0.4, rough: 0.08, alphaMul: 0.85 },
+    { id: 'purple-black', name: 'PURPLE / BLACK', top: 0x9b30d9, bottom: 0x050505, mix: 0.95, sharp: 1.15, envMul: 1.1, metal: 0, irid: 0.3, rough: 0.05, alphaMul: 0.88 },
+  ];
+  const GLASS_BASE = {
+    windshield: { color: 0x14242e, opacity: 0.52, env: 1.15 },
+    side:       { color: 0x081118, opacity: 0.80, env: 1.0 },
+    rear:       { color: 0x060e14, opacity: 0.82, env: 0.95 },
+  };
+  const wgUniforms = {
+    uWgTop: { value: new THREE.Color(0x14242e) },
+    uWgBottom: { value: new THREE.Color(0x060e14) },
+    uWgMix: { value: 0 },
+    uWgSharp: { value: 1 },
+    uWgYMin: { value: 0.95 },
+    uWgYMax: { value: 1.38 },
+  };
+  let glassPreset = GLASS_PRESETS[0];
+  try {
+    const saved = JSON.parse(localStorage.getItem('wotanGlassV1') || '{}');
+    const found = GLASS_PRESETS.find(p => p.id === saved.preset);
+    if (found) glassPreset = found;
+  } catch (e) { /* fresh / private mode: insulfilm */ }
+  function applyGlassPresetToMat(mat, kind) {
+    const base = GLASS_BASE[kind];
+    if (!base || !mat) return;
+    mat.opacity = Math.min(0.86, base.opacity * glassPreset.alphaMul);
+    mat.envMapIntensity = base.env * glassPreset.envMul;
+    mat.metalness = glassPreset.metal;
+    mat.iridescence = glassPreset.irid;
+    mat.roughness = glassPreset.rough;
+    mat.transparent = true;
+    mat.depthWrite = false;
+  }
+  function syncGlassUniforms() {
+    wgUniforms.uWgTop.value.setHex(glassPreset.top);
+    wgUniforms.uWgBottom.value.setHex(glassPreset.bottom);
+    wgUniforms.uWgMix.value = glassPreset.mix;
+    wgUniforms.uWgSharp.value = glassPreset.sharp;
+    for (const kind of Object.keys(mats)) applyGlassPresetToMat(mats[kind], kind);
+  }
+  function setGlassPreset(id) {
+    const found = GLASS_PRESETS.find(p => p.id === id);
+    if (!found) return glassPreset.id;
+    glassPreset = found;
+    syncGlassUniforms();
+    try { localStorage.setItem('wotanGlassV1', JSON.stringify({ preset: id })); } catch (e) { /* private mode */ }
+    return glassPreset.id;
+  }
+  syncGlassUniforms();
+
   function glassMaterial(kind) {
     if (mats[kind]) return mats[kind];
     let mat;
@@ -1774,18 +1837,33 @@ function makeWotanGlass(THREE, ensureEnv) {
       /* fresnel insulfilm: head-on you see through the tint film,
          at grazing angles the pane turns into a mirror */
       mat.onBeforeCompile = (shader) => {
-        shader.fragmentShader = shader.fragmentShader.replace(
+        Object.assign(shader.uniforms, wgUniforms);
+        shader.vertexShader = 'varying float vWgLocalY;\n' + shader.vertexShader.replace(
+          '#include <begin_vertex>',
+          '#include <begin_vertex>\n vWgLocalY = (modelMatrix * vec4(position, 1.0)).y;');
+        shader.fragmentShader = ('varying float vWgLocalY;\n'
+          + 'uniform vec3 uWgTop; uniform vec3 uWgBottom;\n'
+          + 'uniform float uWgMix; uniform float uWgSharp;\n'
+          + 'uniform float uWgYMin; uniform float uWgYMax;\n'
+          + shader.fragmentShader).replace(
           '#include <normal_fragment_maps>',
           `#include <normal_fragment_maps>
            {
              vec3 wgV = normalize(vViewPosition);
              float wgNdv = clamp(dot(normalize(normal), wgV), 0.0, 1.0);
              float wgFres = pow(1.0 - wgNdv, 3.0);
+             float wgT = smoothstep(uWgYMin, uWgYMax, vWgLocalY);
+             wgT = pow(clamp(wgT, 0.0, 1.0), uWgSharp);
+             vec3 wgGrad = mix(uWgBottom, uWgTop, wgT);
+             diffuseColor.rgb = mix(diffuseColor.rgb, wgGrad, uWgMix);
              diffuseColor.a = mix(diffuseColor.a, 0.90, wgFres * 0.55);
+             diffuseColor.a = min(diffuseColor.a
+               + uWgMix * 0.06 * (1.0 - wgT), 0.90);
              diffuseColor.rgb *= 0.90 + 0.12 * wgFres;
            }`);
       };
-      mat.customProgramCacheKey = () => 'wotan-glass-all1';
+      mat.customProgramCacheKey = () => 'wotan-glass-grad1';
+      applyGlassPresetToMat(mat, kind);
     }
     mat.userData.wotanGlassAll = kind;
     mats[kind] = mat;
@@ -2079,7 +2157,9 @@ function makeWotanGlass(THREE, ensureEnv) {
     }
     return done;
   }
-  return { scanGlass, glassMaterial, classifyValues, tagMaterial, isGlassMat, groupStats, kindFor, buildCabin };
+  return { scanGlass, glassMaterial, classifyValues, tagMaterial, isGlassMat, groupStats, kindFor, buildCabin,
+    glassPresets: GLASS_PRESETS, setGlassPreset,
+    glassPreset: () => glassPreset.id, wgUniforms };
 }
 
 const wotanGlass = makeWotanGlass(THREE, ensureEnv);
@@ -2118,7 +2198,73 @@ if (typeof wotanGlassPrevAdd === 'function') {
   };
 }
 setInterval(() => { for (const sc of wotanGlassScenes) wotanGlassScanAll(sc); }, 700);
-window.__wotanGlass = { stats: () => wotanGlassStats, rescan: () => { for (const sc of wotanGlassScenes) wotanGlassScanAll(sc); return wotanGlassStats; } };
+window.__wotanGlass = { stats: () => wotanGlassStats, rescan: () => { for (const sc of wotanGlassScenes) wotanGlassScanAll(sc); return wotanGlassStats; },
+  presets: wotanGlass.glassPresets.map(p => p.id),
+  preset: () => wotanGlass.glassPreset(),
+  setPreset: (id) => wotanGlass.setGlassPreset(id) };
+
+/* ---------- editor UI: GLASS tab (window glass material only) ---------- */
+function renderGlassPanel(body) {
+  const hex = (n) => '#' + n.toString(16).padStart(6, '0');
+  body.innerHTML = `
+  <div style="display:grid;gap:10px;padding:4px 2px">
+    <div style="font:700 12px Arial;letter-spacing:.08em">WINDOW GLASS</div>
+    <div style="font:400 11px Arial;opacity:.75">Pick a glass material. It applies live to the car on stage, every DEFAULTS car and the DOOM COLLECTION.</div>
+    <div id="grGlassPresets" style="display:grid;grid-template-columns:1fr 1fr;gap:6px"></div>
+    <div style="font:400 11px Arial;opacity:.65">Tint film over real glass: always see-through, never solid. Your pick is saved on this device.</div>
+  </div>`;
+  const grid = body.querySelector('#grGlassPresets');
+  for (const p of wotanGlass.glassPresets) {
+    const cell = document.createElement('button');
+    cell.type = 'button';
+    cell.dataset.glassPreset = p.id;
+    cell.style.cssText = 'background:#0b0f14;border:1px solid '
+      + (p.id === wotanGlass.glassPreset() ? '#39ff14' : '#2b3a4a')
+      + ';border-radius:6px;padding:5px;cursor:pointer;text-align:left';
+    const swatch = document.createElement('div');
+    swatch.style.cssText = 'height:34px;border-radius:3px;background:linear-gradient(180deg,'
+      + hex(p.top) + ' 0%,' + hex(p.bottom) + ' 100%)';
+    const label = document.createElement('div');
+    label.textContent = p.name;
+    label.style.cssText = 'font:600 10px Arial;color:#cfe3f5;margin-top:3px';
+    cell.append(swatch, label);
+    cell.addEventListener('click', () => {
+      wotanGlass.setGlassPreset(p.id);
+      renderGlassPanel(body);
+    });
+    grid.appendChild(cell);
+  }
+}
+function buildGlassEditor() {
+  const tabs = document.querySelector('.gr-tabs')
+    || document.querySelector('[data-gr-tab="visual"]')?.parentElement;
+  const body = document.getElementById('grTabBody');
+  if (!tabs || !body || document.getElementById('grGlassTabBtn')) return;
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.className = 'gr-tab-btn'; btn.id = 'grGlassTabBtn';
+  btn.textContent = 'GLASS';
+  btn.addEventListener('click', () => {
+    tabs.querySelectorAll('.gr-tab-btn').forEach(b => b.classList.toggle('is-active', b === btn));
+    renderGlassPanel(body);
+  });
+  tabs.appendChild(btn);
+  tabs.addEventListener('click', e => {
+    if (e.target !== btn) btn.classList.remove('is-active');
+  });
+  /* core re-renders the inspector body when a car finishes loading;
+     if GLASS is the active tab, put our panel back (measured: panel
+     was clobbered and preset clicks landed on nothing) */
+  new MutationObserver(() => {
+    if (btn.classList.contains('is-active')
+        && !body.querySelector('#grGlassPresets'))
+      renderGlassPanel(body);
+  }).observe(body, { childList: true });
+}
+if (document.readyState === 'loading')
+  document.addEventListener('DOMContentLoaded', buildGlassEditor);
+else buildGlassEditor();
+new MutationObserver(() => buildGlassEditor())
+  .observe(document.documentElement, { childList: true, subtree: false });
 
 function scan(scene) {
   if (!scene) return;
@@ -3107,4 +3253,4 @@ window.__wotanPlate = {
   detectPlateMount, PLATE_TYPES, drawPlateFace,
 };
 
-</script><script type="module" src="core.min.js?v=20261231plateslocal1glassall3exhaustmetal4"></script></body></html>
+</script><script type="module" src="core.min.js?v=20261231plateslocal1glassall3exhaustmetal4glasstab1"></script></body></html>
