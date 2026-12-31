@@ -1393,21 +1393,50 @@ let exhaustDone = 0;
    not the shader, so the old userData guard + mesh-done flag made
    the teal permanent. Applied materials are tracked in a WeakSet
    (never serialised into a clone). */
+/* metal4 (owner print 2026-12-31 10:37, CturiX CTX008 STILL teal after
+   metal3): measured in the REAL custom scene (DOOM COLLECTION, vault
+   binary, SKYLINE_KIT00_EXHAUST_A_0, 166 verts, 2 groups) - the custom
+   exhaust material is a core ShaderMaterial (efxRole=exhaust), NOT the
+   MeshPhysicalMaterial of the DEFAULTS/rig path. Its colour lives in
+   uniforms (uBaseColor 2dd4bf teal, uNeonTint 39ff14, uNeonAmount
+   0.32); it has no .color/.emissive, and onBeforeCompile chunk
+   replaces are no-ops on a raw fragmentShader (no #include chunks),
+   so metal3 tagged it done while the teal shader rendered untouched.
+   Fix: ShaderMaterial path - neutralise the uniforms on every rescan
+   (cap group = soot black) and patch the real fragmentShader once
+   with the same total desaturation + soot mouth, so no uniform the
+   core rewrites can ever read green again. */
 const exhaustApplied = new WeakSet();
 const exhaustOwner = new WeakMap(); /* material -> geometry uuid */
+const exhaustCap = new WeakMap(); /* material -> is tip-cap group */
+function exhaustEnforceShader(mat) {
+  const u = mat.uniforms;
+  if (!u) return;
+  const isCap = !!exhaustCap.get(mat);
+  if (u.uBaseColor && u.uBaseColor.value && u.uBaseColor.value.setRGB) {
+    if (isCap) u.uBaseColor.value.setRGB(0.015, 0.015, 0.014);
+    else u.uBaseColor.value.setRGB(0.40, 0.395, 0.385);
+  }
+  if (u.uNeonAmount) u.uNeonAmount.value = 0;
+  if (u.uNeonTint && u.uNeonTint.value && u.uNeonTint.value.setRGB)
+    u.uNeonTint.value.setRGB(0.40, 0.40, 0.40);
+  if (u.uIsGlass) u.uIsGlass.value = 0;
+  if (u.uLensMode) u.uLensMode.value = 0;
+}
 function exhaustEnforce(mat) {
+  if (mat.isShaderMaterial) { exhaustEnforceShader(mat); return; }
   if (mat.emissive && mat.emissive.setRGB) mat.emissive.setRGB(0, 0, 0);
   if ('emissiveIntensity' in mat) mat.emissiveIntensity = 0;
   if (mat.color && mat.color.setRGB) mat.color.setRGB(0.40, 0.395, 0.385);
 }
-function exhaustMaterial(mat, mesh) {
+function exhaustMaterial(mat, mesh, isCap) {
   if (!mat) return false;
   if (exhaustApplied.has(mat)) { exhaustEnforce(mat); return false; }
   if (mat.userData && mat.userData.wotanExhaust) {
     /* clone of an already-finished material: userData copied, shader
        closure stale - reset hooks so the finish applies exactly once */
     mat.onBeforeCompile = () => {};
-    mat.customProgramCacheKey = () => 'wotan-exhaust-metal3';
+    mat.customProgramCacheKey = () => 'wotan-exhaust-metal4';
   }
   const geo = mesh.geometry;
   geo.computeBoundingBox();
@@ -1427,6 +1456,51 @@ function exhaustMaterial(mat, mesh) {
   const tip = tipSign > 0 ? bb.max.getComponent(axis)
                           : bb.min.getComponent(axis);
   const len = Math.max(size.getComponent(axis), 0.05);
+  if (mat.isShaderMaterial) {
+    exhaustCap.set(mat, !!isCap);
+    exhaustEnforceShader(mat);
+    if (typeof mat.fragmentShader === 'string'
+        && !mat.fragmentShader.includes('wotan-exhaust-metal4')
+        && mat.fragmentShader.includes('vLocalPos')
+        && mat.fragmentShader.includes('vLocalNrm')
+        && mat.fragmentShader.includes('gl_FragColor = vec4(clamp(col,')) {
+      mat.fragmentShader = '/* wotan-exhaust-metal4 */\n'
+        + 'uniform float uExhTip;\nuniform float uExhLen;\n'
+        + 'uniform int uExhAxis;\nuniform float uExhSign;\n'
+        + mat.fragmentShader.replace(
+          'gl_FragColor = vec4(clamp(col,',
+          `{ /* exhaust metal4: neutral steel, soot mouth, never green */
+        float exhAlong = uExhAxis == 2 ? vLocalPos.z
+                       : (uExhAxis == 0 ? vLocalPos.x : vLocalPos.y);
+        float exhTipDist = (uExhTip - exhAlong) * uExhSign;
+        float exhAxialNrm = uExhAxis == 2 ? vLocalNrm.z
+                          : (uExhAxis == 0 ? vLocalNrm.x : vLocalNrm.y);
+        float exhCapF = smoothstep(0.62, 0.88, abs(exhAxialNrm))
+                      * (1.0 - smoothstep(0.010, 0.11, exhTipDist));
+        float exhSoot = gl_FrontFacing ? exhCapF : 1.0;
+        float exhGrain = fract(sin(dot(floor(vLocalPos * 620.0),
+          vec3(12.9898, 78.233, 37.719))) * 43758.5453);
+        col *= 0.90 + exhGrain * 0.18;
+        float exhLuma = dot(col, vec3(0.299, 0.587, 0.114));
+        col = vec3(exhLuma) * vec3(1.02, 1.0, 0.97);
+        col *= mix(1.0, 0.02, exhSoot);
+      }
+      gl_FragColor = vec4(clamp(col,`);
+    }
+    if (mat.uniforms) {
+      mat.uniforms.uExhTip = { value: tip };
+      mat.uniforms.uExhLen = { value: len };
+      mat.uniforms.uExhAxis = { value: axis };
+      mat.uniforms.uExhSign = { value: tipSign };
+    }
+    mat.side = THREE.DoubleSide;
+    mat.customProgramCacheKey = () => 'wotan-exhaust-metal4';
+    mat.userData.wotanExhaust = true;
+    exhaustApplied.add(mat);
+    exhaustOwner.set(mat, mesh.geometry.uuid);
+    mat.needsUpdate = true;
+    return true;
+  }
   mat.metalness = 0.90;
   mat.roughness = 0.42;
   if ('clearcoat' in mat) mat.clearcoat = 0.15;
@@ -1533,7 +1607,7 @@ function exhaustMaterial(mat, mesh) {
       }`);
     shader.fragmentShader = 'float vExhRough;\nfloat vExhSoot;\n' + shader.fragmentShader;
   };
-  mat.customProgramCacheKey = () => 'wotan-exhaust-metal3';
+  mat.customProgramCacheKey = () => 'wotan-exhaust-metal4';
   mat.userData.wotanExhaust = true;
   exhaustApplied.add(mat);
   exhaustOwner.set(mat, mesh.geometry.uuid);
@@ -1549,6 +1623,39 @@ function exhaustScan(scene) {
     if (!o.geometry || !o.geometry.attributes.position) return;
     const isArr = Array.isArray(o.material);
     const mats = isArr ? o.material.slice() : [o.material];
+    /* tip-cap group (thin slice at the pipe tip) gets soot black;
+       every other exhaust group gets neutral steel */
+    const caps = mats.map(() => false);
+    try {
+      const geo = o.geometry, pos = geo.attributes.position;
+      geo.computeBoundingBox();
+      const bb = geo.boundingBox;
+      const ctr = bb.getCenter(new THREE.Vector3());
+      const ac = [Math.abs(ctr.x), Math.abs(ctr.y), Math.abs(ctr.z)];
+      const axis = ac[2] >= ac[0] && ac[2] >= ac[1] ? 2
+        : (ac[0] >= ac[1] ? 0 : 1);
+      const sign = ctr.getComponent(axis) >= 0 ? 1 : -1;
+      const tipV = sign > 0 ? bb.max.getComponent(axis)
+                            : bb.min.getComponent(axis);
+      const lenV = Math.max(bb.max.getComponent(axis)
+        - bb.min.getComponent(axis), 0.05);
+      for (const g of (geo.groups || [])) {
+        if (g.materialIndex == null || caps[g.materialIndex]) continue;
+        let mn = Infinity, mx = -Infinity;
+        const idx = geo.index;
+        for (let i = g.start; i < g.start + g.count; i++) {
+          const vi = idx ? idx.getX(i) : i;
+          const v = axis === 2 ? pos.getZ(vi)
+            : (axis === 0 ? pos.getX(vi) : pos.getY(vi));
+          if (v < mn) mn = v;
+          if (v > mx) mx = v;
+        }
+        const centreDist = (tipV - (mn + mx) / 2) * sign;
+        if ((mx - mn) < lenV * 0.40 && centreDist < lenV * 0.25)
+          caps[g.materialIndex] = true;
+      }
+      if (mats.length < 2) caps[0] = false;
+    } catch (e) { /* cosmetic */ }
     let touched = false, swapped = false;
     for (let i = 0; i < mats.length; i++) {
       let m = mats[i];
@@ -1560,7 +1667,7 @@ function exhaustScan(scene) {
              clone so this mesh gets its own tip/len uniforms */
           m = m.clone(); mats[i] = m; swapped = true;
         }
-        if (exhaustMaterial(m, o)) touched = true;
+        if (exhaustMaterial(m, o, caps[i])) touched = true;
       } catch (e) { /* cosmetic: never break the car */ }
     }
     if (swapped) o.material = isArr ? mats : mats[0];
@@ -3000,4 +3107,4 @@ window.__wotanPlate = {
   detectPlateMount, PLATE_TYPES, drawPlateFace,
 };
 
-</script><script type="module" src="core.min.js?v=20261231plateslocal1glassall3exhaustmetal3"></script></body></html>
+</script><script type="module" src="core.min.js?v=20261231plateslocal1glassall3exhaustmetal4"></script></body></html>
