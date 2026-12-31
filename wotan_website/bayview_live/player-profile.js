@@ -6358,7 +6358,7 @@
     event.preventDefault();
     event.stopPropagation();
     event.stopImmediatePropagation();
-    window.WotanBayviewProfilePopup.open(trigger.getAttribute('data-player-profile') || '');
+    window.WotanBayviewProfilePopup.open(trigger.getAttribute('data-player-profile') || '', trigger.getAttribute('data-profile-tab-target') ? { tab: trigger.getAttribute('data-profile-tab-target') } : undefined);
   }, true);
 
   const prefetchOnIntent = ev => {
