@@ -5641,7 +5641,7 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
       const rerenderMainWins = () => { if (state.data) { renderPodium(); renderRankingViews(); } };
       refreshSoulMainWins(rerenderMainWins);
       window.setInterval(() => refreshSoulMainWins(rerenderMainWins), 5 * 60 * 1000);
-      createLiveFeedClient(
+      const liveFeedClient = createLiveFeedClient(
         (rawPayload, source, timerPayload, serverNowMs) => {
           if (timerPayload && timerPayload.source === 'live-quick' &&
               Number.isFinite(Number(serverNowMs)) && Number(serverNowMs) > 0) {
@@ -5679,6 +5679,15 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
         }
       );
   
+      // F5 REFRESH LIVE: real refresher, no page reload.
+      window.__wotanRefreshLive = () => {
+        if (liveFeedClient && typeof liveFeedClient.refresh === 'function') liveFeedClient.refresh();
+        refreshExcommunicadoRules();
+        refreshSkullRanking();
+        refreshStreakRanking();
+        refreshCarRanking();
+        refreshSoulMainWins(rerenderMainWins);
+      };
       setInterval(updateRaceTimers, 250);
       renderAllDataViews();
       fetchClaimedProfiles();

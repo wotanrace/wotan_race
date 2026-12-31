@@ -1011,6 +1011,8 @@
     }
   }
 
+  // F5 REFRESH LIVE: real refresher, no page reload.
+  window.__wotanRefreshLive = () => refresh(true);
   refresh();
   setInterval(refresh, 60000);
 

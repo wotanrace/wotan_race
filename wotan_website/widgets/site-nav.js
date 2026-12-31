@@ -158,6 +158,66 @@
           display: inline-flex !important;
         }
       }
+      .top-nav .wotan-fkeys-hint {
+        flex: 0 0 auto;
+        margin-left: 8px;
+        padding: 4px 8px;
+        border: 1px solid rgba(255, 255, 255, 0.22);
+        border-radius: 999px;
+        background: transparent;
+        color: rgba(255, 255, 255, 0.72);
+        font: inherit;
+        font-size: 10px;
+        letter-spacing: 0.08em;
+        white-space: nowrap;
+        cursor: pointer;
+      }
+      .top-nav .wotan-fkeys-hint:hover { color: #ffffff; border-color: rgba(255, 255, 255, 0.5); }
+      .wotan-fkeys-overlay {
+        position: fixed;
+        inset: 0;
+        z-index: 2147483600;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(0, 0, 0, 0.72);
+      }
+      .wotan-fkeys-overlay[hidden] { display: none !important; }
+      .wotan-fkeys-panel {
+        width: min(360px, calc(100vw - 32px));
+        max-height: calc(100vh - 32px);
+        overflow: auto;
+        padding: 20px 22px;
+        border: 1px solid rgba(57, 255, 20, 0.45);
+        border-radius: 14px;
+        background: rgba(10, 12, 16, 0.97);
+        color: #f2f2f2;
+        box-shadow: 0 18px 50px rgba(0, 0, 0, 0.65);
+        font-family: inherit;
+      }
+      .wotan-fkeys-title { font-size: 16px; letter-spacing: 0.22em; margin-bottom: 14px; }
+      .wotan-fkeys-row {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        padding: 5px 0;
+        font-size: 12px;
+        letter-spacing: 0.12em;
+      }
+      .wotan-fkeys-row kbd {
+        min-width: 38px;
+        padding: 2px 6px;
+        border: 1px solid rgba(255, 255, 255, 0.3);
+        border-bottom-width: 2px;
+        border-radius: 6px;
+        text-align: center;
+        font: inherit;
+        color: #9dff8c;
+      }
+      .wotan-fkeys-foot { margin-top: 14px; font-size: 10px; letter-spacing: 0.16em; color: rgba(255, 255, 255, 0.55); }
+      @media (max-width: 768px) {
+        .top-nav .wotan-fkeys-hint { display: none !important; }
+      }
     `;
     (document.head || document.documentElement).appendChild(style);
   }
@@ -259,6 +319,7 @@
           <button type="button" id="navMobileClose" class="nav-mobile-close" aria-label="Close menu"><span class="nav-close-icon" aria-hidden="true">×</span></button>
           ${itemsAfterPortal.map(renderItemHtml).join('')}
         </div>
+        ${fkeysIsEmbed() ? '' : '<button type="button" class="wotan-fkeys-hint" aria-label="Keyboard shortcuts">F12 · SHORTCUTS</button>'}
         <div id="navAuthSlot" class="nav-auth-slot"></div>
       </nav>
       <div class="wotan-nav-spacer" aria-hidden="true"></div>
@@ -473,6 +534,231 @@
     }, 30000);
   }
 
+  // ===== F1-F12 shortcuts (20261230fkeys1) =====
+  const FKEYS_INTENT_KEY = 'wotan_fkeys_intent_v1';
+  const FKEYS_LABELS = [
+    ['F1', 'PROFILE'], ['F2', 'GARAGE'], ['F3', 'FIND RACER'], ['F4', 'FRIENDS'],
+    ['F5', 'REFRESH LIVE'], ['F6', 'BAYVIEW LIVE'], ['F7', 'SCOREBOARD'],
+    ['F8', 'EVENTS'], ['F9', 'DOOM'], ['F10', 'CEMETERY / ALTAR'],
+    ['F11', 'FULLSCREEN'], ['F12', 'SHORTCUTS']
+  ];
+
+  function fkeysPath() {
+    return String(window.location.pathname || '/').toLowerCase();
+  }
+  function fkeysIsEmbed() {
+    try {
+      if (window.parent !== window) return true;
+    } catch (_) { return true; }
+    return /[?&]embed=1(?:&|$)/.test(String(window.location.search || ''));
+  }
+  function fkeysIs3D() {
+    if (/^\/(garage|cemetery|continental|editor)(?:\/|$)/.test(fkeysPath())) return true;
+    if (document.body && document.body.classList &&
+        (document.body.classList.contains('garage-page') || document.body.classList.contains('cemetery-page'))) return true;
+    if (document.documentElement && document.documentElement.classList &&
+        document.documentElement.classList.contains('altar-mode')) return true;
+    return fkeysIsEmbed();
+  }
+  function fkeysIsHome() {
+    const p = fkeysPath();
+    return p === '/' || /^\/bayview_live(?:\/index\.html)?\/?$/.test(p);
+  }
+  function fkeysIsProfile() {
+    return /^\/profile(?:\/index\.html)?\/?$/.test(fkeysPath());
+  }
+  function fkeysLoggedIn() {
+    return Boolean(readSession());
+  }
+  function fkeysGo(path) {
+    window.location.href = path;
+  }
+  function fkeysSetIntent(intent) {
+    try { sessionStorage.setItem(FKEYS_INTENT_KEY, intent); } catch (_) {}
+  }
+  function fkeysPoll(fn, timeoutMs) {
+    const started = Date.now();
+    const tick = () => {
+      if (fn()) return;
+      if (Date.now() - started < (timeoutMs || 6000)) setTimeout(tick, 120);
+    };
+    tick();
+  }
+  function fkeysFocusSearch() {
+    const input = document.getElementById('bvSearchInput');
+    if (!input) return false;
+    if (input.scrollIntoView) input.scrollIntoView({ block: 'center' });
+    input.focus();
+    if (input.select) input.select();
+    return true;
+  }
+  function fkeysShowRanking() {
+    const card = document.getElementById('bvRankingCard');
+    if (!card) return false;
+    const toggle = document.getElementById('bvRankingCollapseToggle');
+    if (toggle && toggle.getAttribute('aria-expanded') === 'false') toggle.click();
+    if (card.scrollIntoView) card.scrollIntoView({ block: 'start' });
+    return true;
+  }
+  function fkeysOpenLogin(message) {
+    if (window.WotanApp && typeof window.WotanApp.openAuthModal === 'function') {
+      window.WotanApp.openAuthModal(null, message, { mode: 'login' });
+      return true;
+    }
+    return false;
+  }
+  function fkeysRequireLogin(message) {
+    if (fkeysOpenLogin(message)) return;
+    fkeysSetIntent('login');
+    fkeysGo('/bayview_live/');
+  }
+  function fkeysConsumeIntent() {
+    let intent = null;
+    try {
+      intent = sessionStorage.getItem(FKEYS_INTENT_KEY);
+      if (intent) sessionStorage.removeItem(FKEYS_INTENT_KEY);
+    } catch (_) {}
+    if (!intent) return;
+    if (intent === 'search') fkeysPoll(fkeysFocusSearch);
+    else if (intent === 'ranking') fkeysPoll(fkeysShowRanking);
+    else if (intent === 'login') {
+      fkeysPoll(() => fkeysOpenLogin('Sign in to Wotan Race.'));
+    }
+  }
+  function fkeysEnsureOverlay() {
+    let overlay = document.getElementById('wotanFKeysOverlay');
+    if (overlay) return overlay;
+    overlay = document.createElement('div');
+    overlay.id = 'wotanFKeysOverlay';
+    overlay.className = 'wotan-fkeys-overlay';
+    overlay.hidden = true;
+    const rows = FKEYS_LABELS.map(pair =>
+      '<div class="wotan-fkeys-row"><kbd>' + pair[0] + '</kbd><span>' + pair[1] + '</span></div>').join('');
+    overlay.innerHTML =
+      '<div class="wotan-fkeys-panel" role="dialog" aria-modal="true" aria-label="Keyboard shortcuts">' +
+      '<div class="wotan-fkeys-title">SHORTCUTS</div>' + rows +
+      '<div class="wotan-fkeys-foot">ESC OR F12 TO CLOSE</div></div>';
+    overlay.addEventListener('click', event => {
+      if (event.target === overlay) fkeysCloseOverlay();
+    });
+    document.body.appendChild(overlay);
+    return overlay;
+  }
+  function fkeysOverlayOpen() {
+    const overlay = document.getElementById('wotanFKeysOverlay');
+    return Boolean(overlay && !overlay.hidden);
+  }
+  function fkeysCloseOverlay() {
+    const overlay = document.getElementById('wotanFKeysOverlay');
+    if (overlay) overlay.hidden = true;
+  }
+  function fkeysToggleOverlay() {
+    const overlay = fkeysEnsureOverlay();
+    overlay.hidden = !overlay.hidden;
+  }
+  function fkeysToggleFullscreen() {
+    try {
+      let result = null;
+      if (document.fullscreenElement) {
+        result = document.exitFullscreen && document.exitFullscreen();
+      } else if (document.documentElement && document.documentElement.requestFullscreen) {
+        result = document.documentElement.requestFullscreen();
+      }
+      if (result && typeof result.catch === 'function') result.catch(() => {});
+    } catch (_) {}
+  }
+  function fkeysIsTyping(event) {
+    const check = el => {
+      if (!el || el === document.body) return false;
+      if (el.closest) {
+        return Boolean(el.closest('input, textarea, select, [contenteditable]:not([contenteditable="false"]), [role="textbox"]'));
+      }
+      const tag = String(el.tagName || '').toUpperCase();
+      return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable === true;
+    };
+    return check(event.target) || check(document.activeElement);
+  }
+  function fkeysHandle(event) {
+    const key = String(event.key || '');
+    if (key === 'Escape') {
+      if (!fkeysOverlayOpen()) return;
+      event.preventDefault();
+      event.stopPropagation();
+      fkeysCloseOverlay();
+      return;
+    }
+    if (!/^F(?:[1-9]|1[0-2])$/.test(key)) return;
+    if (event.repeat || event.ctrlKey || event.altKey || event.metaKey) return;
+    if (fkeysIsTyping(event)) return;
+    if (fkeysIs3D() && key !== 'F11' && key !== 'F12') return;
+    event.preventDefault();
+    event.stopPropagation();
+    const loggedIn = fkeysLoggedIn();
+    switch (key) {
+      case 'F1':
+        if (loggedIn) fkeysGo('/profile/');
+        else fkeysRequireLogin('Sign in to open your profile.');
+        break;
+      case 'F2':
+        if (loggedIn) fkeysGo('/garage/');
+        else fkeysRequireLogin('Sign in to open the garage.');
+        break;
+      case 'F3':
+        if (fkeysIsHome()) fkeysPoll(fkeysFocusSearch, 2000);
+        else { fkeysSetIntent('search'); fkeysGo('/bayview_live/'); }
+        break;
+      case 'F4':
+        if (!loggedIn) { fkeysRequireLogin('Sign in to open your friends.'); break; }
+        if (fkeysIsProfile()) {
+          const tab = document.querySelector('[data-prof-tab="friends"]');
+          if (tab) tab.click();
+          else window.location.hash = 'friends';
+        } else fkeysGo('/profile/#friends');
+        break;
+      case 'F5':
+        if (typeof window.__wotanRefreshLive === 'function') {
+          try {
+            const result = window.__wotanRefreshLive();
+            if (result && typeof result.catch === 'function') result.catch(() => {});
+          } catch (_) {}
+        }
+        break;
+      case 'F6':
+        fkeysGo('/bayview_live/');
+        break;
+      case 'F7':
+        if (fkeysIsHome()) fkeysPoll(fkeysShowRanking, 2000);
+        else { fkeysSetIntent('ranking'); fkeysGo('/bayview_live/'); }
+        break;
+      case 'F8':
+        fkeysGo('/events/');
+        break;
+      case 'F9':
+        fkeysGo('/doom/');
+        break;
+      case 'F10':
+        if (loggedIn) fkeysGo('/cemetery/?altar=1');
+        else fkeysRequireLogin('Sign in to enter the cemetery.');
+        break;
+      case 'F11':
+        fkeysToggleFullscreen();
+        break;
+      case 'F12':
+        fkeysToggleOverlay();
+        break;
+    }
+  }
+  function initFKeys() {
+    if (window.__wotanFKeysBound) return;
+    window.__wotanFKeysBound = true;
+    window.addEventListener('keydown', fkeysHandle, true);
+    document.addEventListener('click', event => {
+      const hint = event.target && event.target.closest ? event.target.closest('.wotan-fkeys-hint') : null;
+      if (hint) fkeysToggleOverlay();
+    });
+    fkeysConsumeIntent();
+  }
+
   function mount(target, activeKey, root) {
     const el = typeof target === 'string' ? document.getElementById(target) : target;
     if (!el) return;
@@ -530,6 +816,7 @@
   }
 
   function initNavHooks() {
+    initFKeys();
     const s = readSession();
     if (s && s.user) markAdminOptOutIfOwner(s.user);
     startPageTracker();
