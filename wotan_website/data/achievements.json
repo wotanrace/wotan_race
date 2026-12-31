@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T23:44:03.891918+00:00",
+  "updatedAt": "2026-12-31T23:54:27.147563+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -14070,6 +14070,12 @@
         },
         "uicideboys": {
           "nickname": "UICIDEBOYS"
+        },
+        "toninot": {
+          "nickname": "ToninoT"
+        },
+        "vinishko": {
+          "nickname": "VINISHKO"
         }
       }
     },
@@ -20496,6 +20502,27 @@
         },
         "xogador_caro": {
           "nickname": "xogador_caro"
+        },
+        "aefafacdaca": {
+          "nickname": "aefafacdaca"
+        },
+        "armandobalta_62": {
+          "nickname": "Armandobalta_62"
+        },
+        "comexota9223": {
+          "nickname": "comexota9223"
+        },
+        "driver-tj": {
+          "nickname": "DRIVER-tj"
+        },
+        "lagrinta_29": {
+          "nickname": "lagrinta_29"
+        },
+        "metaking": {
+          "nickname": "Metaking"
+        },
+        "okanaki": {
+          "nickname": "OkanAKI"
         }
       }
     },
