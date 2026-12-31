@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T16:23:09.355800+00:00",
+  "updatedAt": "2026-12-31T16:33:49.597084+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -14004,7 +14004,14 @@
       "bgImageKey": "",
       "frameImage": "",
       "frameImageKey": "",
-      "players": {}
+      "players": {
+        "jrz34": {
+          "nickname": "Jrz34"
+        },
+        "stevevan": {
+          "nickname": "SteveVan"
+        }
+      }
     },
     {
       "id": "battle_world_conqueror",
@@ -18855,6 +18862,27 @@
         },
         "td9669": {
           "nickname": "TD9669"
+        },
+        "control_yt": {
+          "nickname": "Control_YT"
+        },
+        "jaka1157": {
+          "nickname": "jaka1157"
+        },
+        "kerem88": {
+          "nickname": "Kerem88"
+        },
+        "leziore": {
+          "nickname": "LEZIORE"
+        },
+        "mastiicx": {
+          "nickname": "MasTiicX"
+        },
+        "mazafaker666": {
+          "nickname": "Mazafaker666"
+        },
+        "monster_tom": {
+          "nickname": "Monster_tom"
         }
       }
     },
