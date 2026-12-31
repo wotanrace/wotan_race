@@ -3339,7 +3339,7 @@
             const lockDate = locked ? String(ent.nextChangeAt || new Date(nextMs).toISOString()).slice(0, 16).replace('T', ' ') + ' UTC' : '';
             const modelTxt = isCustom ? (ent.carLabel || ent.carId) : 'Wotan Hummer H2';
             const plateTxt = isCustom ? (ent.plate || ent.carId) : 'WOTAN';
-            const href = isCustom ? (ent.presetSlug ? `${linkBase}garage/?v=20261230lights5&car=${encodeURIComponent(ent.presetSlug)}` : `${linkBase}garage/?v=20261230lights5&driver=${encodeURIComponent(nick)}&slot=${slotKey}`) : `${linkBase}garage/?v=20261230lights5&car=hummer`;
+            const href = isCustom ? (ent.presetSlug ? `${linkBase}garage/?v=20261230lampglass1&car=${encodeURIComponent(ent.presetSlug)}` : `${linkBase}garage/?v=20261230lampglass1&driver=${encodeURIComponent(nick)}&slot=${slotKey}`) : `${linkBase}garage/?v=20261230lampglass1&car=hummer`;
             const fb = fbSlot === slotKey && fbText ? `<div class="bv-gr-fb ${fbType === 'err' ? 'is-err' : 'is-ok'}">${escapeHtml(fbText)}</div>` : '';
             return `<article class="bv-gr-slot-card${isCustom ? ' is-custom' : ' is-default'}">
               <div class="bv-gr-slot-media"><img src="${escapeHtml(root)}assets/wotan_hummer.png" alt="${escapeHtml(modelTxt)}"><span class="bv-gr-slot-kicker">${title}</span><span class="bv-gr-slot-src${isCustom ? ' is-live' : ''}">${isCustom ? escapeHtml(String(ent.source || 'SITE').replace(/_/g, ' ')) : 'DEFAULT'}</span></div>
@@ -3686,7 +3686,7 @@
               const lockDate = locked ? String(ent.nextChangeAt || new Date(nextMs).toISOString()).slice(0, 16).replace('T', ' ') + ' UTC' : '';
               const modelTxt = isCustom ? (ent.carLabel || ent.carId) : 'Wotan Hummer H2';
               const plateTxt = isCustom ? (ent.plate || ent.carId) : 'WOTAN';
-              const href = isCustom ? (ent.presetSlug ? `${linkBase}garage/?v=20261230lights5&car=${encodeURIComponent(ent.presetSlug)}` : `${linkBase}garage/?v=20261230lights5&driver=${encodeURIComponent(nick)}&slot=${slotKey}`) : `${linkBase}garage/?v=20261230lights5&car=hummer`;
+              const href = isCustom ? (ent.presetSlug ? `${linkBase}garage/?v=20261230lampglass1&car=${encodeURIComponent(ent.presetSlug)}` : `${linkBase}garage/?v=20261230lampglass1&driver=${encodeURIComponent(nick)}&slot=${slotKey}`) : `${linkBase}garage/?v=20261230lampglass1&car=hummer`;
               const fb = fbSlot === slotKey && fbText ? `<div class="bv-gr-fb ${fbType === 'err' ? 'is-err' : 'is-ok'}">${escapeHtml(fbText)}</div>` : '';
               return `<article class="bv-gr-slot-card${isCustom ? ' is-custom' : ' is-default'}">
                 <div class="bv-gr-slot-media"><img src="${escapeHtml(root)}assets/wotan_hummer.png" alt="${escapeHtml(modelTxt)}"><span class="bv-gr-slot-kicker">${title}</span><span class="bv-gr-slot-src${isCustom ? ' is-live' : ''}">${isCustom ? escapeHtml(String(ent.source || 'SITE').replace(/_/g, ' ')) : 'DEFAULT'}</span></div>

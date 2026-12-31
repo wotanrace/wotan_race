@@ -206,233 +206,593 @@ document.write('<link rel="stylesheet" href="../bayview_live/page.style.v2026120
    already tracks the visit. Load it everywhere except embed/clean/car. */
 (function(){try{var p=new URLSearchParams(location.search);
 if(p.get('embed')==='1'&&p.get('clean')==='1'&&p.has('car'))return;}catch(e){}
-document.write('<script src="../widgets/site-nav.js?v=20261230fkeys1"><\/script>');})();</script><script type="module">
-/* WOTAN RACE lens shader (front/headlight) - owner order 2026-12-30 21:51.
-   W2c corrected hook (fixes W2b-proven defects: lightsOn gate, strict
-   classify incl. metalness/roughness, fail-safe wrapper).
-   Loaded BEFORE core.min.js in garage/index.html. Same importmap 'three'
-   instance as the core. ES module namespaces are immutable, so the hook is
-   Material.prototype.setValues (called at the end of every material
-   constructor).
+document.write('<script src="../widgets/site-nav.js?v=20261224seq1"><\/script>');})();</script><script type="module">
+/* WOTAN RACE lamp assembly rebuild - owner order 2026-12-30 23:32.
+   Scope: HEADLIGHTS / TAILLIGHTS ONLY. Car body, paint and textures are
+   never touched: this module only replaces materials on meshes the core
+   itself classified as lamps (CarEfx uLensMode 1/2/3, or the exact
+   solid-fallback signatures), plus lamp-named GLB meshes, and adds a
+   generated interior assembly inside each lamp's own bounding box.
 
-   HONEST COVERAGE - this hook ONLY catches the solid fallback signature
-   (color 0x9fb4c4 / emissiveIntensity 0.85 / metalness 0.55 / roughness
-   0.16): BIN headlight without decoded texture or with carefx OFF, and
-   (pre-W1 core) the GLB name-regex path. It deliberately does NOT touch
-   the CarEfx ShaderMaterial (uniforms.uLensMode 1/3, texture + carefx ON):
-   that path already segments projector/DRL/amber and carries its own
-   view-dependent flare clamped at 0.93 - stacking this hook's hot core on
-   top would blow past the owner's SUAVE ceiling. With the W1 core patch
-   integrated, every carefx-ON headlight goes through uLensMode, so this
-   hook becomes a no-op except on the carefx-OFF fallback.
-   No new pass, no new mesh, no texture: one onBeforeCompile chunk on the
-   existing material. Draw calls unchanged. */
+   Why the old lamps read as painted blocks: every lamp run of the
+   original geometry (outer HEADLIGHTGLASS shell, housing, reflector,
+   HEADLIGHT emitter surface) was given the same opaque emissive lens
+   shader, so the real layered geometry was hidden behind one flat
+   textured surface. This rebuild restores the layers:
+     outer shell group  -> solid physical glass (transmission +
+                           refraction on desktop, fresnel-transparent
+                           on mobile: no transmission pass there)
+     middle groups      -> chrome reflector / dark housing (real
+                           geometry, kept, re-materialled only)
+     deepest group      -> dark emitter back plate (texture, when the
+                           asset has one, becomes emissive detail only,
+                           never a white/red painted surface)
+     generated interior -> housing tub, fluted reflector bowls, twin
+                           projectors with visible LED emitters, DRL
+                           strip, amber turn segment (front); LED
+                           rings + light bar + amber/reverse segments
+                           (rear), fitted per lamp from its bbox.
+   Paint materials (uLensMode 0) are never classified, never scanned
+   for replacement, and scene.environment is never modified: the lamp
+   materials carry their own small PMREM studio env so the glass and
+   chrome reflect even if the core env changes.
+   Loaded BEFORE core.min.js; same importmap 'three' instance. */
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-/* Rear reuse (S2 scope): taillight signature is color 0x7d0d10 /
-   emissive 0xa30d0d / emissiveIntensity 0.85 on both paths.
-   Kept OFF here so the rear front owns its integration. */
-const APPLY_REAR = true;
+const MOBILE = (() => {
+  try {
+    return (window.matchMedia && window.matchMedia('(pointer: coarse)').matches)
+      || window.innerWidth < 820
+      || (navigator.deviceMemory && navigator.deviceMemory <= 4);
+  } catch (e) { return false; }
+})();
 
-const FRAG_HEAD = /* glsl */`
-uniform vec3 uLensHot;
-uniform vec3 uLensRim;
-`;
-const FRAG_BODY = /* glsl */`
-{
-  vec3 lensN = normalize( vNormal );
-  vec3 lensV = normalize( vViewPosition );
-  float ndv = clamp( dot( lensN, lensV ), 0.0, 1.0 );
-  float fres = pow( 1.0 - ndv, 3.0 );
-  float core = pow( ndv, 6.0 );
-  /* lightsOn gate derived from the material's own emission BEFORE this
-     chunk modulates it: totalEmissiveRadiance == emissive *
-     emissiveIntensity here, and the core's LIGHTS OFF toggle sets
-     emissiveIntensity = 0, so lensOn is exactly 0 when off (hot core and
-     rim included) and 1 at the stock 0.85 intensity. The glass surface
-     itself still shades/reflects via PBR - it just emits nothing. */
-  float lensOn = smoothstep( 0.02, 0.35, length( totalEmissiveRadiance ) );
-  /* concentric fresnel-lens rings following the lens curvature:
-     scale-free (no UV / local-origin assumption), reads as the
-     radial fluted structure of the real NFSU2 lens */
-  float rings = 0.5 + 0.5 * sin( ndv * 46.0 );
-  float flutes = 0.5 + 0.5 * sin( lensN.x * 90.0 );
-  float structure = 0.62 + 0.38 * rings * ndv + 0.12 * flutes * ndv;
-  /* dark outer rim -> lit structure -> hot nucleus, all gated by lensOn */
-  totalEmissiveRadiance *= structure * ( 0.42 + 0.62 * core );
-  /* small hot nucleus: crosses bloom head-on only, soft side falloff */
-  totalEmissiveRadiance += uLensHot * ( pow( ndv, 10.0 ) * 1.05 ) * lensOn;
-  /* glass layer: prism striations + fresnel edge + specular streak,
-     gated so LIGHTS OFF still emits ~0 at every angle */
-  float prism = sin( dot( lensN.xy, vec2( 140.0, 110.0 ) )
-    + sin( dot( lensN.zy, vec2( 90.0, 160.0 ) ) ) * 1.4 );
-  totalEmissiveRadiance *= 1.0 + 0.05 * prism * ndv;
-  totalEmissiveRadiance += uLensRim * fres * 0.55 * lensOn
-    + vec3( 0.85, 0.90, 0.98 ) * pow( fres, 2.0 ) * 0.18 * lensOn;
+/* ---------- material tagging (core classification, read-only) ---------- */
+let taggedCount = 0;
+const taggedMats = new Set();
+function tagMaterial(mat, mode, map) {
+  if (!mat || !mat.userData || mat.userData.wotanLamp) return;
+  mat.userData.wotanLamp = { mode, map: map || null };
+  taggedMats.add(mat);
+  taggedCount++;
 }
-`;
-
-/* W4e tailBox spatial fallback (GLB S2000/PEUGOT106, no UV/texture):
-   elliptical core + rings + dark rim + amber top-outer + clear
-   bottom-inner sectors + micro-prism, lamp-local coords from the
-   geometry bbox the core stashes in userData.tailBox (mesh spans
-   both lamps, |x| mirrors). Mapped variant: the model's own texel
-   decides the function colours. Additive terms gated by tailOn
-   (same derivation as lensOn) so LIGHTS OFF emits 0. */
-const FRAG_TAIL_SPATIAL = /* glsl */`
-{
-  float tailOn = smoothstep( 0.02, 0.35, length( totalEmissiveRadiance ) );
-  vec3 tailV = normalize( vViewPosition );
-  float tailNdv = clamp( dot( normal, tailV ), 0.0, 1.0 );
-  float tailFres = pow( 1.0 - tailNdv, 3.0 );
-  float tailCore = pow( tailNdv, 6.0 );
-  float tailU = abs( vTailPos.x ) / max( uTailBox.y, 1e-4 );
-  float tailW = clamp( ( vTailPos.y - uTailBox.z )
-    / max( uTailBox.w - uTailBox.z, 1e-4 ), 0.0, 1.0 );
-  vec2 tailLp = vec2( ( tailU - 0.62 ) * 1.9, ( tailW - 0.50 ) * 1.6 );
-  float tailD = length( tailLp );
-  float tailRings = 0.5 + 0.5 * sin( tailD * 34.0 );
-  float tailStruct = 0.62 + 0.38 * tailRings * smoothstep( 1.05, 0.25, tailD );
-  float tailRim = smoothstep( 0.78, 1.12, tailD );
-  float tailView = 0.34 + 0.66 * pow( tailNdv, 2.0 );
-  float tailPrism = sin( dot( vTailPos.xy, vec2( 190.0, 150.0 ) )
-    + sin( dot( vTailPos.zy, vec2( 140.0, 210.0 ) ) ) * 1.7 );
-  vec3 tailFn = vec3( 1.0, 0.10, 0.06 );
-  float tailAmber = smoothstep( 0.66, 0.86, tailW )
-    * smoothstep( 0.42, 0.66, tailU ) * ( 1.0 - tailRim );
-  float tailClear = smoothstep( 0.34, 0.14, tailW )
-    * smoothstep( 0.62, 0.34, tailU ) * ( 1.0 - tailRim );
-  tailFn = mix( tailFn, vec3( 1.0, 0.42, 0.05 ), tailAmber * 0.90 );
-  tailFn = mix( tailFn, vec3( 0.82, 0.88, 0.94 ), tailClear * 0.85 );
-  /* housing mask: lit lens inset in the piece, dark smoked housing
-     outside (centre garnish/margins never glow red) */
-  vec2 tailQ = tailLp * vec2( 1.35, 1.30 );
-  float tailSE = pow( pow( abs( tailQ.x ), 4.0 )
-    + pow( abs( tailQ.y ), 4.0 ), 0.25 );
-  float tailMask = smoothstep( 1.02, 0.86, tailSE );
-  totalEmissiveRadiance *= tailStruct * tailView * 1.22 * tailMask
-    * ( 1.0 - 0.55 * tailRim ) * ( 1.0 + 0.05 * tailPrism );
-  totalEmissiveRadiance.r *= 1.0 - 0.70 * tailClear;
-  totalEmissiveRadiance += ( tailFn * ( tailAmber * 0.42 + tailClear * 0.36 )
-      * tailView * ( 1.0 - 0.55 * tailRim ) * tailMask
-    + tailFn * pow( tailNdv, 8.0 ) * 0.55
-      * smoothstep( 0.95, 0.20, tailD ) * tailMask
-    + vec3( 0.45, 0.05, 0.05 ) * tailFres * 0.45
-    + vec3( 0.80, 0.85, 0.92 ) * pow( tailFres, 2.0 ) * 0.14 ) * tailOn;
-}
-`;
-const FRAG_TAIL_MAPPED = /* glsl */`
-{
-  float tailOn = smoothstep( 0.02, 0.35, length( totalEmissiveRadiance ) );
-  vec3 tailTex = texture2D( emissiveMap, vEmissiveMapUv ).rgb;
-  vec3 tailV = normalize( vViewPosition );
-  float tailNdv = clamp( dot( normal, tailV ), 0.0, 1.0 );
-  float tailFres = pow( 1.0 - tailNdv, 3.0 );
-  float tailCore = pow( tailNdv, 6.0 );
-  float tailRings = 0.5 + 0.5 * sin( tailNdv * 46.0 );
-  float tailStruct = 0.58 + 0.42 * tailRings * tailNdv;
-  float tailView = 0.30 + 0.70 * pow( tailNdv, 2.0 );
-  /* texel gate: dark housing texels stay dark, bright lens texels lit */
-  float tailGate = smoothstep( 0.04, 0.42,
-    dot( tailTex, vec3( 0.2126, 0.7152, 0.0722 ) ) * 1.85 );
-  totalEmissiveRadiance *= tailStruct * tailView * 1.18
-    * ( 0.16 + 0.84 * tailGate );
-  totalEmissiveRadiance += ( tailTex * pow( tailNdv, 8.0 ) * 0.50 * tailGate
-    + tailTex * tailFres * 0.30
-    + vec3( 0.80, 0.85, 0.92 ) * pow( tailFres, 2.0 ) * 0.14 ) * tailOn;
-}
-`;
-
-function validTailBox(mat) {
-  const b = mat && mat.userData && mat.userData.tailBox;
-  return Array.isArray(b) && b.length === 4 && b.every(Number.isFinite)
-    && b[1] > 0 && b[3] > b[2] ? b : null;
-}
-
-function applyLens(mat, hot, rim, isTail) {
-  if (mat.userData.wotanLens) return mat;
-  mat.userData.wotanLens = true;
-  /* lens glass over projector/reflector, not painted metal */
-  mat.metalness = 0.08;
-  mat.roughness = 0.07;
-  mat.envMapIntensity = 1.5;
-  if ('clearcoat' in mat) { mat.clearcoat = 1.0; mat.clearcoatRoughness = 0.04; }
-  const prev = mat.onBeforeCompile;
-  mat.onBeforeCompile = (shader, renderer) => {
-    if (prev) prev(shader, renderer);
-    shader.uniforms.uLensHot = { value: new THREE.Vector3(...hot) };
-    shader.uniforms.uLensRim = { value: new THREE.Vector3(...rim) };
-    /* tailBox/emissiveMap are read at COMPILE time: the core stashes
-       tailBox after the constructor already ran setValues. Missing
-       anchors or an invalid box fail closed to the generic chunk. */
-    let body = FRAG_BODY;
-    const tailBox = isTail ? validTailBox(mat) : null;
-    if (isTail && mat.emissiveMap
-        && shader.fragmentShader.includes('vEmissiveMapUv')
-        && shader.fragmentShader.includes('#include <emissivemap_fragment>')) {
-      body = FRAG_TAIL_MAPPED;
-    } else if (tailBox
-        && shader.fragmentShader.includes('#include <emissivemap_fragment>')
-        && shader.vertexShader.includes('#include <begin_vertex>')) {
-      body = FRAG_TAIL_SPATIAL;
-      shader.uniforms.uTailBox = { value: new THREE.Vector4(...tailBox) };
-      shader.vertexShader = 'varying vec3 vTailPos;\n'
-        + shader.vertexShader.replace('#include <begin_vertex>',
-          '#include <begin_vertex>\n vTailPos = position;');
-      shader.fragmentShader = 'varying vec3 vTailPos;\n'
-        + 'uniform vec4 uTailBox;\n' + shader.fragmentShader;
-    }
-    shader.fragmentShader = FRAG_HEAD + shader.fragmentShader.replace(
-      '#include <emissivemap_fragment>',
-      '#include <emissivemap_fragment>\n' + body
-    );
-  };
-  /* spatial/mapped chunks are different programs; head and plain
-     tail keep the shared wotan-lens2 program (chunk unchanged) */
-  mat.customProgramCacheKey = () => 'wotan-lens2'
-    + (isTail ? (mat.emissiveMap ? 'm' : (validTailBox(mat) ? 'g' : '')) : '');
-  return mat;
-}
-
-function tuneReflector(mat) {
-  /* chrome reflector behind the lens: sharper env reflection so the
-     projector/reflector structure reads through the glass */
-  mat.roughness = 0.06;
-  mat.envMapIntensity = 1.7;
-  if ('clearcoat' in mat) { mat.clearcoat = 1.0; mat.clearcoatRoughness = 0.03; }
-  return mat;
-}
-
-/* Strict full signature, metalness/roughness included (W2b defect 4):
-   a same-color material with different metalness is NOT a headlight.
-   ShaderMaterial params (uniforms/fragmentShader, uLensMode path) never
-   match - deliberate, see coverage note at the top. */
-function classify(p) {
+function classifyValues(p) {
   if (!p || typeof p !== 'object') return null;
-  if (p.color === 0x9fb4c4 && p.emissiveIntensity === 0.85 &&
-      p.metalness === 0.55 && p.roughness === 0.16) return 'head';
-  if (p.color === 0xc7d2de && p.emissiveIntensity === 0.35 &&
-      p.metalness === 0.95 && p.roughness === 0.12) return 'reflector';
-  if (APPLY_REAR && p.color === 0x7d0d10 && p.emissiveIntensity === 0.85 &&
-      (p.emissive === 0xa30d0d
-        || (p.emissive === 0xffffff && p.emissiveMap
-            && p.metalness === 0.25 && p.roughness === 0.22))) return 'tail';
+  const u = p.uniforms;
+  if (u && u.uLensMode && typeof u.uLensMode.value === 'number'
+      && u.uLensMode.value >= 1 && u.uLensMode.value <= 3) {
+    const map = (u.uHasMap && u.uHasMap.value > 0.5 && u.uMap) ? u.uMap.value : null;
+    return { mode: u.uLensMode.value, map };
+  }
+  if (p.color === 0x9fb4c4 && p.emissiveIntensity === 0.85
+      && p.metalness === 0.55 && p.roughness === 0.16) return { mode: 1, map: null };
+  if (p.color === 0xc7d2de && p.emissiveIntensity === 0.35
+      && p.metalness === 0.95 && p.roughness === 0.12) return { mode: 1, map: null, reflector: true };
+  if (p.color === 0x7d0d10 && p.emissiveIntensity === 0.85
+      && (p.emissive === 0xa30d0d || p.emissive === 0xffffff)) {
+    return { mode: 2, map: p.emissiveMap || null };
+  }
   return null;
 }
-
 const origSetValues = THREE.Material.prototype.setValues;
 if (typeof origSetValues === 'function') {
   THREE.Material.prototype.setValues = function (values) {
     const result = origSetValues.call(this, values);
-    /* fail-safe: a future three/material change must degrade this hook
-       to a no-op, never break material construction for the whole car */
     try {
-      const kind = classify(values);
-      if (kind === 'head') applyLens(this, [1.0, 0.96, 0.86], [0.30, 0.42, 0.60]);
-      else if (kind === 'tail') applyLens(this, [1.0, 0.16, 0.08], [0.45, 0.06, 0.05], true);
-      else if (kind === 'reflector') tuneReflector(this);
-    } catch (e) { /* lens hook is cosmetic; never take the garage down */ }
+      const c = classifyValues(values);
+      if (c) {
+        tagMaterial(this, c.mode, c.map);
+        if (c.reflector) this.userData.wotanLamp.reflector = true;
+      }
+    } catch (e) { /* cosmetic hook: never break material construction */ }
     return result;
   };
 }
-</script><script type="module" src="core.min.js?v=20261230lights5"></script></body></html>
+
+/* ---------- shared lamp materials (own env, paint untouched) ---------- */
+let envTex = null;
+function ensureEnv() {
+  if (envTex) return envTex;
+  try {
+    /* studio softboxes as a cube env, assigned only to lamp materials:
+       glass/chrome reflect without touching scene.environment/paint */
+    const face = (draw) => {
+      const c = document.createElement('canvas'); c.width = c.height = 128;
+      const g = c.getContext('2d');
+      const grad = g.createLinearGradient(0, 0, 0, 128);
+      grad.addColorStop(0, '#2a3442'); grad.addColorStop(0.55, '#0a0d12');
+      grad.addColorStop(1, '#05070a');
+      g.fillStyle = grad; g.fillRect(0, 0, 128, 128);
+      draw(g);
+      return c;
+    };
+    const strip = (g, x, y, w, h, color) => { g.fillStyle = color; g.fillRect(x, y, w, h); };
+    const faces = [
+      face(g => strip(g, 18, 8, 26, 92, '#dfeaff')),          /* +x cool strip */
+      face(g => strip(g, 84, 8, 26, 92, '#fff2df')),          /* -x warm strip */
+      face(g => strip(g, 8, 44, 112, 34, '#ffffff')),         /* +y overhead softbox */
+      face(g => strip(g, 0, 96, 128, 8, '#1d5c14')),          /* -y neon floor bounce */
+      face(g => { strip(g, 10, 14, 108, 20, '#cfe0ff'); strip(g, 0, 104, 128, 6, '#39ff14'); }),
+      face(g => strip(g, 24, 18, 80, 16, '#9db8ff')),         /* -z back rim */
+    ];
+    envTex = new THREE.CubeTexture(faces);
+    envTex.colorSpace = THREE.SRGBColorSpace;
+    envTex.needsUpdate = true;
+    for (const m of allLampMaterials()) { m.envMap = envTex; m.needsUpdate = true; }
+  } catch (e) { envTex = null; }
+  return envTex;
+}
+
+function flutedChromeChunk(mat, scale) {
+  /* micro-flutes on reflector bowls: normal perturbation rings, so the
+     chrome breaks into facets like a real stamped reflector */
+  mat.onBeforeCompile = (shader) => {
+    shader.vertexShader = 'varying vec3 vLampPos;\n' + shader.vertexShader.replace(
+      '#include <begin_vertex>', '#include <begin_vertex>\n vLampPos = position;');
+    shader.fragmentShader = 'varying vec3 vLampPos;\n' + shader.fragmentShader.replace(
+      '#include <normal_fragment_maps>',
+      `#include <normal_fragment_maps>
+       {
+         float lampR = length(vLampPos.xy);
+         float lampFlute = sin(atan(vLampPos.y, vLampPos.x) * 36.0) * 0.5
+                         + sin(lampR * ${scale.toFixed(1)}) * 0.5;
+         normal = normalize(normal + (dFdx(normal) + dFdy(normal)) * lampFlute * 0.35);
+       }`);
+  };
+  mat.customProgramCacheKey = () => 'wotan-lamp-chrome' + scale;
+  return mat;
+}
+
+function glassMaterial(rear) {
+  let mat;
+  if (!MOBILE) {
+    /* solid glass: real transmission/refraction of the interior */
+    mat = new THREE.MeshPhysicalMaterial({
+      color: rear ? 0xf3d9d9 : 0xf4f8fb,
+      metalness: 0, roughness: 0.055,
+      transmission: 1.0, thickness: 0.014, ior: 1.52,
+      attenuationColor: new THREE.Color(rear ? 0xd8a7a7 : 0xdcecf5),
+      attenuationDistance: rear ? 0.18 : 0.25,
+      clearcoat: 1.0, clearcoatRoughness: 0.03,
+      specularIntensity: 1.0, envMapIntensity: 1.5,
+      side: THREE.FrontSide,
+    });
+  } else {
+    /* mobile: no transmission pass; fresnel alpha over the same
+       interior (clear head-on, mirror at grazing angles) */
+    mat = new THREE.MeshPhysicalMaterial({
+      color: rear ? 0xf6e3e3 : 0xeef4f9,
+      metalness: 0, roughness: 0.04,
+      transparent: true, opacity: 0.16, depthWrite: false,
+      clearcoat: 1.0, clearcoatRoughness: 0.03,
+      ior: 1.52, specularIntensity: 1.0, envMapIntensity: 2.1,
+      side: THREE.DoubleSide,
+    });
+    mat.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <normal_fragment_maps>',
+        `#include <normal_fragment_maps>
+         {
+           vec3 lampV = normalize(vViewPosition);
+           float lampNdv = clamp(dot(normalize(normal), lampV), 0.0, 1.0);
+           float lampFres = pow(1.0 - lampNdv, 3.0);
+           diffuseColor.a = mix(0.07, 0.82, lampFres);
+         }`);
+    };
+    mat.customProgramCacheKey = () => 'wotan-lamp-glass-mobile';
+  }
+  mat.userData.wotanLampGlass = true;
+  return mat;
+}
+
+const MAT = {};
+function buildMaterials() {
+  if (MAT.glassFront) return MAT;
+  MAT.glassFront = glassMaterial(false);
+  MAT.glassRear = glassMaterial(true);
+  MAT.chrome = flutedChromeChunk(new THREE.MeshPhysicalMaterial({
+    color: 0xe8eef4, metalness: 1.0, roughness: 0.09, side: THREE.DoubleSide,
+    clearcoat: 0.6, clearcoatRoughness: 0.08, envMapIntensity: 1.9,
+  }), 420.0);
+  MAT.chromeDark = new THREE.MeshPhysicalMaterial({
+    color: 0x171d24, metalness: 0.85, roughness: 0.42, envMapIntensity: 0.55,
+  });
+  MAT.housing = new THREE.MeshStandardMaterial({
+    color: 0x080a0d, metalness: 0.3, roughness: 0.6, envMapIntensity: 0.35,
+  });
+  MAT.projectorLens = new THREE.MeshPhysicalMaterial({
+    color: 0x141c26, metalness: 0.1, roughness: 0.05,
+    clearcoat: 1.0, clearcoatRoughness: 0.02, envMapIntensity: 2.4,
+    emissive: 0x9fc4ff, emissiveIntensity: 0.12,
+  });
+  MAT.emitter = new THREE.MeshStandardMaterial({
+    color: 0x111111, emissive: 0xfff3e0, emissiveIntensity: 3.4, roughness: 0.4,
+  });
+  MAT.drl = new THREE.MeshStandardMaterial({
+    color: 0x111111, emissive: 0xeaf4ff, emissiveIntensity: 2.6, roughness: 0.35,
+  });
+  MAT.amber = new THREE.MeshPhysicalMaterial({
+    color: 0x2a1400, emissive: 0xff7a00, emissiveIntensity: 1.9,
+    roughness: 0.18, clearcoat: 1.0, clearcoatRoughness: 0.05, envMapIntensity: 1.4,
+  });
+  MAT.ledRed = new THREE.MeshStandardMaterial({
+    color: 0x1a0202, emissive: 0xff1408, emissiveIntensity: 2.4, roughness: 0.3,
+  });
+  MAT.ledRedDim = new THREE.MeshPhysicalMaterial({
+    color: 0x30060a, emissive: 0xc40d12, emissiveIntensity: 1.15,
+    roughness: 0.16, clearcoat: 1.0, clearcoatRoughness: 0.04, envMapIntensity: 1.5,
+  });
+  MAT.crystal = new THREE.MeshPhysicalMaterial({
+    color: 0xdfe8ee, emissive: 0xf4f8ff, emissiveIntensity: 0.9,
+    roughness: 0.08, clearcoat: 1.0, clearcoatRoughness: 0.03, envMapIntensity: 2.0,
+  });
+  MAT.plateFront = new THREE.MeshStandardMaterial({
+    color: 0x11161c, metalness: 0.65, roughness: 0.42, envMapIntensity: 0.9,
+    emissive: 0xffffff, emissiveIntensity: 0.0,
+  });
+  MAT.plateRear = new THREE.MeshStandardMaterial({
+    color: 0x160608, metalness: 0.5, roughness: 0.45, envMapIntensity: 0.8,
+    emissive: 0xffffff, emissiveIntensity: 0.0,
+  });
+  return MAT;
+}
+function allLampMaterials() { return Object.values(buildMaterials()); }
+
+/* lights on/off + headlight colour sync from the core's own materials */
+let lightsOn = 1;
+function syncLights() {
+  let on = null, baseColor = null;
+  for (const m of taggedMats) {
+    const u = m.uniforms;
+    if (u && u.uLightsOn) { on = u.uLightsOn.value; if (u.uBaseColor) baseColor = u.uBaseColor.value; break; }
+    if (typeof m.emissiveIntensity === 'number' && m.userData.wotanLamp) {
+      on = m.emissiveIntensity > 0.02 ? 1 : 0;
+    }
+  }
+  if (on === null) on = 1;
+  if (on === lightsOn && !baseColor) return;
+  lightsOn = on;
+  const M = buildMaterials();
+  const k = on > 0.5 ? 1 : 0;
+  M.emitter.emissiveIntensity = k ? 3.4 : 0.03;
+  M.drl.emissiveIntensity = k ? 2.6 : 0.02;
+  M.amber.emissiveIntensity = k ? 1.9 : 0.05;
+  M.ledRed.emissiveIntensity = k ? 2.4 : 0.04;
+  M.ledRedDim.emissiveIntensity = k ? 1.15 : 0.03;
+  M.crystal.emissiveIntensity = k ? 0.9 : 0.02;
+  M.projectorLens.emissiveIntensity = k ? 0.12 : 0.0;
+  if (baseColor && baseColor.isColor) M.emitter.emissive.copy(baseColor).lerp(new THREE.Color(0xfff3e0), 0.55);
+}
+
+/* ---------- geometry helpers ---------- */
+function superellipseShape(w, h, exp) {
+  const s = new THREE.Shape();
+  const N = 40;
+  for (let i = 0; i <= N; i++) {
+    const t = (i / N) * Math.PI * 2;
+    const c = Math.cos(t), sn = Math.sin(t);
+    const x = (w / 2) * Math.sign(c) * Math.pow(Math.abs(c), 2 / exp);
+    const y = (h / 2) * Math.sign(sn) * Math.pow(Math.abs(sn), 2 / exp);
+    if (i === 0) s.moveTo(x, y); else s.lineTo(x, y);
+  }
+  return s;
+}
+function bowlGeometry(r, depth) {
+  /* paraboloid reflector bowl, opening toward +z, rim at z=0 */
+  const pts = [];
+  const SEG = 14;
+  for (let i = 0; i <= SEG; i++) {
+    const t = i / SEG;
+    pts.push(new THREE.Vector2(Math.max(r * t, 0.0001), -depth * (1 - t * t)));
+  }
+  const g = new THREE.LatheGeometry(pts, 28);
+  g.rotateX(Math.PI / 2); /* lathe axis y -> z, opening +z */
+  return g;
+}
+function capGeometry(r, bulge) {
+  /* convex projector lens cap facing +z, base circle at z=0 */
+  const R = r / Math.sin(0.9);
+  const g = new THREE.SphereGeometry(R, 24, 12, 0, Math.PI * 2, 0, 0.9);
+  g.rotateX(Math.PI / 2);
+  g.scale(1, 1, bulge);
+  g.translate(0, 0, -R * Math.cos(0.9) * bulge);
+  return g;
+}
+function discGeometry(r) {
+  const g = new THREE.CircleGeometry(r, 24);
+  return g;
+}
+function tubeGeometry(points, r) {
+  const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p)));
+  return new THREE.TubeGeometry(curve, 24, r, 8, false);
+}
+function place(geo, x, y, z, sx, sy, sz, rz) {
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, 0, rz || 0));
+  m.compose(new THREE.Vector3(x, y, z), q,
+    new THREE.Vector3(sx == null ? 1 : sx, sy == null ? 1 : sy, sz == null ? 1 : sz));
+  geo.applyMatrix4(m);
+  return geo;
+}
+
+/* ---------- generated interior, fitted to one lamp cell ----------
+   Local frame: x = across the lamp, y = up, z = outward (glass at
+   z ~= 0, interior extends to negative z). w/h = cell size in metres. */
+function buildInterior(mode, w, h, outerSignX) {
+  const M = buildMaterials();
+  const buckets = new Map();
+  const add = (mat, geo) => {
+    if (!buckets.has(mat)) buckets.set(mat, []);
+    buckets.get(mat).push(geo);
+  };
+  const depth = Math.min(0.10, Math.max(0.055, h * 0.62));
+  /* housing tub: dark shell behind everything, inset from the glass */
+  const tubShape = superellipseShape(w * 0.94, h * 0.90, 3.4);
+  tubShape.holes.push(superellipseShape(w * 0.90, h * 0.86, 3.2));
+  const tub = new THREE.ExtrudeGeometry(tubShape,
+    { depth, bevelEnabled: false, curveSegments: 12 });
+  tub.translate(0, 0, -depth - 0.012);
+  add(M.housing, tub);
+  /* inner back plate, dark chrome, gives the depth read */
+  const plate = new THREE.ShapeGeometry(superellipseShape(w * 0.90, h * 0.86, 3.2), 12);
+  plate.translate(0, 0, -depth + 0.004);
+  add(M.housing, plate);
+
+  if (mode === 2) {
+    /* ---- rear: twin LED rings, light bar, amber + reverse ---- */
+    const r = Math.min(h * 0.30, w * 0.15);
+    for (const sx of [-1, 1]) {
+      const cx = sx * w * 0.22, cy = -h * 0.02;
+      add(M.chrome, place(bowlGeometry(r * 1.18, depth * 0.55), cx, cy, -0.016));
+      add(M.ledRedDim, place(discGeometry(r * 0.96), cx, cy, -0.030));
+      add(M.ledRed, place(new THREE.TorusGeometry(r * 0.78, r * 0.13, 10, 32), cx, cy, -0.020));
+      add(M.crystal, place(capGeometry(r * 0.30, 0.55), cx, cy, -0.034));
+      add(M.chrome, place(new THREE.TorusGeometry(r * 1.10, r * 0.07, 8, 32), cx, cy, -0.014));
+    }
+    add(M.ledRedDim, tubeGeometry(
+      [[-w * 0.42, h * 0.30, -0.022], [-w * 0.2, h * 0.35, -0.018],
+       [w * 0.2, h * 0.35, -0.018], [w * 0.42, h * 0.30, -0.022]], Math.max(0.0025, h * 0.018)));
+    /* amber turn: outer-top segment; reverse crystal: inner-bottom */
+    const ax = outerSignX * w * 0.415;
+    add(M.chrome, place(bowlGeometry(r * 0.52, depth * 0.4), ax, h * 0.20, -0.018));
+    add(M.amber, place(capGeometry(r * 0.38, 0.5), ax, h * 0.18, -0.026));
+    const rx = -outerSignX * w * 0.415;
+    add(M.chrome, place(bowlGeometry(r * 0.52, depth * 0.4), rx, -h * 0.24, -0.018));
+    add(M.crystal, place(capGeometry(r * 0.44, 0.5), rx, -h * 0.24, -0.026));
+  } else {
+    /* ---- front: twin projectors, DRL strip, amber corner ---- */
+    const rMain = Math.min(h * 0.36, w * 0.175);
+    const rHigh = rMain * 0.82;
+    const units = [
+      { x: -outerSignX * w * 0.16, r: rMain },   /* inner: main beam */
+      { x: outerSignX * w * 0.15, r: rHigh },    /* outer: high beam */
+    ];
+    for (const u of units) {
+      const cy = -h * 0.04;
+      add(M.chrome, place(bowlGeometry(u.r * 1.22, depth * 0.62), u.x, cy, -0.014));
+      add(M.chrome, place(new THREE.TorusGeometry(u.r * 1.06, u.r * 0.09, 10, 36), u.x, cy, -0.012));
+      /* visible emitter: LED disc + bulb at the bowl focus */
+      add(M.emitter, place(discGeometry(u.r * 0.34), u.x, cy, -0.0155));
+      const bulb = new THREE.SphereGeometry(u.r * 0.20, 16, 10);
+      add(M.emitter, place(bulb, u.x, cy, -0.019));
+      /* projector glass in front of the emitter */
+      add(M.projectorLens, place(capGeometry(u.r * 0.86, 0.62), u.x, cy, -0.030));
+      add(M.chromeDark, place(new THREE.TorusGeometry(u.r * 0.88, u.r * 0.06, 8, 32), u.x, cy, -0.020));
+    }
+    /* DRL strip along the top, chrome backed */
+    const drlPts = [[-w * 0.45, h * 0.30, -0.022], [-w * 0.22, h * 0.40, -0.016],
+      [w * 0.22, h * 0.40, -0.016], [w * 0.45, h * 0.28, -0.022]];
+    add(M.chromeDark, tubeGeometry(drlPts.map(p => [p[0], p[1], p[2] - 0.006]), Math.max(0.007, h * 0.055)));
+    add(M.drl, tubeGeometry(drlPts, Math.max(0.0045, h * 0.038)));
+    /* amber turn segment at the outer-lower corner */
+    const ax = outerSignX * w * 0.415, ay = -h * 0.22;
+    add(M.chrome, place(bowlGeometry(rMain * 0.55, depth * 0.42), ax, ay, -0.016));
+    add(M.amber, place(capGeometry(rMain * 0.47, 0.5), ax, ay, -0.024));
+    /* fluted reflector panel between the projectors */
+    add(M.chrome, place(bowlGeometry(rMain * 0.62, depth * 0.4),
+      outerSignX * w * 0.005, -h * 0.30, -0.020, 1.5, 0.62, 1));
+  }
+
+  const group = new THREE.Group();
+  group.name = 'wotan-lamp-interior';
+  for (const [mat, geos] of buckets) {
+    const flat = geos.some(g => !g.index)
+      ? geos.map(g => g.index ? g.toNonIndexed() : g) : geos;
+    const merged = flat.length === 1 ? flat[0] : mergeGeometries(flat, false);
+    if (!merged) continue;
+    const mesh = new THREE.Mesh(merged, mat);
+    mesh.name = 'wotan-lamp-part';
+    group.add(mesh);
+  }
+  return group;
+}
+
+/* ---------- rebuild one lamp mesh ---------- */
+const rebuilt = new WeakSet();
+function groupBBox(geo, group) {
+  const pos = geo.attributes.position;
+  const idx = geo.index;
+  const box = new THREE.Box3();
+  const v = new THREE.Vector3();
+  const start = group ? group.start : 0;
+  const count = group ? group.count : (idx ? idx.count : pos.count);
+  for (let i = start; i < start + count; i++) {
+    const vi = idx ? idx.getX(i) : i;
+    v.fromBufferAttribute(pos, vi);
+    box.expandByPoint(v);
+  }
+  return box;
+}
+function lampModeOf(mesh) {
+  const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
+  for (const m of mats) if (m && m.userData && m.userData.wotanLamp) return m.userData.wotanLamp.mode;
+  const n = String(mesh.name || '').toLowerCase();
+  if (/taillight|brakelight|lamp_rear/.test(n)) return 2;
+  if (/headlight|lamp_front|drl/.test(n)) return 1;
+  if (/turn|signal|indicator|amber/.test(n)) return 3;
+  return 0;
+}
+function rebuildMesh(mesh) {
+  if (rebuilt.has(mesh) || mesh.userData.wotanLampDone) return false;
+  const mode = lampModeOf(mesh);
+  if (!mode || !mesh.geometry || !mesh.geometry.attributes.position) return false;
+  const M = buildMaterials();
+  const rear = mode === 2;
+  const geo = mesh.geometry;
+  geo.computeBoundingBox();
+  const bb = geo.boundingBox.clone();
+  const center = bb.getCenter(new THREE.Vector3());
+  const size = bb.getSize(new THREE.Vector3());
+  /* outward = away from car centre along local z (front z<0, rear z>0
+     in the baked BIN frame; GLB lamp meshes sit at the same ends) */
+  const s = center.z >= 0 ? 1 : -1;
+  const outerZ = s > 0 ? bb.max.z : bb.min.z;
+
+  const mats = Array.isArray(mesh.material) ? mesh.material : null;
+  const groups = geo.groups || [];
+  let lampBox = null;
+  if (mats && groups.length > 1) {
+    /* layered original geometry: role by depth among tagged groups */
+    const tagged = [];
+    groups.forEach((g, gi) => {
+      const m = mats[g.materialIndex];
+      if (m && m.userData && m.userData.wotanLamp) {
+        const box = groupBBox(geo, g);
+        tagged.push({ gi, box, out: s > 0 ? box.max.z : -box.min.z, mat: m });
+        lampBox = lampBox ? lampBox.union(box) : box.clone();
+      }
+    });
+    if (tagged.length) {
+      const maxOut = Math.max(...tagged.map(t => t.out));
+      const minOut = Math.min(...tagged.map(t => t.out));
+      const newMats = mats.slice();
+      for (const t of tagged) {
+        const g = groups[t.gi];
+        if (t.out >= maxOut - 0.008) {
+          newMats[g.materialIndex] = rear ? M.glassRear : M.glassFront;
+        } else if (t.out <= minOut + 0.008 && tagged.length > 2) {
+          const plate = (rear ? M.plateRear : M.plateFront).clone();
+          const srcMap = t.mat.userData.wotanLamp.map;
+          if (srcMap) { plate.emissiveMap = srcMap; plate.emissiveIntensity = 0.55; }
+          if (envTex) plate.envMap = envTex;
+          newMats[g.materialIndex] = plate;
+        } else {
+          newMats[g.materialIndex] = t.mat.userData.wotanLamp.reflector ? M.chrome : M.chromeDark;
+        }
+      }
+      mesh.material = newMats;
+    }
+  }
+  if (!lampBox) {
+    /* single-material lamp (GLB / merged): whole shell becomes glass */
+    mesh.material = rear ? M.glassRear : M.glassFront;
+    lampBox = bb;
+  }
+  if (MOBILE) mesh.renderOrder = Math.max(mesh.renderOrder || 0, 20);
+
+  /* generated interior cells (split a both-sides panel at x=0) */
+  const lc = lampBox.getCenter(new THREE.Vector3());
+  const ls = lampBox.getSize(new THREE.Vector3());
+  const cells = [];
+  if (lampBox.min.x < -0.14 && lampBox.max.x > 0.14 && ls.x > 0.55) {
+    /* both-sides panel: cell bounds from the actual vertex clusters,
+       not the bbox split at x=0 (centre garnish gap would shift the
+       interior toward the middle of the car) */
+    const posA = geo.attributes.position;
+    let lMin = 0, lMax = -1e9, rMin = 1e9, rMax = 0;
+    for (let i = 0; i < posA.count; i++) {
+      const x = posA.getX(i), y = posA.getY(i), z = posA.getZ(i);
+      if (y < lampBox.min.y - 0.01 || y > lampBox.max.y + 0.01
+          || z < lampBox.min.z - 0.01 || z > lampBox.max.z + 0.01) continue;
+      if (x < -0.05) { lMin = Math.min(lMin, x); lMax = Math.max(lMax, x); }
+      if (x > 0.05) { rMin = Math.min(rMin, x); rMax = Math.max(rMax, x); }
+    }
+    if (lMax > -1e8 && rMin < 1e8) {
+      cells.push({ minX: lMin, maxX: lMax });
+      cells.push({ minX: rMin, maxX: rMax });
+    } else {
+      cells.push({ minX: lampBox.min.x, maxX: -0.02 });
+      cells.push({ minX: 0.02, maxX: lampBox.max.x });
+    }
+  } else {
+    cells.push({ minX: lampBox.min.x, maxX: lampBox.max.x });
+  }
+  /* recess plane: 80th percentile of the lamp surface outward depth,
+     so the flat interior never pokes through the wrapped glass at
+     the corners; the assembly sits behind the glass like a real lamp */
+  const posAttr = geo.attributes.position;
+  const outCoords = [];
+  for (let i = 0; i < posAttr.count; i++) {
+    const x = posAttr.getX(i), y = posAttr.getY(i), z = posAttr.getZ(i);
+    if (x >= lampBox.min.x - 0.01 && x <= lampBox.max.x + 0.01
+        && y >= lampBox.min.y - 0.01 && y <= lampBox.max.y + 0.01
+        && z >= lampBox.min.z - 0.01 && z <= lampBox.max.z + 0.01) {
+      outCoords.push(s * z);
+    }
+  }
+  outCoords.sort((a, b) => a - b);
+  const planeOut = outCoords.length
+    ? outCoords[Math.floor(outCoords.length * 0.72)] : s * outerZ;
+  for (const cell of cells) {
+    const w = Math.max(cell.maxX - cell.minX, 0.08);
+    const h = Math.max(ls.y, 0.06);
+    const cx = (cell.minX + cell.maxX) / 2;
+    const outerSign = cx >= 0 ? 1 : -1;
+    const interior = buildInterior(mode === 3 ? 1 : mode, w * 0.82, h * 0.84,
+      s > 0 ? outerSign : -outerSign);
+    interior.position.set(cx, lc.y, s * planeOut - s * 0.012);
+    if (s < 0) interior.rotation.y = Math.PI;
+    mesh.add(interior);
+  }
+  mesh.userData.wotanLampDone = true;
+  rebuilt.add(mesh);
+  return true;
+}
+
+/* ---------- scene scan (car swaps included) ----------
+   three 0.170 WebGLRenderer.render is an own property per instance,
+   so a prototype hook never fires. Capture the scene via
+   Object3D.add instead and scan on our own rAF, throttled to when
+   new lamp materials appear (car load/swap) plus a slow heartbeat. */
+let lastTagged = -1, frame = 0, capturedScene = null;
+function scan(scene) {
+  if (!scene) return;
+  const found = [];
+  scene.traverse((o) => { if (o.isMesh && !o.userData.wotanLampDone) found.push(o); });
+  for (const mesh of found) {
+    try { rebuildMesh(mesh); } catch (e) { /* one bad lamp never breaks the car */ }
+  }
+}
+const origAdd = THREE.Object3D.prototype.add;
+if (typeof origAdd === 'function') {
+  THREE.Object3D.prototype.add = function (...objects) {
+    const result = origAdd.apply(this, objects);
+    try {
+      if (this.isScene) capturedScene = this;
+      for (const o of objects) if (o && o.isScene) capturedScene = o;
+    } catch (e) { /* cosmetic */ }
+    return result;
+  };
+}
+function tick() {
+  requestAnimationFrame(tick);
+  frame++;
+  try {
+    if (frame % 15 === 0) syncLights();
+    if (capturedScene && (taggedCount !== lastTagged || frame % 90 === 0)) {
+      lastTagged = taggedCount;
+      ensureEnv();
+      scan(capturedScene);
+    }
+  } catch (e) { /* cosmetic */ }
+}
+requestAnimationFrame(tick);
+
+/* test / review surface (read-only counters, no behaviour change) */
+window.__wotanLamp = {
+  mobile: MOBILE,
+  stats: () => ({ tagged: taggedCount, lightsOn, frame, lastTagged, env: !!envTex }),
+  rebuildMesh, buildInterior, buildMaterials,
+};
+</script><script type="module" src="core.min.js?v=20261230lampglass1"></script></body></html>
