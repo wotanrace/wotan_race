@@ -5855,6 +5855,12 @@ html[data-samsung-mobile="true"] .bv-claim-popover {
   transform: translateZ(0);
 }
 .bv-filter-menu[hidden] { display: none; }
+/* FILTERDROP (2026-12-30): short list (DOOM 10K, 1 row) makes the
+   card shorter than the open menu; contain:layout on .hud-card traps
+   the menu z-index in the card, so the next card painted over the
+   overflow. Ranking card sits above sibling cards (nav is z120). */
+#bvRankingCard { position: relative; z-index: 30; }
+.bv-filter-opt, #bvFilterActiveLabel { white-space: nowrap; }
 .bv-filter-menu:not([hidden]) { will-change: transform; }
 .bv-filter-opt {
   width: 100%;

@@ -1976,13 +1976,13 @@
                 <div id="bvFilterMenu" class="bv-filter-menu" role="listbox" aria-label="Filter by" hidden>
                   <button type="button" class="bv-filter-opt active" role="option" data-sort="wins">WINS</button>
                   <button type="button" class="bv-filter-opt" role="option" data-sort="doom">DOOM 10K</button>
+                  <button type="button" class="bv-filter-opt" role="option" data-sort="doombot">CHEAT-PROBABILITY</button>
                   <button type="button" class="bv-filter-opt" role="option" data-sort="recent">RECENT</button>
                   <button type="button" class="bv-filter-opt" role="option" data-sort="bestTime">BEST TIME</button>
                   <button type="button" class="bv-filter-opt" role="option" data-sort="skulls">SKULLS</button>
                   <button type="button" class="bv-filter-opt" role="option" data-sort="streaks">STREAKS</button>
                   <button type="button" class="bv-filter-opt" role="option" data-sort="cars">CARS</button>
                   <button type="button" class="bv-filter-opt" role="option" data-sort="country">COUNTRY</button>
-                  <button type="button" class="bv-filter-opt" role="option" data-sort="doombot">DOOMBOT</button>
                 </div>
               </div>
             </div>
