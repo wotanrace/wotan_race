@@ -1890,10 +1890,16 @@ function makeWotanGlass(THREE, ensureEnv) {
          rear pane stays dark at grazing angles (supervisor prints
          2026-12-31 rejected env 1.7 / fresnel cap 0.97 as solid
          white on the rear pane) */
+      /* glassalpha1 (owner print 2026-12-31: rear purple pane read
+         SOLID with a darker patch inside at some angles): film
+         alpha, not paint. Old .62-.82 + fresnel .90 stacked near
+         pane + far-pane backfaces (DoubleSide, depthWrite off,
+         one fused mesh) to ~.95 effective. Now head-on alpha
+         .12-.46, interior always reads through the tint. */
       const cfg = {
-        windshield: { opacity: 0.52, aTop: 0.56, aBot: 0.34 },
-        side:       { opacity: 0.76, aTop: 0.80, aBot: 0.62 },
-        rear:       { opacity: 0.78, aTop: 0.82, aBot: 0.64 },
+        windshield: { opacity: 0.24, aTop: 0.30, aBot: 0.12 },
+        side:       { opacity: 0.33, aTop: 0.40, aBot: 0.20 },
+        rear:       { opacity: 0.35, aTop: 0.42, aBot: 0.22 },
       }[kind];
       const pal = PALETTES[palName];
       mat = new THREE.MeshPhysicalMaterial({
@@ -1930,11 +1936,15 @@ function makeWotanGlass(THREE, ensureEnv) {
              vec3 wgV = normalize(vViewPosition);
              float wgNdv = clamp(dot(normalize(normal), wgV), 0.0, 1.0);
              float wgFres = pow(1.0 - wgNdv, 3.0);
-             diffuseColor.a = mix(diffuseColor.a, 0.90, wgFres * 0.45);
-             diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.35 + vec3(0.03), wgFres * 0.35);
+             diffuseColor.a = mix(diffuseColor.a, 0.62, wgFres * 0.50);
+             diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 1.30 + vec3(0.02), wgFres * 0.35);
+             /* far pane seen through the cabin is a backface: keep
+                it a faint depth cue only, never a second solid
+                layer stacking over the near pane (glassalpha1) */
+             if (!gl_FrontFacing) diffuseColor.a *= 0.28;
            }`);
       };
-      mat.customProgramCacheKey = () => 'wotan-glass-grad1-' + palName;
+      mat.customProgramCacheKey = () => 'wotan-glass-alpha1-' + palName;
     }
     mat.userData.wotanGlassAll = kind;
     mats[key] = mat;
@@ -2017,8 +2027,8 @@ function makeWotanGlass(THREE, ensureEnv) {
   function buildCabin(bb) {
     const g = new THREE.Group();
     g.name = 'wotanGlassCabin';
-    const fabric = new THREE.MeshStandardMaterial({ color: 0x0e1013, roughness: 0.98, metalness: 0 });
-    const trim = new THREE.MeshStandardMaterial({ color: 0x0c0e11, roughness: 0.85, metalness: 0.05 });
+    const fabric = new THREE.MeshStandardMaterial({ color: 0x2b333f, roughness: 0.98, metalness: 0 });
+    const trim = new THREE.MeshStandardMaterial({ color: 0x202833, roughness: 0.85, metalness: 0.05 });
     const top = bb.mx[1], sill = bb.mn[1];
     const wf = Math.min(1.3, Math.max(0.82, (bb.mx[0] - bb.mn[0]) / 1.6));
     const zF = bb.mn[2], zR = bb.mx[2], midZ = (zF + zR) / 2;
@@ -3382,4 +3392,4 @@ window.__wotanPlate = {
   detectPlateMount, PLATE_TYPES, drawPlateFace,
 };
 
-</script><script type="module" src="core.min.js?v=20261231plateslocal1glassgrad1exhaustmetal4glasstab2"></script></body></html>
+</script><script type="module" src="core.min.js?v=20261231plateslocal1glassgrad1exhaustmetal4glasstab2glassalpha1"></script></body></html>
