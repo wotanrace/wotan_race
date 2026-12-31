@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T20:13:11.022019+00:00",
+  "updatedAt": "2026-12-31T20:23:42.315648+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -14031,6 +14031,9 @@
         },
         "kh0nshu": {
           "nickname": "KH0NSHU"
+        },
+        "rockwire": {
+          "nickname": "Rockwire"
         }
       }
     },
@@ -19687,6 +19690,54 @@
         },
         "mauzer43": {
           "nickname": "Mauzer43"
+        },
+        "acepar": {
+          "nickname": "acepar"
+        },
+        "aly2304": {
+          "nickname": "ALY2304"
+        },
+        "amchek": {
+          "nickname": "Amchek"
+        },
+        "cremator": {
+          "nickname": "Cremator"
+        },
+        "darkstarz": {
+          "nickname": "DARKSTARZ"
+        },
+        "dozzer": {
+          "nickname": "Dozzer"
+        },
+        "hasanbaba216": {
+          "nickname": "HasanBaba216"
+        },
+        "kebi": {
+          "nickname": "Kebi"
+        },
+        "la1ro": {
+          "nickname": "La1ro"
+        },
+        "maxgax6": {
+          "nickname": "MaxGax6"
+        },
+        "mclion": {
+          "nickname": "McLion"
+        },
+        "monke7949": {
+          "nickname": "Monke7949"
+        },
+        "neetautism": {
+          "nickname": "NEETAUTISM"
+        },
+        "vattio": {
+          "nickname": "Vattio"
+        },
+        "wilkqq": {
+          "nickname": "WilkQQ"
+        },
+        "zserp": {
+          "nickname": "ZSerp"
         }
       }
     },
