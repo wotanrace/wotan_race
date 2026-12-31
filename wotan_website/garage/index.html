@@ -265,6 +265,12 @@ document.write('<script src="../widgets/site-nav.v20261231profpop4.js?v=20261231
    back up; it is lit ONLY inside the volumetric cone (alpha 0
    outside it), so the highlight stays on the beam. Cone opacity,
    interior, rear, paint and textures untouched.
+   lampglass10 (rear close): rear cone length scales with emitter
+   height (strip 0.38 m wedge over trunk paint -> 0.06-0.15 m),
+   cell floors capped to the emitter bbox, strip LED row/flare
+   confined inside the bbox (elliptical flare geometry, no mesh
+   scale), beam material cached per length so uLength fade is exact.
+   Front/dust untouched.
      generated interior -> housing tub, fluted reflector bowls, twin
                            projectors with visible LED emitters, DRL
                            strip, amber turn segment (front); LED
@@ -572,7 +578,7 @@ function place(geo, x, y, z, sx, sy, sz, rz) {
    No new render pass, depthWrite off, synced with LIGHTS on/off. */
 const BEAM = {};
 function beamMaterial(front, length, intensity) {
-  const key = front ? 'front' : 'rear';
+  const key = (front ? 'front' : 'rear') + ':' + length.toFixed(3);
   if (BEAM[key]) return BEAM[key];
   const mat = new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, depthTest: true,
@@ -666,8 +672,13 @@ function beamCone(front, r0, r1, length) {
   mesh.frustumCulled = false;
   return mesh;
 }
-function flareQuad(front, size) {
-  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(size, size), flareMaterial(front));
+function flareQuad(front, size, height) {
+  /* elliptical flare via geometry, never mesh scale: the billboard
+     shader multiplies position by length(modelMatrix[0]), so a
+     scale.x would grow BOTH axes (lote5b square-halo bug) */
+  const mesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(size, height == null ? size : height),
+    flareMaterial(front));
   mesh.name = 'wotan-lamp-beam';
   mesh.renderOrder = 31;
   mesh.frustumCulled = false;
@@ -833,19 +844,22 @@ function buildInterior(mode, w, h, outerSignX, lampY) {
   plate.translate(0, 0, -depth + 0.004);
   add(rearCell ? M.rearPlate : M.housing, plate);
 
-  if (mode === 2 && w / h > 4.0 && h <= 0.07) { /* lote4: wide TALL block (Eclipse 0.77x0.153, Supra 0.479x0.109) is a lamp block, not a flat strip: strip discs became orange coins spilling past the lens ends; rings branch below fits it. Flat strips (Escalade trunk h~0.054 cell) unchanged */
+  if (mode === 2 && w / h > 3.5 && h <= 0.07) { /* lampglass10: RX8 trunk 0.143x0.036 (w/h 3.97) is a strip, not squeezed rings */ /* lote4: wide TALL block (Eclipse 0.77x0.153, Supra 0.479x0.109) is a lamp block, not a flat strip: strip discs became orange coins spilling past the lens ends; rings branch below fits it. Flat strips (Escalade trunk h~0.054 cell) unchanged */
     /* ---- rear flat strip emitter (spoiler/trunk light, full-width
        bar): LED segment row sized to the strip, no rings, no ball ---- */
     const n = Math.max(3, Math.min(11, Math.round(w / (h * 1.7))));
     const segR = h * 0.38;
+    const segSpread = Math.min(w * 0.42, Math.max(0, w / 2 - segR - 0.002));
     for (let i = 0; i < n; i++) {
-      const cx = n === 1 ? 0 : -w * 0.42 + (w * 0.84 * i) / (n - 1);
+      const cx = n === 1 ? 0 : -segSpread + (2 * segSpread * i) / (n - 1);
       add(M.ledRed, place(discGeometry(segR), cx, 0, -0.010));
       add(M.crystal, place(capGeometry(segR * 0.42, 0.5), cx, 0, -0.016));
     }
+    const tubeR = Math.max(0.0018, h * 0.14);
+    const tubeHalf = Math.min(w * 0.46, Math.max(0, w / 2 - tubeR - 0.002));
     add(M.ledRedDim, tubeGeometry(
-      [[-w * 0.46, 0, -0.020], [0, h * 0.06, -0.018], [w * 0.46, 0, -0.020]],
-      Math.max(0.0018, h * 0.14)));
+      [[-tubeHalf, 0, -0.020], [0, h * 0.06, -0.018], [tubeHalf, 0, -0.020]],
+      tubeR));
   } else if (mode === 2) {
     /* ---- rear: twin LED rings, light bar, amber + reverse ---- */
     const r = Math.min(h * 0.30, w * 0.15);
@@ -909,11 +923,21 @@ function buildInterior(mode, w, h, outerSignX, lampY) {
        cross-section never exceeds the emitter (width 1.04w, height
        1.0h at the mouth) and one flare no larger than the emitter;
        lampglass2's round cone was 2.9x the block height (black ball) */
-    const cone = beamCone(false, w * 0.42, w * 0.52, 0.38);
+    /* lampglass10: cone length scales with emitter height. The old
+       fixed 0.38 m wedge from a 0.024 m spoiler strip (240SX trunk,
+       TT/Supra/Sentra strips) projected a long red cone over the
+       trunk paint; a strip now glows 0.06-0.15 m, a tall block
+       keeps its 0.38 m. Mouth stays <= bbox (1.04w x 1.0h cell). */
+    const coneLen = Math.min(0.38, Math.max(0.06, h * 2.8));
+    const cone = beamCone(false, w * 0.42, w * 0.52, coneLen);
     cone.scale.y = Math.max(0.015, Math.min(1, h / (w * 1.04)));
     cone.position.set(0, 0, -0.005);
     group.add(cone);
-    const fl = flareQuad(false, Math.min(w * 0.62, h * 1.15));
+    const isStrip = w / h > 3.5 && h <= 0.07;
+    const fl = isStrip
+      ? flareQuad(false, w * 0.92, h)
+      : flareQuad(false, Math.min(w * 0.62, h * 1.15),
+                  Math.min(h, w * 0.62));
     fl.position.set(0, 0, 0.012);
     group.add(fl);
   } else {
@@ -1146,9 +1170,12 @@ function rebuildMesh(mesh) {
     ? outCoords[Math.floor(outCoords.length * 0.72)] : s * outerZ;
   for (const cell of cells) {
     const rearCell = rear && cell.minY !== undefined;
-    const w = rearCell ? Math.max((cell.maxX - cell.minX) * 0.88, 0.03)
+    /* lampglass10: rear cell is exactly 0.88 of the emitter bbox;
+       the old 0.03/0.006 floors inflated narrow style emitters past
+       their bbox (cone up to 175% of emitter width, lote5b audit) */
+    const w = rearCell ? (cell.maxX - cell.minX) * 0.88
                        : Math.max(cell.maxX - cell.minX, 0.08) * 0.88;
-    const h = rearCell ? Math.max((cell.maxY - cell.minY) * 0.88, 0.006)
+    const h = rearCell ? (cell.maxY - cell.minY) * 0.88
                        : Math.max(ls.y, 0.06) * 0.88;
     const cx = (cell.minX + cell.maxX) / 2;
     const cy = rearCell ? (cell.minY + cell.maxY) / 2 : lc.y;
@@ -1211,4 +1238,4 @@ window.__wotanLamp = {
   stats: () => ({ tagged: taggedCount, lightsOn, frame, lastTagged, env: !!envTex }),
   rebuildMesh, buildInterior, buildMaterials, rearEmitterCells, dustPoints,
 };
-</script><script type="module" src="core.min.js?v=20261231lampglass9"></script></body></html>
+</script><script type="module" src="core.min.js?v=20261231lampglass10"></script></body></html>
