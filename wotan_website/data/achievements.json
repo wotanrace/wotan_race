@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T04:07:59.471003+00:00",
+  "updatedAt": "2026-12-31T04:18:20.632106+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -15513,6 +15513,69 @@
         },
         "zezdichcal": {
           "nickname": "Zezdichcal"
+        },
+        "andr3uoid_16": {
+          "nickname": "ANDR3UOID_16"
+        },
+        "brudda_matthew": {
+          "nickname": "Brudda_Matthew"
+        },
+        "dng5646": {
+          "nickname": "DNG5646"
+        },
+        "hdzrodz": {
+          "nickname": "HDzRoDz"
+        },
+        "ken29k": {
+          "nickname": "Ken29K"
+        },
+        "noodlemanstan": {
+          "nickname": "NoodleManStan"
+        },
+        "pixiee": {
+          "nickname": "Pixiee"
+        },
+        "saintlike": {
+          "nickname": "SaintLike"
+        },
+        "sevn100": {
+          "nickname": "sevn100"
+        },
+        "shinamond": {
+          "nickname": "shinamond"
+        },
+        "silva015": {
+          "nickname": "Silva015"
+        },
+        "stuiedaman": {
+          "nickname": "stuiedaman"
+        },
+        "thailand6727": {
+          "nickname": "THAILAND6727"
+        },
+        "tumbert": {
+          "nickname": "Tumbert"
+        },
+        "wgsbr": {
+          "nickname": "WGSBR"
+        },
+        "xarchie": {
+          "nickname": "Xarchie"
+        },
+        "xcarlitosx": {
+          "nickname": "XCarlitosX"
+        },
+        "z31n": {
+          "nickname": "Z31N"
+        },
+        "zimlacing": {
+          "nickname": "ZimLacing"
+        },
+        "zinkboy": {
+          "nickname": "zinkboy"
+        },
+        "zuya_takeshi": {
+          "nickname": "zuya_takeshi"
         }
       }
     },
