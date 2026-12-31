@@ -13,12 +13,11 @@
 
   const BUILTIN_MILESTONES = [
     { id: 'milionario', minWins: 500, title: 'MILLIONAIRE TAG', subtitle: '$1M BOUNTY // 500+ BAYVIEW WINS', badgeLabel: '$1,000,000', metricLabel: 'BOUNTY', metricValue: '$1,000,000', footer: 'WOTAN RACE', order: 8, style: 'money', color: '#0d3318', accent: '#39ff14', frameColor: '#d4af37', icon: 'crown', image: '../assets/achievements/milionario.png?v=20261227mil3', enabled: true, logicNote: 'Auto-unlocked at 500+ wins = $1M bounty. Money falls, the ape collects.', players: {} },
-    { id: 'wins_11',  minWins: 11,  title: '11 WINS',  subtitle: 'CRIMSON CARBON I // 11+ BAYVIEW WINS',   badgeLabel: '11+ WINS',  metricLabel: 'EVOLUTION', metricValue: 'EVO I / VI',   footer: 'WOTAN RACE', order: 9,  style: 'carbon-0', color: '#1a060a', accent: '#e04856', frameColor: '#1b1f28', icon: 'shield', enabled: true, logicNote: 'Auto-unlocked at 11+ official Bayview Live wins (stacks & evolves up to 999).', players: {} },
-    { id: 'wins_33',  minWins: 33,  title: '33 WINS',  subtitle: 'CRIMSON CARBON II // 33+ BAYVIEW WINS',  badgeLabel: '33+ WINS',  metricLabel: 'EVOLUTION', metricValue: 'EVO II / VI',  footer: 'WOTAN RACE', order: 10, style: 'carbon-1', color: '#2b070c', accent: '#ff2b3d', frameColor: '#1b1f28', icon: 'star',   enabled: true, logicNote: 'Evolves from 11 WINS at 33+ official Bayview Live wins.', players: {} },
-    { id: 'wins_111', minWins: 111, title: '111 WINS', subtitle: 'CRIMSON CARBON III // 111+ BAYVIEW WINS',badgeLabel: '111+ WINS', metricLabel: 'EVOLUTION', metricValue: 'EVO III / VI', footer: 'WOTAN RACE', order: 11, style: 'carbon-2', color: '#2b070c', accent: '#ff2b3d', frameColor: '#1b1f28', icon: 'bolt',   enabled: true, logicNote: 'Evolves from 33 WINS at 111+ official Bayview Live wins.', players: {} },
-    { id: 'wins_333', minWins: 333, title: '333 WINS', subtitle: 'CRIMSON CARBON IV // 333+ BAYVIEW WINS', badgeLabel: '333+ WINS', metricLabel: 'EVOLUTION', metricValue: 'EVO IV / VI',  footer: 'WOTAN RACE', order: 12, style: 'carbon-3', color: '#2b070c', accent: '#ff2b3d', frameColor: '#1b1f28', icon: 'flame',  enabled: true, logicNote: 'Evolves from 111 WINS at 333+ official Bayview Live wins.', players: {} },
-    { id: 'wins_666', minWins: 666, title: '666 WINS', subtitle: 'CRIMSON CARBON V // 666+ BAYVIEW WINS',  badgeLabel: '666+ WINS', metricLabel: 'EVOLUTION', metricValue: 'EVO V / VI',   footer: 'WOTAN RACE', order: 13, style: 'carbon-4', color: '#2b070c', accent: '#ff2b3d', frameColor: '#1b1f28', icon: 'trophy', enabled: true, logicNote: 'Evolves from 333 WINS at 666+ official Bayview Live wins.', players: {} },
-    { id: 'wins_999', minWins: 999, title: '999 WINS', subtitle: 'CRIMSON CARBON MAX // 999+ BAYVIEW WINS',badgeLabel: '999+ WINS', metricLabel: 'EVOLUTION', metricValue: 'MAX // VI',    footer: 'WOTAN RACE', order: 14, style: 'carbon-5', color: '#2b070c', accent: '#ff2b3d', frameColor: '#1b1f28', icon: 'crown',  enabled: true, logicNote: 'Final evolution of the Win Milestone card at 999+ wins.', players: {} }
+    { id: 'wins_111', minWins: 111, title: '111 WINS', subtitle: 'CRIMSON CARBON I // 111+ BAYVIEW WINS',badgeLabel: '111+ WINS', metricLabel: 'EVOLUTION', metricValue: 'EVO I / V', footer: 'WOTAN RACE', order: 11, style: 'carbon-2', color: '#2b070c', accent: '#ff2b3d', frameColor: '#1b1f28', icon: 'bolt',   enabled: true, logicNote: 'Auto-unlocked at 111+ official Bayview Live wins.', players: {} },
+    { id: 'wins_333', minWins: 333, title: '333 WINS', subtitle: 'CRIMSON CARBON II // 333+ BAYVIEW WINS', badgeLabel: '333+ WINS', metricLabel: 'EVOLUTION', metricValue: 'EVO II / V',  footer: 'WOTAN RACE', order: 12, style: 'carbon-3', color: '#2b070c', accent: '#ff2b3d', frameColor: '#1b1f28', icon: 'flame',  enabled: true, logicNote: 'Evolves from 111 WINS at 333+ official Bayview Live wins.', players: {} },
+    { id: 'wins_666', minWins: 666, title: '666 WINS', subtitle: 'CRIMSON CARBON III // 666+ BAYVIEW WINS',  badgeLabel: '666+ WINS', metricLabel: 'EVOLUTION', metricValue: 'EVO III / V',   footer: 'WOTAN RACE', order: 13, style: 'carbon-4', color: '#2b070c', accent: '#ff2b3d', frameColor: '#1b1f28', icon: 'trophy', enabled: true, logicNote: 'Evolves from 333 WINS at 666+ official Bayview Live wins.', players: {} },
+    { id: 'wins_888', minWins: 888, title: '888 WINS', subtitle: 'CRIMSON CARBON IV // 888+ BAYVIEW WINS', badgeLabel: '888+ WINS', metricLabel: 'EVOLUTION', metricValue: 'EVO IV / V', footer: 'WOTAN RACE', order: 14, style: 'carbon-4', color: '#2b070c', accent: '#ff2b3d', frameColor: '#1b1f28', icon: 'skull', enabled: true, logicNote: 'Evolves from 666 WINS at 888+ official Bayview Live wins.', players: {} },
+    { id: 'wins_999', minWins: 999, title: '999 WINS', subtitle: 'CRIMSON CARBON MAX // 999+ BAYVIEW WINS',badgeLabel: '999+ WINS', metricLabel: 'EVOLUTION', metricValue: 'MAX // V',    footer: 'WOTAN RACE', order: 15, style: 'carbon-5', color: '#2b070c', accent: '#ff2b3d', frameColor: '#1b1f28', icon: 'crown',  enabled: true, logicNote: 'Final evolution of the Win Milestone card at 999+ wins.', players: {} }
   ];
   const BUILTIN_NEW_ERA = [
     { id: 'new_era_racer', title: 'NEW ERA RACER 2027', subtitle: 'NEW ERA 2027 // 01 JAN LOOP', badgeLabel: 'NEW ERA 2027', metricLabel: 'EDITION', metricValue: 'UNIQUE 2027', footer: 'WOTAN RACE', order: 5, style: 'custom', color: '#050a0c', accent: '#fde047', frameColor: '#10b981', icon: 'star', image: '../assets/achievements/new_era_racer.svg?v=20261231newyear5', enabled: true, logicNote: 'Exclusive New Era 2027 badge for every driver who raced the Bayview loop on Jan 1 2027 in his own nationality time zone (UTC date if nationality unknown).', players: {} },
@@ -27,8 +26,8 @@
     { id: 'final_winner_2026', title: 'LAST POLE POSITION 2026', subtitle: 'LAST DAY OF 2026 // 31 DEC WINNER', badgeLabel: '31 DEC 2026', metricLabel: 'LAST WINS', metricValue: 'POLE POSITION', footer: 'WOTAN RACE', order: 7.5, style: 'custom', color: '#0a0601', accent: '#ffd34d', frameColor: '#ffd34d', icon: 'trophy', image: '../assets/achievements/final_winner_2026.svg?v=20261231random2face2', enabled: true, logicNote: 'Awarded to every driver who won at least one Bayview race on the last day of 2026, Dec 31 2026 in his own nationality time zone (UTC date if nationality unknown).', players: {} }
   ];
   const MILESTONE_BY_ID = Object.fromEntries(BUILTIN_MILESTONES.map(m => [m.id, m.minWins]));
-  // IMMORTAL harvest badges (owner order 2026-12-31): catalog entries
-  // for the three IMMORTAL tiers. Holders are derived from the recorded
+  // INFERNAL harvest badges (owner order 2026-12-31): catalog entries
+  // for the three INFERNAL soul-collector badges. Holders are derived from the recorded
   // harvest (getSoulCollectorState, same source as the profile), never
   // from a roster payload: collectors hold COLUMNS OF HELL + ALTAR OF
   // SACRIFICE, victims hold DAMNED SOUL.
@@ -57,17 +56,18 @@
     return out;
   }
   /* RARITY TIERS (owner order 2026-12-31): COMMON < UNCOMMON < RARE
-     < MYTHIC < EPIC < LEGENDARY < IMMORTAL (MYTHIC below EPIC, his
-     order). Explicit map = single source for the tier shown on the
+     < EPIC < CARBON < INFERNAL < VALHALLA (owner 2026-12-31 04:10, VALHALLA last:
+     old tier folded into EPIC, CARBON inserted, ladder stays 7). Explicit map = single source for the tier shown on the
      card; unknown badge = COMMON. Mirror of the player-profile.js map (catalog renders its own cards). */
   const ACHIEVEMENT_RARITY = {
-    'columns-of-hell': 'IMMORTAL', 'altar-of-sacrifice': 'IMMORTAL', 'damned-soul': 'IMMORTAL',
-    'goat_winners': 'LEGENDARY', 'wins_999': 'LEGENDARY', 'bug_bounty': 'LEGENDARY', 'milionario': 'LEGENDARY',
-    'wins_666': 'EPIC', 'final_winner_2026': 'EPIC', 'battle_world_conqueror': 'EPIC', 'xmas_winner': 'EPIC',
-    'wins_333': 'MYTHIC', 'cards_5v5_10': 'MYTHIC', 'survivor_9x': 'MYTHIC', 'cards_3v3_10': 'MYTHIC', 'cards_1v1_10': 'MYTHIC',
-    'wins_111': 'RARE', 'cards_5v5_5': 'RARE', 'survivor_7x': 'RARE', 'cards_3v3_5': 'RARE', 'goat_registered': 'RARE', 'cards_1v1_5': 'RARE', 'cards_forge_5': 'RARE',
-    'survivor_5x': 'UNCOMMON', 'wins_33': 'UNCOMMON', 'new_era_racer': 'UNCOMMON', 'last_ride_2026': 'UNCOMMON', 'cards_5v5_1': 'UNCOMMON', 'survivor_3x': 'UNCOMMON', 'xmas_2026': 'UNCOMMON',
-    'cards_3v3_1': 'COMMON', 'cards_1v1_1': 'COMMON', 'cards_forge_3': 'COMMON', 'survivor_1x': 'COMMON', 'wins_11': 'COMMON', 'cards_forge_1': 'COMMON', 'trickster': 'COMMON'
+    'goat_winners': 'VALHALLA', 'wins_999': 'VALHALLA', 'wins_888': 'VALHALLA',
+    'columns-of-hell': 'INFERNAL', 'altar-of-sacrifice': 'INFERNAL', 'damned-soul': 'INFERNAL',
+    'wins_111': 'CARBON', 'wins_333': 'CARBON', 'wins_666': 'CARBON', 'bug_bounty': 'CARBON',
+    'final_winner_2026': 'EPIC', 'battle_world_conqueror': 'EPIC', 'xmas_winner': 'EPIC',
+    'cards_5v5_10': 'EPIC', 'survivor_9x': 'EPIC', 'cards_3v3_10': 'EPIC', 'cards_1v1_10': 'EPIC',
+    'cards_5v5_5': 'RARE', 'survivor_7x': 'RARE', 'cards_3v3_5': 'RARE', 'goat_registered': 'RARE', 'cards_1v1_5': 'RARE', 'cards_forge_5': 'RARE',
+    'milionario': 'UNCOMMON', 'survivor_5x': 'UNCOMMON', 'new_era_racer': 'UNCOMMON', 'last_ride_2026': 'UNCOMMON', 'cards_5v5_1': 'UNCOMMON', 'survivor_3x': 'UNCOMMON', 'xmas_2026': 'UNCOMMON',
+    'cards_3v3_1': 'COMMON', 'cards_1v1_1': 'COMMON', 'cards_forge_3': 'COMMON', 'survivor_1x': 'COMMON', 'cards_forge_1': 'COMMON', 'trickster': 'COMMON'
   };
   function achievementRarityOf(badge) {
     return ACHIEVEMENT_RARITY[String((badge && badge.id) || '').toLowerCase()] || 'COMMON';
@@ -285,7 +285,7 @@
   }
   // [catalog-holder-gate-pure:end]
   function mergeBuiltins(list) {
-    const out = Array.isArray(list) ? list.slice() : [];
+    const out = (Array.isArray(list) ? list : []).filter(d => !['wins_11','wins_33'].includes(String((d && d.id) || '').toLowerCase())); /* retired milestones (owner 2026-12-31) */
     const seen = new Set(out.map(d => String((d && d.id) || '').toLowerCase()));
     BUILTIN_MILESTONES.forEach(m => {
       if (!seen.has(m.id)) out.push(Object.assign({}, m));
@@ -318,7 +318,7 @@
       : '<span class="bv-ny26-road" aria-hidden="true"></span><span class="bv-ny26-checker" aria-hidden="true"></span>';
     const sub = winner ? 'THE LAST CHECKERED FLAG OF THE YEAR<br>31 . 12 . 2026'
       : 'ONE LAST RIDE THROUGH BAYVIEW<br>31 . 12 . 2026';
-    return `<article class="bv-ach-card is-ny26${winner ? ' is-winner' : ''}" title="${esc(b.title + (b.subtitle ? ' \u2014 ' + b.subtitle : ''))}">
+    return `<article class="bv-ach-card is-ny26${winner ? ' is-winner' : ''} is-tier-${achievementRarityOf(b).toLowerCase()}" title="${esc(b.title + (b.subtitle ? ' \u2014 ' + b.subtitle : ''))}">
       ${deco}
       <div class="bv-ny26-inner">
         <div class="bv-ny26-kicker">WOTAN RACE <b>//</b> ACHIEVEMENT</div>
@@ -345,7 +345,7 @@
     const emHtml = hasEm ? `<img class="bv-ach-png"${emSrc ? ` src="${esc(emSrc)}"` : ' style="display:none"'}${def.imageKey ? ` data-ach-media-key="${esc(def.imageKey)}"` : ''} alt="${esc(def.title)}">` : `<span class="bv-ach-svg">${iconSvg(def.icon)}</span>`;
     const wmHtml = (hasBg || hasEm) ? '' : `<span class="bv-ach-watermark" aria-hidden="true">${iconSvg(def.icon)}</span>`;
     const vars = `--ach-bg:${esc(def.color || '#142a46')};--ach-accent:${esc(def.accent || '#60a5fa')};--ach-frame:${esc(def.frameColor || '#95aac0')};`;
-    return `<article class="bv-ach-card is-${esc(def.style || 'steel-blue')}" style="${vars}">
+    return `<article class="bv-ach-card is-${esc(def.style || 'steel-blue')} is-tier-${achievementRarityOf(def).toLowerCase()}" style="${vars}">
       <span class="bv-ach-slot" aria-hidden="true"></span>
       <div class="bv-ach-inner">
         ${bgHtml}${wmHtml}
@@ -362,7 +362,7 @@
   }
 
   /* VERTICAL TIER RANKING (owner correction 2026-12-31 02:58):
-     7 horizontal rows stacked one over another, IMMORTAL on top
+     7 horizontal rows stacked one over another, VALHALLA on top
      down to COMMON; cards of the tier side by side inside the row.
      Listing cards are ART ONLY (emblem/bg/frame + tier-colored
      border), the only listing text is the tier name labelling the
@@ -370,7 +370,7 @@
      tooltip); click opens the details modal with
      name/tier/rule/holders. Data, holders and the rarity map are
      untouched. */
-  const TIER_ORDER = ['IMMORTAL', 'LEGENDARY', 'EPIC', 'MYTHIC', 'RARE', 'UNCOMMON', 'COMMON'];
+  const TIER_ORDER = ['VALHALLA', 'INFERNAL', 'CARBON', 'EPIC', 'RARE', 'UNCOMMON', 'COMMON'];
   let lastBoardHtml = '';
   let openDetailId = '';
   let lastTileEl = null;
@@ -383,7 +383,7 @@
       : '<svg viewBox="0 0 96 96" fill="none" aria-hidden="true"><path d="M14 30h26M8 44h30M14 58h24" stroke="currentColor" stroke-width="5" stroke-linecap="round" opacity=".65"/><path d="M46 14v68" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><path d="M46 16c10-6 20 5 34 0v26c-14 5-24-6-34 0z" fill="currentColor" opacity=".28"/><path d="M46 16c10-6 20 5 34 0v26c-14 5-24-6-34 0z" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M57 13.5v25M69 15v25M46 29c10-6 20 5 34 0" stroke="currentColor" stroke-width="3" opacity=".8"/></svg>';
     const deco = winner ? '<span class="bv-ny26-rays" aria-hidden="true"></span>'
       : '<span class="bv-ny26-road" aria-hidden="true"></span><span class="bv-ny26-checker" aria-hidden="true"></span>';
-    return `<article class="bv-ach-card is-ny26${winner ? ' is-winner' : ''}" aria-hidden="true">
+    return `<article class="bv-ach-card is-ny26${winner ? ' is-winner' : ''} is-tier-${achievementRarityOf(b).toLowerCase()}" aria-hidden="true">
       ${deco}
       <div class="bv-ny26-inner"><div class="bv-ny26-emblem">${emblem}</div></div>
     </article>`;
@@ -403,7 +403,7 @@
     const emHtml = (hasEm && emSrc) ? `<img class="bv-ach-png" src="${esc(emSrc)}"${def.imageKey ? ` data-ach-media-key="${esc(def.imageKey)}"` : ''} alt="">` : `<span class="bv-ach-svg">${iconSvg(def.icon)}</span>`;
     const wmHtml = (hasBg || hasEm) ? '' : `<span class="bv-ach-watermark" aria-hidden="true">${iconSvg(def.icon)}</span>`;
     const vars = `--ach-bg:${esc(def.color || '#142a46')};--ach-accent:${esc(def.accent || '#60a5fa')};--ach-frame:${esc(def.frameColor || '#95aac0')};`;
-    return `<article class="bv-ach-card is-${esc(def.style || 'steel-blue')}" style="${vars}" aria-hidden="true">
+    return `<article class="bv-ach-card is-${esc(def.style || 'steel-blue')} is-tier-${achievementRarityOf(def).toLowerCase()}" style="${vars}" aria-hidden="true">
       <span class="bv-ach-slot" aria-hidden="true"></span>
       <div class="bv-ach-inner">${bgHtml}${wmHtml}<div class="bv-ach-emblem">${emHtml}</div></div>
       ${frHtml}

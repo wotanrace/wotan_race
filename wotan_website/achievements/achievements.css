@@ -1,6 +1,6 @@
 /* WOTAN RACE // Achievements catalog — vertical tier ranking
    (owner correction 2026-12-31 02:58): 7 horizontal rows stacked
-   one over another, IMMORTAL on top down to COMMON. Cards of the
+   one over another, VALHALLA on top down to COMMON. Cards of the
    tier sit side by side inside their row, art only (only listing
    text = tier name labelling the row), hover scales the tile,
    click opens details. */
@@ -34,7 +34,7 @@ body.ach-codex-page {
   padding: 10px 0 14px;
 }
 
-/* ---------- ranking: 7 tier rows stacked, IMMORTAL first ---------- */
+/* ---------- ranking: 7 tier rows stacked, VALHALLA first ---------- */
 .achc-board {
   /* Tile height derives from viewport height so the 7 rows fit a
      desktop screen without vertical scroll; capped so a wide/tall
@@ -71,10 +71,10 @@ body.ach-codex-page {
 .achc-row.is-common    { --tier: #9aa3ad; }
 .achc-row.is-uncommon  { --tier: #22c55e; }
 .achc-row.is-rare      { --tier: #3b82f6; }
-.achc-row.is-mythic    { --tier: #8b5cf6; }
+.achc-row.is-carbon    { --tier: #d7dde6; }
 .achc-row.is-epic      { --tier: #e879f9; }
-.achc-row.is-legendary { --tier: #d4af37; }
-.achc-row.is-immortal  { --tier: #ff2b3d; }
+.achc-row.is-valhalla  { --tier: #d4af37; }
+.achc-row.is-infernal  { --tier: #ff2b3d; }
 .achc-row-head {
   flex: 0 0 148px;
   display: flex;
@@ -87,7 +87,7 @@ body.ach-codex-page {
   letter-spacing: .14em;
   white-space: nowrap;
 }
-.achc-row.is-immortal .achc-row-head { color: #fff; text-shadow: 0 0 10px rgba(255,43,61,.85); }
+.achc-row.is-infernal .achc-row-head { color: #fff; text-shadow: 0 0 10px rgba(255,43,61,.85); }
 .achc-row-cards {
   flex: 1 1 auto;
   min-width: 0;
@@ -229,10 +229,10 @@ body.ach-codex-page {
 .achc-tag.achc-rarity.is-common{border-color:#9aa3ad;background:#171a1f;color:#c7ced6}
 .achc-tag.achc-rarity.is-uncommon{border-color:#22c55e;background:#0a2415;color:#4ade80}
 .achc-tag.achc-rarity.is-rare{border-color:#3b82f6;background:#0a1a33;color:#60a5fa}
-.achc-tag.achc-rarity.is-mythic{border-color:#8b5cf6;background:#1d1033;color:#a78bfa}
+.achc-tag.achc-rarity.is-carbon{border-color:#d7dde6;background:repeating-linear-gradient(45deg,#17171c 0 3px,#0a0a0c 3px 6px);color:#fff}
 .achc-tag.achc-rarity.is-epic{border-color:#e879f9;background:#2b0a33;color:#f0abfc}
-.achc-tag.achc-rarity.is-legendary{border-color:#d4af37;background:#2b2103;color:#ffd34d}
-.achc-tag.achc-rarity.is-immortal{border-color:#ff2b3d;background:linear-gradient(90deg,#000,#5c0a0a);color:#fff}
+.achc-tag.achc-rarity.is-valhalla{border-color:#d4af37;background:#2b2103;color:#ffd34d}
+.achc-tag.achc-rarity.is-infernal{border-color:#ff2b3d;background:linear-gradient(90deg,#000,#5c0a0a);color:#fff}
 .achc-meta h2 { margin: 0 0 6px; font: 900 22px Orbitron, sans-serif; letter-spacing: .05em; color: #fff; }
 .achc-meta > p { margin: 0 0 12px; color: #c3ccdc; font-size: 14px; }
 .achc-chip-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin-bottom: 12px; }
@@ -253,3 +253,15 @@ body.ach-codex-page {
   .achc-stage { width: 152px; height: 214px; }
   .achc-scale { transform: scale(1.15); }
 }
+
+/* CARBON and above: black carbon weave band, tier-colored edge/glow */
+.achc-row.is-carbon,.achc-row.is-infernal,.achc-row.is-valhalla{
+  background:
+    repeating-linear-gradient(45deg,rgba(255,255,255,.035) 0 2px,transparent 2px 5px),
+    repeating-linear-gradient(-45deg,rgba(255,255,255,.035) 0 2px,transparent 2px 5px),
+    linear-gradient(90deg,color-mix(in srgb,var(--tier) 10%,#0a0a0c),#0a0a0c 46%);
+}
+.achc-row.is-carbon .achc-row-head{color:#fff;text-shadow:0 0 10px rgba(215,221,230,.8)}
+.achc-row.is-valhalla .achc-row-head{text-shadow:0 0 10px rgba(212,175,55,.75)}
+.achc-tile{box-shadow:0 0 12px color-mix(in srgb,var(--tier) 38%,transparent)}
+.achc-row.is-valhalla .achc-row-head{color:#fff;text-shadow:0 0 10px rgba(212,175,55,.9)}
