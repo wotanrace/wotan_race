@@ -1729,6 +1729,102 @@ function makeWotanGlass(THREE, ensureEnv) {
     return g;
   }
 
+
+  /* Fused scene (real garage): core merges all window glass into ONE
+     mesh named "glass", one solid material, no groups. Split by
+     connected component (measured Skyline: windshield pane+mask, rear
+     pane+quarters, side panes+masks, 4-tri banner strips wide/short
+     at the rear pane = the rear-window line). Banner components are
+     dropped; mask components (area/bbox ratio low) become frit. */
+  function scanFusedGlass(mesh, done) {
+    const geo = mesh.geometry, pos = geo.attributes.position, idx = geo.index;
+    if (!pos || !idx) return false;
+    const triCount = idx.count / 3;
+    const parent = Array.from({ length: triCount }, (_, i) => i);
+    const find = (x) => { while (parent[x] !== x) { parent[x] = parent[parent[x]]; x = parent[x]; } return x; };
+    const byVert = new Map();
+    for (let t = 0; t < triCount; t++)
+      for (let k = 0; k < 3; k++) {
+        const v = idx.getX(t * 3 + k);
+        if (!byVert.has(v)) byVert.set(v, []);
+        byVert.get(v).push(t);
+      }
+    for (const ts of byVert.values())
+      for (let i = 1; i < ts.length; i++) {
+        const a = find(ts[0]), b = find(ts[i]);
+        if (a !== b) parent[a] = b;
+      }
+    const comps = new Map();
+    for (let t = 0; t < triCount; t++) {
+      const r = find(t);
+      if (!comps.has(r)) comps.set(r, []);
+      comps.get(r).push(t);
+    }
+    const buckets = { windshield: [], side: [], rear: [], frit: [] };
+    let bb = null;
+    for (const ts of comps.values()) {
+      const vs = new Set();
+      for (const t of ts) for (let k = 0; k < 3; k++) vs.add(idx.getX(t * 3 + k));
+      const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
+      for (const v of vs) for (let o = 0; o < 3; o++) {
+        const c = o === 0 ? pos.getX(v) : o === 1 ? pos.getY(v) : pos.getZ(v);
+        mn[o] = Math.min(mn[o], c); mx[o] = Math.max(mx[o], c);
+      }
+      const w = mx[0] - mn[0], h = mx[1] - mn[1], dz = mx[2] - mn[2];
+      const cx = (mn[0] + mx[0]) / 2, cz = (mn[2] + mx[2]) / 2;
+      /* banner strip: wide, short, few tris, front/rear extreme */
+      if (w > 0.45 && h < 0.11 && ts.length <= 10) { done.bannersHidden++; continue; }
+      /* component surface area vs bbox projection (mask/frit = frame) */
+      let area = 0;
+      for (const t of ts) {
+        const a = [0, 1, 2].map(k => idx.getX(t * 3 + k));
+        const P = a.map(v => [pos.getX(v), pos.getY(v), pos.getZ(v)]);
+        const u = P[1].map((c, o) => c - P[0][o]), q = P[2].map((c, o) => c - P[0][o]);
+        area += 0.5 * Math.hypot(u[1] * q[2] - u[2] * q[1], u[2] * q[0] - u[0] * q[2], u[0] * q[1] - u[1] * q[0]);
+      }
+      const proj = Math.max(w * h, w * dz, h * dz);
+      const ratio = proj > 0 ? area / proj : 1;
+      let kind;
+      if (ratio < 0.32 && ts.length >= 8) /* mask frame; curved quarter pane ratio .41 stays glass */ kind = 'frit';
+      else if (w > 0.6 && cz < 0.1) kind = 'windshield';
+      else if (cz > 1.05) kind = 'rear';
+      else if (Math.abs(cx) > 0.4) kind = 'side';
+      else kind = cz < 0.45 ? 'windshield' : 'rear';
+      buckets[kind].push(...ts);
+      done.kinds[kind] = (done.kinds[kind] || 0) + 1;
+      done.groups++;
+      if (!bb) bb = { mn: [...mn], mx: [...mx] };
+      else for (let o = 0; o < 3; o++) { bb.mn[o] = Math.min(bb.mn[o], mn[o]); bb.mx[o] = Math.max(bb.mx[o], mx[o]); }
+    }
+    const order = ['windshield', 'side', 'rear', 'frit'].filter(k => buckets[k].length);
+    if (!order.length) return false;
+    const newIdx = [];
+    geo.clearGroups();
+    for (const kind of order) {
+      const start = newIdx.length;
+      for (const t of buckets[kind])
+        for (let k = 0; k < 3; k++) newIdx.push(idx.getX(t * 3 + k));
+      geo.addGroup(start, buckets[kind].length * 3, order.indexOf(kind));
+    }
+    geo.setIndex(newIdx);
+    mesh.material = order.map(k => glassMaterial(k));
+    mesh.renderOrder = Math.max(mesh.renderOrder || 0, 5);
+    done.normalsFixed += smoothGlassNormals(geo, geo.groups);
+    mesh.userData.wotanGlassAllDone = true;
+    done.meshes++;
+    if (bb && !mesh.userData.wotanGlassCabin) {
+      try {
+        const cabin = buildCabin(bb);
+        cabin.scale.setScalar(0.88);
+        cabin.position.y = bb.mn[1] * 0.12;
+        mesh.add(cabin);
+        mesh.userData.wotanGlassCabin = true;
+        done.cabins++;
+      } catch (e) { /* cosmetic */ }
+    }
+    return true;
+  }
+
   function scanGlass(scene, wantedCar) {
     const done = { meshes: 0, groups: 0, kinds: {}, bannersHidden: 0, normalsFixed: 0, cabins: 0 };
     if (!scene) return done;
@@ -1738,9 +1834,16 @@ function makeWotanGlass(THREE, ensureEnv) {
     let cabinHost = null, cabinBB = null;
     for (const mesh of meshes) {
       const name = mesh.name || '';
+      if (/HEADLIGHT|BRAKELIGHT|TAILLIGHT|LAMP/i.test(name)) continue;
+      if (mesh.userData.wotanGlassAllDone) continue;
+      /* fused real scene: one "glass" mesh, solid tagged material */
+      if (name === 'glass' || (!CARS.test(name) && isGlassMat(Array.isArray(mesh.material) ? mesh.material[0] : mesh.material)
+          && !/body_paint|tire|rim|exhaust/i.test(name))) {
+        try { scanFusedGlass(mesh, done); } catch (e) { /* glass never breaks the car */ }
+        continue;
+      }
       const inLote = CARS.test(name) || (!name && CARSET.has(wanted)); /* scope by prefix; wanted only unnamed */
       if (!inLote) continue;
-      if (/HEADLIGHT|BRAKELIGHT|TAILLIGHT|LAMP/i.test(name)) continue;
       const matArr = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
       /* texture-less window banner strip = the rear-window line.
          _WIN not _WINDOW: banner names truncate at 24 chars. */
@@ -2533,4 +2636,4 @@ window.__wotanPlate = {
   detectPlateMount, PLATE_TYPES, drawPlateFace,
 };
 
-</script><script type="module" src="core.min.js?v=20261231glassall1"></script></body></html>
+</script><script type="module" src="core.min.js?v=20261231glassall2"></script></body></html>
