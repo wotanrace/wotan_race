@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T14:27:30.436823+00:00",
+  "updatedAt": "2026-12-31T14:37:45.553609+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -18354,6 +18354,39 @@
         },
         "zas_737": {
           "nickname": "ZAS_737"
+        },
+        "cem0": {
+          "nickname": "Cem0"
+        },
+        "daniielll": {
+          "nickname": "Daniielll"
+        },
+        "dayat3618": {
+          "nickname": "dayat3618"
+        },
+        "ddon": {
+          "nickname": "DDON"
+        },
+        "domedark37": {
+          "nickname": "DOMEDARK37"
+        },
+        "j0gr": {
+          "nickname": "J0gr"
+        },
+        "job_application": {
+          "nickname": "JOB_APPLICATION"
+        },
+        "kaan22": {
+          "nickname": "kaan22"
+        },
+        "o_taura": {
+          "nickname": "o_taura"
+        },
+        "sarawut-04": {
+          "nickname": "Sarawut-04"
+        },
+        "yvin231": {
+          "nickname": "YVIN231"
         }
       }
     },
@@ -18496,6 +18529,9 @@
         },
         "teeup": {
           "nickname": "TeeUp"
+        },
+        "musl": {
+          "nickname": "Musl"
         }
       }
     },
