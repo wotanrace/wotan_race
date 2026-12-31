@@ -1,5 +1,5 @@
-/* Wotan Race — 2027 badge presentation: NEW ERA RACER (player,
- * new_era_racer) + INQUISITOR OF THE NEW DYNASTY (winner, battle_world_conqueror).
+/* Wotan Race — 2027 badge presentation: NEW ERA RACER 2027 (player,
+ * new_era_racer) + INQUISITOR OF THE NEW DYNASTY 2027 (winner, battle_world_conqueror).
  *
  * Self-contained: no framework, no CDN, no external assets. NO AUDIO here —
  * the audio module plugs into the hooks below (agent 5 owns sound).
@@ -65,7 +65,7 @@
   var VARIANTS = {
     explorer: {
       kicker: 'Achievement unlocked',
-      title: 'New Era Racer',
+      title: 'New Era Racer 2027',
       subtitle: 'You raced across the line into 2027. The new era knows your name.',
       eyeCaption: 'IT SEES YOU',
       colors: ['#37e6ff', '#b26bff', '#37ffb0', '#6ab8ff', '#ff6ad5', '#ffffff'],
@@ -73,7 +73,7 @@
     },
     winner: {
       kicker: 'Achievement unlocked',
-      title: 'Inquisitor of the New Dynasty',
+      title: 'Inquisitor of the New Dynasty 2027',
       subtitle: 'First blood of 2027 — and it was yours. The new dynasty has its inquisitor.',
       eyeCaption: 'IT KNOWS YOUR NAME',
       colors: ['#ffd76a', '#ffb53c', '#ff7a3c', '#ff3b57', '#fff3c4', '#ffffff'],
