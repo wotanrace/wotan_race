@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T17:46:05.125293+00:00",
+  "updatedAt": "2026-12-31T17:56:40.147932+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -19207,6 +19207,72 @@
         },
         "znx_rl": {
           "nickname": "znx_rl"
+        },
+        "4guush": {
+          "nickname": "4guush"
+        },
+        "bogdan3": {
+          "nickname": "bogdan3"
+        },
+        "daiko42": {
+          "nickname": "daiko42"
+        },
+        "davidcult": {
+          "nickname": "DavidCult"
+        },
+        "dejwik1": {
+          "nickname": "Dejwik1"
+        },
+        "dz_1439": {
+          "nickname": "DZ_1439"
+        },
+        "f0llew": {
+          "nickname": "F0llew"
+        },
+        "gamze16": {
+          "nickname": "GAMZE16"
+        },
+        "giu28": {
+          "nickname": "giu28"
+        },
+        "ibonosa": {
+          "nickname": "ibonosa"
+        },
+        "jols360": {
+          "nickname": "Jols360"
+        },
+        "kouartz": {
+          "nickname": "KouARTz"
+        },
+        "krahe": {
+          "nickname": "krahe"
+        },
+        "one9speed": {
+          "nickname": "one9speed"
+        },
+        "osenniyl1st": {
+          "nickname": "OsenniyL1st"
+        },
+        "pijutar": {
+          "nickname": "Pijutar"
+        },
+        "sasque": {
+          "nickname": "sasque"
+        },
+        "sharkbait": {
+          "nickname": "SharkBait"
+        },
+        "shinkyo": {
+          "nickname": "Shinkyo"
+        },
+        "ty13r": {
+          "nickname": "Ty13R"
+        },
+        "xvieres": {
+          "nickname": "XVIERES"
+        },
+        "yawac": {
+          "nickname": "yawac"
         }
       }
     },
