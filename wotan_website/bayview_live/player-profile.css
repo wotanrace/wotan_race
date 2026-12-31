@@ -1934,3 +1934,22 @@ button.bv-featured-car-slot:hover .bv-featured-car-plus{color:#ff4b53}
 .bv-ach3d-back.is-tier-carbon{--tier:#d7dde6}
 .bv-ach3d-back.is-tier-valhalla{--tier:#d4af37}
 .bv-ach3d-back.is-tier-infernal{--tier:#ff2b3d}
+
+/* DOOMBOT automated flag + multi-signal breakdown (2026-12-31) */
+.bv-doombot-flag{margin-bottom:12px;padding:13px 15px;border:1px solid #ffd23d;border-radius:9px;background:linear-gradient(145deg,rgba(255,210,61,.14),rgba(255,154,61,.06))}
+.bv-doombot-flag strong{color:#ffd23d;font:800 12.5px Orbitron,sans-serif;letter-spacing:.05em}
+.bv-doombot-flag p{margin:7px 0 0;color:#e8ecf4;font:600 12px/1.55 'Exo 2',sans-serif}
+.bv-doombot-keys{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:8px;margin-bottom:12px}
+.bv-doombot-keys div{padding:9px 10px;border:1px solid #3d4658;border-radius:8px;background:#12151d;text-align:center}
+.bv-doombot-keys span{display:block;color:#8a93a3;font:800 8px Orbitron,sans-serif;letter-spacing:.09em}
+.bv-doombot-keys strong{display:block;margin-top:3px;color:#fff;font:800 15px Orbitron,sans-serif}
+.bv-doombot-breakdown{padding:12px 14px;border:1px solid #3d4658;border-radius:9px;background:#0f1117;margin-bottom:12px}
+.bv-doombot-sig{display:grid;grid-template-columns:minmax(150px,1.3fr) minmax(70px,1fr) minmax(120px,1.1fr) 74px;gap:10px;align-items:center;padding:5px 0;border-bottom:1px solid rgba(61,70,88,.4)}
+.bv-doombot-sig:last-of-type{border-bottom:0}
+.bv-doombot-sig-label{color:#c6cdd9;font:700 11px 'Exo 2',sans-serif}
+.bv-doombot-sig-track{height:9px;border-radius:5px;background:#232838;overflow:hidden}
+.bv-doombot-sig-track i{display:block;height:100%;border-radius:5px;background:linear-gradient(90deg,#ffd23d,#ff9a3d,#ff4040)}
+.bv-doombot-sig-val{color:#fff;font:700 11px 'Exo 2',sans-serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bv-doombot-sig strong{color:#ffb35c;font:800 11px Orbitron,sans-serif;text-align:right;white-space:nowrap}
+.bv-doombot-conf{margin:9px 0 0;color:#8a93a3;font:600 10.5px/1.5 'Exo 2',sans-serif}
+@media(max-width:640px){.bv-doombot-sig{grid-template-columns:1fr 64px;grid-template-rows:auto auto}.bv-doombot-sig-track{grid-column:1/-1;order:3}.bv-doombot-sig-val{white-space:normal}}

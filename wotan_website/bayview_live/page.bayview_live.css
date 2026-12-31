@@ -6829,3 +6829,7 @@ html.bv-scrolling .home-card-spin img,
 html.bv-scrolling .bv-lw-trophy-1,
 html.bv-scrolling .bv-lw-trophy-2,
 html.bv-scrolling .bv-lw-trophy-3 { filter: none !important; }
+
+/* Automated anticheat flag triangle (2026-12-31): anomaly, not proof */
+.bv-anticheat-flag{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;margin-left:5px;padding:0;border:1px solid rgba(255,210,61,.8);border-radius:4px;background:rgba(255,210,61,.16);color:#ffd23d;font-size:11px;line-height:1;cursor:pointer;vertical-align:middle;flex:0 0 auto}
+.bv-anticheat-flag:hover,.bv-anticheat-flag:focus-visible{background:rgba(255,210,61,.32);outline:2px solid rgba(255,210,61,.55);outline-offset:1px}
