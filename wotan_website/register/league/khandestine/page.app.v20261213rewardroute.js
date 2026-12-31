@@ -437,6 +437,26 @@
 #wotanAuthModal .auth-mode-tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
 @media(max-width:640px){#wotanAuthModal{padding:7px}#wotanAuthModal .wotan-auth-popup{grid-template-columns:1fr;grid-template-rows:170px 1fr;width:100%;height:min(850px,95vh);max-height:95vh}#wotanAuthModal .wotan-auth-art{gap:4px}#wotanAuthModal .wotan-auth-hummer{width:78%;max-width:340px}#wotanAuthModal .wotan-auth-brand{font-size:24px}#wotanAuthModal .wotan-auth-side .wotan-modal-body{padding:16px}}
 @media(prefers-reduced-motion:reduce){#wotanAuthModal .wotan-auth-hummer,#wotanAuthModal .wotan-auth-brand,#wotanAuthModal .wotan-auth-smoke{animation:none}}
+#wotanAuthModal .wotan-modal-head{padding:22px 36px;font-size:17px;letter-spacing:.08em}
+#wotanAuthModal .wotan-modal-close{width:46px;height:46px;font-size:20px}
+#wotanAuthModal .wotan-auth-side .wotan-modal-body{padding:32px 36px;display:flex;flex-direction:column;justify-content:safe center;gap:18px}
+#wotanAuthModal .auth-provider-stack{gap:14px}
+#wotanAuthModal .auth-provider-btn{min-height:64px;padding:18px 24px;font-size:16px;letter-spacing:.1em;border-radius:14px;width:100%}
+#wotanAuthModal .oauth-btn-icon{width:27px;height:27px}
+#wotanAuthModal .auth-oauth-hint{font-size:14px;line-height:1.5}
+#wotanAuthModal .auth-divider{font-size:13px;margin:4px 0}
+#wotanAuthModal .auth-mode-tabs{gap:12px}
+#wotanAuthModal .auth-mode-tab{min-height:60px;padding:16px 12px;font-size:16px;letter-spacing:.1em}
+#wotanAuthModal .auth-email-form{gap:16px}
+#wotanAuthModal .auth-email-form .pill-input,#wotanNickModal .pill-input{min-height:60px;padding:16px 24px;font-size:16px;width:100%;box-sizing:border-box}
+#wotanAuthModal .auth-reg-fields{gap:16px}
+#wotanAuthModal .auth-field-wrap,#wotanNickModal .auth-field-wrap{gap:8px}
+#wotanAuthModal .auth-field-label,#wotanNickModal .auth-field-label{font-size:13px;padding:0 6px}
+#wotanAuthModal .submit-btn,#wotanNickModal .submit-btn{min-height:64px;padding:18px 24px;font-size:17px;letter-spacing:.1em;width:100%}
+#wotanAuthModal .bv-reg-type-box{padding:16px 20px;font-size:15px}
+#wotanAuthModal .modal-status-msg,#wotanNickModal .modal-status-msg{font-size:15px}
+#wotanNickModal .wotan-modal-body{display:flex;flex-direction:column;gap:16px;padding:28px 32px}
+@media(max-width:640px){#wotanAuthModal .wotan-modal-head{padding:16px 18px;font-size:15px}#wotanAuthModal .wotan-auth-side .wotan-modal-body{padding:20px 18px;gap:14px}#wotanAuthModal .auth-provider-btn{min-height:58px;font-size:15px;padding:15px 18px}#wotanAuthModal .auth-mode-tabs{gap:8px}#wotanAuthModal .auth-mode-tab{min-height:56px;font-size:15px;padding:14px 6px}#wotanAuthModal .auth-email-form .pill-input,#wotanNickModal .pill-input{min-height:56px;font-size:16px;padding:14px 20px}#wotanAuthModal .submit-btn,#wotanNickModal .submit-btn{min-height:60px;font-size:16px}}
 </style>
       <div id="wotanAuthModal" class="wotan-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
         <div class="wotan-modal wotan-auth-popup">
@@ -457,12 +477,8 @@
                 <svg class="oauth-btn-icon" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M21.6 12.23c0-.71-.06-1.4-.18-2.06H12v3.9h5.38a4.6 4.6 0 0 1-2 3.02v2.53h3.25c1.9-1.75 2.97-4.33 2.97-7.39z"/><path fill="#34A853" d="M12 22c2.7 0 4.97-.9 6.63-2.38l-3.25-2.53c-.9.6-2.05.96-3.38.96-2.6 0-4.8-1.76-5.6-4.12H3.04v2.6A10 10 0 0 0 12 22z"/><path fill="#FBBC05" d="M6.4 13.93A6 6 0 0 1 6.08 12c0-.67.12-1.32.32-1.93v-2.6H3.04A10 10 0 0 0 2 12c0 1.62.39 3.15 1.04 4.53l3.36-2.6z"/><path fill="#EA4335" d="M12 5.95c1.47 0 2.8.5 3.84 1.52l2.88-2.88A9.62 9.62 0 0 0 12 2a10 10 0 0 0-8.96 5.47l3.36 2.6c.8-2.36 3-4.12 5.6-4.12z"/></svg>
                 <span>CONTINUE WITH GOOGLE</span>
               </button>
-              <button type="button" id="authGithubBtn" class="auth-provider-btn">
-                <span>CONTINUE WITH GITHUB</span>
-              </button>
             </div>
-            <p class="auth-oauth-hint">New Google/GitHub pilots complete Nickname, Nationality &amp; Car right after sign-in (Discord optional).</p>
-            <div class="auth-divider"><span>OR // PILOT ACCOUNT (NICKNAME / ANYMAIL)</span></div>
+            <div class="auth-divider"><span>OR</span></div>
             <div class="auth-mode-tabs">
               <button type="button" id="authTabRegister" class="auth-mode-tab">REGISTER</button>
               <button type="button" id="authTabLogin" class="auth-mode-tab active">LOGIN</button>
@@ -542,7 +558,6 @@
     const authModal = document.getElementById('wotanAuthModal');
     const authClose = document.getElementById('authModalClose');
     const googleBtn = document.getElementById('authGoogleDriveBtn');
-    const githubBtn = document.getElementById('authGithubBtn');
     const nickModal = document.getElementById('wotanNickModal');
     const nickClose = document.getElementById('nickModalClose');
     const nickForm = document.getElementById('nickModalForm');
@@ -612,11 +627,6 @@
       vaultState.pendingAuthIntent = authEmailMode;
       capturePendingDraft();
       startGoogleSignInFlow();
-    });
-    githubBtn.addEventListener('click', () => {
-      vaultState.pendingAuthIntent = authEmailMode;
-      capturePendingDraft();
-      startGitHubSignInFlow();
     });
 
     function syncAuthRegTypeFields() {
