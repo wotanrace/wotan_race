@@ -1537,6 +1537,15 @@ button.bv-featured-car-slot:hover .bv-featured-car-plus{color:#ff4b53}
    halo never blocks the header button or the block below. */
 .bv-ach-deck{padding:20px 14px;margin:-20px -14px -16px;pointer-events:none}
 .bv-ach-deck .bv-ach-card{pointer-events:auto}
+/* ACHIEVEMENTS/FEATURED centered (owner order 2026-12-31 05:28): the
+   3-card deck (3x132px + 2x10px gap = 416px) sat left in a wider frame,
+   leaving the extra gap on the right. Cards center via auto margins
+   (scroll-safe when the frame is narrower than the deck) and the header
+   becomes the same 416px cluster, centered on the same axis, so title,
+   FEATURED chip and BADGES count align with the cards. */
+.bv-profile-achievements:not(.is-damned-only) .bv-ach-head{width:min(416px,100%);margin-inline:auto}
+.bv-profile-achievements:not(.is-damned-only) .bv-ach-deck .bv-ach-card:first-child{margin-left:auto}
+.bv-profile-achievements:not(.is-damned-only) .bv-ach-deck .bv-ach-card:last-child{margin-right:auto}
 @media(max-width:900px){
   .bv-profile-vault-columns>.bv-profile-banner-column{position:static}
   .bv-vault-split-left .bv-doom-vault-hero{padding:16px}
