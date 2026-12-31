@@ -23,8 +23,8 @@
   const BUILTIN_NEW_ERA = [
     { id: 'new_era_racer', title: 'NEW ERA RACER 2027', subtitle: 'NEW ERA 2027 // 01 JAN LOOP', badgeLabel: 'NEW ERA 2027', metricLabel: 'EDITION', metricValue: 'UNIQUE 2027', footer: 'WOTAN RACE', order: 5, style: 'custom', color: '#050a0c', accent: '#fde047', frameColor: '#10b981', icon: 'star', image: '../assets/achievements/new_era_racer.svg?v=20261231newyear5', enabled: true, logicNote: 'Exclusive New Era 2027 badge for every driver who raced the Bayview loop on Jan 1 2027 in his own nationality time zone (UTC date if nationality unknown).', players: {} },
     { id: 'battle_world_conqueror', title: 'INQUISITOR OF THE NEW DYNASTY 2027', subtitle: 'NEW DYNASTY 2027 // FIRST WIN OF THE DYNASTY', badgeLabel: 'FROM 01 JAN 2027', metricLabel: 'NEW DYNASTY WINS', metricValue: 'INQUISITOR', footer: 'WOTAN RACE', order: 6, style: 'custom', color: '#050a0c', accent: '#fde047', frameColor: '#d4af37', icon: 'trophy', image: '../assets/achievements/battle_world_conqueror.svg?v=20261231newyear5', enabled: true, logicNote: 'Awarded to every driver who wins at least one Bayview race in the New Dynasty, from Jan 1 2027 in his own nationality time zone (UTC date if nationality unknown).', players: {} },
-    { id: 'last_ride_2026', title: 'LAST RIDE OF 2026', subtitle: 'LAST DAY OF 2026 // 31 DEC LOOP', badgeLabel: '31 DEC 2026', metricLabel: 'EDITION', metricValue: 'UNIQUE 2026', footer: 'WOTAN RACE', order: 7, style: 'custom', color: '#050a0c', accent: '#fde047', frameColor: '#10b981', icon: 'star', image: '../assets/achievements/last_ride_2026.svg?v=20261231newyear5', enabled: true, logicNote: 'Exclusive badge for every driver who raced the Bayview loop on Dec 31 2026 in his own nationality time zone (UTC date if nationality unknown).', players: {} },
-    { id: 'final_winner_2026', title: 'LAST POLE POSITION 2026', subtitle: 'LAST DAY OF 2026 // 31 DEC WINNER', badgeLabel: '31 DEC 2026', metricLabel: 'LAST WINS', metricValue: 'POLE POSITION', footer: 'WOTAN RACE', order: 7.5, style: 'custom', color: '#050a0c', accent: '#fde047', frameColor: '#d4af37', icon: 'trophy', image: '../assets/achievements/final_winner_2026.svg?v=20261231newyear5', enabled: true, logicNote: 'Awarded to every driver who won at least one Bayview race on the last day of 2026, Dec 31 2026 in his own nationality time zone (UTC date if nationality unknown).', players: {} }
+    { id: 'last_ride_2026', title: 'LAST RIDE OF 2026', subtitle: 'LAST DAY OF 2026 // 31 DEC LOOP', badgeLabel: '31 DEC 2026', metricLabel: 'EDITION', metricValue: 'UNIQUE 2026', footer: 'WOTAN RACE', order: 7, style: 'custom', color: '#05070f', accent: '#22d3ee', frameColor: '#22d3ee', icon: 'star', image: '../assets/achievements/last_ride_2026.svg?v=20261231ny26face1', enabled: true, logicNote: 'Exclusive badge for every driver who raced the Bayview loop on Dec 31 2026 in his own nationality time zone (UTC date if nationality unknown).', players: {} },
+    { id: 'final_winner_2026', title: 'LAST POLE POSITION 2026', subtitle: 'LAST DAY OF 2026 // 31 DEC WINNER', badgeLabel: '31 DEC 2026', metricLabel: 'LAST WINS', metricValue: 'POLE POSITION', footer: 'WOTAN RACE', order: 7.5, style: 'custom', color: '#0a0601', accent: '#ffd34d', frameColor: '#ffd34d', icon: 'trophy', image: '../assets/achievements/final_winner_2026.svg?v=20261231ny26face1', enabled: true, logicNote: 'Awarded to every driver who won at least one Bayview race on the last day of 2026, Dec 31 2026 in his own nationality time zone (UTC date if nationality unknown).', players: {} }
   ];
   const MILESTONE_BY_ID = Object.fromEntries(BUILTIN_MILESTONES.map(m => [m.id, m.minWins]));
 
@@ -252,7 +252,35 @@
       .sort((a, b) => (Number(a.order || 99) - Number(b.order || 99)) || String(a.title || '').localeCompare(String(b.title || '')));
   }
 
+
+  /* [ny26-face] External 2026 face = internal badge-2026 animation face
+     (owner 2026-12-31): same composition/palette, deck 132x186 is exactly
+     half of the 264x372 open card, so scale(2) in bv-ach3d matches it. */
+  function ny26FaceMarkup(b, fallbackName) {
+    const winner = String(b.id || '').toLowerCase() === 'final_winner_2026';
+    const emblem = winner
+      ? '<svg viewBox="0 0 96 96" fill="none" aria-hidden="true"><path d="M28 12h40v22c0 13-9 22-20 22S28 47 28 34z" fill="currentColor" opacity=".30"/><path d="M28 12h40v22c0 13-9 22-20 22S28 47 28 34z" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M28 18H14c0 14 6 20 16 21M68 18h14c0 14-6 20-16 21" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M48 56v12M34 82h28M40 68h16l3 14H37z" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M48 22l3.2 6.5 7.1 1-5.1 5 1.2 7-6.4-3.3-6.4 3.3 1.2-7-5.1-5 7.1-1z" fill="currentColor"/></svg>'
+      : '<svg viewBox="0 0 96 96" fill="none" aria-hidden="true"><path d="M14 30h26M8 44h30M14 58h24" stroke="currentColor" stroke-width="5" stroke-linecap="round" opacity=".65"/><path d="M46 14v68" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><path d="M46 16c10-6 20 5 34 0v26c-14 5-24-6-34 0z" fill="currentColor" opacity=".28"/><path d="M46 16c10-6 20 5 34 0v26c-14 5-24-6-34 0z" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M57 13.5v25M69 15v25M46 29c10-6 20 5 34 0" stroke="currentColor" stroke-width="3" opacity=".8"/></svg>';
+    const deco = winner ? '<span class="bv-ny26-rays" aria-hidden="true"></span>'
+      : '<span class="bv-ny26-road" aria-hidden="true"></span><span class="bv-ny26-checker" aria-hidden="true"></span>';
+    const sub = winner ? 'THE LAST CHECKERED FLAG OF THE YEAR<br>31 . 12 . 2026'
+      : 'ONE LAST RIDE THROUGH BAYVIEW<br>31 . 12 . 2026';
+    return `<article class="bv-ach-card is-ny26${winner ? ' is-winner' : ''}" title="${esc(b.title + (b.subtitle ? ' \u2014 ' + b.subtitle : ''))}">
+      ${deco}
+      <div class="bv-ny26-inner">
+        <div class="bv-ny26-kicker">WOTAN RACE <b>//</b> ACHIEVEMENT</div>
+        <div class="bv-ny26-emblem">${emblem}</div>
+        <div class="bv-ny26-year">2026</div>
+        <div class="bv-ny26-title">${esc(b.title)}</div>
+        <div class="bv-ny26-rule"></div>
+        <div class="bv-ny26-sub">${sub}</div>
+        <div class="bv-ny26-name">${esc(b.displayName || fallbackName || '')}</div>
+        <div class="bv-ny26-footer">WOTAN RACE</div>
+      </div>
+    </article>`;
+  }
   function cardHtml(def) {
+    if (['last_ride_2026','final_winner_2026'].includes(String(def.id || '').toLowerCase())) return ny26FaceMarkup(def, 'RACER');
     const bgSrc = (def.bgImageKey && mediaCache[def.bgImageKey]) || def.bgImage || '';
     const emSrc = (def.imageKey && mediaCache[def.imageKey]) || def.image || '';
     const frSrc = (def.frameImageKey && mediaCache[def.frameImageKey]) || def.frameImage || '';

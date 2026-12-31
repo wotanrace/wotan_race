@@ -1817,3 +1817,23 @@ button.bv-featured-car-slot:hover .bv-featured-car-plus{color:#ff4b53}
 .bv-car-ranking-flag{display:inline-flex;margin-right:6px;vertical-align:-2px}
 .bv-car-ranking-flag img{display:block;width:18px;height:13px;border-radius:2px;object-fit:cover}
 @media(max-width:640px){#bvCarRankingModal{padding:7px}#bvCarRankingModal .bv-profile-data-dialog{width:100%;height:95vh;max-height:95vh}}
+
+/* [ny26-face] External 2026 badge face = internal badge-2026 animation
+   (owner 2026-12-31). Deck 132x186 = half of open 264x372 card. */
+.bv-ach-card.is-ny26{--ny-a:#22d3ee;--ny-b:#f0f;--ny-c:#7c3aed;--ny-ink:#eaf6ff;--ny-dim:#9db8cc;padding:0;border:1px solid color-mix(in srgb,var(--ny-a) 70%,transparent);color:var(--ny-ink);font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;background:linear-gradient(165deg,rgba(255,255,255,.10),transparent 34%),radial-gradient(130% 80% at 50% -10%,color-mix(in srgb,var(--ny-c) 55%,#05070f) 0%,#05070f 58%),linear-gradient(#070b18,#04060d);box-shadow:0 6px 18px rgba(0,0,0,.55),0 0 21px color-mix(in srgb,var(--ny-a) 32%,transparent),inset 0 1px 0 rgba(255,255,255,.3)}
+.bv-ach-card.is-ny26.is-winner{--ny-a:#ffd34d;--ny-b:#ff9d00;--ny-c:#b45309;--ny-ink:#fff7e0;--ny-dim:#d8bd8a;background:linear-gradient(165deg,rgba(255,255,255,.14),transparent 34%),radial-gradient(130% 80% at 50% -10%,#5a3803 0%,#170e02 58%),linear-gradient(#1a1103,#0a0601)}
+.bv-ny26-inner{position:relative;z-index:2;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:9px 8px 12px}
+.bv-ny26-kicker{font-size:4.5px;font-weight:800;letter-spacing:.22em;color:var(--ny-dim);text-shadow:0 1px 5px rgba(0,0,0,.85);white-space:nowrap}
+.bv-ny26-kicker b{color:var(--ny-a)}
+.bv-ny26-emblem{width:23px;height:23px;margin-top:4px;color:var(--ny-a);filter:drop-shadow(0 0 5px color-mix(in srgb,var(--ny-a) 65%,transparent))}
+.bv-ach-card.is-ny26.is-winner .bv-ny26-emblem{width:27px;height:27px}
+.bv-ny26-emblem svg{width:100%;height:100%}
+.bv-ny26-year{margin-top:1px;line-height:.92;font-weight:900;font-size:33px;letter-spacing:-.015em;font-variant-numeric:tabular-nums;background:linear-gradient(180deg,#fff 4%,var(--ny-a) 38%,var(--ny-b) 72%,var(--ny-c) 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 7px color-mix(in srgb,var(--ny-a) 45%,transparent))}
+.bv-ny26-title{margin-top:3px;font-size:10px;font-weight:900;letter-spacing:.04em;line-height:1.15;color:var(--ny-ink);text-shadow:0 1px 5px rgba(0,0,0,.85)}
+.bv-ny26-rule{width:62%;height:1px;margin-top:4.5px;background:linear-gradient(90deg,transparent,var(--ny-a),var(--ny-b),transparent)}
+.bv-ny26-sub{margin-top:4px;font-size:5px;font-weight:700;letter-spacing:.18em;line-height:1.6;color:var(--ny-dim);text-shadow:0 1px 5px rgba(0,0,0,.85)}
+.bv-ny26-name{margin-top:auto;font-size:6px;font-weight:800;letter-spacing:.14em;color:var(--ny-ink);text-shadow:0 1px 5px rgba(0,0,0,.85);max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bv-ny26-footer{margin-top:3px;font-size:4.5px;font-weight:800;letter-spacing:.3em;color:var(--ny-dim);text-shadow:0 1px 5px rgba(0,0,0,.85)}
+.bv-ny26-road{position:absolute;left:-20%;right:-20%;bottom:8px;height:40%;z-index:1;pointer-events:none;transform:perspective(60px) rotateX(62deg);transform-origin:bottom;background:linear-gradient(90deg,transparent 49.6%,color-mix(in srgb,var(--ny-a) 85%,transparent) 50%,transparent 50.4%),repeating-linear-gradient(0deg,transparent 0 13px,color-mix(in srgb,var(--ny-b) 40%,transparent) 13px 14px),repeating-linear-gradient(90deg,transparent 0 23px,color-mix(in srgb,var(--ny-a) 34%,transparent) 23px 24px);-webkit-mask-image:linear-gradient(180deg,transparent,#000 42%);mask-image:linear-gradient(180deg,transparent,#000 42%)}
+.bv-ny26-checker{position:absolute;left:0;right:0;bottom:0;height:8px;z-index:1;pointer-events:none;background:repeating-conic-gradient(#e8f4ff 0% 25%,#0a0f1c 0% 50%) 0 0/8px 8px}
+.bv-ny26-rays{position:absolute;inset:-30%;z-index:1;pointer-events:none;background:repeating-conic-gradient(from 0deg,rgba(255,211,77,.20) 0deg 5deg,transparent 5deg 14deg);-webkit-mask-image:radial-gradient(circle,#000 0%,transparent 66%);mask-image:radial-gradient(circle,#000 0%,transparent 66%)}

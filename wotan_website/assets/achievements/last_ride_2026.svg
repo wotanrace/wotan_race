@@ -1,14 +1,22 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
 <defs>
-<radialGradient id="g" cx="50%" cy="38%"><stop offset="0%" stop-color="#14251c"/><stop offset="58%" stop-color="#050a0c"/><stop offset="100%" stop-color="#000"/></radialGradient>
-<linearGradient id="gold" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff7cc"/><stop offset=".45" stop-color="#fde047"/><stop offset="1" stop-color="#b45309"/></linearGradient>
+<radialGradient id="g" cx="50%" cy="-10%" r="130%"><stop offset="0%" stop-color="#2b1650"/><stop offset="58%" stop-color="#05070f"/><stop offset="100%" stop-color="#04060d"/></radialGradient>
+<linearGradient id="year" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".38" stop-color="#22d3ee"/><stop offset=".72" stop-color="#ff00ff"/><stop offset="1" stop-color="#7c3aed"/></linearGradient>
+<linearGradient id="rule" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#22d3ee" stop-opacity="0"/><stop offset=".5" stop-color="#22d3ee"/><stop offset=".75" stop-color="#ff00ff"/><stop offset="1" stop-color="#ff00ff" stop-opacity="0"/></linearGradient>
+<pattern id="checker" width="32" height="32" patternUnits="userSpaceOnUse"><rect width="32" height="32" fill="#0a0f1c"/><rect width="16" height="16" fill="#e8f4ff"/><rect x="16" y="16" width="16" height="16" fill="#e8f4ff"/></pattern>
 </defs>
 <rect width="512" height="512" fill="url(#g)"/>
-<g stroke="#10b981" stroke-width="5" stroke-linecap="round" opacity=".9">
-<path d="M84 64v34M58 78l20 14M110 78L90 92M428 58v34M402 72l20 14M454 72l-20 14M256 34v30M232 46l16 12M280 46l-16 12"/>
+<g stroke="#22d3ee" stroke-width="2" opacity=".45"><path d="M256 512L40 380M256 512L150 380M256 512L256 380M256 512L362 380M256 512L472 380M0 430h512M0 462h512" fill="none"/></g>
+<g transform="translate(208,28)" fill="none" stroke="#22d3ee">
+<path d="M14 30h26M8 44h30M14 58h24" stroke-width="5" stroke-linecap="round" opacity=".65"/>
+<path d="M46 14v68" stroke-width="6" stroke-linecap="round"/>
+<path d="M46 16c10-6 20 5 34 0v26c-14 5-24-6-34 0z" fill="#22d3ee" fill-opacity=".28" stroke-width="4" stroke-linejoin="round"/>
+<path d="M57 13.5v25M69 15v25M46 29c10-6 20 5 34 0" stroke-width="3" opacity=".8"/>
 </g>
-<g fill="#fde047"><circle cx="84" cy="52" r="6"/><circle cx="428" cy="46" r="6"/><circle cx="256" cy="26" r="5"/><circle cx="150" cy="110" r="4"/><circle cx="366" cy="116" r="4"/></g>
-<path d="M256 104l26 54 59 8-43 41 11 58-53-29-53 29 11-58-43-41 59-8z" fill="url(#gold)" stroke="#fff7cc" stroke-width="5" stroke-linejoin="round"/>
-<text x="256" y="392" text-anchor="middle" font-family="Arial Black,Arial,sans-serif" font-size="132" font-weight="900" letter-spacing="2" fill="url(#gold)" stroke="#fff7cc" stroke-width="2">2026</text>
-<text x="256" y="452" text-anchor="middle" font-family="monospace" font-size="30" font-weight="bold" letter-spacing="10" fill="#10b981">LAST RIDE</text>
+<text x="256" y="252" text-anchor="middle" font-family="'Segoe UI',Arial,sans-serif" font-size="150" font-weight="900" letter-spacing="-2" fill="url(#year)">2026</text>
+<text x="256" y="306" text-anchor="middle" font-family="'Segoe UI',Arial,sans-serif" font-size="42" font-weight="900" letter-spacing="1" fill="#eaf6ff">LAST RIDE OF 2026</text>
+<rect x="96" y="326" width="320" height="3" fill="url(#rule)"/>
+<text x="256" y="362" text-anchor="middle" font-family="'Segoe UI',Arial,sans-serif" font-size="19" font-weight="700" letter-spacing="4" fill="#9db8cc">ONE LAST RIDE THROUGH BAYVIEW</text>
+<text x="256" y="392" text-anchor="middle" font-family="'Segoe UI',Arial,sans-serif" font-size="19" font-weight="700" letter-spacing="4" fill="#9db8cc">31 . 12 . 2026</text>
+<rect y="480" width="512" height="32" fill="url(#checker)"/>
 </svg>
