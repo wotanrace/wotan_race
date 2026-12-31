@@ -2182,18 +2182,17 @@
       const logoMotionY = currentY * gainY * logoGain;
       const skull = skullEl;
       const wordmark = wordmarkEl;
-      if (skull) {
-        skull.style.setProperty('--home-logo-skull-parallax-x', `${(-logoMotionX * 3).toFixed(2)}px`);
-        skull.style.setProperty('--home-logo-skull-parallax-y', `${(logoMotionY * 2.2).toFixed(2)}px`);
-        skull.style.setProperty('--home-logo-skull-rotate-x', `${(logoMotionY * -4).toFixed(2)}deg`);
-        skull.style.setProperty('--home-logo-skull-rotate-y', `${(logoMotionX * 5).toFixed(2)}deg`);
-      }
-      if (wordmark) {
-        wordmark.style.setProperty('--home-logo-wordmark-parallax-x', `${(logoMotionX * 4).toFixed(2)}px`);
-        wordmark.style.setProperty('--home-logo-wordmark-parallax-y', `${(logoMotionY * -2.8).toFixed(2)}px`);
-        wordmark.style.setProperty('--home-logo-wordmark-rotate-x', `${(logoMotionY * 3).toFixed(2)}deg`);
-        wordmark.style.setProperty('--home-logo-wordmark-rotate-y', `${(logoMotionX * -4).toFixed(2)}deg`);
-      }
+      // flicker1: write only changed vars (was 8 unconditional
+      // setProperty per frame = style recalc of hero subtree)
+      const setVar = (el, k, v) => { if (el && el._bvVars?.[k] !== v) { (el._bvVars ||= {})[k] = v; el.style.setProperty(k, v); } };
+      setVar(skull, '--home-logo-skull-parallax-x', `${(-logoMotionX * 3).toFixed(2)}px`);
+      setVar(skull, '--home-logo-skull-parallax-y', `${(logoMotionY * 2.2).toFixed(2)}px`);
+      setVar(skull, '--home-logo-skull-rotate-x', `${(logoMotionY * -4).toFixed(2)}deg`);
+      setVar(skull, '--home-logo-skull-rotate-y', `${(logoMotionX * 5).toFixed(2)}deg`);
+      setVar(wordmark, '--home-logo-wordmark-parallax-x', `${(logoMotionX * 4).toFixed(2)}px`);
+      setVar(wordmark, '--home-logo-wordmark-parallax-y', `${(logoMotionY * -2.8).toFixed(2)}px`);
+      setVar(wordmark, '--home-logo-wordmark-rotate-x', `${(logoMotionY * 3).toFixed(2)}deg`);
+      setVar(wordmark, '--home-logo-wordmark-rotate-y', `${(logoMotionX * -4).toFixed(2)}deg`);
       if (Math.abs(targetX - currentX) > 0.02 || Math.abs(targetY - currentY) > 0.02) frameId = requestAnimationFrame(paint);
     };
     const moveTo = (x, y, mode) => {

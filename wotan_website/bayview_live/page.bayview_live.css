@@ -6816,3 +6816,16 @@ button.bv-flag-sq.bv-country-flag-btn:hover,button.bv-flag-sq.bv-country-flag-bt
 html, body { overflow-anchor: none; overscroll-behavior-y: contain; }
 #bvFloatingThead { contain: layout paint; }
 #bvFloatingThead .bv-table { will-change: transform; }
+
+
+/* flicker1: heavy filter layers (flag blur, hero drop-shadows) do not
+   re-rasterize during the scroll gesture; back on idle. Targeted
+   selectors only -- a universal rule forced full-tree recalc. */
+html.bv-scrolling .bv-flag-wave::before,
+html.bv-scrolling .home-falling-card::before,
+html.bv-scrolling .home-hero-flag,
+html.bv-scrolling .hero-logo-wrap img,
+html.bv-scrolling .home-card-spin img,
+html.bv-scrolling .bv-lw-trophy-1,
+html.bv-scrolling .bv-lw-trophy-2,
+html.bv-scrolling .bv-lw-trophy-3 { filter: none !important; }

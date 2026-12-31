@@ -6730,9 +6730,22 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
   window.__bvScrollActive = false;
   window.addEventListener('scroll', () => {
     window.__bvScrollActive = true;
+    // flicker1: freeze ambient animation + backdrop blur during the
+    // gesture; compositor only moves cached layers. Resumes on idle,
+    // look while stopped is unchanged.
+    document.documentElement.classList.add('bv-scrolling');
+    if (!window.__bvAnimsFrozen) {
+      window.__bvAnimsFrozen = true;
+      // WAAPI pause, not a universal CSS rule (that forced full-tree
+      // style recalc and made scroll worse in probe).
+      document.getAnimations().forEach(a => { if (a.playState === 'running') { a.__bvFrozen = true; a.pause(); } });
+    }
     clearTimeout(bvScrollIdleTimer);
     bvScrollIdleTimer = setTimeout(() => {
       window.__bvScrollActive = false;
+      document.documentElement.classList.remove('bv-scrolling');
+      window.__bvAnimsFrozen = false;
+      document.getAnimations().forEach(a => { if (a.__bvFrozen) { a.__bvFrozen = false; a.play(); } });
       window.dispatchEvent(new CustomEvent('bv:scroll-idle'));
     }, 180);
   }, { passive: true });
@@ -6782,8 +6795,10 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
       const wrapRect = wrap.getBoundingClientRect();
       const headRect = thead.getBoundingClientRect();
       const tableBottom = headRect.bottom + (table.offsetHeight - headRect.height);
-      const show = wrapRect.width > 0 && geo.headHeight > 0 && headRect.top < geo.navBottom &&
-        tableBottom > (geo.navBottom + geo.headHeight + 20);
+      // flicker1: hysteresis so the clone does not blink at the boundary
+      const show = wrapRect.width > 0 && geo.headHeight > 0 &&
+        headRect.top < geo.navBottom - (lastShown ? -10 : 0) &&
+        tableBottom > (geo.navBottom + geo.headHeight + (lastShown ? 10 : 20));
       if (!show) {
         if (lastShown) { floatBox.style.display = 'none'; lastShown = false; }
         return;
@@ -6874,7 +6889,7 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
           e.target.dispatchEvent(new CustomEvent(off ? 'bv:gate-off' : 'bv:gate-on'));
         }
       });
-    }, { rootMargin: '0px' });
+    }, { rootMargin: '240px 0px' }); // flicker1: resume before entering, no repaint burst at edge
     const SELECTOR = 'header.hero-card, .racing-strip, #bvDoomsdayClock, .bv-last-winner-hero, .hud-card, .bv-table tbody tr, .bv-mobile-cards > *';
     const bind = scope => {
       (scope || document).querySelectorAll(SELECTOR).forEach(el => {
