@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T03:06:47+00:00",
+  "updatedAt": "2026-12-31T03:57:18.010942+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -14052,7 +14052,1391 @@
       "bgImageKey": "",
       "frameImage": "",
       "frameImageKey": "",
-      "players": {}
+      "players": {
+        "0li": {
+          "nickname": "0LI"
+        },
+        "1blaz": {
+          "nickname": "1blaz"
+        },
+        "2027ganja": {
+          "nickname": "2027ganja"
+        },
+        "20bengar": {
+          "nickname": "20BENGAR"
+        },
+        "220vv": {
+          "nickname": "220vv"
+        },
+        "240sx_david": {
+          "nickname": "240SX_DAVID"
+        },
+        "3297mma": {
+          "nickname": "3297mma"
+        },
+        "420x69": {
+          "nickname": "420x69"
+        },
+        "4low": {
+          "nickname": "4Low"
+        },
+        "abgertyp": {
+          "nickname": "Abgertyp"
+        },
+        "abo_fahad": {
+          "nickname": "abo_fahad"
+        },
+        "ad_6810": {
+          "nickname": "AD_6810"
+        },
+        "agon6513": {
+          "nickname": "Agon6513"
+        },
+        "akeeka": {
+          "nickname": "AKEEKA"
+        },
+        "akihiko": {
+          "nickname": "Akihiko"
+        },
+        "akxmeteor": {
+          "nickname": "AKxMeteor"
+        },
+        "alana626": {
+          "nickname": "Alana626"
+        },
+        "alex459": {
+          "nickname": "Alex459"
+        },
+        "alexandrius": {
+          "nickname": "alexandrius"
+        },
+        "ali_reigns": {
+          "nickname": "Ali_Reigns"
+        },
+        "alipyuuu": {
+          "nickname": "alipyuuu"
+        },
+        "allehhh": {
+          "nickname": "allehhh"
+        },
+        "altis08_3zz": {
+          "nickname": "ALTIS08_3zz"
+        },
+        "amistad": {
+          "nickname": "Amistad"
+        },
+        "andriy_9": {
+          "nickname": "Andriy_9"
+        },
+        "angelxz": {
+          "nickname": "angelxz"
+        },
+        "antasurax": {
+          "nickname": "antasurax"
+        },
+        "apekk_8": {
+          "nickname": "apekk_8"
+        },
+        "apx_diax_": {
+          "nickname": "APX_DiaX_"
+        },
+        "archangelvevo": {
+          "nickname": "ArchangelVEVO"
+        },
+        "arktane": {
+          "nickname": "Arktane"
+        },
+        "arsnl": {
+          "nickname": "Arsnl"
+        },
+        "arthasmenethil": {
+          "nickname": "ArthasMenethil"
+        },
+        "asheesh": {
+          "nickname": "Asheesh"
+        },
+        "aslan1997": {
+          "nickname": "Aslan1997"
+        },
+        "aspern": {
+          "nickname": "Aspern"
+        },
+        "asstron3030": {
+          "nickname": "Asstron3030"
+        },
+        "astarion": {
+          "nickname": "Astarion"
+        },
+        "ayrr6": {
+          "nickname": "ayrr6"
+        },
+        "azarratt": {
+          "nickname": "AzarraTT"
+        },
+        "b714n": {
+          "nickname": "B714N"
+        },
+        "bacteria_f00d": {
+          "nickname": "Bacteria_F00d"
+        },
+        "baiano26": {
+          "nickname": "baiano26"
+        },
+        "bala_nos_comuna": {
+          "nickname": "bala_nos_comuna"
+        },
+        "basslinedrezzo": {
+          "nickname": "basslinedrezzo"
+        },
+        "bbto": {
+          "nickname": "bbto"
+        },
+        "beat92": {
+          "nickname": "BEAT92"
+        },
+        "bedo8748": {
+          "nickname": "bedo8748"
+        },
+        "bega1982": {
+          "nickname": "Bega1982"
+        },
+        "bimbo_g": {
+          "nickname": "Bimbo_G"
+        },
+        "bl69": {
+          "nickname": "BL69"
+        },
+        "bombay_potato": {
+          "nickname": "Bombay_Potato"
+        },
+        "botas": {
+          "nickname": "BOTAS"
+        },
+        "brainkillz": {
+          "nickname": "brainkillz"
+        },
+        "brando_27": {
+          "nickname": "Brando_27"
+        },
+        "brian18286": {
+          "nickname": "BRIAN18286"
+        },
+        "brunmed": {
+          "nickname": "Brunmed"
+        },
+        "btr_a-76_ytb": {
+          "nickname": "BTR_A-76_YTB"
+        },
+        "btwsm": {
+          "nickname": "BTWSM"
+        },
+        "bugzbunny": {
+          "nickname": "Bugzbunny"
+        },
+        "buyies": {
+          "nickname": "Buyies"
+        },
+        "c_man": {
+          "nickname": "C_Man"
+        },
+        "cafea_alba": {
+          "nickname": "cafea_alba"
+        },
+        "caiodpdr": {
+          "nickname": "caiodpdr"
+        },
+        "carloshs": {
+          "nickname": "carloshs"
+        },
+        "carrera2309": {
+          "nickname": "Carrera2309"
+        },
+        "celeficate1": {
+          "nickname": "Celeficate1"
+        },
+        "che7": {
+          "nickname": "Che7"
+        },
+        "chimo2508": {
+          "nickname": "Chimo2508"
+        },
+        "chino_agus": {
+          "nickname": "chino_agus"
+        },
+        "cigany_gyilkos": {
+          "nickname": "cigany_gyilkos"
+        },
+        "cj_8901": {
+          "nickname": "CJ_8901"
+        },
+        "clevermoses": {
+          "nickname": "CleverMoses"
+        },
+        "clownter": {
+          "nickname": "Clownter"
+        },
+        "cocowash": {
+          "nickname": "CocoWash"
+        },
+        "cr0ss1": {
+          "nickname": "CR0SS1"
+        },
+        "crash86": {
+          "nickname": "Crash86"
+        },
+        "croise": {
+          "nickname": "croise"
+        },
+        "cschwag92": {
+          "nickname": "cschwag92"
+        },
+        "cuestinhaaaa": {
+          "nickname": "Cuestinhaaaa"
+        },
+        "d1s": {
+          "nickname": "D1S"
+        },
+        "daddy_donte": {
+          "nickname": "Daddy_Donte"
+        },
+        "dani730": {
+          "nickname": "Dani730"
+        },
+        "danielcsousadf": {
+          "nickname": "danielcsousadf"
+        },
+        "daniie": {
+          "nickname": "Daniie"
+        },
+        "danil228snajper": {
+          "nickname": "danil228snajper"
+        },
+        "darkm3": {
+          "nickname": "darkm3"
+        },
+        "dasig": {
+          "nickname": "DASIG"
+        },
+        "datsunrob": {
+          "nickname": "DatsunRob"
+        },
+        "david4o": {
+          "nickname": "david4o"
+        },
+        "davidenk0": {
+          "nickname": "davidenk0"
+        },
+        "db_5797": {
+          "nickname": "DB_5797"
+        },
+        "dddddd7432": {
+          "nickname": "DDDDDD7432"
+        },
+        "debt_for_iphone": {
+          "nickname": "Debt_for_IPHONE"
+        },
+        "deeston3395": {
+          "nickname": "Deeston3395"
+        },
+        "denyadenya34": {
+          "nickname": "denyadenya34"
+        },
+        "diaaasz": {
+          "nickname": "diaaasz"
+        },
+        "diego7441": {
+          "nickname": "Diego7441"
+        },
+        "dikarus": {
+          "nickname": "Dikarus"
+        },
+        "dinam1k": {
+          "nickname": "DiNaM1k"
+        },
+        "dlo_draliob": {
+          "nickname": "DLO_DRALIOB"
+        },
+        "dogslover": {
+          "nickname": "DogsLover"
+        },
+        "doncarlione": {
+          "nickname": "DonCarlione"
+        },
+        "doperidebro": {
+          "nickname": "doperidebro"
+        },
+        "drexxer": {
+          "nickname": "Drexxer"
+        },
+        "drift_dog": {
+          "nickname": "Drift_Dog"
+        },
+        "driverx64": {
+          "nickname": "DriverX64"
+        },
+        "dsr0e": {
+          "nickname": "dsr0e"
+        },
+        "dub12": {
+          "nickname": "dub12"
+        },
+        "dumano": {
+          "nickname": "DUMANO"
+        },
+        "durrundundum": {
+          "nickname": "Durrundundum"
+        },
+        "e-sadnarok": {
+          "nickname": "E-sadnarok"
+        },
+        "edoecker": {
+          "nickname": "edoecker"
+        },
+        "eduardo5509": {
+          "nickname": "Eduardo5509"
+        },
+        "edvanstoned": {
+          "nickname": "EdVanStoned"
+        },
+        "elenano21": {
+          "nickname": "Elenano21"
+        },
+        "elgravz": {
+          "nickname": "elGravz"
+        },
+        "elpastor4098": {
+          "nickname": "elpastor4098"
+        },
+        "elvis_1": {
+          "nickname": "Elvis_1"
+        },
+        "emiii_r": {
+          "nickname": "emiii_r"
+        },
+        "emir5391": {
+          "nickname": "emir5391"
+        },
+        "eotheuzz": {
+          "nickname": "EoTheuzz"
+        },
+        "erensss": {
+          "nickname": "erensss"
+        },
+        "erresboy": {
+          "nickname": "Erresboy"
+        },
+        "eswc": {
+          "nickname": "ESWC"
+        },
+        "evas36": {
+          "nickname": "Evas36"
+        },
+        "everariel": {
+          "nickname": "EverAriel"
+        },
+        "evuhl": {
+          "nickname": "Evuhl"
+        },
+        "f4tal27": {
+          "nickname": "F4tal27"
+        },
+        "f_bio": {
+          "nickname": "F_bio"
+        },
+        "fancypants": {
+          "nickname": "FancyPants"
+        },
+        "faraonimu": {
+          "nickname": "Faraonimu"
+        },
+        "fauzan": {
+          "nickname": "fauzan"
+        },
+        "fendy3715": {
+          "nickname": "fendy3715"
+        },
+        "fenekkuowo": {
+          "nickname": "FenekkuOwO"
+        },
+        "ferez": {
+          "nickname": "Ferez"
+        },
+        "ffana448": {
+          "nickname": "FFana448"
+        },
+        "fgffffo": {
+          "nickname": "fgffffo"
+        },
+        "firstmix56": {
+          "nickname": "FirsTMix56"
+        },
+        "flavitah": {
+          "nickname": "Flavitah"
+        },
+        "flayk": {
+          "nickname": "Flayk"
+        },
+        "fo3winger": {
+          "nickname": "FO3Winger"
+        },
+        "fowwy": {
+          "nickname": "Fowwy"
+        },
+        "freedonuts42o": {
+          "nickname": "FreeDonuts42o"
+        },
+        "frentu87": {
+          "nickname": "Frentu87"
+        },
+        "freshik": {
+          "nickname": "freshik"
+        },
+        "frostmashin": {
+          "nickname": "Frostmashin"
+        },
+        "gafanh0t0": {
+          "nickname": "GAFANH0T0"
+        },
+        "galuh5356": {
+          "nickname": "galuh5356"
+        },
+        "gamex": {
+          "nickname": "Gamex"
+        },
+        "ganti_terus": {
+          "nickname": "Ganti_Terus"
+        },
+        "garcia_09": {
+          "nickname": "Garcia_09"
+        },
+        "gassal25": {
+          "nickname": "Gassal25"
+        },
+        "gastrene": {
+          "nickname": "Gastrene"
+        },
+        "gddr": {
+          "nickname": "GDDR"
+        },
+        "gde": {
+          "nickname": "GDE"
+        },
+        "ghazii": {
+          "nickname": "Ghazii"
+        },
+        "giu00": {
+          "nickname": "Giu00"
+        },
+        "gladyston": {
+          "nickname": "GLADYSTON"
+        },
+        "gledson7535": {
+          "nickname": "Gledson7535"
+        },
+        "golden4781": {
+          "nickname": "Golden4781"
+        },
+        "gran_papi": {
+          "nickname": "Gran_papi"
+        },
+        "greeneberry": {
+          "nickname": "GreeneBerry"
+        },
+        "grifon": {
+          "nickname": "Grifon"
+        },
+        "grinch1": {
+          "nickname": "Grinch1"
+        },
+        "gringocrazy95": {
+          "nickname": "GriNgOCrazy95"
+        },
+        "grkm414": {
+          "nickname": "grkm414"
+        },
+        "grumble": {
+          "nickname": "grumble"
+        },
+        "gustavo5970": {
+          "nickname": "Gustavo5970"
+        },
+        "gwil": {
+          "nickname": "Gwil"
+        },
+        "gyalfarm268": {
+          "nickname": "GYALFARM268"
+        },
+        "h4x": {
+          "nickname": "h4x"
+        },
+        "ha_on": {
+          "nickname": "ha_on"
+        },
+        "hams": {
+          "nickname": "HAMS"
+        },
+        "hanhinhun": {
+          "nickname": "hanhinhun"
+        },
+        "hans_forster": {
+          "nickname": "Hans_Forster"
+        },
+        "hazardpo": {
+          "nickname": "HAZARDPO"
+        },
+        "helkar": {
+          "nickname": "HELKAR"
+        },
+        "henrybishop": {
+          "nickname": "HenryBishop"
+        },
+        "hisokarb": {
+          "nickname": "Hisokarb"
+        },
+        "hotpink": {
+          "nickname": "Hotpink"
+        },
+        "hugyno1": {
+          "nickname": "Hugyno1"
+        },
+        "ibra777": {
+          "nickname": "ibra777"
+        },
+        "ikkarus": {
+          "nickname": "ikkarus"
+        },
+        "ilikkats": {
+          "nickname": "ilikkats"
+        },
+        "infdev": {
+          "nickname": "infdev"
+        },
+        "ipebblez3908": {
+          "nickname": "IPebblez3908"
+        },
+        "ir3ap3rz": {
+          "nickname": "IR3AP3RZ"
+        },
+        "iracer": {
+          "nickname": "iRacer"
+        },
+        "ivonachevok": {
+          "nickname": "IvonaChevok"
+        },
+        "jaggas": {
+          "nickname": "Jaggas"
+        },
+        "jalys9791": {
+          "nickname": "JaLys9791"
+        },
+        "januszkrk": {
+          "nickname": "JanuszKRK"
+        },
+        "jao": {
+          "nickname": "jao"
+        },
+        "javiert": {
+          "nickname": "JavierT"
+        },
+        "jay619": {
+          "nickname": "Jay619"
+        },
+        "jaysgalaxy": {
+          "nickname": "JaysGalaxy"
+        },
+        "jeangrey": {
+          "nickname": "JeanGrey"
+        },
+        "jennasyde": {
+          "nickname": "JennaSyde"
+        },
+        "jesril": {
+          "nickname": "jesril"
+        },
+        "jghcfg": {
+          "nickname": "jghcfg"
+        },
+        "jheyder": {
+          "nickname": "jheyder"
+        },
+        "jhon_1": {
+          "nickname": "jhon_1"
+        },
+        "joatiti": {
+          "nickname": "Joatiti"
+        },
+        "joey90s7615": {
+          "nickname": "Joey90s7615"
+        },
+        "johnx7": {
+          "nickname": "Johnx7"
+        },
+        "jokerilpatriota": {
+          "nickname": "JokerIlPatriota"
+        },
+        "jonnzor": {
+          "nickname": "Jonnzor"
+        },
+        "jota_99": {
+          "nickname": "Jota_99"
+        },
+        "jota_mp3": {
+          "nickname": "Jota_Mp3"
+        },
+        "jrz34": {
+          "nickname": "Jrz34"
+        },
+        "json_drulo": {
+          "nickname": "Json_Drulo"
+        },
+        "juankar": {
+          "nickname": "JuanKaR"
+        },
+        "judaspriest59": {
+          "nickname": "JudasPriest59"
+        },
+        "jun0029": {
+          "nickname": "Jun0029"
+        },
+        "justchilled": {
+          "nickname": "JustChilled"
+        },
+        "k4lash": {
+          "nickname": "k4lash"
+        },
+        "kabinsis": {
+          "nickname": "Kabinsis"
+        },
+        "kacovvvv": {
+          "nickname": "Kacovvvv"
+        },
+        "kaejiin": {
+          "nickname": "Kaejiin"
+        },
+        "kailee": {
+          "nickname": "KAILEE"
+        },
+        "kalash4774": {
+          "nickname": "kalash4774"
+        },
+        "kawasakiportuga": {
+          "nickname": "kawasakiportuga"
+        },
+        "kayros": {
+          "nickname": "Kayros"
+        },
+        "ken1886": {
+          "nickname": "Ken1886"
+        },
+        "kh0nshu": {
+          "nickname": "KH0NSHU"
+        },
+        "khali_ban": {
+          "nickname": "KHALI_BAN"
+        },
+        "killaagorillaa": {
+          "nickname": "KillaaGorillaa"
+        },
+        "kinico": {
+          "nickname": "kinico"
+        },
+        "kittipoom__7639": {
+          "nickname": "kittipoom__7639"
+        },
+        "kix_34": {
+          "nickname": "Kix_34"
+        },
+        "klas": {
+          "nickname": "Klas"
+        },
+        "kloudo7": {
+          "nickname": "KloudO7"
+        },
+        "koook1": {
+          "nickname": "KOOOK1"
+        },
+        "krolow09": {
+          "nickname": "Krolow09"
+        },
+        "ktc_shimura": {
+          "nickname": "KTC_SHIMURA"
+        },
+        "kumiss": {
+          "nickname": "KumiSs"
+        },
+        "kuraih": {
+          "nickname": "Kuraih"
+        },
+        "kyureto": {
+          "nickname": "Kyureto"
+        },
+        "l0r": {
+          "nickname": "l0r"
+        },
+        "laadkalus": {
+          "nickname": "LaadKalus"
+        },
+        "labesta5432341": {
+          "nickname": "labesta5432341"
+        },
+        "lansi": {
+          "nickname": "Lansi"
+        },
+        "lea": {
+          "nickname": "lea"
+        },
+        "leec": {
+          "nickname": "LeeC"
+        },
+        "lenya91": {
+          "nickname": "Lenya91"
+        },
+        "letenso": {
+          "nickname": "Letenso"
+        },
+        "lev1": {
+          "nickname": "Lev1"
+        },
+        "lifestylegaming": {
+          "nickname": "LifestyleGaming"
+        },
+        "lokiv": {
+          "nickname": "LokiV"
+        },
+        "lorraine_": {
+          "nickname": "Lorraine_"
+        },
+        "lostprophets": {
+          "nickname": "Lostprophets"
+        },
+        "luckitect": {
+          "nickname": "Luckitect"
+        },
+        "luzid": {
+          "nickname": "LUZID"
+        },
+        "lxrdmane666": {
+          "nickname": "lxrdmane666"
+        },
+        "lzzi": {
+          "nickname": "LZZI"
+        },
+        "m4crom4": {
+          "nickname": "M4CROM4"
+        },
+        "mah_boi": {
+          "nickname": "mah_boi"
+        },
+        "maki88": {
+          "nickname": "maki88"
+        },
+        "manfel123": {
+          "nickname": "Manfel123"
+        },
+        "manonmoon": {
+          "nickname": "Manonmoon"
+        },
+        "mantecadecerdo": {
+          "nickname": "MantecaDeCerdo"
+        },
+        "marcelm": {
+          "nickname": "MarcelM"
+        },
+        "markosr34": {
+          "nickname": "MARKOSR34"
+        },
+        "marozzz": {
+          "nickname": "MarozZz"
+        },
+        "marsss": {
+          "nickname": "MARSSS"
+        },
+        "mati9021": {
+          "nickname": "Mati9021"
+        },
+        "matienz0": {
+          "nickname": "matienz0"
+        },
+        "matteo14": {
+          "nickname": "Matteo14"
+        },
+        "matu95": {
+          "nickname": "matu95"
+        },
+        "matyika": {
+          "nickname": "Matyika"
+        },
+        "mautomi": {
+          "nickname": "Mautomi"
+        },
+        "mav1s": {
+          "nickname": "Mav1s"
+        },
+        "max8530": {
+          "nickname": "Max8530"
+        },
+        "mechanic63": {
+          "nickname": "Mechanic63"
+        },
+        "meezaza": {
+          "nickname": "Meezaza"
+        },
+        "melascula": {
+          "nickname": "Melascula"
+        },
+        "metldragon": {
+          "nickname": "Metldragon"
+        },
+        "mikhail0492": {
+          "nickname": "Mikhail0492"
+        },
+        "milo_nos": {
+          "nickname": "milo_nos"
+        },
+        "mirocha": {
+          "nickname": "Mirocha"
+        },
+        "misaeeel": {
+          "nickname": "Misaeeel"
+        },
+        "monica_21": {
+          "nickname": "Monica_21"
+        },
+        "moomo": {
+          "nickname": "MOOMo"
+        },
+        "mrbuus2410": {
+          "nickname": "Mrbuus2410"
+        },
+        "mrgreen9646": {
+          "nickname": "MRGreen9646"
+        },
+        "mthrfvkrjones": {
+          "nickname": "mthrfvkrjones"
+        },
+        "mugoloo": {
+          "nickname": "Mugoloo"
+        },
+        "muko9584": {
+          "nickname": "Muko9584"
+        },
+        "mw_bmw_m3_gtr": {
+          "nickname": "MW_BMW_M3_GTR"
+        },
+        "nach_t96": {
+          "nickname": "Nach_T96"
+        },
+        "name": {
+          "nickname": "NAME"
+        },
+        "nameless_driver": {
+          "nickname": "Nameless_Driver"
+        },
+        "nenemalo677747": {
+          "nickname": "nenemalo677747"
+        },
+        "neurona69": {
+          "nickname": "Neurona69"
+        },
+        "next8810": {
+          "nickname": "Next8810"
+        },
+        "nhigatron": {
+          "nickname": "Nhigatron"
+        },
+        "nickdd": {
+          "nickname": "NickDD"
+        },
+        "nicky_thail9125": {
+          "nickname": "Nicky_Thail9125"
+        },
+        "nicoxlc": {
+          "nickname": "NICOXLC"
+        },
+        "nikhil369": {
+          "nickname": "nikhil369"
+        },
+        "nivelliora": {
+          "nickname": "Nivelliora"
+        },
+        "nohell_skc": {
+          "nickname": "Nohell_SKC"
+        },
+        "oiiama": {
+          "nickname": "Oiiama"
+        },
+        "oktay_35": {
+          "nickname": "Oktay_35"
+        },
+        "onthatdope": {
+          "nickname": "OnThatDope"
+        },
+        "orambo": {
+          "nickname": "oRambo"
+        },
+        "oterula": {
+          "nickname": "OTerula"
+        },
+        "padaz": {
+          "nickname": "PADAZ"
+        },
+        "paice2": {
+          "nickname": "paice2"
+        },
+        "pancho47": {
+          "nickname": "Pancho47"
+        },
+        "pao9248": {
+          "nickname": "pao9248"
+        },
+        "paqz": {
+          "nickname": "Paqz"
+        },
+        "pepigolf6": {
+          "nickname": "pepigolf6"
+        },
+        "peppapig54": {
+          "nickname": "peppapig54"
+        },
+        "peter_on": {
+          "nickname": "peter_on"
+        },
+        "petrov1072": {
+          "nickname": "Petrov1072"
+        },
+        "petwussy45": {
+          "nickname": "PetWussy45"
+        },
+        "pgar": {
+          "nickname": "PGar"
+        },
+        "ph_livero": {
+          "nickname": "ph_livero"
+        },
+        "pingas_legend": {
+          "nickname": "Pingas_Legend"
+        },
+        "pingwin": {
+          "nickname": "Pingwin"
+        },
+        "pirrunc": {
+          "nickname": "Pirrunc"
+        },
+        "pitusasdelimon": {
+          "nickname": "PitusasDeLimon"
+        },
+        "pizzatuna": {
+          "nickname": "PizzaTuna"
+        },
+        "pkcll_": {
+          "nickname": "PKCLL_"
+        },
+        "pocotoque": {
+          "nickname": "pocotoque"
+        },
+        "ppkk": {
+          "nickname": "Ppkk"
+        },
+        "pradohud": {
+          "nickname": "Pradohud"
+        },
+        "prayer": {
+          "nickname": "PRAYER"
+        },
+        "princeezwa": {
+          "nickname": "princeezwa"
+        },
+        "project_d-crew": {
+          "nickname": "Project_D-Crew"
+        },
+        "protector": {
+          "nickname": "PROTECTOR"
+        },
+        "purpletiger": {
+          "nickname": "PurpleTiger"
+        },
+        "pyotrvelikiy": {
+          "nickname": "PyotrVelikiy"
+        },
+        "qisdbro": {
+          "nickname": "QisDbro"
+        },
+        "quase_nada23": {
+          "nickname": "Quase_nada23"
+        },
+        "qyrox": {
+          "nickname": "Qyrox"
+        },
+        "r34ct": {
+          "nickname": "R34CT"
+        },
+        "racehunters": {
+          "nickname": "RaceHunters"
+        },
+        "radmirg": {
+          "nickname": "RadmirG"
+        },
+        "raremaster": {
+          "nickname": "RareMaster"
+        },
+        "raven140120": {
+          "nickname": "Raven140120"
+        },
+        "rayyan60672081": {
+          "nickname": "rayyan60672081"
+        },
+        "razzorbr": {
+          "nickname": "RAZZORBR"
+        },
+        "realjno": {
+          "nickname": "Realjno"
+        },
+        "redemption_7": {
+          "nickname": "Redemption_7"
+        },
+        "redmagic": {
+          "nickname": "RedMagic"
+        },
+        "rein51": {
+          "nickname": "rein51"
+        },
+        "richard_cheese": {
+          "nickname": "Richard_cheese"
+        },
+        "riku56": {
+          "nickname": "RIKU56"
+        },
+        "rishom": {
+          "nickname": "Rishom"
+        },
+        "rizdh": {
+          "nickname": "rizdh"
+        },
+        "robserg": {
+          "nickname": "RobSerG"
+        },
+        "roker_s_nishavu": {
+          "nickname": "Roker_s_Nishavu"
+        },
+        "rola1234": {
+          "nickname": "rola1234"
+        },
+        "roots_": {
+          "nickname": "roots_"
+        },
+        "ruim": {
+          "nickname": "RUIM"
+        },
+        "rwbsrb": {
+          "nickname": "RWBsrb"
+        },
+        "sancarbarlaz": {
+          "nickname": "SANCARBARLAZ"
+        },
+        "sanders05": {
+          "nickname": "sanders05"
+        },
+        "santoloco": {
+          "nickname": "santoloco"
+        },
+        "saomatheus": {
+          "nickname": "SaoMatheus"
+        },
+        "satoyama": {
+          "nickname": "satoyama"
+        },
+        "scumpy": {
+          "nickname": "Scumpy"
+        },
+        "seal": {
+          "nickname": "Seal"
+        },
+        "sek_or_nature": {
+          "nickname": "Sek_or_nature"
+        },
+        "seroja4": {
+          "nickname": "SEROJA4"
+        },
+        "severoanjel99": {
+          "nickname": "severoanjel99"
+        },
+        "shadow_darki": {
+          "nickname": "Shadow_Darki"
+        },
+        "shadow_wolf": {
+          "nickname": "Shadow_Wolf"
+        },
+        "shiver9707": {
+          "nickname": "SHIVER9707"
+        },
+        "shon666": {
+          "nickname": "shon666"
+        },
+        "shortg0": {
+          "nickname": "ShortG0"
+        },
+        "shortyrock": {
+          "nickname": "shortyrock"
+        },
+        "siapaaa": {
+          "nickname": "Siapaaa"
+        },
+        "sieg39mw-ug2": {
+          "nickname": "Sieg39MW-UG2"
+        },
+        "sinisterst": {
+          "nickname": "SinisterST"
+        },
+        "skxrb": {
+          "nickname": "SKXRB"
+        },
+        "skyfighterzx": {
+          "nickname": "SkyfighterZX"
+        },
+        "slavs59": {
+          "nickname": "Slavs59"
+        },
+        "sle333": {
+          "nickname": "sle333"
+        },
+        "smileyme": {
+          "nickname": "Smileyme"
+        },
+        "sn1mp": {
+          "nickname": "Sn1mp"
+        },
+        "sophiebbk": {
+          "nickname": "SophieBBK"
+        },
+        "sorinemact": {
+          "nickname": "SorineMacT"
+        },
+        "spicysoul": {
+          "nickname": "SpicySoul"
+        },
+        "splico": {
+          "nickname": "Splico"
+        },
+        "sproutly": {
+          "nickname": "Sproutly"
+        },
+        "sumeri4n": {
+          "nickname": "Sumeri4n"
+        },
+        "susinacci543": {
+          "nickname": "susinacci543"
+        },
+        "svvtta": {
+          "nickname": "Svvtta"
+        },
+        "syco-gp": {
+          "nickname": "SYCO-GP"
+        },
+        "tadalado": {
+          "nickname": "Tadalado"
+        },
+        "taizz": {
+          "nickname": "Taizz"
+        },
+        "telerak": {
+          "nickname": "Telerak"
+        },
+        "tequilafestival": {
+          "nickname": "TequilaFestival"
+        },
+        "test5838": {
+          "nickname": "test5838"
+        },
+        "tevukas_1": {
+          "nickname": "Tevukas_1"
+        },
+        "thanatus": {
+          "nickname": "Thanatus"
+        },
+        "theteuistrippin": {
+          "nickname": "Theteuistrippin"
+        },
+        "tigrotiikeri": {
+          "nickname": "TigroTiikeri"
+        },
+        "tkover": {
+          "nickname": "TKover"
+        },
+        "tmz81": {
+          "nickname": "tmz81"
+        },
+        "tobsd": {
+          "nickname": "tobsd"
+        },
+        "toilet_player": {
+          "nickname": "Toilet_Player"
+        },
+        "tommycash9943": {
+          "nickname": "TommyCash9943"
+        },
+        "tosba": {
+          "nickname": "TosBA"
+        },
+        "trifact": {
+          "nickname": "TRIFACT"
+        },
+        "tunaman": {
+          "nickname": "TUNAMAN"
+        },
+        "udinsedunia": {
+          "nickname": "UdinSedunia"
+        },
+        "uicideboys": {
+          "nickname": "UICIDEBOYS"
+        },
+        "ultimatesin": {
+          "nickname": "UltimateSin"
+        },
+        "uwuwuwu": {
+          "nickname": "uwuwuwu"
+        },
+        "v_rus": {
+          "nickname": "V_RuS"
+        },
+        "vastatio": {
+          "nickname": "Vastatio"
+        },
+        "vbmt-935": {
+          "nickname": "VBMT-935"
+        },
+        "vd_dev": {
+          "nickname": "vd_dev"
+        },
+        "velmew": {
+          "nickname": "Velmew"
+        },
+        "veloct": {
+          "nickname": "VeloCt"
+        },
+        "vin_turbodiesel": {
+          "nickname": "Vin_Turbodiesel"
+        },
+        "vini1421": {
+          "nickname": "vini1421"
+        },
+        "vinishko": {
+          "nickname": "VINISHKO"
+        },
+        "vitorcouturier": {
+          "nickname": "Vitorcouturier"
+        },
+        "vlad261625": {
+          "nickname": "VLaD261625"
+        },
+        "vorcarodaniel": {
+          "nickname": "VorcaroDaniel"
+        },
+        "vsjj": {
+          "nickname": "Vsjj"
+        },
+        "wander_du_corte": {
+          "nickname": "Wander_Du_Corte"
+        },
+        "wesleivalentimm": {
+          "nickname": "WesleiValentimm"
+        },
+        "wiesiek420": {
+          "nickname": "wiesiek420"
+        },
+        "wildscarylrzk": {
+          "nickname": "WildScaryLrzK"
+        },
+        "willy8073": {
+          "nickname": "Willy8073"
+        },
+        "wizzzz": {
+          "nickname": "wizzzz"
+        },
+        "wjpa": {
+          "nickname": "wjpa"
+        },
+        "wolf90": {
+          "nickname": "Wolf90"
+        },
+        "wotan_lineup": {
+          "nickname": "Wotan_LineUp"
+        },
+        "wowokntl": {
+          "nickname": "WowoKNTL"
+        },
+        "xbr": {
+          "nickname": "xbr"
+        },
+        "xetaum": {
+          "nickname": "Xetaum"
+        },
+        "xjcboyx": {
+          "nickname": "xjcboyx"
+        },
+        "xwarmodex": {
+          "nickname": "xWARMODEx"
+        },
+        "xxxromaxxx": {
+          "nickname": "xXxROMAxXx"
+        },
+        "yahmed": {
+          "nickname": "yahmed"
+        },
+        "yakomura": {
+          "nickname": "Yakomura"
+        },
+        "yarquis": {
+          "nickname": "Yarquis"
+        },
+        "yato": {
+          "nickname": "Yato"
+        },
+        "yerrral": {
+          "nickname": "Yerrral"
+        },
+        "yulaz": {
+          "nickname": "Yulaz"
+        },
+        "yuri_": {
+          "nickname": "yuri_"
+        },
+        "yuri_ayeman": {
+          "nickname": "yuri_ayeman"
+        },
+        "z_e_u_s": {
+          "nickname": "Z_E_U_S"
+        },
+        "zarenkin": {
+          "nickname": "zarenkin"
+        },
+        "zatiricom": {
+          "nickname": "Zatiricom"
+        },
+        "zaxplay": {
+          "nickname": "Zaxplay"
+        },
+        "zero5656": {
+          "nickname": "Zero5656"
+        },
+        "zero_omg": {
+          "nickname": "zero_omg"
+        },
+        "zhulikk": {
+          "nickname": "zhulikk"
+        },
+        "zinci": {
+          "nickname": "Zinci"
+        },
+        "zlander": {
+          "nickname": "zlander"
+        },
+        "zlstratoxlz": {
+          "nickname": "zlStratoxlz"
+        },
+        "zorex": {
+          "nickname": "zorex"
+        }
+      }
     },
     {
       "id": "final_winner_2026",
@@ -14076,7 +15460,56 @@
       "bgImageKey": "",
       "frameImage": "",
       "frameImageKey": "",
-      "players": {}
+      "players": {
+        "ali_reigns": {
+          "nickname": "Ali_Reigns"
+        },
+        "beat92": {
+          "nickname": "BEAT92"
+        },
+        "che7": {
+          "nickname": "Che7"
+        },
+        "denyadenya34": {
+          "nickname": "denyadenya34"
+        },
+        "fowwy": {
+          "nickname": "Fowwy"
+        },
+        "golden4781": {
+          "nickname": "Golden4781"
+        },
+        "hisokarb": {
+          "nickname": "Hisokarb"
+        },
+        "judaspriest59": {
+          "nickname": "JudasPriest59"
+        },
+        "ken1886": {
+          "nickname": "Ken1886"
+        },
+        "kix_34": {
+          "nickname": "Kix_34"
+        },
+        "prayer": {
+          "nickname": "PRAYER"
+        },
+        "r34ct": {
+          "nickname": "R34CT"
+        },
+        "shortyrock": {
+          "nickname": "shortyrock"
+        },
+        "vd_dev": {
+          "nickname": "vd_dev"
+        },
+        "velmew": {
+          "nickname": "Velmew"
+        },
+        "zinci": {
+          "nickname": "Zinci"
+        }
+      }
     },
     {
       "id": "cards_forge_1",
