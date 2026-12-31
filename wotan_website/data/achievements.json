@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T21:05:17.057413+00:00",
+  "updatedAt": "2026-12-31T21:15:37.013091+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -14037,6 +14037,9 @@
         },
         "tkover": {
           "nickname": "TKover"
+        },
+        "zlander": {
+          "nickname": "zlander"
         }
       }
     },
@@ -14062,7 +14065,12 @@
       "bgImageKey": "",
       "frameImage": "",
       "frameImageKey": "",
-      "players": {}
+      "players": {
+        "tkover": {
+          "nickname": "TKover",
+          "dynastyStreakLevel": 1
+        }
+      }
     },
     {
       "id": "last_ride_2026",
@@ -19825,6 +19833,69 @@
         },
         "scouser2103": {
           "nickname": "Scouser2103"
+        },
+        "adreon": {
+          "nickname": "adreon"
+        },
+        "amor3151": {
+          "nickname": "amor3151"
+        },
+        "beaverix": {
+          "nickname": "Beaverix"
+        },
+        "bloodkingx9": {
+          "nickname": "BLOODKINGX9"
+        },
+        "dnl420": {
+          "nickname": "DnL420"
+        },
+        "gdeya": {
+          "nickname": "gdeya"
+        },
+        "ghost6371": {
+          "nickname": "Ghost6371"
+        },
+        "humankebab": {
+          "nickname": "humankebab"
+        },
+        "ironchancelor14": {
+          "nickname": "IronChancelor14"
+        },
+        "jay6614": {
+          "nickname": "JAY6614"
+        },
+        "jiung99": {
+          "nickname": "Jiung99"
+        },
+        "korneychuk": {
+          "nickname": "Korneychuk"
+        },
+        "matt9712": {
+          "nickname": "Matt9712"
+        },
+        "nthy": {
+          "nickname": "NTHY"
+        },
+        "nyfot": {
+          "nickname": "Nyfot"
+        },
+        "robertan": {
+          "nickname": "Robertan"
+        },
+        "snanon": {
+          "nickname": "snanon"
+        },
+        "taoxd_06": {
+          "nickname": "TaoXD_06"
+        },
+        "tsc519": {
+          "nickname": "TSC519"
+        },
+        "twonipon": {
+          "nickname": "TwoNipon"
+        },
+        "yagyurenzou": {
+          "nickname": "YagyuRenzou"
         }
       }
     },
