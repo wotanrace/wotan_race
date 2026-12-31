@@ -135,7 +135,7 @@
 /* ---- the eye ---- */
 .wb27-eye-wrap{position:absolute; inset:0; display:grid; place-items:center; opacity:0;
   transform:scale(.6); filter:blur(10px) brightness(2.2); pointer-events:none;
-  transition:opacity .8s ease .12s, transform 1.05s cubic-bezier(.16,1.15,.3,1) .08s, filter .9s ease .08s}
+  transition:opacity .3s ease, transform 1.05s cubic-bezier(.16,1.15,.3,1) .08s, filter .9s ease .08s}
 .wb27-eye-phase .wb27-eye-wrap{opacity:1; transform:scale(1); filter:none}
 .wb27-eye{width:96%; height:auto; overflow:visible;
   filter:drop-shadow(0 18px 42px rgba(0,0,0,.85)) drop-shadow(0 0 34px rgba(200,10,24,.35))}

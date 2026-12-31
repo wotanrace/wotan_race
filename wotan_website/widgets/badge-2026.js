@@ -133,7 +133,7 @@
     this.resize();
   }
   Fireworks.prototype.resize = function () {
-    var dpr = Math.min(global.devicePixelRatio || 1, 2);
+    var dpr = Math.min(global.devicePixelRatio || 1, 1.5);
     this.w = this.canvas.clientWidth || 264; this.h = this.canvas.clientHeight || 372; /* fogos dentro do card */
     this.canvas.width = Math.round(this.w * dpr);
     this.canvas.height = Math.round(this.h * dpr);
@@ -158,7 +158,7 @@
       ? ['peony', 'willow', 'ring', 'peony', 'strobe', 'willow']
       : ['peony', 'ring', 'strobe', 'peony', 'palm', 'ring'];
     var type = types[(Math.random() * types.length) | 0];
-    var n = r.big ? 200 : 150 + (Math.random() * 50 | 0);
+    var n = r.big ? 120 : 85 + (Math.random() * 30 | 0);
     var base = this.palette[(Math.random() * this.palette.length) | 0];
     var alt = this.palette[(Math.random() * this.palette.length) | 0];
     var power = (r.big ? 9.4 : 7.2) * (0.8 + Math.random() * 0.45) * Math.min(1, this.w / 360); /* escala do card 264 */
@@ -179,7 +179,7 @@
         strobe: type === 'strobe', seed: Math.random() * 20
       });
     }
-    if (this.parts.length > 2600) this.parts.splice(0, this.parts.length - 2600);
+    if (this.parts.length > 1000) this.parts.splice(0, this.parts.length - 1000);
   };
   Fireworks.prototype.rain = function () { // finale: gold rain / neon streaks
     for (var i = 0; i < 90; i++) {

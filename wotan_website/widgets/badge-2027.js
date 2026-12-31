@@ -198,7 +198,7 @@
     var W = 0, H = 0, dpr = 1, rockets = [], sparks = [], embers = [], stars = [];
     var mode = 'happy'; // happy -> dying (after explosion) -> embers
     function resize() {
-      dpr = Math.min(global.devicePixelRatio || 1, 2);
+      dpr = Math.min(global.devicePixelRatio || 1, 1.5);
       W = canvas.clientWidth; H = canvas.clientHeight;
       canvas.width = Math.max(1, W * dpr); canvas.height = Math.max(1, H * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -206,7 +206,7 @@
       for (var i = 0; i < 55; i++) stars.push({ x: Math.random() * W, y: Math.random() * H, r: rand(.5, 1.2), p: rand(0, 6.28) });
     }
     function burst(x, y, color, big, fast) {
-      var n = reduced ? 30 : (big ? 190 : 120);
+      var n = reduced ? 30 : (big ? 110 : 70);
       var ring = Math.random() < 0.22;
       for (var i = 0; i < n; i++) {
         var a = ring ? (i / n) * Math.PI * 2 : Math.random() * Math.PI * 2;
@@ -217,7 +217,7 @@
           color: Math.random() < .18 ? '#ffffff' : color, tw: rand(0, 6.28)
         });
       }
-      if (sparks.length > 2200) sparks.splice(0, sparks.length - 2200);
+      if (sparks.length > 900) sparks.splice(0, sparks.length - 900);
     }
     function launch() {
       /* zona segura: explosões em volta/atrás do número (canvas atrás do
