@@ -2035,15 +2035,16 @@
                   <span class="bv-filter-caret" aria-hidden="true">▾</span>
                 </button>
                 <div id="bvFilterMenu" class="bv-filter-menu" role="listbox" aria-label="Filter by" hidden>
-                  <button type="button" class="bv-filter-opt active" role="option" data-sort="wins">WINS</button>
-                  <button type="button" class="bv-filter-opt" role="option" data-sort="doom">DOOM 10K</button>
-                  <button type="button" class="bv-filter-opt" role="option" data-sort="doombot">CHEAT-PROBABILITY</button>
-                  <button type="button" class="bv-filter-opt" role="option" data-sort="recent">RECENT</button>
+                  <!-- alphabetical by label (owner 2026-12-31 05:40); WINS stays the default -->
                   <button type="button" class="bv-filter-opt" role="option" data-sort="bestTime">BEST TIME</button>
+                  <button type="button" class="bv-filter-opt" role="option" data-sort="cars">CARS</button>
+                  <button type="button" class="bv-filter-opt" role="option" data-sort="doombot">CHEAT-PROBABILITY</button>
+                  <button type="button" class="bv-filter-opt" role="option" data-sort="country">COUNTRY</button>
+                  <button type="button" class="bv-filter-opt" role="option" data-sort="doom">DOOM 10K</button>
+                  <button type="button" class="bv-filter-opt" role="option" data-sort="recent">RECENT</button>
                   <button type="button" class="bv-filter-opt" role="option" data-sort="skulls">SKULLS</button>
                   <button type="button" class="bv-filter-opt" role="option" data-sort="streaks">STREAKS</button>
-                  <button type="button" class="bv-filter-opt" role="option" data-sort="cars">CARS</button>
-                  <button type="button" class="bv-filter-opt" role="option" data-sort="country">COUNTRY</button>
+                  <button type="button" class="bv-filter-opt active" role="option" data-sort="wins">WINS</button>
                 </div>
               </div>
             </div>
@@ -2055,16 +2056,16 @@
                 <label class="bv-doombot-band-wrap"><span class="bv-filter-prefix"><span class="bv-filter-slash">//</span> BAND</span>
                   <select id="bvDoombotBand" class="bv-doombot-band-select" aria-label="Filter DOOMBOT table by band">
                     <option value="">ALL BANDS</option>
+                    <option value="AUTHENTIC">AUTHENTIC</option>
+                    <option value="INSUFFICIENT DATA">INSUFFICIENT DATA</option>
                     <option value="STRONGLY SUSPECT">STRONGLY SUSPECT</option>
                     <option value="SUSPECT">SUSPECT</option>
                     <option value="WATCH">WATCH</option>
-                    <option value="AUTHENTIC">AUTHENTIC</option>
-                    <option value="INSUFFICIENT DATA">INSUFFICIENT DATA</option>
                   </select>
                 </label>
                 <div class="bv-doombot-sort" role="group" aria-label="DOOMBOT sort order">
-                  <button type="button" class="bv-doombot-sort-btn is-active" data-doombot-sort="suspect" aria-pressed="true">MOST SUSPECT FIRST</button>
                   <button type="button" class="bv-doombot-sort-btn" data-doombot-sort="clean" aria-pressed="false">CLEANEST FIRST</button>
+                  <button type="button" class="bv-doombot-sort-btn is-active" data-doombot-sort="suspect" aria-pressed="true">MOST SUSPECT FIRST</button>
                 </div>
                 <span id="bvDoombotCount" class="bv-doombot-count" aria-live="polite">—</span>
               </div>
@@ -3233,14 +3234,14 @@
       if (!modal) {
         const cfg = window.WOTAN_CONFIG || {};
         const cOpts = ['<option value="">Select nationality / country *</option>'].concat(
-          (cfg.COUNTRIES || []).map(c => {
+          (cfg.COUNTRIES || []).slice().sort((a, b) => String(typeof a === 'string' ? a : (a && a.name) || '').localeCompare(String(typeof b === 'string' ? b : (b && b.name) || ''))).map(c => {
             const name = typeof c === 'string' ? c : c.name;
             const code = typeof c === 'object' && c.code ? c.code : resolveFlagCode(name);
             return `<option value="${esc(name)}" data-code="${esc(code)}">${esc(name)}</option>`;
           })
         ).join('');
         const carOpts = ['<option value="">Select NFSU2 primary car *</option>'].concat(
-          (cfg.CARS || []).map(car => `<option value="${esc(car)}">${esc(car)}</option>`)
+          (cfg.CARS || []).slice().sort((a, b) => String(a).localeCompare(String(b))).map(car => `<option value="${esc(car)}">${esc(car)}</option>`)
         ).join('');
         modal = document.createElement('div');
         modal.id = 'bvClaimModal';

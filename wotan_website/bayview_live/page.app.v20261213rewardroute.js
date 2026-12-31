@@ -402,7 +402,8 @@
   }
 
   function buildAuthCountryOptionsHtml() {
-    const list = Array.isArray(cfg.COUNTRIES) ? cfg.COUNTRIES : [];
+    const list = (Array.isArray(cfg.COUNTRIES) ? cfg.COUNTRIES : []).slice()
+      .sort((a, b) => String(typeof a === 'string' ? a : (a && a.name) || '').localeCompare(String(typeof b === 'string' ? b : (b && b.name) || '')));
     return ['<option value="">Select nationality / country * (required)</option>'].concat(
       list.map(c => {
         const name = typeof c === 'string' ? c : String((c && c.name) || '');
@@ -414,7 +415,8 @@
   }
 
   function buildAuthCarOptionsHtml() {
-    const list = Array.isArray(cfg.CARS) ? cfg.CARS : [];
+    const list = (Array.isArray(cfg.CARS) ? cfg.CARS : []).slice()
+      .sort((a, b) => String(a).localeCompare(String(b)));
     return ['<option value="">Select NFSU2 primary car * (required)</option>'].concat(
       list.map(car => `<option value="${escapeHtml(car)}">${escapeHtml(car)}</option>`)
     ).join('');
@@ -3965,7 +3967,7 @@ function renderMediaComingSoonPage(appEl, opts) {
           const response = await fetch(apiUrl + '?action=crews&event=league2027');
           const payload = await response.json();
           crewsCache = payload && Array.isArray(payload.crews) ? payload.crews : [];
-          crewSelect.innerHTML = '<option value="">Select a crew...</option>' + crewsCache.map(crew => `<option value="${escapeHtml(crew.crewId)}">${escapeHtml(crew.name)}</option>`).join('');
+          crewSelect.innerHTML = '<option value="">Select a crew...</option>' + crewsCache.slice().sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''))).map(crew => `<option value="${escapeHtml(crew.crewId)}">${escapeHtml(crew.name)}</option>`).join('');
         } catch (err) {
           crewSelect.innerHTML = '<option value="">Crew list unavailable</option>';
         }
@@ -4033,7 +4035,7 @@ function renderMediaComingSoonPage(appEl, opts) {
             crew = payload.crew;
             updateCrewNamePreview();
             crewsCache = payload.crews || crewsCache.concat(crew);
-            crewSelect.innerHTML = '<option value="">Select a crew...</option>' + crewsCache.map(item => `<option value="${escapeHtml(item.crewId)}">${escapeHtml(item.name)}</option>`).join('');
+            crewSelect.innerHTML = '<option value="">Select a crew...</option>' + crewsCache.slice().sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''))).map(item => `<option value="${escapeHtml(item.crewId)}">${escapeHtml(item.name)}</option>`).join('');
             crewSelect.value = crew.crewId;
           }
           pendingEntry.crewId = crew ? crew.crewId : '';
