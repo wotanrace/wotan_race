@@ -87,11 +87,23 @@
     });
     return out;
   }
+  // Canonical 2027 titles (owner rename): a stale Apps Script payload,
+  // old localStorage cache or fallback definition must never revert
+  // these two titles/subtitles to the pre-2027 wording.
+  const CANONICAL_NEW_YEAR_2027 = {
+    new_era_racer: { title: 'NEW ERA RACER 2027', subtitle: 'NEW ERA 2027 // 01 JAN LOOP' },
+    battle_world_conqueror: { title: 'INQUISITOR OF THE NEW DYNASTY 2027', subtitle: 'NEW DYNASTY 2027 // FIRST WIN OF THE DYNASTY' },
+  };
+  function canonicalNewYearDef(def) {
+    if (!def || !def.id) return def;
+    const canon = CANONICAL_NEW_YEAR_2027[String(def.id).toLowerCase()];
+    return canon ? Object.assign({}, def, canon) : def;
+  }
   function mergeAchievementDefinitions(prevDefs, nextDefs) {
     const prev = Array.isArray(prevDefs) ? prevDefs : [];
     const next = Array.isArray(nextDefs) ? nextDefs : [];
-    if (!prev.length) return next.slice();
-    if (!next.length) return prev.slice();
+    if (!prev.length) return next.map(canonicalNewYearDef);
+    if (!next.length) return prev.map(canonicalNewYearDef);
     const byId = new Map();
     prev.forEach(def => {
       if (!def || !def.id) return;
@@ -106,7 +118,7 @@
       const players = mergeAchievementPlayers(old ? old.players : null, def.players);
       byId.set(id, Object.assign({}, old || {}, def, { players }));
     });
-    return Array.from(byId.values());
+    return Array.from(byId.values()).map(canonicalNewYearDef);
   }
   // [new-year-guard-pure:end]
   // [new-era-2027-pure:start]
@@ -235,7 +247,7 @@
     modeBuiltins.forEach(m => {
       if (!seen.has(m.id)) out.push(Object.assign({}, m));
     });
-    return out
+    return out.map(canonicalNewYearDef)
       .filter(d => d && d.enabled !== false)
       .sort((a, b) => (Number(a.order || 99) - Number(b.order || 99)) || String(a.title || '').localeCompare(String(b.title || '')));
   }

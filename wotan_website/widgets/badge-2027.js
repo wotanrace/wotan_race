@@ -339,7 +339,8 @@
     root.dataset.variant = variant;
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-modal', opts.mount ? 'false' : 'true');
-    root.setAttribute('aria-label', (opts.title || v.title) + ' 2027');
+    var ariaTitle = String(opts.title || v.title);
+    root.setAttribute('aria-label', /2027\s*$/.test(ariaTitle) ? ariaTitle : ariaTitle + ' 2027');
     /* CARD, não popup (correção do dono 00:12): mesma carta 3D aberta do
        bv-ach3d — 264x372 (211x298 mobile), verso, espessura 14px.
        Fogos/explosão/olho vivem DENTRO da face da frente. */
@@ -519,9 +520,10 @@
       e.stopPropagation(); close('button');
     });
 
+    var frameNo = 0;
     function loop(now) {
       if (closed && state === 'closed') return;
-      fx.frame(now);
+      if ((frameNo++ & 1) === 0) fx.frame(now); /* canvas 30fps: main thread folga p/ relógio */
       var elapsed = now - t0;
       /* rAF clock: setTimeout can starve seconds behind audio/profile
          long tasks in sequence; the frame loop is already running. */

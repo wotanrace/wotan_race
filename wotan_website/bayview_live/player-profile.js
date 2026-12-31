@@ -835,11 +835,23 @@
     });
     return out;
   }
+  // Canonical 2027 titles (owner rename): a stale Apps Script payload,
+  // old localStorage cache or fallback definition must never revert
+  // these two titles/subtitles to the pre-2027 wording.
+  const CANONICAL_NEW_YEAR_2027 = {
+    new_era_racer: { title: 'NEW ERA RACER 2027', subtitle: 'NEW ERA 2027 // 01 JAN LOOP' },
+    battle_world_conqueror: { title: 'INQUISITOR OF THE NEW DYNASTY 2027', subtitle: 'NEW DYNASTY 2027 // FIRST WIN OF THE DYNASTY' },
+  };
+  function canonicalNewYearDef(def) {
+    if (!def || !def.id) return def;
+    const canon = CANONICAL_NEW_YEAR_2027[String(def.id).toLowerCase()];
+    return canon ? Object.assign({}, def, canon) : def;
+  }
   function mergeAchievementDefinitions(prevDefs, nextDefs) {
     const prev = Array.isArray(prevDefs) ? prevDefs : [];
     const next = Array.isArray(nextDefs) ? nextDefs : [];
-    if (!prev.length) return next.slice();
-    if (!next.length) return prev.slice();
+    if (!prev.length) return next.map(canonicalNewYearDef);
+    if (!next.length) return prev.map(canonicalNewYearDef);
     const byId = new Map();
     prev.forEach(def => {
       if (!def || !def.id) return;
@@ -854,7 +866,7 @@
       const players = mergeAchievementPlayers(old ? old.players : null, def.players);
       byId.set(id, Object.assign({}, old || {}, def, { players }));
     });
-    return Array.from(byId.values());
+    return Array.from(byId.values()).map(canonicalNewYearDef);
   }
   // [new-year-guard-pure:end]
   function loadAchievements(forceFresh) {
@@ -1554,7 +1566,7 @@
     BUILTIN_NEW_ERA_ACHIEVEMENTS.forEach(m => { if (!seen.has(m.id)) { raw.push(Object.assign({}, m)); seen.add(m.id); } });
     const modeBuiltins = (window.WotanSiteNav && window.WotanSiteNav.MODE_ACHIEVEMENTS) || [];
     modeBuiltins.forEach(m => { if (!seen.has(m.id)) { raw.push(Object.assign({}, m)); seen.add(m.id); } });
-    return raw.filter(d => d && d.enabled !== false).sort((a, b) => (Number(a.order != null ? a.order : 99) - Number(b.order != null ? b.order : 99)) || String(a.title || '').localeCompare(String(b.title || '')));
+    return raw.map(canonicalNewYearDef).filter(d => d && d.enabled !== false).sort((a, b) => (Number(a.order != null ? a.order : 99) - Number(b.order != null ? b.order : 99)) || String(a.title || '').localeCompare(String(b.title || '')));
   }
   function resolveDriverWins(name) {
     const key = String(name || '').trim().toLowerCase();
@@ -1573,11 +1585,14 @@
     // dynastyStreakLevel, default 1 for a grant without level recorded.
     const dynastyStreakLevel = String(def.id || '').toLowerCase() === 'battle_world_conqueror'
       ? Math.max(1, dynastyStreakLevelOf(override)) : 0;
+    const canonTitle = canonicalNewYearDef({ id: def.id,
+      title: String(override.title || def.title || 'ACHIEVEMENT'),
+      subtitle: String(override.subtitle || def.subtitle || '') });
     return {
       dynastyStreakLevel,
       id: String(def.id || ''),
-      title: String(override.title || def.title || 'ACHIEVEMENT'),
-      subtitle: String(override.subtitle || def.subtitle || ''),
+      title: canonTitle.title,
+      subtitle: canonTitle.subtitle,
       badgeLabel: String(override.badgeLabel || def.badgeLabel || ''),
       metricLabel: dynastyStreakLevel ? 'DYNASTY STREAK' : String(override.metricLabel || def.metricLabel || ''),
       metricValue: dynastyStreakLevel ? ('LEVEL ' + dynastyStreakLevel) : String(override.metricValue || def.metricValue || (isAutoWin ? (driverWins + ' WINS') : '')),
