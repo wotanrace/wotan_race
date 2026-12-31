@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T20:34:08.559426+00:00",
+  "updatedAt": "2026-12-31T20:44:42.364758+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -19762,6 +19762,24 @@
         },
         "tabosa": {
           "nickname": "Tabosa"
+        },
+        "av2ev": {
+          "nickname": "av2ev"
+        },
+        "forasteiro": {
+          "nickname": "Forasteiro"
+        },
+        "gabrileoz": {
+          "nickname": "GABRILEOZ"
+        },
+        "maedotoreto": {
+          "nickname": "maedotoreto"
+        },
+        "prince_kassad": {
+          "nickname": "Prince_Kassad"
+        },
+        "topi63": {
+          "nickname": "topi63"
         }
       }
     },
@@ -19946,6 +19964,9 @@
         },
         "jacare_": {
           "nickname": "Jacare_"
+        },
+        "hasanbaba216": {
+          "nickname": "HasanBaba216"
         }
       }
     },
