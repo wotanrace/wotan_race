@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T03:57:18.010942+00:00",
+  "updatedAt": "2026-12-31T04:07:59.471003+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -15435,6 +15435,84 @@
         },
         "zorex": {
           "nickname": "zorex"
+        },
+        "autistazinha": {
+          "nickname": "Autistazinha"
+        },
+        "bob_mccon": {
+          "nickname": "Bob_McCon"
+        },
+        "chriz7583": {
+          "nickname": "Chriz7583"
+        },
+        "fsavage972": {
+          "nickname": "FSavage972"
+        },
+        "g2_e_o_braia": {
+          "nickname": "g2_e_o_braia"
+        },
+        "ganja_smoker420": {
+          "nickname": "ganja_smoker420"
+        },
+        "george896": {
+          "nickname": "George896"
+        },
+        "immantr": {
+          "nickname": "ImMantr"
+        },
+        "jane349840": {
+          "nickname": "Jane349840"
+        },
+        "jigglemiah": {
+          "nickname": "jigglemiah"
+        },
+        "monkey28": {
+          "nickname": "Monkey28"
+        },
+        "net28": {
+          "nickname": "Net28"
+        },
+        "oldrace": {
+          "nickname": "OLdRACE"
+        },
+        "plopstuff": {
+          "nickname": "plopstuff"
+        },
+        "ranger_official": {
+          "nickname": "Ranger_Official"
+        },
+        "rinkato": {
+          "nickname": "Rinkato"
+        },
+        "rluckofc": {
+          "nickname": "RLuckOFC"
+        },
+        "robbertowatson": {
+          "nickname": "RobbertoWatson"
+        },
+        "rompemuelas": {
+          "nickname": "Rompemuelas"
+        },
+        "rovfreefire67": {
+          "nickname": "ROVFREEFIRE67"
+        },
+        "seigin": {
+          "nickname": "SEiGiN"
+        },
+        "shiny_teeth": {
+          "nickname": "SHINY_TEETH"
+        },
+        "teeup": {
+          "nickname": "TeeUp"
+        },
+        "temu_o_conors": {
+          "nickname": "Temu_O_Conors"
+        },
+        "vynz": {
+          "nickname": "VYNZ"
+        },
+        "zezdichcal": {
+          "nickname": "Zezdichcal"
         }
       }
     },
@@ -15508,6 +15586,9 @@
         },
         "zinci": {
           "nickname": "Zinci"
+        },
+        "fsavage972": {
+          "nickname": "FSavage972"
         }
       }
     },
