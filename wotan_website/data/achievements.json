@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T23:11:47.989781+00:00",
+  "updatedAt": "2026-12-31T23:22:42.139378+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -20327,6 +20327,75 @@
         },
         "ryari": {
           "nickname": "Ryari"
+        },
+        "abed99": {
+          "nickname": "Abed99"
+        },
+        "abood_1": {
+          "nickname": "abood_1"
+        },
+        "ahmad1": {
+          "nickname": "ahmad1"
+        },
+        "beqmena1": {
+          "nickname": "beqmena1"
+        },
+        "clowsx": {
+          "nickname": "Clowsx"
+        },
+        "hasyirama_": {
+          "nickname": "hasyirama_"
+        },
+        "hfn": {
+          "nickname": "HFN"
+        },
+        "hornyhorse": {
+          "nickname": "hornyhorse"
+        },
+        "hyoshizune": {
+          "nickname": "Hyoshizune"
+        },
+        "matt2129": {
+          "nickname": "matt2129"
+        },
+        "morethan1hu9680": {
+          "nickname": "morethan1hu9680"
+        },
+        "mrfrankz651": {
+          "nickname": "MrFrankz651"
+        },
+        "patuu": {
+          "nickname": "Patuu"
+        },
+        "petrikor": {
+          "nickname": "Petrikor"
+        },
+        "phillippe_exe": {
+          "nickname": "Phillippe_exe"
+        },
+        "qkiw": {
+          "nickname": "QKiw"
+        },
+        "r3n": {
+          "nickname": "R3N"
+        },
+        "rounardchafouin": {
+          "nickname": "RounardChafouin"
+        },
+        "slim47": {
+          "nickname": "Slim47"
+        },
+        "stblooded": {
+          "nickname": "StBloodeD"
+        },
+        "tinytomcruise": {
+          "nickname": "tinytomcruise"
+        },
+        "typer": {
+          "nickname": "TypeR"
+        },
+        "u2babe": {
+          "nickname": "u2babe"
         }
       }
     },
