@@ -731,7 +731,7 @@ body {
 .bv-profile-clickable {
   cursor: pointer;
   border-radius: 3px;
-  transition: color 120ms ease, text-decoration-color 120ms ease;
+  transition: color 60ms ease, text-decoration-color 60ms ease; /* hoverfix1 */
 }
 
 .bv-profile-clickable:hover {
@@ -6178,18 +6178,23 @@ html[data-samsung-mobile="true"] .bv-claim-popover {
   overflow: hidden;
   pointer-events: none;
   contain: paint;
+  -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,0.18) 0%, rgba(0,0,0,0.55) 34%, #000 68%, #000 100%);
+  mask-image: linear-gradient(90deg, rgba(0,0,0,0.18) 0%, rgba(0,0,0,0.55) 34%, #000 68%, #000 100%);
 }
 /* Ambient fill: the same flag, blurred and darkened, so the card
    glows in the flag's colors without cropping the real flag. */
 .bv-flag-wave::before {
   content: '';
   position: absolute;
-  inset: -25%;
+  inset: 0;
   background-image: var(--bv-flag);
   background-size: cover;
   background-position: center;
-  filter: blur(30px) saturate(1.35) brightness(0.5);
+  /* hoverfix1: rasterize blur at half scale, same visual blur radius */
+  filter: blur(15px) saturate(1.35) brightness(0.5);
   opacity: 0.6;
+  transform: scale(2) translateZ(0);
+  backface-visibility: hidden;
 }
 /* The flag flows across the WHOLE card, left to right, fitted to the
    card mold (100% x 100%: whole flag, nothing cropped, no abrupt
@@ -6201,11 +6206,12 @@ html[data-samsung-mobile="true"] .bv-claim-popover {
   background-size: 100% 100%;
   background-position: center;
   background-repeat: no-repeat;
-  -webkit-mask-image: linear-gradient(90deg, rgba(0,0,0,0.18) 0%, rgba(0,0,0,0.55) 34%, #000 68%, #000 100%);
-  mask-image: linear-gradient(90deg, rgba(0,0,0,0.18) 0%, rgba(0,0,0,0.55) 34%, #000 68%, #000 100%);
+  /* hoverfix1: fade mask moved to static parent .bv-flag-wave;
+     masking the animated layer repainted the whole card every frame */
   transform-origin: 50% 50%;
   animation: bvFlagWave 7s ease-in-out infinite alternate;
   will-change: transform;
+  backface-visibility: hidden; /* hoverfix1 */
 }
 @keyframes bvFlagWave {
   0%   { transform: translateX(-1.4%) translateY(0.7%) scale(1.045) skewY(-0.9deg); }
@@ -6802,3 +6808,11 @@ button.bv-flag-sq.bv-country-flag-btn:hover,button.bv-flag-sq.bv-country-flag-bt
   .afx-skull-eye-l{left:28%;top:44.5%}
   .afx-skull-eye-r{right:28%;top:44.5%}
   .afx-skull-canvas{position:absolute;inset:0;width:100%;height:100%}
+
+/* bvscroll1 (FAZEDOR C): scroll anchoring off so late height changes
+   above the viewport (spotlight/banner/image decode) never fight the
+   owner returning to the top; overscroll contained (no chaining).
+   Floating thead moves by transform only. No visual change. */
+html, body { overflow-anchor: none; overscroll-behavior-y: contain; }
+#bvFloatingThead { contain: layout paint; }
+#bvFloatingThead .bv-table { will-change: transform; }

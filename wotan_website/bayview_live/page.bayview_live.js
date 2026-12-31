@@ -784,21 +784,63 @@
       if (setSoulHarvests(harvests) && typeof onChange === 'function') onChange();
     }).catch(() => {});
   }
-  Promise.all([
-    fetch('https://quiet-credit-fb04.wotanrace.workers.dev/verified-drivers').then((r) => r.json()).catch(() => null),
-    apiBase ? fetch(apiBase + '?action=claimedDrivers').then((r) => r.json()).catch(() => null) : Promise.resolve(null)
-  ]).then(([ver, cl]) => {
-    if (!ver || !cl || !Array.isArray(cl.claimed) || !Array.isArray(ver.nicknames)) return;
-    // Last-good union (badgekeep1): a partial verified/claimed answer
-    // never erases a seal that already showed. EXCOMMUNICADO still
-    // overrides at render time in isVerifiedDriver.
-    mergeVerifiedNames(VERIFIED_DRIVERS,
-      nickAlias() ? nickAlias().mergeNameList(ver.nicknames) : ver.nicknames,
-      nickAlias() ? nickAlias().mergeNameList(cl.claimed) : cl.claimed)
-      .forEach(k => VERIFIED_DRIVERS.add(k));
-    saveVerifiedCache();
-    document.dispatchEvent(new CustomEvent('wotan-verified-loaded'));
-  }).catch(() => {});
+  // vital1: claimedDrivers (Apps Script, ~8.7s) was fired twice at load
+  // (here + player-profile) and gated the fast verified merge behind
+  // it. Now: ONE shared call for the whole page, localStorage TTL
+  // 5min (fresh cache = zero calls), union-only merge, and the
+  // verified list merges as soon as it lands. Seed+cache paint seals
+  // on frame one; a fresh claim appears on the next TTL refresh.
+  const CLAIMED_CACHE_KEY = 'bv-claimed-drivers-v1';
+  const CLAIMED_TTL_MS = 5 * 60 * 1000;
+  let claimedSharedPromise = null;
+  function loadClaimedShared(forceFresh) {
+    if (claimedSharedPromise && !forceFresh) return claimedSharedPromise;
+    let cached = null;
+    try { cached = JSON.parse(localStorage.getItem(CLAIMED_CACHE_KEY) || 'null'); } catch (_) {}
+    const cachedList = cached && Array.isArray(cached.claimed) ? cached.claimed : null;
+    if (!forceFresh && cachedList && Date.now() - Number(cached.at || 0) < CLAIMED_TTL_MS) {
+      return Promise.resolve(cachedList);
+    }
+    if (!apiBase) return Promise.resolve(cachedList || []);
+    claimedSharedPromise = fetch(apiBase + '?action=claimedDrivers' + (forceFresh ? '&_=' + Date.now() : ''))
+      .then(r => (r.ok ? r.json() : null))
+      .then(cl => {
+        claimedSharedPromise = null;
+        if (cl && Array.isArray(cl.claimed)) {
+          // Cache/return the fresh list verbatim (never cached union
+          // fresh): an unclaim/removal must propagate once the TTL
+          // expires. Partial protection lives in the union-only
+          // VERIFIED_DRIVERS merge for this session; a failed/empty
+          // answer still falls back to the cached last-good below.
+          try { localStorage.setItem(CLAIMED_CACHE_KEY, JSON.stringify({ at: Date.now(), claimed: cl.claimed })); } catch (_) {}
+          return cl.claimed;
+        }
+        return cachedList || [];
+      })
+      .catch(() => { claimedSharedPromise = null; return cachedList || []; });
+    return claimedSharedPromise;
+  }
+  window.WotanClaimedShared = { load: loadClaimedShared };
+  let verifiedNamesCache = null;
+  function applyVerifiedMerge() {
+    if (!verifiedNamesCache) return;
+    loadClaimedShared(false).then(claimed => {
+      if (!Array.isArray(claimed) || !claimed.length) return;
+      mergeVerifiedNames(VERIFIED_DRIVERS,
+        nickAlias() ? nickAlias().mergeNameList(verifiedNamesCache) : verifiedNamesCache,
+        nickAlias() ? nickAlias().mergeNameList(claimed) : claimed)
+        .forEach(k => VERIFIED_DRIVERS.add(k));
+      saveVerifiedCache();
+      document.dispatchEvent(new CustomEvent('wotan-verified-loaded'));
+    }).catch(() => {});
+  }
+  fetch('https://quiet-credit-fb04.wotanrace.workers.dev/verified-drivers')
+    .then(r => (r.ok ? r.json() : null)).catch(() => null)
+    .then(ver => {
+      if (!ver || !Array.isArray(ver.nicknames)) return;
+      verifiedNamesCache = ver.nicknames;
+      applyVerifiedMerge();
+    }).catch(() => {});
   function isVerifiedDriver(prof, name) {
     const nick = String((prof && prof.nickname) || name || '').trim();
     if (!nick) return false;
@@ -1590,21 +1632,23 @@
         return response.json();
       };
       if (path !== 'overall.json') return fetchOne(TRACKER_RAW_BASE);
-      // Cache flush: raw.githubusercontent edges can serve a stale overall.json
-      // for minutes after a publish (max-age=300, query bust ignored by some
-      // edges). Fetch the same file through the refs/heads/main path in
-      // parallel and keep whichever copy has the newest updatedAt, so a stale
-      // edge can never resurrect old WINS/DOOM numbers on a fresh page load.
-      const settled = await Promise.allSettled([
-        fetchOne(TRACKER_RAW_BASE),
-        fetchOne('https://raw.githubusercontent.com/wotanrace/wotan_race/refs/heads/main/RACE_TRACKER'),
-      ]);
-      const copies = settled
-        .filter(s => s.status === 'fulfilled' && s.value && Array.isArray(s.value.ranking))
-        .map(s => s.value);
-      if (!copies.length) throw new Error(`${path} HTTP unavailable`);
-      copies.sort((a, b) => Number(b.updatedAt || 0) - Number(a.updatedAt || 0));
-      return copies[0];
+      // vital1 (owner: one overall path only): single fetch per cycle.
+      // The old parallel main+refs/heads pair doubled every poll. The
+      // stale-edge protection is kept as a monotonic last-good guard:
+      // the alternate path is tried ONLY when the single copy is
+      // invalid or older than the last accepted overall, so old
+      // WINS/DOOM numbers can never resurrect.
+      let first = null;
+      try { first = await fetchOne(TRACKER_RAW_BASE); } catch (_) {}
+      const firstRev = first && Array.isArray(first.ranking) ? Number(first.updatedAt || 0) : 0;
+      if (firstRev > 0 && firstRev >= lastOverallRev) return first;
+      try {
+        const alt = await fetchOne('https://raw.githubusercontent.com/wotanrace/wotan_race/refs/heads/main/RACE_TRACKER');
+        const altRev = alt && Array.isArray(alt.ranking) ? Number(alt.updatedAt || 0) : 0;
+        if (altRev > firstRev) return alt;
+      } catch (_) {}
+      if (firstRev > 0) return first;
+      throw new Error(`${path} HTTP unavailable`);
     };
     // ---- live-quick channel (wotan-live-quick worker) ----
     // Race values (standby/running/countdown/winner) arrive by WebSocket
@@ -2332,7 +2376,7 @@
     async function loadCountryBestTimes(agg) {
       const names = new Map(agg.players.map(p => [p.name.toLowerCase(), p]));
       if (!(state.archiveRaces && state.archiveRaces.length) && !isLocalSamplePreviewMode()) {
-        try { await fetchArchiveFallback(); } catch (_) {}
+        try { await fetchArchiveFallback(true); } catch (_) {} // user demand: urgent, never idle-queued
       }
       const sig = agg.key + '|' + ((state.archiveRaces || []).length) + '|' + agg.players.length;
       if (countryBestTimesCache.sig === sig && countryBestTimesCache.byKey.has(agg.key)) {
@@ -2928,7 +2972,8 @@
       })();
 
       const apiUrl = getAppsScriptUrl();
-      const liveTask = (async () => {
+      // A function, NOT an IIFE: creating it must not fire the fetch.
+      const runLiveProfiles = async () => {
         if (!apiUrl) return;
         try {
           const url = apiUrl + '?action=driverProfiles' + (forceFresh ? ('&_=' + Date.now()) : '');
@@ -2938,9 +2983,15 @@
             mergeProfiles(json.profiles, true);
           }
         } catch (_) {}
-      })();
+      };
 
-      await Promise.all([staticTask, liveTask]);
+      // vital1: static driver_profiles paints flags/cars; the live
+      // Apps Script copy is a refresh, idle-scheduled (forceFresh from
+      // a claim action still runs both immediately).
+      if (forceFresh) { await Promise.all([staticTask, runLiveProfiles()]); return; }
+      await staticTask;
+      if (window.__bvVital && window.__bvVital.idle) window.__bvVital.idle(() => { runLiveProfiles().catch(() => {}); }, 8000);
+      else runLiveProfiles().catch(() => {});
     }
 
     // bvsmooth1: archive.json (~7.6 MB) is fetched + parsed once and
@@ -2950,16 +3001,41 @@
     // expanded last-good archive.
     let archiveLoadPromise = null;
     let archiveExpandedFrom = null;
-    function fetchArchiveFallback() {
-      if (archiveLoadPromise) return archiveLoadPromise;
+    let archiveUrgent = false; // butter2: urgent demand bypasses slicing/scroll pause
+    function fetchArchiveFallback(urgent) {
+      if (urgent) archiveUrgent = true;
+      if (archiveLoadPromise) {
+        // Urgent demand must not wait behind a non-urgent idle wait
+        // already in flight: poke the shared loader with urgent:true
+        // (releases its idle gate). If the doom bundle is still
+        // loading, the poke lands right after the in-flight call
+        // registers its idle wait (same load promise, FIFO).
+        if (urgent) {
+          const kick = () => {
+            const eng = window.WotanDoomEngine;
+            if (eng && typeof eng.loadSharedArchive === 'function') {
+              try { eng.loadSharedArchive({ urgent: true }).catch(() => {}); } catch (_) {}
+            }
+          };
+          if (window.WotanDoomEngine) kick();
+          else if (window.__bvVital && window.__bvVital.load) window.__bvVital.load('doom').then(kick).catch(() => {});
+        }
+        return archiveLoadPromise;
+      }
+      archiveUrgent = !!urgent;
       archiveLoadPromise = (async () => {
         try {
+          // vital1: doom bundle (archive loader) is lazy; demand loads
+          // it first. Idle path arrives here only after idle stage.
+          if (window.__bvVital && typeof window.__bvVital.load === 'function') {
+            try { await window.__bvVital.load('doom'); } catch (_) {}
+          }
           const eng = typeof window !== 'undefined' ? window.WotanDoomEngine : null;
           let json = null;
           if (eng && typeof eng.loadSharedArchive === 'function') {
-            json = await eng.loadSharedArchive();
+            json = await eng.loadSharedArchive({ urgent: !!urgent });
           } else {
-            const res = await fetch(TRACKER_RAW_BASE + '/archive.json?_=' + Date.now(), { cache: 'no-store' });
+            const res = await fetch(TRACKER_RAW_BASE + '/archive.json?_=' + Math.floor(Date.now() / 300000), { cache: 'default' });
             if (!res.ok) return;
             json = await res.json();
           }
@@ -2967,20 +3043,50 @@
               json !== archiveExpandedFrom &&
               json.r.length >= (state.archiveRaces ? state.archiveRaces.length : 0)) {
             const drivers = Array.isArray(json.d) ? json.d : [];
-            const expanded = json.r.map(rec => expandRaceV2(rec, drivers));
+            // bvscroll1: expansion is sliced (600 races/slice) and pauses
+            // while the owner is scrolling, instead of one multi-second
+            // main-thread block competing with scroll/hover. Last-good
+            // stays live until the full expansion is ready; the result
+            // is identical, only the scheduling changes.
+            const expanded = new Array(json.r.length);
+            const yieldSlice = () => new Promise(resolve => {
+              if (archiveUrgent) { resolve(); return; } // urgent fura pausa/idle
+              const go = () => {
+                if (archiveUrgent) { resolve(); return; }
+                if (window.__bvScrollActive) { setTimeout(go, 120); return; }
+                resolve();
+              };
+              if (typeof requestIdleCallback === 'function') {
+                requestIdleCallback(go, { timeout: 500 });
+              } else {
+                setTimeout(go, 0);
+              }
+            });
+            for (let i = 0; i < json.r.length; i += 600) {
+              // butter2: urgent (cold popup click) expands the rest at
+              // once instead of waiting out slices/scroll pause.
+              const end = archiveUrgent ? json.r.length : Math.min(json.r.length, i + 600);
+              for (let j = i; j < end; j++) expanded[j] = expandRaceV2(json.r[j], drivers);
+              if (end >= json.r.length) break;
+              await yieldSlice();
+            }
             archiveExpandedFrom = json;
             state.archiveRaces = expanded;
             expanded.forEach(r => {
               if (r && r.id) state.archiveById.set(String(r.id), r);
               if (r && r.raceNumber) state.archiveById.set('num-' + r.raceNumber, r);
             });
-            renderTelemetry();
-            renderLastWinnerSpotlight();
-            renderRankingViews();
-            renderLastRaceAndHistory();
+            // One view per frame: no single long task repainting all.
+            const views = [renderTelemetry, renderLastWinnerSpotlight,
+              renderRankingViews, renderLastRaceAndHistory];
+            for (const view of views) {
+              view();
+              if (!archiveUrgent) await new Promise(resolve => requestAnimationFrame(resolve));
+            }
           }
-          if (!trackerDriverIndexPromise) trackerDriverIndexPromise = fetchTrackerFile('drivers/index.json');
-          if (!trackerCarIndexPromise) trackerCarIndexPromise = fetchTrackerFile('cars/index.json');
+          // vital1: drivers/index.json (286KB) + cars/index.json serve
+          // the popup only; they load on popup demand
+          // (loadPlayerRecords/loadCarRecords), never prefetched here.
         } catch (_) {
         } finally {
           archiveLoadPromise = null;
@@ -2988,6 +3094,7 @@
       })();
       return archiveLoadPromise;
     }
+    window.__bvFetchArchive = fetchArchiveFallback;
 
     function registerRaceLookup(race, num) {
       if (!race) return '';
@@ -3809,6 +3916,7 @@
         `;
         document.body.appendChild(pop);
         pop.addEventListener('mouseenter', () => { clearTimeout(floatClaimHideTimer); });
+        window.addEventListener('resize', () => { pop.__bvClaimH = 0; });
         pop.addEventListener('mouseleave', () => {
           floatClaimHideTimer = setTimeout(() => { pop.hidden = true; }, 160);
         });
@@ -3831,7 +3939,7 @@
       pop.hidden = false;
       const rect = triggerEl.getBoundingClientRect();
       const pw = Math.min(350, window.innerWidth - 20);
-      const ph = pop.offsetHeight || 150;
+      const ph = pop.__bvClaimH || (pop.__bvClaimH = pop.offsetHeight || 150); // hoverfix1: static content, measure once
       const left = Math.max(10, Math.min(window.innerWidth - pw - 10, rect.left));
       const top = rect.top > ph + 16 ? (rect.top - ph - 8) : (rect.bottom + 8);
       pop.style.left = left + 'px';
@@ -3915,6 +4023,7 @@
       return `<span class="bv-lw-rankwins ${extraCls || ''}"><span class="bv-lw-rw-item"><span class="bv-lw-rw-lbl">RANKING =</span> <strong>${esc(rank)}</strong></span><span class="bv-lw-rw-sep">·</span><span class="bv-lw-rw-item"><span class="bv-lw-rw-lbl">WINS =</span> <strong>${esc(wins)}</strong></span></span>`;
     }
 
+    let __bvLastSpotlightHtml = null; // hoverfix1
     function renderLastWinnerSpotlight() {
       if (!lastWinnerMount) return;
       const d = state.data || { totalRaces: 0, lastRace: null, races: [] };
@@ -3922,7 +4031,8 @@
       lastWinnerMount.classList.toggle('bv-is-fresh', Boolean(state.freshFlash));
 
       if (!lastRace) {
-        lastWinnerMount.innerHTML = '<div class="bv-empty">Waiting for latest race result...</div>';
+        const __emptyHtml = '<div class="bv-empty">Waiting for latest race result...</div>';
+        if (__bvLastSpotlightHtml !== __emptyHtml) { __bvLastSpotlightHtml = __emptyHtml; lastWinnerMount.innerHTML = __emptyHtml; }
         return;
       }
 
@@ -4014,7 +4124,7 @@
 
       const lwTrophyWatermark = '<svg class="bv-lw-rank1-trophy" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M7 4h10v5a5 5 0 0 1-10 0V4Z" fill="rgba(255,215,0,0.22)" stroke="rgba(255,215,0,0.48)" stroke-width="1.5" stroke-linejoin="round"/><path d="M7 5.5H4.5A1.5 1.5 0 0 0 3 7v1.2A3.8 3.8 0 0 0 6.8 12H7M17 5.5h2.5A1.5 1.5 0 0 1 21 7v1.2A3.8 3.8 0 0 1 17.2 12H17" fill="none" stroke="rgba(255,215,0,0.42)" stroke-width="1.5" stroke-linecap="round"/><path d="M12 14v4M8.5 20h7M10 18h4" fill="none" stroke="rgba(255,215,0,0.42)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
 
-      lastWinnerMount.innerHTML = `
+      const __spotlightHtml = `
         <div class="bv-lw-inner">
           <div class="bv-lw-top-row">
             <div class="bv-lw-top-left-pair">
@@ -4070,6 +4180,12 @@
           </div>
         </div>
       `;
+      // hoverfix1: identical spotlight markup must not replace the DOM.
+      // Badges/verified/archive/excomm/visibility rerenders were killing
+      // :hover, focus and the claim popover under a stationary mouse.
+      if (__spotlightHtml === __bvLastSpotlightHtml) return;
+      __bvLastSpotlightHtml = __spotlightHtml;
+      lastWinnerMount.innerHTML = __spotlightHtml;
 
       wireClaimPopovers(lastWinnerMount);
       requestAnimationFrame(fitSpotlightDriverName);
@@ -5246,6 +5362,7 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
       if (!profileTarget || !window.WotanBayviewProfilePopup) return;
       ev.preventDefault();
       ev.stopPropagation();
+      if (!(state.archiveRaces && state.archiveRaces.length)) fetchArchiveFallback(true);
       window.WotanBayviewProfilePopup.open(profileTarget.getAttribute('data-player-profile') || '');
     });
 
@@ -5267,6 +5384,8 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
       if (profileBtn && window.WotanBayviewProfilePopup) {
         ev.preventDefault();
         ev.stopPropagation();
+        // Popup demand: archive urgent (non-blocking, popup opens now).
+        if (!(state.archiveRaces && state.archiveRaces.length)) fetchArchiveFallback(true);
         window.WotanBayviewProfilePopup.open(profileBtn.getAttribute('data-player-profile') || '');
         return;
       }
@@ -5632,11 +5751,20 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
     } else {
       refreshExcommunicadoRules();
       window.setInterval(refreshExcommunicadoRules, 120 * 1000);
-      refreshSkullRanking();
+      // vital1: skulls.json (113KB wire / 1.97MB decoded), streaks and
+      // cars ranking fill table columns/sort modes after first paint;
+      // first load keeps overall/current/last-winner only. Sort-mode
+      // demand still renders from state once these land (same async
+      // fill as today, just idle-scheduled).
+      const idleStage = (fn, timeout) => {
+        if (window.__bvVital && window.__bvVital.idle) window.__bvVital.idle(fn, timeout);
+        else setTimeout(fn, 1200);
+      };
+      idleStage(refreshSkullRanking, 4000);
       window.setInterval(refreshSkullRanking, 5 * 60 * 1000);
-      refreshStreakRanking();
+      idleStage(refreshStreakRanking, 6000);
       window.setInterval(refreshStreakRanking, 30 * 1000);
-      refreshCarRanking();
+      idleStage(refreshCarRanking, 6000);
       window.setInterval(refreshCarRanking, 30 * 1000);
       const rerenderMainWins = () => { if (state.data) { renderPodium(); renderRankingViews(); } };
       refreshSoulMainWins(rerenderMainWins);
@@ -5691,7 +5819,15 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
       setInterval(updateRaceTimers, 250);
       renderAllDataViews();
       fetchClaimedProfiles();
-      fetchArchiveFallback();
+      // vital1: archive out of the critical path. Table/last winner/
+      // DOOM banner already render from overall/current/last-winner;
+      // archive loads at idle (or instantly on popup/history demand
+      // via __bvFetchArchive(true)) and re-renders when it lands.
+      if (window.__bvVital && window.__bvVital.idle) {
+        window.__bvVital.idle(() => fetchArchiveFallback(false), 12000);
+      } else {
+        setTimeout(() => fetchArchiveFallback(false), 3000);
+      }
     }
   }
 
@@ -6586,6 +6722,21 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
     return { open: open, close: close };
   })();
 
+  // bvscroll1: one passive scroll-activity signal for the whole page.
+  // Heavy background work (archive expansion below, car prewarm in
+  // car-records-3d-preload.js) yields while the owner is scrolling and
+  // resumes on idle; nothing visual changes.
+  let bvScrollIdleTimer = 0;
+  window.__bvScrollActive = false;
+  window.addEventListener('scroll', () => {
+    window.__bvScrollActive = true;
+    clearTimeout(bvScrollIdleTimer);
+    bvScrollIdleTimer = setTimeout(() => {
+      window.__bvScrollActive = false;
+      window.dispatchEvent(new CustomEvent('bv:scroll-idle'));
+    }, 180);
+  }, { passive: true });
+
   function initFloatingTableHeader() {
     let floatBox = document.getElementById('bvFloatingThead');
     if (!floatBox) {
@@ -6595,42 +6746,95 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
       document.body.appendChild(floatBox);
     }
     let lastHeadHtml = '';
+    // bvscroll1: geometry (nav height, column widths, table width) is
+    // cached and only re-measured when invalidated (resize, head markup
+    // change, fonts ready). A scroll frame then does 3 rect reads and
+    // writes only values that actually changed, instead of reading and
+    // writing every th width interleaved (forced layout per frame).
+    let geo = null;
+    let geoDirty = true;
+    const measureGeo = (wrap, table, thead) => {
+      const navEl = document.querySelector('.top-nav');
+      const origThs = Array.from(thead.querySelectorAll('th'));
+      geo = {
+        navBottom: navEl ? Math.max(0, Math.round(navEl.getBoundingClientRect().bottom)) : 0,
+        thWidths: origThs.map(th => th.getBoundingClientRect().width),
+        tableWidth: table.getBoundingClientRect().width,
+        headHeight: thead.getBoundingClientRect().height,
+      };
+      geoDirty = false;
+      return geo;
+    };
+    let lastShown = false;
+    let lastLeft = -1;
+    let lastWrapWidth = -1;
+    let lastScrollLeft = -1;
     const sync = () => {
       const wrap = document.querySelector('.bv-table-wrap');
       const table = wrap && wrap.querySelector('.bv-table');
       const thead = table && table.querySelector('thead');
-      if (!wrap || !table || !thead) { floatBox.style.display = 'none'; return; }
-      const navEl = document.querySelector('.top-nav');
-      const navBottom = navEl ? Math.max(0, Math.round(navEl.getBoundingClientRect().bottom)) : 0;
+      if (!wrap || !table || !thead) {
+        if (lastShown) { floatBox.style.display = 'none'; lastShown = false; }
+        return;
+      }
+      const geoWasDirty = geoDirty || !geo;
+      if (geoWasDirty) measureGeo(wrap, table, thead);
       const wrapRect = wrap.getBoundingClientRect();
-      const tableRect = table.getBoundingClientRect();
       const headRect = thead.getBoundingClientRect();
-      const show = wrapRect.width > 0 && headRect.height > 0 && headRect.top < navBottom && tableRect.bottom > (navBottom + headRect.height + 20);
-      if (!show) { floatBox.style.display = 'none'; return; }
+      const tableBottom = headRect.bottom + (table.offsetHeight - headRect.height);
+      const show = wrapRect.width > 0 && geo.headHeight > 0 && headRect.top < geo.navBottom &&
+        tableBottom > (geo.navBottom + geo.headHeight + 20);
+      if (!show) {
+        if (lastShown) { floatBox.style.display = 'none'; lastShown = false; }
+        return;
+      }
       const floatTable = floatBox.querySelector('table');
       const floatHead = floatBox.querySelector('thead');
-      if (lastHeadHtml !== thead.innerHTML) {
-        lastHeadHtml = thead.innerHTML;
-        floatHead.innerHTML = lastHeadHtml;
-      }
-      const origThs = Array.from(thead.querySelectorAll('th'));
-      const cloneThs = Array.from(floatHead.querySelectorAll('th'));
-      origThs.forEach((th, idx) => {
-        if (cloneThs[idx]) {
-          const w = th.getBoundingClientRect().width;
-          cloneThs[idx].style.width = w + 'px';
-          cloneThs[idx].style.minWidth = w + 'px';
-          cloneThs[idx].style.maxWidth = w + 'px';
-          cloneThs[idx].onclick = () => th.click();
+      // butter2: resize/fonts (geoDirty) must reapply clone widths,
+      // table width and onclick even when head HTML is unchanged
+      // (orig th may have been replaced by an identical node).
+      if (lastHeadHtml !== thead.innerHTML || geoWasDirty) {
+        if (lastHeadHtml !== thead.innerHTML) {
+          lastHeadHtml = thead.innerHTML;
+          floatHead.innerHTML = lastHeadHtml;
+          geoDirty = true;
+          measureGeo(wrap, table, thead);
         }
-      });
-      floatTable.style.width = tableRect.width + 'px';
-      floatTable.style.transform = `translateX(-${wrap.scrollLeft}px)`;
-      floatBox.style.top = navBottom + 'px';
-      floatBox.style.left = wrapRect.left + 'px';
-      floatBox.style.width = wrapRect.width + 'px';
-      floatBox.style.display = 'block';
+        const origThs = Array.from(thead.querySelectorAll('th'));
+        const cloneThs = Array.from(floatHead.querySelectorAll('th'));
+        cloneThs.forEach((clone, idx) => {
+          const w = geo.thWidths[idx];
+          if (w != null) {
+            clone.style.width = w + 'px';
+            clone.style.minWidth = w + 'px';
+            clone.style.maxWidth = w + 'px';
+          }
+          if (origThs[idx]) clone.onclick = () => origThs[idx].click();
+        });
+        floatTable.style.width = geo.tableWidth + 'px';
+        lastScrollLeft = -1;
+      }
+      if (wrap.scrollLeft !== lastScrollLeft) {
+        lastScrollLeft = wrap.scrollLeft;
+        floatTable.style.transform = `translateX(-${lastScrollLeft}px)`;
+      }
+      if (geoWasDirty && lastShown) floatBox.style.top = geo.navBottom + 'px';
+      if (!lastShown) {
+        floatBox.style.top = geo.navBottom + 'px';
+        floatBox.style.display = 'block';
+        lastShown = true;
+        lastLeft = -1;
+        lastWrapWidth = -1;
+      }
+      const left = Math.round(wrapRect.left);
+      if (left !== lastLeft) { lastLeft = left; floatBox.style.left = left + 'px'; }
+      const wrapWidth = Math.round(wrapRect.width);
+      if (wrapWidth !== lastWrapWidth) { lastWrapWidth = wrapWidth; floatBox.style.width = wrapWidth + 'px'; }
     };
+    window.addEventListener('resize', () => { geoDirty = true; }, { passive: true });
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => { geoDirty = true; }).catch(() => {});
+    }
     window.__bvSyncFloatingThead = sync;
     // bvsmooth1: scroll/resize bursts coalesce into one rAF sync
     // instead of getBoundingClientRect + style writes per event.
@@ -6690,7 +6894,11 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
   }
 
   if (document.body && (document.body.dataset.liveRoute === 'bayview-live' || document.body.dataset.page === 'bayview-live')) {
-    if (document.readyState === 'loading') {
+    // vital1: with defer, readyState is already 'interactive' while
+    // DOMContentLoaded (app render) has not fired yet; enhancing now
+    // would find no shell and never retry. Wait for DCL unless the
+    // shell is already rendered.
+    if (document.readyState === 'loading' || !document.querySelector('.page-shell')) {
       document.addEventListener('DOMContentLoaded', () => { enhancePortalPage(); initFloatingTableHeader(); initAnimationVisibilityGate(); });
     } else {
       enhancePortalPage();
