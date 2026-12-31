@@ -3948,7 +3948,7 @@
       const eraMad = median(eraWt.map(x => Math.abs(x - eraMedian))) || 0.75;
       const drivers = new Map(); const carBest = new Map(); const carBestDriver = new Map();
       const isBannedEntry = (name) => /\[BANNED\]/i.test(String(name || ''));
-      let carFloor = null; // fastest own entry WITH a recorded car, anyone
+      let carFloor = null;
       races.forEach(race => {
         const fin = race.players.filter(p => p.time && Number.isInteger(p.pos) && !isBannedEntry(p.name)).sort((a, b) => a.pos - b.pos);
         fin.forEach(p => {
@@ -3998,40 +3998,27 @@
     })().catch(err => { doombotDataPromise = null; doombotDataAt = 0; throw err; });
     return doombotDataPromise;
   }
-  // DOOMBOT multi-signal score (owner order 2026-12-31): ONE score,
-  // independent signals, declared weights, own archive entries only.
-  // Calibrated on the top-10 forensic: clean elite (best win 1:09.62+)
-  // scores <10, bug innocents <10, strong suspects 52-76.
-  // AUTOMATED FLAG gate (conservative): score >= 50 AND best own win
-  // below the fastest time ever recorded WITH a car (carFloor) AND
-  // >=5 plays / >=3 wins. A flag is a statistical anomaly for replay
-  // review -- NOT proof of cheating, and DOOMBOT never bans anyone.
+  // DOOMBOT reading. A flag is a statistical anomaly, not proof.
   const DOOMBOT_FLAG_SCORE = 50;
   function doombotScore(m) {
     const clamp = (v) => Math.min(1, Math.max(0, v));
     const iso = (m.bestWin != null && m.secondWin != null) ? m.secondWin - m.bestWin : 0;
-    const signals = [
-      ['bestFloor', 'Best win vs car-record floor', 24, (m.bestWin == null || m.carFloor == null) ? 0 : clamp((m.carFloor - m.bestWin) / 2.2)],
-      ['isolation', 'Best isolated from own 2nd best', 16, clamp((iso - 0.3) / 1.7)],
-      ['bestRaceGap', 'Gap to 2nd in the best race', 10, m.bestRaceGap == null ? 0 : clamp((m.bestRaceGap - 2) / 4)],
-      ['sub108', 'Sub-1:08 wins (clean elite: 0)', 8, clamp((m.sub108w || 0) / 3)],
-      ['median', 'Median winning time vs field', 10, clamp((-m.z - 0.25) / 2)],
-      ['winrate', 'Winrate vs elite reference', 8, clamp((m.winrate - 0.50) / 0.30)],
-      ['gap', 'Median gap to 2nd place', 6, m.gap == null ? 0 : clamp((m.gap - 1.5) / 2)],
-      ['debut', 'Debut already elite (no learning curve)', 8, m.debut ? clamp((80 - m.debut.race) / 75) : 0],
-      ['floor', 'Artificial floor near personal best', 6, clamp((m.floor / Math.max(m.wins, 1) - 0.03) / 0.10)],
-      ['car', 'Main-car median vs best other (archive)', 4, m.carDelta == null ? 0 : clamp(m.carDelta / 2)],
+    const parts = [
+      [24, (m.bestWin == null || m.carFloor == null) ? 0 : clamp((m.carFloor - m.bestWin) / 2.2)],
+      [16, clamp((iso - 0.3) / 1.7)],
+      [10, m.bestRaceGap == null ? 0 : clamp((m.bestRaceGap - 2) / 4)],
+      [8, clamp((m.sub108w || 0) / 3)],
+      [10, clamp((-m.z - 0.25) / 2)],
+      [8, clamp((m.winrate - 0.50) / 0.30)],
+      [6, m.gap == null ? 0 : clamp((m.gap - 1.5) / 2)],
+      [8, m.debut ? clamp((80 - m.debut.race) / 75) : 0],
+      [6, clamp((m.floor / Math.max(m.wins, 1) - 0.03) / 0.10)],
+      [4, m.carDelta == null ? 0 : clamp(m.carDelta / 2)],
     ];
-    // Data confidence only ever REDUCES the score: no car recorded on
-    // the best race (-5%) and a tiny sample (-5%) mean less certainty,
-    // never more guilt.
     const confidence = (m.bestRaceCar ? 1 : 0.95) * (m.plays >= 30 ? 1 : 0.95);
-    const raw = signals.reduce((sum, x) => sum + x[2] * x[3], 0);
+    const raw = parts.reduce((sum, x) => sum + x[0] * x[1], 0);
     const score = Math.round(raw * confidence);
-    const breakdown = signals.map(([key, label, weight, part]) => ({
-      key, label, weight, part, points: Math.round(weight * part * confidence * 10) / 10,
-    }));
-    return { score, breakdown, confidence };
+    return { score, confidence };
   }
   function doombotBand(score) {
     return score >= 60 ? ['STRONGLY SUSPECT', 'is-strong'] : score >= 30 ? ['SUSPECT', 'is-suspect'] : score >= 15 ? ['WATCH', 'is-watch'] : ['AUTHENTIC', 'is-authentic'];
@@ -4076,12 +4063,12 @@
     }
     const m = { plays: d.plays, wins: d.wins, winrate: d.wins / d.plays, z, gap, floor, debut: d.debut, sub108w: d.sub108w, carDelta,
       bestWin: d.bestWin, secondWin: d.secondWin, bestRaceGap: d.bestRaceGap, bestRaceCar: d.bestRaceCar, carFloor: data.carFloor };
-    const { score, breakdown, confidence } = doombotScore(m);
+    const { score, confidence } = doombotScore(m);
     const flagged = score >= DOOMBOT_FLAG_SCORE && d.bestWin != null && data.carFloor != null
       && d.bestWin < data.carFloor && d.plays >= 5 && d.wins >= 3;
     if (d.plays < 30 && !flagged) return { insufficient: true, plays: d.plays, wins: d.wins };
     return {
-      insufficient: false, score, band: doombotBand(score), breakdown, confidence, flagged,
+      insufficient: false, score, band: doombotBand(score), confidence, flagged,
       plays: d.plays, wins: d.wins, winrate: m.winrate,
       medWin, z, gap, floor, mainCar, carFromProfile, carMed, otherBest, otherBestName, carDelta, carRecord,
       best: d.best, bestWin: d.bestWin, secondWin: d.secondWin, bestRaceGap: d.bestRaceGap, carFloor: data.carFloor,
@@ -4107,12 +4094,7 @@
   function renderDoombotTabHtml(name, data) {
     const fmt = (t) => t == null ? '—' : `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
     const warn = `<div class="bv-doombot-warn" role="note"><strong>⚠ ATTENTION — DOOMBOT DOES NOT BAN ANYONE.</strong><p>DOOMBOT is a forensic statistical analysis system created by Wotan. It was deliberately built to <b>never issue an excommunicado order</b>. Its job is to deliver clean, comparable data so it can be analyzed <b>together with the race replays</b> — replays are never discarded and are fundamental to every bounty hunt / excommunicado analysis. Statistics alone never ban a driver.</p></div>`;
-    const how = `<div class="bv-tab-subhead"><h4>HOW DOOMBOT COMPARES</h4><span>FORENSIC STATISTICAL ANALYSIS</span></div>
-      <div class="bv-doombot-how">
-        <p>DOOMBOT is a <b>Forensic Statistical Analysis</b> system based on scientific and mathematical models. Every driver is compared against three references at the same time: <b>(1) the field</b> — the median winner time of the last 3,000 registered races, using median and MAD (robust statistics that resist outliers); <b>(2) the same car</b> — the driver's median in their main car versus the best time any other driver ever set in that car; and <b>(3) the contemporary elite</b> — the most-winning established drivers of the era.</p>
-        <p>It also measures the median gap to 2nd place, how often the driver breaks 1:10 / 1:09 / 1:08, the <b>artificial floor</b> (wins repeated within 0.30s of the personal best — humans have an isolated best with a tail, a constant speed multiplier leaves a repeated floor), and the <b>debut curve</b> (how many registered races until the first elite-level time). The thermometer score is a transparent weighted sum of those signals: median deviation 25% · main-car record delta 25% · proportional winrate 18% · gap to 2nd 10% · debut curve 8% · artificial floor 7% · sub-1:09 rate 7%. Bands: under 15 AUTHENTIC · 15–29 WATCH · 30–59 SUSPECT · 60+ STRONGLY SUSPECT.</p>
-        <p>Only registered races from the official history are counted. Car data exists only for part of the history, so main-car metrics use races with a recorded car and say so. If the race records have no car for a driver, DOOMBOT uses the known car from the profile and says so; the car median is then the median winning time. A high reading is a reason to open the replays — never a verdict by itself.</p>
-      </div>`;
+    const how = '';
     const exDrv = doombotExcomDriver(name);
     const head = `<header class="bv-tab-hero-bar"><div><span>WOTAN RACE // STATISTICS // DOOMBOT</span><h3>DOOMBOT — ${esc(name)}</h3><p>Forensic statistical analysis · registered races only${exDrv ? ` · <strong class="bv-excom-inline">EXCOMMUNICADO — ${esc(exDrv.coverage || 'RECOVERED RACES')}</strong>` : ''}</p></div></header>`;
     if (!data) return `<section class="bv-tab-section bv-doombot-wrap" aria-label="${esc(name)} DOOMBOT">${head}<div class="bv-ach-empty"><span>DOOMBOT IS READING THE OFFICIAL HISTORY…</span><small>Loading every registered race to build the comparison. This can take a few seconds.</small></div>${warn}</section>`;
@@ -4120,7 +4102,7 @@
     const reading = doombotDriverReading(name, data);
     if (reading.insufficient) {
       return `<section class="bv-tab-section bv-doombot-wrap" aria-label="${esc(name)} DOOMBOT">${head}
-        <div class="bv-ach-empty"><span>INSUFFICIENT DATA</span><small>${d ? `${d.plays.toLocaleString()} registered finishes` : 'No registered finishes'} — DOOMBOT needs at least 30 registered plays before it will read a driver, unless the automated flag gate fires. No score is shown rather than a false one.</small></div>
+        <div class="bv-ach-empty"><span>NO READING YET</span><small>No DOOMBOT reading is available for this driver yet.</small></div>
         ${warn}${how}</section>`;
     }
     const { medWin, z, gap, floor, mainCar, carMed, otherBest, carDelta, score, band } = reading;
@@ -4167,35 +4149,11 @@
     if (!exDrv && carRecord) {
       rows.splice(6, 0, ['Car record', `Holds the ${esc(carRecord.car)} record: ${fmt(carRecord.best)} · next best ${esc(carRecord.nextName)} ${fmt(carRecord.nextTime)} (+${carRecord.gap.toFixed(2)}s)`, 'official car ranking']);
     }
-    const sigVal = {
-      bestFloor: reading.bestWin != null && reading.carFloor != null ? `${fmt(reading.bestWin)} vs floor ${fmt(reading.carFloor)}` : '—',
-      isolation: reading.bestWin != null && reading.secondWin != null ? `${fmt(reading.bestWin)} → ${fmt(reading.secondWin)} (+${(reading.secondWin - reading.bestWin).toFixed(2)}s)` : '—',
-      bestRaceGap: reading.bestRaceGap != null ? `+${reading.bestRaceGap.toFixed(2)}s` : '—',
-      sub108: `${reading.sub108w || 0} wins`,
-      median: `${fmt(medWin)} (z ${z.toFixed(2)})`,
-      winrate: `${(reading.winrate * 100).toFixed(1)}% · ${d.wins.toLocaleString()}W/${d.plays.toLocaleString()}`,
-      gap: gap == null ? '—' : `${gap.toFixed(2)}s`,
-      debut: d.debut ? `race #${d.debut.race} · ${fmt(d.debut.time)}` : 'never sub-1:10',
-      floor: `${floor} of ${d.wins.toLocaleString()} wins`,
-      car: carDelta == null ? 'no recorded car' : `${carDelta >= 0 ? '+' : ''}${carDelta.toFixed(2)}s`,
-    };
-    const breakdownHtml = (!exDrv && reading.breakdown) ? `
-      <div class="bv-tab-subhead"><h4>SCORE BREAKDOWN — SIGNAL BY SIGNAL</h4><span>ONE SCORE · DECLARED WEIGHTS · OWN RACES ONLY</span></div>
-      <div class="bv-doombot-breakdown">${reading.breakdown.map(b => `
-        <div class="bv-doombot-sig"><span class="bv-doombot-sig-label">${esc(b.label)}</span>
-          <span class="bv-doombot-sig-track"><i style="width:${Math.round(b.part * 100)}%"></i></span>
-          <span class="bv-doombot-sig-val">${esc(sigVal[b.key] || '—')}</span>
-          <strong>+${b.points.toFixed(1)} / ${b.weight}</strong></div>`).join('')}
-        <p class="bv-doombot-conf">Data confidence ×${(reading.confidence || 1).toFixed(2)} — missing car data or a tiny sample only ever lowers the score, never raises it. Overall/cars best times are never used: they inherited banned times.</p>
-      </div>` : '';
-    const keyNumsHtml = exDrv ? '' : `<div class="bv-doombot-keys">
-      ${[['BEST WIN (OWN)', fmt(reading.bestWin)], ['2ND BEST WIN', fmt(reading.secondWin)], ['MEDIAN WIN', fmt(medWin)],
-         ['SUB-1:08 WINS', String(reading.sub108w || 0)], ['WINRATE', `${(reading.winrate * 100).toFixed(1)}%`],
-         ['SAMPLE', `${d.plays.toLocaleString()} plays`]].map(([l, v]) => `<div><span>${l}</span><strong>${esc(v)}</strong></div>`).join('')}
-    </div>`;
+    const breakdownHtml = '';
+    const keyNumsHtml = '';
     const flagHtml = (!exDrv && reading.flagged) ? `<div class="bv-doombot-flag" role="note">
       <strong>⚠ AUTOMATED FLAG — STATISTICAL ANOMALY, NOT PROOF OF CHEATING.</strong>
-      <p>DOOMBOT flagged this driver automatically: score ${score}/100 (flag threshold 50) and a best own win of ${fmt(reading.bestWin)}, below the fastest time ever recorded with a car (${fmt(reading.carFloor)}). Every signal is shown below with its weight. This is a request for replay review — <b>DOOMBOT does not ban anyone</b>, and statistics alone never will.</p>
+      <p>DOOMBOT score ${score}/100. <b>DOOMBOT does not ban anyone.</b></p>
     </div>` : '';
     return `<section class="bv-tab-section bv-doombot-wrap" aria-label="${esc(name)} DOOMBOT">${head}
       ${flagHtml}${keyNumsHtml}
@@ -4203,15 +4161,8 @@
         <div class="bv-doombot-thermo-head"><span>AUTHENTIC ↔ CHEATER THERMOMETER</span><strong>${band[0]} · ${score}/100</strong></div>
         <div class="bv-doombot-bar" role="img" aria-label="DOOMBOT score ${score} of 100, ${band[0]}"><i class="bv-doombot-marker"></i></div>
         <div class="bv-doombot-scale"><span>AUTHENTIC</span><span>WATCH</span><span>SUSPECT</span><span>STRONGLY SUSPECT</span></div>
-        <small>Multi-signal composite — best win vs car-record floor, isolation from own 2nd best, best-race gap, sub-1:08 wins, median deviation, winrate, gap to 2nd, debut curve, artificial floor and main-car delta. Breakdown below. The higher the reading, the faster DOOMBOT pulses.</small>
       </div>
       ${breakdownHtml}
-      <div class="bv-tab-subhead"><h4>FORENSIC STATISTICS</h4><span>DRIVER vs FIELD / ELITE · ${data.races.toLocaleString()} REGISTERED RACES</span></div>
-      <div class="bv-stats-table-wrap"><table class="bv-stats-table bv-doombot-table">
-        <thead><tr><th>METRIC</th><th>${esc(name)}</th><th>REFERENCE</th></tr></thead>
-        <tbody>${rows.map(r => `<tr><td class="bv-stats-car">${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td></tr>`).join('')}</tbody>
-      </table></div>
-      ${perCar ? `<div class="bv-tab-subhead"><h4>${carFromProfile && !exDrv ? 'BY CAR' : 'BY CAR (RECORDED CAR ONLY)'}</h4><span>${carFromProfile && !exDrv ? 'CAR FROM PROFILE · RACE RECORDS HAVE NO CAR' : 'PLAYS WITH A RECORDED CAR'}</span></div><div class="bv-playwin-cars">${perCar}</div>` : ''}
       ${warn}${how}</section>`;
   }
   function loadPlayerCars(forceFresh) {
