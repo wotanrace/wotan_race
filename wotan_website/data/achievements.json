@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T10:13:26.697709+00:00",
+  "updatedAt": "2026-12-31T10:24:07.187721+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -17232,6 +17232,66 @@
         },
         "speedball13": {
           "nickname": "Speedball13"
+        },
+        "5yb1": {
+          "nickname": "5yB1"
+        },
+        "_takumi": {
+          "nickname": "_Takumi"
+        },
+        "akwoix": {
+          "nickname": "akwoix"
+        },
+        "bigb70": {
+          "nickname": "bigb70"
+        },
+        "bvss": {
+          "nickname": "BVSS"
+        },
+        "claudrive": {
+          "nickname": "ClauDrive"
+        },
+        "donke": {
+          "nickname": "DONKE"
+        },
+        "du_nicht": {
+          "nickname": "DU_NICHT"
+        },
+        "goosepunk": {
+          "nickname": "GOosePunk"
+        },
+        "jamino": {
+          "nickname": "Jamino"
+        },
+        "light_knight": {
+          "nickname": "Light_Knight"
+        },
+        "mikiegames69": {
+          "nickname": "MikieGames69"
+        },
+        "neadyo": {
+          "nickname": "NeadYo"
+        },
+        "reum_kj": {
+          "nickname": "Reum_KJ"
+        },
+        "sharapu": {
+          "nickname": "sharapu"
+        },
+        "stuart_little": {
+          "nickname": "Stuart_Little"
+        },
+        "takumi55": {
+          "nickname": "takumi55"
+        },
+        "tong5257": {
+          "nickname": "TONG5257"
+        },
+        "trdxsenya": {
+          "nickname": "TRDxSenya"
+        },
+        "wozey": {
+          "nickname": "WOZEY"
         }
       }
     },
@@ -17341,6 +17401,9 @@
         },
         "kj_520": {
           "nickname": "KJ_520"
+        },
+        "kh0nshu": {
+          "nickname": "KH0NSHU"
         }
       }
     },
