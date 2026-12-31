@@ -1831,8 +1831,12 @@
         const flag = got.countryCode
           ? `<img class="bv-collected-car-flag" src="https://flagcdn.com/w160/${esc(got.countryCode)}.png" alt="${esc(got.countryCode.toUpperCase())}" loading="lazy">`
           : '';
-        const plate = got.plate || got.victim.toUpperCase();
-        const inner = `${got.image ? `<img class="bv-featured-car-img is-collected-car-img" src="${esc(got.image)}" alt="${esc(got.carLabel)}" loading="lazy">` : ''}<span class="bv-featured-car-name">${esc(got.carLabel)} · ${esc(plate)}</span><span class="bv-collected-car-owner">${flag}${got.trophies > 0 ? `<span class="bv-collected-car-trophies">🏆 ${got.trophies.toLocaleString('en-US')} TROPHIES</span>` : ''}</span>`;
+        /* Owner rule 2026-12-30 21:23: white text = car name ONLY; the
+           victim nickname lives ONLY in the lower frame (flag | yellow
+           nickname | green trophy + number, no trophy word). alt/title
+           carry no nickname either: exactly 1x per slot. */
+        const trophySvg = '<svg class="bv-collected-car-trophy-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M19 5h-2V3H7v2H5a2 2 0 0 0-2 2v1a5 5 0 0 0 5 5c.54 0 1.05-.09 1.53-.25A6 6 0 0 0 11 15.92V18H7v2h10v-2h-4v-2.08a6 6 0 0 0 1.47-3.17c.48.16.99.25 1.53.25a5 5 0 0 0 5-5V7a2 2 0 0 0-2-2zM5 8V7h2v3.82C5.84 10.4 5 9.3 5 8zm14 0c0 1.3-.84 2.4-2 2.82V7h2v1z"/></svg>';
+        const inner = `${got.image ? `<img class="bv-featured-car-img is-collected-car-img" src="${esc(got.image)}" alt="${esc(got.carLabel)}" loading="lazy">` : ''}<span class="bv-featured-car-name">${esc(got.carLabel)}</span><span class="bv-collected-car-owner">${flag}<strong class="bv-collected-car-nick">${esc(got.victim)}</strong>${got.trophies > 0 ? `<span class="bv-collected-car-trophies">${trophySvg}${got.trophies.toLocaleString('en-US')}</span>` : ''}</span>`;
         const video = collectedCarVideoFor(name, got.victim);
         return `<div class="bv-featured-car-slot is-filled is-collected${i === 1 ? ' is-center-slot' : ''}${video ? ' has-collected-video' : ''}" title="Collected car">${inner}${video ? collectedVideoOverlayHtml(video) : ''}</div>`;
       }
