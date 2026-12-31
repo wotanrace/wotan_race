@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T18:38:24.526323+00:00",
+  "updatedAt": "2026-12-31T18:48:52.722999+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -14016,6 +14016,9 @@
         },
         "teeup": {
           "nickname": "TeeUp"
+        },
+        "hisokarb": {
+          "nickname": "Hisokarb"
         }
       }
     },
@@ -19420,6 +19423,45 @@
         },
         "sadomator_xx_pr": {
           "nickname": "Sadomator_xX_PR"
+        },
+        "anedr": {
+          "nickname": "Anedr"
+        },
+        "beeangkerok": {
+          "nickname": "BeeAngKerok"
+        },
+        "cabidi": {
+          "nickname": "cabidi"
+        },
+        "casa365": {
+          "nickname": "CASA365"
+        },
+        "danielo69": {
+          "nickname": "Danielo69"
+        },
+        "janedoem": {
+          "nickname": "JaneDoeM"
+        },
+        "joint90": {
+          "nickname": "Joint90"
+        },
+        "lejunior": {
+          "nickname": "lejunior"
+        },
+        "marquinhos_": {
+          "nickname": "Marquinhos_"
+        },
+        "n33df0rsp33dfan": {
+          "nickname": "N33dF0rSp33dFan"
+        },
+        "papillon": {
+          "nickname": "PAPILLON"
+        },
+        "sozialphobie": {
+          "nickname": "Sozialphobie"
+        },
+        "varthur": {
+          "nickname": "Varthur"
         }
       }
     },
@@ -19595,6 +19637,9 @@
         },
         "strycandrew": {
           "nickname": "StrycAndrew"
+        },
+        "yt_yuv0": {
+          "nickname": "YT_YuV0"
         }
       }
     },
