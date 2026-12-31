@@ -479,8 +479,7 @@
                 <span>CONTINUE WITH GOOGLE</span>
               </button>
             </div>
-            <p class="auth-oauth-hint">New Google pilots complete Nickname, Nationality &amp; Car right after sign-in (Discord optional).</p>
-            <div class="auth-divider"><span>OR // PILOT ACCOUNT (NICKNAME / ANYMAIL)</span></div>
+            <div class="auth-divider"><span>OR</span></div>
             <div class="auth-mode-tabs">
               <button type="button" id="authTabRegister" class="auth-mode-tab">REGISTER</button>
               <button type="button" id="authTabLogin" class="auth-mode-tab active">LOGIN</button>
