@@ -4756,13 +4756,16 @@ try {
     set: setEnabled, toggle: () => setEnabled(!enabled) };
 } catch (e) { /* DOOM toggle never breaks the garage */ }
 </script>
-<script type="module">/* portalguard1: closed portal quad never renders.
-   Portal plane is the only stage-size quad (8.2x8.2, uOpen/uIntensity);
-   while closed or DOOM pull OFF it is forced invisible every rAF.
-   CLIMATE untouched. Loads before core.min.js, rAF ahead of core loop. */
+<script type="module">/* portalguard2: portal/hell_arm uniforms clamped at draw time.
+   Core legit uOpen max is 1.155 (easeInBack overshoot q~8.2s); quad corners
+   only paint above uOpen 1.347. Shader alpha ignores tex.a, so a black or
+   not-yet-loaded doom_portal_bg paints an opaque black disc (84% of the
+   8.2x8.2 quad at uOpen=1). onBeforeRender runs after core writes uniforms
+   and before the draw, unlike the old rAF guard which core overwrote and
+   which resurrected it on stale uniforms. CLIMATE untouched. */
 import * as THREE from 'three';
 try {
-  let scene = null, portal = null, hidden = 0;
+  let scene = null, portal = null, clamped = 0, texBlocked = 0, installed = 0;
   const origAdd = THREE.Object3D.prototype.add;
   THREE.Object3D.prototype.add = function (...objects) {
     const r = origAdd.apply(this, objects);
@@ -4771,24 +4774,52 @@ try {
     return r;
   };
   const doomOff = () => { try { const v = localStorage.getItem('wotanDoomPullV1');
-    return v === 'off' || v === '0' || v === 'false'; } catch (e) { return false; } };
+    return v === 'off' || v === '0' || v === 'false' || v === 'disabled' || v === 'no';
+  } catch (e) { return false; } };
+  const clamp01 = (v, hi) => Math.min(hi, Math.max(0, v));
+  function guardPortal(material) {
+    const u = material && material.uniforms; if (!u || !u.uOpen) return;
+    if (doomOff() || !isFinite(u.uOpen.value) ||
+        (u.uIntensity && !isFinite(u.uIntensity.value))) { u.uOpen.value = 0; return; }
+    const open = clamp01(u.uOpen.value, 1.16);
+    if (open !== u.uOpen.value) { u.uOpen.value = open; clamped++; }
+    if (u.uIntensity) u.uIntensity.value = clamp01(u.uIntensity.value, 1);
+    const tex = u.uPortalTex && u.uPortalTex.value;
+    const img = tex && tex.image;
+    if (!img || !(img.width > 1) || img.complete === false) {
+      if (u.uOpen.value > 0) texBlocked++;
+      u.uOpen.value = 0; /* no texture = no black disc; core rewrites next frame */
+    }
+  }
+  function guardHell(material) {
+    const u = material && material.uniforms; if (!u || !u.uAlpha) return;
+    u.uAlpha.value = (doomOff() || !isFinite(u.uAlpha.value))
+      ? 0 : clamp01(u.uAlpha.value, 1);
+  }
+  function install(mesh, fn) {
+    if (!mesh || mesh.__wotanPortalGuard2) return;
+    mesh.__wotanPortalGuard2 = true; installed++;
+    const prev = mesh.onBeforeRender;
+    mesh.onBeforeRender = function (renderer, sc, cam, geo, material, group) {
+      try { fn(material || mesh.material); } catch (e) {}
+      if (prev) prev.call(this, renderer, sc, cam, geo, material, group);
+    };
+  }
   let scanAt = 0;
   function frame(t) {
     requestAnimationFrame(frame);
     try {
-      if (scene && t > scanAt) { scanAt = t + 500; portal = null;
+      if (scene && t > scanAt) { scanAt = t + 500;
         scene.traverse((o) => {
           const m = o.material; if (!m) return;
-          for (const mm of (Array.isArray(m) ? m : [m]))
-            if (mm.uniforms && mm.uniforms.uOpen && mm.uniforms.uPortalTex)
-              portal = o;
+          for (const mm of (Array.isArray(m) ? m : [m])) {
+            const u = mm.uniforms; if (!u) continue;
+            if (u.uOpen && u.uPortalTex) { portal = o; install(o, guardPortal);
+              if (!mm.polygonOffset) { mm.polygonOffset = true;
+                mm.polygonOffsetFactor = -2; mm.polygonOffsetUnits = -2; } }
+            else if (u.uAlpha && u.uClipY) install(o, guardHell);
+          }
         });
-      }
-      if (portal) {
-        const u = portal.material.uniforms;
-        const open = u.uOpen.value > 0.001 && u.uIntensity.value > 0.001;
-        const want = open && !doomOff();
-        if (portal.visible !== want) { portal.visible = want; if (!want) hidden++; }
       }
     } catch (e) { /* guard never breaks the garage */ }
   }
@@ -4796,7 +4827,7 @@ try {
   window.__wotanPortalGuard = { state: () => ({
     portalVisible: portal ? portal.visible : null,
     portalOpen: portal ? portal.material.uniforms.uOpen.value : null,
-    hidden }) };
-} catch (e) { /* portalguard1 never breaks the garage */ }
+    clamped, texBlocked, installed }) };
+} catch (e) { /* portalguard2 never breaks the garage */ }
 </script>
-<script type="module" src="core.min.js?v=20261231plateslocal1glassgrad1exhaustmetal4glasstab2glassalpha1cockpit1glassangle2glassangle3dr89cockpit1climate1doompull2climatevis1climatehard1portalguard1"></script></body></html>
+<script type="module" src="core.min.js?v=20261231plateslocal1glassgrad1exhaustmetal4glasstab2glassalpha1cockpit1glassangle2glassangle3dr89cockpit1climate1doompull2climatevis1climatehard1portalguard2roguard1"></script></body></html>
