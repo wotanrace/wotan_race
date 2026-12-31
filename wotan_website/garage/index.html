@@ -267,7 +267,71 @@ const FRAG_BODY = /* glsl */`
 }
 `;
 
-function applyLens(mat, hot, rim) {
+/* W4e tailBox spatial fallback (GLB S2000/PEUGOT106, no UV/texture):
+   elliptical core + rings + dark rim + amber top-outer + clear
+   bottom-inner sectors + micro-prism, lamp-local coords from the
+   geometry bbox the core stashes in userData.tailBox (mesh spans
+   both lamps, |x| mirrors). Mapped variant: the model's own texel
+   decides the function colours. Additive terms gated by tailOn
+   (same derivation as lensOn) so LIGHTS OFF emits 0. */
+const FRAG_TAIL_SPATIAL = /* glsl */`
+{
+  float tailOn = smoothstep( 0.02, 0.35, length( totalEmissiveRadiance ) );
+  vec3 tailV = normalize( vViewPosition );
+  float tailNdv = clamp( dot( normal, tailV ), 0.0, 1.0 );
+  float tailFres = pow( 1.0 - tailNdv, 3.0 );
+  float tailCore = pow( tailNdv, 6.0 );
+  float tailU = abs( vTailPos.x ) / max( uTailBox.y, 1e-4 );
+  float tailW = clamp( ( vTailPos.y - uTailBox.z )
+    / max( uTailBox.w - uTailBox.z, 1e-4 ), 0.0, 1.0 );
+  vec2 tailLp = vec2( ( tailU - 0.62 ) * 1.9, ( tailW - 0.50 ) * 1.6 );
+  float tailD = length( tailLp );
+  float tailRings = 0.5 + 0.5 * sin( tailD * 34.0 );
+  float tailStruct = 0.62 + 0.38 * tailRings * smoothstep( 1.05, 0.25, tailD );
+  float tailRim = smoothstep( 0.78, 1.12, tailD );
+  float tailView = 0.34 + 0.66 * pow( tailNdv, 2.0 );
+  float tailPrism = sin( dot( vTailPos.xy, vec2( 190.0, 150.0 ) )
+    + sin( dot( vTailPos.zy, vec2( 140.0, 210.0 ) ) ) * 1.7 );
+  vec3 tailFn = vec3( 1.0, 0.10, 0.06 );
+  float tailAmber = smoothstep( 0.66, 0.86, tailW )
+    * smoothstep( 0.42, 0.66, tailU ) * ( 1.0 - tailRim );
+  float tailClear = smoothstep( 0.34, 0.14, tailW )
+    * smoothstep( 0.62, 0.34, tailU ) * ( 1.0 - tailRim );
+  tailFn = mix( tailFn, vec3( 1.0, 0.42, 0.05 ), tailAmber * 0.90 );
+  tailFn = mix( tailFn, vec3( 0.82, 0.88, 0.94 ), tailClear * 0.85 );
+  totalEmissiveRadiance *= tailStruct * tailView * 1.35
+    * ( 1.0 - 0.55 * tailRim ) * ( 1.0 + 0.035 * tailPrism );
+  totalEmissiveRadiance.r *= 1.0 - 0.70 * tailClear;
+  totalEmissiveRadiance += ( tailFn * ( tailAmber * 0.42 + tailClear * 0.36 )
+      * tailView * ( 1.0 - 0.55 * tailRim )
+    + tailFn * tailCore * tailCore * 0.62 * smoothstep( 0.95, 0.20, tailD )
+    + vec3( 0.45, 0.05, 0.05 ) * tailFres * 0.35 ) * tailOn;
+}
+`;
+const FRAG_TAIL_MAPPED = /* glsl */`
+{
+  float tailOn = smoothstep( 0.02, 0.35, length( totalEmissiveRadiance ) );
+  vec3 tailTex = texture2D( emissiveMap, vEmissiveMapUv ).rgb;
+  vec3 tailV = normalize( vViewPosition );
+  float tailNdv = clamp( dot( normal, tailV ), 0.0, 1.0 );
+  float tailFres = pow( 1.0 - tailNdv, 3.0 );
+  float tailCore = pow( tailNdv, 6.0 );
+  float tailRings = 0.5 + 0.5 * sin( tailNdv * 46.0 );
+  float tailStruct = 0.58 + 0.42 * tailRings * tailNdv;
+  float tailView = 0.30 + 0.70 * pow( tailNdv, 2.0 );
+  totalEmissiveRadiance *= tailStruct * tailView * 1.25;
+  totalEmissiveRadiance += ( tailTex * tailCore * tailCore * 0.55
+    + tailTex * tailFres * 0.25 ) * tailOn;
+}
+`;
+
+function validTailBox(mat) {
+  const b = mat && mat.userData && mat.userData.tailBox;
+  return Array.isArray(b) && b.length === 4 && b.every(Number.isFinite)
+    && b[1] > 0 && b[3] > b[2] ? b : null;
+}
+
+function applyLens(mat, hot, rim, isTail) {
   if (mat.userData.wotanLens) return mat;
   mat.userData.wotanLens = true;
   /* lens glass over projector/reflector, not painted metal */
@@ -280,12 +344,35 @@ function applyLens(mat, hot, rim) {
     if (prev) prev(shader, renderer);
     shader.uniforms.uLensHot = { value: new THREE.Vector3(...hot) };
     shader.uniforms.uLensRim = { value: new THREE.Vector3(...rim) };
+    /* tailBox/emissiveMap are read at COMPILE time: the core stashes
+       tailBox after the constructor already ran setValues. Missing
+       anchors or an invalid box fail closed to the generic chunk. */
+    let body = FRAG_BODY;
+    const tailBox = isTail ? validTailBox(mat) : null;
+    if (isTail && mat.emissiveMap
+        && shader.fragmentShader.includes('vEmissiveMapUv')
+        && shader.fragmentShader.includes('#include <emissivemap_fragment>')) {
+      body = FRAG_TAIL_MAPPED;
+    } else if (tailBox
+        && shader.fragmentShader.includes('#include <emissivemap_fragment>')
+        && shader.vertexShader.includes('#include <begin_vertex>')) {
+      body = FRAG_TAIL_SPATIAL;
+      shader.uniforms.uTailBox = { value: new THREE.Vector4(...tailBox) };
+      shader.vertexShader = 'varying vec3 vTailPos;\n'
+        + shader.vertexShader.replace('#include <begin_vertex>',
+          '#include <begin_vertex>\n vTailPos = position;');
+      shader.fragmentShader = 'varying vec3 vTailPos;\n'
+        + 'uniform vec4 uTailBox;\n' + shader.fragmentShader;
+    }
     shader.fragmentShader = FRAG_HEAD + shader.fragmentShader.replace(
       '#include <emissivemap_fragment>',
-      '#include <emissivemap_fragment>\n' + FRAG_BODY
+      '#include <emissivemap_fragment>\n' + body
     );
   };
-  mat.customProgramCacheKey = () => 'wotan-lens2';
+  /* spatial/mapped chunks are different programs; head and plain
+     tail keep the shared wotan-lens2 program (chunk unchanged) */
+  mat.customProgramCacheKey = () => 'wotan-lens2'
+    + (isTail ? (mat.emissiveMap ? 'm' : (validTailBox(mat) ? 'g' : '')) : '');
   return mat;
 }
 
@@ -308,8 +395,10 @@ function classify(p) {
       p.metalness === 0.55 && p.roughness === 0.16) return 'head';
   if (p.color === 0xc7d2de && p.emissiveIntensity === 0.35 &&
       p.metalness === 0.95 && p.roughness === 0.12) return 'reflector';
-  if (APPLY_REAR && p.color === 0x7d0d10 && p.emissive === 0xa30d0d &&
-      p.emissiveIntensity === 0.85) return 'tail';
+  if (APPLY_REAR && p.color === 0x7d0d10 && p.emissiveIntensity === 0.85 &&
+      (p.emissive === 0xa30d0d
+        || (p.emissive === 0xffffff && p.emissiveMap
+            && p.metalness === 0.25 && p.roughness === 0.22))) return 'tail';
   return null;
 }
 
@@ -322,10 +411,10 @@ if (typeof origSetValues === 'function') {
     try {
       const kind = classify(values);
       if (kind === 'head') applyLens(this, [1.0, 0.96, 0.86], [0.30, 0.42, 0.60]);
-      else if (kind === 'tail') applyLens(this, [1.0, 0.16, 0.08], [0.45, 0.06, 0.05]);
+      else if (kind === 'tail') applyLens(this, [1.0, 0.16, 0.08], [0.45, 0.06, 0.05], true);
       else if (kind === 'reflector') tuneReflector(this);
     } catch (e) { /* lens hook is cosmetic; never take the garage down */ }
     return result;
   };
 }
-</script><script type="module" src="core.min.js?v=20261230lights2"></script></body></html>
+</script><script type="module" src="core.min.js?v=20261230lights3"></script></body></html>
