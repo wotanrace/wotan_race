@@ -1502,9 +1502,167 @@ function exhaustScan(scene) {
 }
 window.__wotanExhaust = { stats: () => ({ done: exhaustDone }) };
 
+/* WOTAN RACE exhaust texture lote1 - owner order 2026-12-31.
+   Scope: EXHAUST ONLY, lote1 cars (first 10 of the 29-car BIN catalog,
+   alphabetical): 240SX 3000GT 350Z A3 CELICA CIVIC COROLLA ECLIPSE
+   ESCALADE FOCUS. Paint, body, headlights (lampglass10) untouched.
+   Cause measured on the real GEOMETRY.BIN parts: every lote1 exhaust
+   is one *_KIT00_EXHAUST_A part whose UVs are a tiny/degenerate patch
+   (COROLLA u is constant), so any texture samples one texel and the
+   tip reads as a flat untextured block. Fix: re-material the exhaust
+   groups by measured geometry (interior cap = inset flat group at the
+   tip, tip/rim = group reaching the rearmost z, pipe/muffler = the
+   rest) with procedural brushed-metal shading computed from local
+   position in the shader (no UV dependence): fine circumferential
+   brushing, longitudinal scratches, heat tint bands near the tip,
+   soot-dark interior, plus a rolled elliptical lip ring fitted to
+   the interior opening so the edge has real thickness/highlight. */
+function makeExhaustLote1(THREE, ensureEnv) {
+  const CARS = /^(240SX|3000GT|350Z|A3|CELICA|CIVIC|COROLLA|ECLIPSE|ESCALADE|FOCUS)_(KIT00|STYLE\d+)_EXHAUST/;
+  const matCache = new Map();
+
+  function exhaustMaterial(role, tipZ, cx, cy) {
+    const key = role + '|' + tipZ.toFixed(3) + '|' + cx.toFixed(3) + '|' + cy.toFixed(3);
+    if (matCache.has(key)) return matCache.get(key);
+    const cfg = {
+      pipe:     { color: 0x9aa1a8, metalness: 0.92, roughness: 0.40, env: 0.85 },
+      tip:      { color: 0xd9dfe6, metalness: 1.00, roughness: 0.17, env: 1.25 },
+      rim:      { color: 0xe6ecf2, metalness: 1.00, roughness: 0.10, env: 1.40 },
+      interior: { color: 0x17181a, metalness: 0.35, roughness: 0.94, env: 0.22 },
+    }[role];
+    const mat = new THREE.MeshPhysicalMaterial({
+      color: cfg.color, metalness: cfg.metalness, roughness: cfg.roughness,
+      envMap: ensureEnv ? ensureEnv() : null, envMapIntensity: cfg.env,
+      side: role === 'interior' ? THREE.DoubleSide : THREE.FrontSide,
+    });
+    mat.userData.wotanExhaust = role;
+    mat.onBeforeCompile = (shader) => {
+      shader.uniforms.uExhTipZ = { value: tipZ };
+      shader.uniforms.uExhCenter = { value: new THREE.Vector2(cx, cy) };
+      shader.uniforms.uExhRole = { value: role === 'interior' ? 2 : (role === 'pipe' ? 0 : 1) };
+      shader.vertexShader = shader.vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vExhPos;')
+        .replace('#include <begin_vertex>', '#include <begin_vertex>\nvExhPos = position;');
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <common>', `#include <common>
+          varying vec3 vExhPos;
+          uniform float uExhTipZ; uniform vec2 uExhCenter; uniform float uExhRole;
+          float exhHash(vec2 p){ return fract(sin(dot(p, vec2(127.1,311.7)))*43758.5453); }
+          float exhStreak(){
+            vec2 d = vExhPos.xy - uExhCenter;
+            float ang = atan(d.y, d.x);
+            float brush = sin(ang*90.0 + sin(vExhPos.z*60.0)*1.5)*0.5+0.5;
+            float scratch = exhHash(vec2(floor(ang*70.0), floor(vExhPos.z*180.0)));
+            return brush*0.65 + scratch*0.35;
+          }`)
+        .replace('#include <color_fragment>', `#include <color_fragment>
+          {
+            float streak = exhStreak();
+            float heat = smoothstep(uExhTipZ-0.24, uExhTipZ, vExhPos.z);
+            if (uExhRole > 1.5) {
+              /* soot interior: near-black core, brown-grey ring at edge */
+              vec2 d = vExhPos.xy - uExhCenter;
+              float r = length(d);
+              diffuseColor.rgb *= 0.25 + 0.75*smoothstep(0.0, 0.055, r);
+              diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.16,0.12,0.09), smoothstep(0.035,0.075,r)*0.55);
+              diffuseColor.rgb *= 0.8 + 0.4*streak;
+            } else {
+              diffuseColor.rgb *= 0.84 + 0.28*streak;
+              /* longitudinal weld/heat bands along the pipe */
+              diffuseColor.rgb *= 0.97 + 0.03*sin(vExhPos.z*28.0);
+              /* heat tint near tip: straw -> violet -> blue steel */
+              vec3 straw = vec3(1.05,0.82,0.55), violet = vec3(0.72,0.62,0.95), blue = vec3(0.55,0.68,1.05);
+              vec3 tint = mix(vec3(1.0), straw, smoothstep(0.15,0.55,heat));
+              tint = mix(tint, violet, smoothstep(0.55,0.82,heat)*0.65);
+              tint = mix(tint, blue, smoothstep(0.82,1.0,heat)*0.55);
+              diffuseColor.rgb *= mix(vec3(1.0), tint, uExhRole > 0.5 ? 0.42 : 0.22);
+            }
+          }`)
+        .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+          roughnessFactor = clamp(roughnessFactor + (exhStreak()-0.5)*0.22, 0.05, 1.0);`);
+    };
+    mat.customProgramCacheKey = () => 'wotanExhaustLote1';
+    matCache.set(key, mat);
+    return mat;
+  }
+
+  function groupBBox(geo, group) {
+    const pos = geo.attributes.position, idx = geo.index;
+    const mn = [1e9, 1e9, 1e9], mx = [-1e9, -1e9, -1e9];
+    const start = group ? group.start : 0;
+    const count = group ? group.count : (idx ? idx.count : pos.count);
+    for (let i = start; i < start + count; i++) {
+      const v = idx ? idx.getX(i) : i;
+      for (let o = 0; o < 3; o++) {
+        const c = o === 0 ? pos.getX(v) : (o === 1 ? pos.getY(v) : pos.getZ(v));
+        if (c < mn[o]) mn[o] = c; if (c > mx[o]) mx[o] = c;
+      }
+    }
+    return { mn, mx };
+  }
+
+  function scanExhaust(scene) {
+    const done = { meshes: 0, lips: 0, roles: {} };
+    const meshes = [];
+    scene.traverse((o) => { if (o.isMesh && o.geometry && CARS.test(o.name || '')) meshes.push(o); });
+    for (const mesh of meshes) {
+      if (mesh.userData.wotanExhaustDone) continue;
+      const geo = mesh.geometry;
+      if (!geo.attributes || !geo.attributes.position) continue;
+      geo.computeBoundingBox();
+      const bb = geo.boundingBox, tipZ = bb.max.z;
+      const groups = (geo.groups && geo.groups.length) ? geo.groups : [null];
+      const boxes = groups.map((g) => groupBBox(geo, g));
+      const fullW = bb.max.x - bb.min.x;
+      /* interior = inset flat group at the tip (measured dz<=0.04) */
+      let interior = -1;
+      boxes.forEach((b, i) => {
+        const dz = b.mx[2] - b.mn[2], w = b.mx[0] - b.mn[0];
+        if (dz <= 0.045 && b.mx[2] >= tipZ - 0.045 && w < fullW * 0.92) interior = i;
+      });
+      const mats = boxes.map((b, i) => {
+        const dz = b.mx[2] - b.mn[2];
+        let role;
+        if (i === interior) role = 'interior';
+        else if (b.mx[2] >= tipZ - 0.006) role = dz <= 0.05 ? 'rim' : 'tip';
+        else role = 'pipe';
+        done.roles[role] = (done.roles[role] || 0) + 1;
+        const cx = (b.mn[0] + b.mx[0]) / 2, cy = (b.mn[1] + b.mx[1]) / 2;
+        return exhaustMaterial(role, tipZ, cx, cy);
+      });
+      mesh.material = groups.length > 1 || Array.isArray(mesh.material) ? mats : mats[0];
+      mesh.userData.wotanExhaustDone = true;
+      done.meshes++;
+      /* rolled lip ring on the interior opening */
+      if (interior >= 0 && !mesh.userData.wotanExhaustLip) {
+        const b = boxes[interior];
+        const rx = (b.mx[0] - b.mn[0]) / 2, ry = (b.mx[1] - b.mn[1]) / 2;
+        if (rx > 0.012 && ry > 0.012) {
+          const tube = Math.min(0.009, Math.max(0.004, Math.min(rx, ry) * 0.16));
+          const lipGeo = new THREE.TorusGeometry(1, tube, 10, 40);
+          const lip = new THREE.Mesh(lipGeo,
+            exhaustMaterial('rim', tipZ, (b.mn[0] + b.mx[0]) / 2, (b.mn[1] + b.mx[1]) / 2));
+          lip.name = mesh.name + '_LIP';
+          lip.scale.set(Math.max(rx - tube * 0.4, 0.008), Math.max(ry - tube * 0.4, 0.008), 1);
+          lip.position.set((b.mn[0] + b.mx[0]) / 2, (b.mn[1] + b.mx[1]) / 2, b.mx[2] - tube * 0.25);
+          lip.userData.wotanExhaustLip = true;
+          mesh.add(lip);
+          mesh.userData.wotanExhaustLip = true;
+          done.lips++;
+        }
+      }
+    }
+    return done;
+  }
+  return { scanExhaust, exhaustMaterial };
+}
+
+const exhaustLote1 = makeExhaustLote1(THREE, ensureEnv);
+
 function scan(scene) {
   if (!scene) return;
   try { fitFixScan(THREE, scene); } catch (e) { /* fit fix never breaks the car */ }
+  try { exhaustLote1.scanExhaust(scene); } catch (e) { /* exhaust never breaks the car */ }
   try { exhaustScan(scene); } catch (e) { /* exhaust finish never breaks the car */ }
   const found = [];
   scene.traverse((o) => { if (o.isMesh && !o.userData.wotanLampDone) found.push(o); });
@@ -1920,4 +2078,4 @@ window.__wotanPlate = {
   setStyle: id => { plateStyle = byId(id).id; fittedKey = ''; fitPlates(); },
   detect: plateDetect, buildPlateMesh, paintPlate,
 };
-</script><script type="module" src="core.min.js?v=20261231plates3exhaust1"></script></body></html>
+</script><script type="module" src="core.min.js?v=20261231exhaustlote1e"></script></body></html>
