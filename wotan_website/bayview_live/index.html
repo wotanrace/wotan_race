@@ -1,186 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <!-- vital1: only first-screen JS/CSS is parser/render blocking.
-       Vital scripts are defer (parallel download, original order,
-       before DOMContentLoaded). Popup/doom/auth/new-year/car-prewarm
-       are lazy bundles loaded at idle or on intent via __bvVital.
-       parallax_studio js/css removed from the landing: nothing on
-       this page uses WotanParallaxStudio (roster/standings only). -->
-  <script>
-  (function () {
-    'use strict';
-    var BUNDLES = {
-      doom: { css: ['doomsday-clock.css?v=20261230doomclean1'],
-              js: ['doom-calc-engine.js?v=20261231butter2', 'doomsday-clock.js?v=20261231butter2'] },
-      profile: { css: ['player-profile.css?v=20261231rarity1'],
-                 js: ['car-records-3d-resolver.js?v=20261231lampglass9', 'player-profile.js?v=20261231butter2'] },
-      carpreload: { css: [], js: ['car-records-3d-preload.js?v=20261231butter2'] },
-      auth: { css: ['page.auth_reg_complete.css?v=20261217pages1'],
-              js: ['page.auth_reg_complete.js?v=20261230regmodal2'] },
-      newyear: { css: [], js: ['/widgets/new-year-fx.js?v=20261231frameaudio1'] }
-    };
-    var promises = {};
-    function loadCss(href) {
-      return new Promise(function (resolve) {
-        var l = document.createElement('link');
-        l.rel = 'stylesheet'; l.href = href;
-        l.onload = resolve; l.onerror = resolve;
-        document.head.appendChild(l);
-      });
-    }
-    function loadJs(src) {
-      return new Promise(function (resolve, reject) {
-        var s = document.createElement('script');
-        s.src = src; s.async = false;
-        s.onload = resolve; s.onerror = reject;
-        document.body.appendChild(s);
-      });
-    }
-    function load(name) {
-      if (promises[name]) return promises[name];
-      var b = BUNDLES[name];
-      if (!b) return Promise.resolve(false);
-      promises[name] = Promise.all(b.css.map(loadCss))
-        .then(function () {
-          return b.js.reduce(function (p, src) {
-            return p.then(function () { return loadJs(src); });
-          }, Promise.resolve());
-        })
-        .then(function () { return true; })
-        .catch(function () { delete promises[name]; return false; });
-      return promises[name];
-    }
-    function idle(fn, timeout) {
-      var go = function () { try { fn(); } catch (_) {} };
-      if (typeof requestIdleCallback === 'function') requestIdleCallback(go, { timeout: timeout || 4000 });
-      else setTimeout(go, 800);
-    }
-    window.__bvVital = { load: load, idle: idle };
-
-    // Popup stub: configure() is captured, open() queues until the
-    // real popup lands; isBanned delegates to the excomm guard so
-    // table filtering is correct before the bundle arrives.
-    var popupConfig = null;
-    function applyPopup() {
-      var real = window.WotanBayviewProfilePopup;
-      if (real && !real.__vitalStub && popupConfig && real.configure) {
-        real.configure(popupConfig);
-        popupConfig = null;
-      }
-    }
-    // Every profile load applies the captured configure in the same
-    // microtask chain that resolves the bundle, so there is no
-    // polling window where a click hits the real popup provider-less.
-    function loadProfile() { return load('profile').then(function (ok) { applyPopup(); return ok; }); }
-    function openQueued(args, tries) {
-      loadProfile().then(function (ok) {
-        var real = window.WotanBayviewProfilePopup;
-        if (real && !real.__vitalStub && real.open) { real.open.apply(null, args); return; }
-        // Bundle failed (load() dropped its promise): one bounded
-        // retry. Never call the stub's own open (infinite recursion).
-        if (!ok && tries < 1) setTimeout(function () { openQueued(args, tries + 1); }, 1000);
-      });
-    }
-    window.WotanBayviewProfilePopup = {
-      configure: function (cfg) { popupConfig = cfg; },
-      open: function () {
-        // Popup demand accelerates the archive too (urgent, fura idle).
-        if (window.__bvFetchArchive) { try { window.__bvFetchArchive(true); } catch (_) {} }
-        openQueued(arguments, 0);
-      },
-      isBanned: function (name) {
-        return !!(window.WotanExcommGuard && window.WotanExcommGuard.isExcommunicado &&
-                  window.WotanExcommGuard.isExcommunicado(name));
-      },
-      __vitalStub: true
-    };
-
-    var nyConfig = null;
-    window.WotanNewYearFx = {
-      configure: function (cfg) { nyConfig = cfg; },
-      preload: function () { idle(function () { load('newyear').then(applyNy); }, 8000); },
-      play: function (opts) {
-        load('newyear').then(function () {
-          applyNy();
-          var real = window.WotanNewYearFx;
-          if (real && !real.__vitalStub && real.play) real.play(opts);
-        });
-        return true;
-      },
-      __vitalStub: true
-    };
-    function applyNy() {
-      var real = window.WotanNewYearFx;
-      if (real && !real.__vitalStub && nyConfig && real.configure) { real.configure(nyConfig); nyConfig = null; }
-    }
-
-    function saveData() {
-      var c = navigator.connection;
-      return !!(c && (c.saveData || c.effectiveType === 'slow-2g' || c.effectiveType === '2g'));
-    }
-    document.addEventListener('DOMContentLoaded', function () {
-      var params = new URLSearchParams(location.search);
-      // Deep link ?player= opens the popup: load it now, not at idle.
-      if (params.get('player')) loadProfile();
-      else idle(function () { loadProfile(); }, 6000);
-      idle(function () { load('doom'); }, 2500);
-      // Auth bundle: immediate only when a pending registration could
-      // flash the nickname modal; otherwise idle.
-      var needAuthNow = false;
-      try {
-        var sess = JSON.parse(localStorage.getItem('wotan_vault_session_v1') || 'null');
-        needAuthNow = !!(sess && sess.user && sess.user.needsNickname);
-      } catch (_) {}
-      if (needAuthNow) load('auth'); else idle(function () { load('auth'); }, 3000);
-      idle(function () { load('newyear').then(applyNy); }, 8000);
-      // Owner 2026-12-31 02:34: startup is vital only, 3D prewarm is
-      // OUT of initialization. No garage embed / GlobalB / core /
-      // three at startup or idle: the car loads on click/hover demand
-      // (intent below, car elements only) and the first open shows
-      // the reserved garage square with visible loading. Profile
-      // bundle idle above downloads no 3D by itself.
-      // DOOM banner approaching the viewport beats the idle timer.
-      var doomMount = document.getElementById('bvDoomsdayClock');
-      if (doomMount && 'IntersectionObserver' in window) {
-        var io = new IntersectionObserver(function (entries) {
-          if (entries.some(function (e) { return e.isIntersecting; })) { load('doom'); io.disconnect(); }
-        }, { rootMargin: '900px' });
-        io.observe(doomMount);
-      }
-    });
-    // Intent: hovering a driver/car warms the popup (+car prewarm)
-    // so the click is the same instant open as before.
-    var intentTimer = 0, intentEl = null;
-    function isCarIntent(t) {
-      return !!(t && t.closest && t.closest('[data-profile-car],.bv-table-car-val,.bv-podium-car-text,.bv-mob-car,.bv-lw-info-val'));
-    }
-    document.addEventListener('pointerover', function (ev) {
-      var t = ev.target && ev.target.closest && ev.target.closest(
-        '[data-driver],[data-profile-car],[data-dc-nick],[data-collected-collector],a[href*="player="],.bv-table-car-val,.bv-podium-car-text');
-      if (!t || t === intentEl) return;
-      intentEl = t;
-      clearTimeout(intentTimer);
-      intentTimer = setTimeout(function () {
-        loadProfile();
-        // 3D prewarm only on car demand, never on driver hover.
-        if (isCarIntent(t) && !saveData()) loadProfile().then(function () { load('carpreload'); });
-      }, 120);
-    }, { passive: true });
-    document.addEventListener('pointerdown', function (ev) {
-      var t = ev.target && ev.target.closest && ev.target.closest(
-        '[data-player-profile],[data-profile-car],.bv-table-car-val,.bv-podium-car-text,.bv-mob-car,.bv-lw-info-val');
-      if (!t) return;
-      loadProfile();
-      if (isCarIntent(t) && !saveData()) loadProfile().then(function () { load('carpreload'); });
-    }, { passive: true });
-    document.addEventListener('pointerdown', function (ev) {
-      var t = ev.target && ev.target.closest && ev.target.closest('#navAuthSlot,#navLoginBtn');
-      if (t) load('auth');
-    }, { passive: true });
-  })();
-  </script>
-  <script defer src="/widgets/excomm-guard.js?v=20261229trickster2"></script>
+  <script src="/widgets/excomm-guard.js?v=20261229trickster2"></script>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
@@ -192,22 +13,34 @@
   <meta property="og:description" content="Realtime Bayview Highway race scoreboard, Last Winner spotlight, Top 3 podium, Total Bounty, and full standings.">
   <meta property="og:url" content="https://www.wotanrace.org/bayview_live/">
   <link rel="preconnect" href="https://wotan-live-quick.cavalariakadosh.workers.dev">
+  <link rel="preconnect" href="https://wotanlivecars.samuraioliveira22.workers.dev">
+  <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&family=Orbitron:wght@700;800;900&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="page.style.v20261209textconfig1.css?v=20261231butter2">
-  <link rel="stylesheet" href="page.bayview_live.css?v=20261231butter2">
+  <link rel="stylesheet" href="page.style.v20261209textconfig1.css?v=20261222codeauth3">
+  <link rel="stylesheet" href="page.parallax_studio.css?v=20261217pages1">
+  <link rel="stylesheet" href="page.bayview_live.css?v=20261230lastwinflag1">
+  <link rel="stylesheet" href="player-profile.css?v=20261231rarity1">
+  <link rel="stylesheet" href="doomsday-clock.css?v=20261230doomclean1">
+  <link rel="stylesheet" href="page.auth_reg_complete.css?v=20261217pages1">
 </head>
 <body data-page="socials" data-live-route="bayview-live" data-depth="1">
   <div id="app"></div>
-  <script defer src="../widgets/site-nav.js?v=20261230fkeys1"></script>
-  <script defer src="../widgets/badges.js?v=20261230badgecar3d1"></script>
-  <script defer src="page.events.v20261209rules1.js?v=20261217pages1"></script>
-  <script defer src="page.app.v20261213rewardroute.js?v=20261231butter2"></script>
-  <script defer src="../widgets/nick-alias.js?v=20261230nickalias1"></script>
-  <script defer src="page.bayview_live.js?v=20261231butter2"></script>
-  <script>
-    window.WotanNewYearFx && WotanNewYearFx.configure({assets:{audio:'/widgets/new-year-audio.js?v=20261231frameaudio1',badge2026Js:'/widgets/badge-2026.js?v=20261231frameaudio1',badge2026Css:'/widgets/badge-2026.css?v=20261231frameaudio1',badge2027Js:'/widgets/badge-2027.js?v=20261231frameaudio1',badge2027Css:'/widgets/badge-2027.css?v=20261231frameaudio1'}});
-  </script>
+  <script src="../widgets/site-nav.js?v=20261230fkeys1"></script>
+  <script src="../widgets/badges.js?v=20261230badgecar3d1"></script>
+  <script src="car-records-3d-resolver.js?v=20261231lampglass9"></script>
+  <script src="car-records-3d-preload.js?v=20261231lampglass9"></script>
+  <script src="page.events.v20261209rules1.js?v=20261217pages1"></script>
+  <script src="page.parallax_studio.js?v=20261217pages1"></script>
+  <script src="page.app.v20261213rewardroute.js?v=20261231loginpop1"></script>
+  <script src="doom-calc-engine.js?v=20261230bvsmooth1"></script>
+  <script src="../widgets/nick-alias.js?v=20261230nickalias1"></script>
+  <script src="page.bayview_live.js?v=20261230lastwinflag1"></script>
+  <script src="/widgets/new-year-fx.js?v=20261231frameaudio1"></script>
+  <script>window.WotanNewYearFx&&WotanNewYearFx.configure({assets:{audio:'/widgets/new-year-audio.js?v=20261231frameaudio1',badge2026Js:'/widgets/badge-2026.js?v=20261231frameaudio1',badge2026Css:'/widgets/badge-2026.css?v=20261231frameaudio1',badge2027Js:'/widgets/badge-2027.js?v=20261231frameaudio1',badge2027Css:'/widgets/badge-2027.css?v=20261231frameaudio1'}});</script>
+  <script src="player-profile.js?v=20261231featuredflash1"></script>
+  <script src="doomsday-clock.js?v=20261230doomclean1"></script>
+  <script src="page.auth_reg_complete.js?v=20261230regmodal2"></script>
 </body>
 </html>
