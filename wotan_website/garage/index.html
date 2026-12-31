@@ -1,5 +1,5 @@
 <!DOCTYPE html><html lang="en"><head>
-  <script src="/widgets/excomm-guard.js?v=20261228excomm2"></script><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>3D GARAGE // Wotan Race</title><script>(function(){try{var p=new URLSearchParams(location.search);if(p.get('embed')==='1'){var d=document.documentElement;d.classList.add('is-embed');if(p.get('clean')==='1')d.classList.add('is-clean-embed');if(p.get('slot')==='1')d.classList.add('is-slot-embed');}}catch(e){}})();</script><style>[hidden]{display:none!important}#grImportBtn,#grPickFolderBtn,#grPickGlbTopBtn,#grSlotPicker{display:none!important}/* owner 2026-12-31: upload buttons never visible; nodes kept for core listeners */html.is-embed,html.is-embed body{margin:0;overflow:hidden;background:#020304}html.is-embed #garageNavMount,html.is-embed .gr-topbar,html.is-embed .gr-right-rail,html.is-embed #grStatusLine,html.is-embed .gr-drop-overlay{display:none!important}html.is-clean-embed .gr-hud-tl,html.is-clean-embed .gr-hud-bottom{display:none!important}html.is-slot-embed,html.is-slot-embed body{height:100%}html.is-slot-embed .gr-viewport{height:100vh!important;min-height:0!important}</style><style>html.gr-car-pending .gr-shell{visibility:hidden!important}</style><script>/* CAR RECORDS 3D warm engine (owner order 2026-12-30): the parent modal
+  <script src="/widgets/excomm-guard.js?v=20261228excomm2"></script><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>3D GARAGE // Wotan Race</title><script>(function(){try{var p=new URLSearchParams(location.search);if(p.get('embed')==='1'){var d=document.documentElement;d.classList.add('is-embed');if(p.get('clean')==='1')d.classList.add('is-clean-embed');if(p.get('slot')==='1')d.classList.add('is-slot-embed');}}catch(e){}})();</script><style>[hidden]{display:none!important}#grImportBtn,#grPickFolderBtn,#grPickGlbTopBtn{display:none!important}/* owner 2026-12-31: upload buttons never visible; nodes kept for core listeners */html.is-embed,html.is-embed body{margin:0;overflow:hidden;background:#020304}html.is-embed #garageNavMount,html.is-embed .gr-topbar,html.is-embed .gr-right-rail,html.is-embed #grStatusLine,html.is-embed .gr-drop-overlay{display:none!important}html.is-clean-embed .gr-hud-tl,html.is-clean-embed .gr-hud-bottom{display:none!important}html.is-slot-embed,html.is-slot-embed body{height:100%}html.is-slot-embed .gr-viewport{height:100vh!important;min-height:0!important}</style><style>html.gr-car-pending .gr-shell{visibility:hidden!important}</style><script>/* CAR RECORDS 3D warm engine (owner order 2026-12-30): the parent modal
 keeps ONE garage iframe alive between opens/car swaps instead of reloading
 the whole engine per car. Embed-only on purpose: standalone ?car=<soul slug>
 links (cturix, hummer) and no-param visits stay byte-for-byte the old
@@ -1365,9 +1365,241 @@ function fitFixScan(THREE, scene) {
   return done;
 }
 
+/* WOTAN RACE garage exhaust texture - owner order 2026-12-31 lote2.
+   Scope: EXHAUST meshes ONLY (BIN *_EXHAUST_* and GLB "exhaust").
+   Car body, paint, lamps and plates are never touched.
+   Cause (measured, 29 catalog cars): the exhaust part carries three
+   material runs - CHROME (0x54949afd, tip), PLAINNOTHING (0x010cb64a,
+   inner cap) and 0x2e65e067 (muffler/pipe), which is absent from the
+   core shader table, so it falls back to a flat untextured material.
+   Its atlas UVs are a near-single-texel patch, and the GLB cars have
+   no UVs at all, so even the chrome tip reads as flat grey.
+   Fix: cylindrical UVs generated on the exhaust geometry itself plus
+   a brushed-steel texture (heat tint toward the tip, soot inside the
+   cap), assigned per material group by measured group geometry:
+   rear-facing cap at the tip plane = soot, narrow rear section =
+   polished tip, the rest = satin muffler steel. */
+const EXH = { tex: null, mats: null, done: 0 };
+function exhaustTexture(THREE) {
+  if (EXH.tex) return EXH.tex;
+  const S = 512;
+  const c = document.createElement('canvas'); c.width = c.height = S;
+  const g = c.getContext('2d');
+  const base = g.createLinearGradient(0, 0, 0, S);
+  base.addColorStop(0.00, '#aeb6bf');   /* muffler steel (v=0, front) */
+  base.addColorStop(0.55, '#c9d1d9');
+  base.addColorStop(0.78, '#b3a284');   /* straw heat tint */
+  base.addColorStop(0.90, '#8d84a8');   /* blue/purple heat tint */
+  base.addColorStop(1.00, '#f2f5f8');   /* polished tip lip */
+  g.fillStyle = base; g.fillRect(0, 0, S, S);
+  /* brushed-metal streaks running along the pipe (v axis) */
+  let seed = 1234567;
+  const rnd = () => { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; };
+  for (let i = 0; i < 2600; i++) {
+    const x = rnd() * S, y = rnd() * S, len = 20 + rnd() * 130;
+    const light = rnd() > 0.5;
+    g.strokeStyle = light ? 'rgba(255,255,255,' + (0.04 + rnd() * 0.10) + ')'
+                          : 'rgba(20,24,30,' + (0.04 + rnd() * 0.10) + ')';
+    g.lineWidth = rnd() < 0.85 ? 1 : 2;
+    g.beginPath(); g.moveTo(x, y); g.lineTo(x + (rnd() - 0.5) * 3, y + len); g.stroke();
+  }
+  /* weld / clamp bands across the pipe */
+  for (const v of [0.30, 0.62, 0.84]) {
+    const y = v * S;
+    const band = g.createLinearGradient(0, y - 7, 0, y + 7);
+    band.addColorStop(0, 'rgba(30,34,40,0)');
+    band.addColorStop(0.5, 'rgba(30,34,40,0.55)');
+    band.addColorStop(1, 'rgba(255,255,255,0.18)');
+    g.fillStyle = band; g.fillRect(0, y - 7, S, 14);
+  }
+  /* road grime speckle, heavier toward the muffler */
+  for (let i = 0; i < 1800; i++) {
+    const x = rnd() * S, y = Math.pow(rnd(), 1.6) * S * 0.8;
+    g.fillStyle = 'rgba(28,26,22,' + (0.05 + rnd() * 0.16) + ')';
+    g.fillRect(x, y, 1 + rnd() * 2.5, 1 + rnd() * 2.5);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.flipY = false; /* v=0 muffler (canvas top) -> v=1 tip lip */
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  EXH.tex = tex;
+  return tex;
+}
+function exhaustMaterials(THREE, envTex) {
+  if (EXH.mats) return EXH.mats;
+  const tex = exhaustTexture(THREE);
+  const mk = (o) => {
+    const m = new THREE.MeshPhysicalMaterial(Object.assign({
+      map: tex, bumpMap: tex, bumpScale: 0.25,
+      metalness: 0.78, roughness: 0.30, envMapIntensity: 2.1,
+      side: THREE.DoubleSide, vertexColors: true,
+    }, o));
+    if (envTex) m.envMap = envTex;
+    /* inner tube wall is the backface of the tip cone (DoubleSide):
+       soot it in the shader, front faces keep the steel texture */
+    m.onBeforeCompile = (sh) => {
+      sh.fragmentShader = sh.fragmentShader
+        .replace('#include <color_fragment>',
+          '#include <color_fragment>\n if (!gl_FrontFacing) diffuseColor.rgb = vec3(0.0);')
+        .replace('#include <roughnessmap_fragment>',
+          '#include <roughnessmap_fragment>\n if (!gl_FrontFacing) roughnessFactor = 1.0;')
+        .replace('#include <metalnessmap_fragment>',
+          '#include <metalnessmap_fragment>\n if (!gl_FrontFacing) metalnessFactor = 0.0;');
+    };
+    m.customProgramCacheKey = () => 'wotan-exhaust-soot';
+    m.userData.wotanExhaust = true;
+    return m;
+  };
+  EXH.mats = {
+    steel: mk({ color: 0xffffff, roughness: 0.38, envMapIntensity: 1.9 }),
+    tip: mk({ color: 0xffffff, roughness: 0.15, metalness: 0.92, envMapIntensity: 2.4 }),
+    soot: new THREE.MeshStandardMaterial({
+      color: 0x0b0b0c, metalness: 0.25, roughness: 0.94, side: THREE.DoubleSide,
+    }),
+  };
+  EXH.mats.soot.userData.wotanExhaust = true;
+  return EXH.mats;
+}
+/* Cylindrical UV around the pipe axis (car-local z, rear at +z):
+   u = angle around the bbox centre, v = along the part, so the
+   heat-tint end of the texture lands on the tip. */
+function exhaustUVs(geo) {
+  if (geo.userData.wotanExhaustUV) return;
+  const pos = geo.attributes.position;
+  geo.computeBoundingBox();
+  const bb = geo.boundingBox;
+  const cx = (bb.min.x + bb.max.x) / 2, cy = (bb.min.y + bb.max.y) / 2;
+  const len = Math.max(0.05, bb.max.z - bb.min.z);
+  const uv = new Float32Array(pos.count * 2);
+  for (let i = 0; i < pos.count; i++) {
+    const dx = pos.getX(i) - cx, dy = pos.getY(i) - cy;
+    uv[i * 2] = Math.atan2(dy, dx) / (Math.PI * 2) + 0.5;
+    uv[i * 2 + 1] = (pos.getZ(i) - bb.min.z) / len;
+  }
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  /* soot darkening at the tip plane (GLB has no separate cap group;
+     BIN cap group gets the soot material on top of this) */
+  const nor = geo.attributes.normal;
+  const col = new Float32Array(pos.count * 3).fill(1);
+  /* tip centres: cluster the rear-plane vertices by x (dual tips) */
+  const rear = [];
+  for (let i = 0; i < pos.count; i++) if (pos.getZ(i) > bb.max.z - 0.03) rear.push(i);
+  rear.sort((a, b) => pos.getX(a) - pos.getX(b));
+  const tips = [];
+  for (const i of rear) {
+    const last = tips[tips.length - 1];
+    if (!last || pos.getX(i) - last.maxX > 0.10) tips.push({ sx: 0, sy: 0, n: 0, maxX: pos.getX(i) });
+    const t = tips[tips.length - 1];
+    t.sx += pos.getX(i); t.sy += pos.getY(i); t.n++; t.maxX = pos.getX(i);
+  }
+  for (const t of tips) { t.cx = t.sx / t.n; t.cy = t.sy / t.n; }
+  for (let i = 0; i < pos.count; i++) {
+    if (!nor) break;
+    const z = pos.getZ(i);
+    /* rear cap face */
+    let soot = z > bb.max.z - 0.015 && nor.getZ(i) > 0.25;
+    /* inner tube wall: front-facing geometry whose normal points
+       back toward the tip axis (measured S2000 GLB) */
+    if (!soot && z > bb.max.z - 0.25 && tips.length) {
+      let best = null, bd = 1e9;
+      for (const t of tips) {
+        const dx = pos.getX(i) - t.cx, dy = pos.getY(i) - t.cy;
+        const d = dx * dx + dy * dy;
+        if (d < bd) { bd = d; best = { dx, dy }; }
+      }
+      const dist = Math.sqrt(bd);
+      if (dist > 0.01 && (nor.getX(i) * best.dx + nor.getY(i) * best.dy) / dist < -0.35) soot = true;
+    }
+    if (soot) col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = 0.02;
+  }
+  geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  geo.userData.wotanExhaustUV = true;
+}
+function exhaustGroupStats(geo, group) {
+  const pos = geo.attributes.position, nor = geo.attributes.normal;
+  const idx = geo.index;
+  let mnx = 1e9, mxx = -1e9, mnz = 1e9, mxz = -1e9, nz = 0, n = 0;
+  const seen = new Set();
+  for (let i = group.start; i < group.start + group.count; i++) {
+    const v = idx ? idx.array[i] : i;
+    if (seen.has(v)) continue;
+    seen.add(v); n++;
+    const x = pos.getX(v), z = pos.getZ(v);
+    if (x < mnx) mnx = x; if (x > mxx) mxx = x;
+    if (z < mnz) mnz = z; if (z > mxz) mxz = z;
+    if (nor) nz += nor.getZ(v);
+  }
+  return { tris: group.count / 3, width: mxx - mnx, mnz, mxz, avgNz: n ? nz / n : 0 };
+}
+
+/* GLB exhaust has no material groups: split the rear-facing cap
+   triangles into their own group so they get the soot material
+   (vertex darkening alone cannot hold back the metal env reflection
+   on the cap - measured light interior on S2000/CORSA GLB). */
+function exhaustSplitCap(geo) {
+  if (!geo.index) return false;
+  const pos = geo.attributes.position, nor = geo.attributes.normal;
+  if (!nor) return false;
+  geo.computeBoundingBox();
+  const mz = geo.boundingBox.max.z;
+  const idx = geo.index.array;
+  const steel = [], cap = [];
+  for (let t = 0; t + 2 < idx.length; t += 3) {
+    let isCap = true;
+    for (let k = 0; k < 3; k++) {
+      const v = idx[t + k];
+      if (pos.getZ(v) < mz - 0.03 || nor.getZ(v) < 0.55) { isCap = false; break; }
+    }
+    (isCap ? cap : steel).push(idx[t], idx[t + 1], idx[t + 2]);
+  }
+  if (!cap.length || !steel.length) return false;
+  geo.setIndex(steel.concat(cap));
+  geo.clearGroups();
+  geo.addGroup(0, steel.length, 0);
+  geo.addGroup(steel.length, cap.length, 1);
+  return true;
+}
+function exhaustScan(THREE, scene, envTex) {
+  let fixed = 0;
+  scene.traverse((mesh) => {
+    if (!mesh.isMesh || !mesh.geometry || mesh.userData.wotanExhaustDone) return;
+    if (!/(^|_)EXHAUST(_|$)|^exhaust$/i.test(mesh.name || '')) return;
+    const geo = mesh.geometry;
+    if (!geo.attributes.position) return;
+    exhaustUVs(geo);
+    const M = exhaustMaterials(THREE, envTex);
+    geo.computeBoundingBox();
+    const bb = geo.boundingBox;
+    const partWidth = bb.max.x - bb.min.x;
+    const groups = (geo.groups && geo.groups.length > 1) ? geo.groups : null;
+    if (groups && Array.isArray(mesh.material)) {
+      const stats = groups.map((gr) => exhaustGroupStats(geo, gr));
+      const newMats = mesh.material.slice();
+      groups.forEach((gr, gi) => {
+        const st = stats[gi];
+        /* inner cap: small rear-facing group at the tip plane */
+        const isCap = st.mxz > bb.max.z - 0.03 && st.tris <= 12 && (st.avgNz > 0.55 || st.tris <= 8);
+        /* polished tip: narrow section reaching the rear plane */
+        const isTip = !isCap && st.mxz > bb.max.z - 0.03 && st.width < partWidth * 0.75;
+        newMats[gr.materialIndex] = isCap ? M.soot : (isTip ? M.tip : M.steel);
+      });
+      mesh.material = newMats;
+    } else if (exhaustSplitCap(geo)) {
+      mesh.material = [M.steel, M.soot];
+    } else {
+      mesh.material = M.steel;
+    }
+    mesh.userData.wotanExhaustDone = true;
+    fixed++; EXH.done++;
+  });
+  return fixed;
+}
+
 function scan(scene) {
   if (!scene) return;
   try { fitFixScan(THREE, scene); } catch (e) { /* fit fix never breaks the car */ }
+  try { exhaustScan(THREE, scene, ensureEnv()); } catch (e) { /* exhaust never breaks the car */ }
   const found = [];
   scene.traverse((o) => { if (o.isMesh && !o.userData.wotanLampDone) found.push(o); });
   for (const mesh of found) {
@@ -1406,4 +1638,4 @@ window.__wotanLamp = {
   stats: () => ({ tagged: taggedCount, lightsOn, frame, lastTagged, env: !!envTex }),
   rebuildMesh, buildInterior, buildMaterials, rearEmitterCells, dustPoints,
 };
-</script><script type="module" src="core.min.js?v=20261231fitfix1"></script></body></html>
+</script><script type="module" src="core.min.js?v=20261231exhaust2"></script></body></html>
