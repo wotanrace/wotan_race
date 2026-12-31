@@ -569,3 +569,6 @@
 
 /* Hero tagline: CAR highlighted in theme gold (owner call, 2026-12-29) */
 .bc-hero-car{color:#facc15;font-weight:900;text-shadow:0 0 12px rgba(250,204,21,.55),0 2px 8px rgba(0,0,0,.9)}
+
+/* PLATE EDITOR (plate1): state flag on battle card plate tag */
+.wcc-plate-flag{width:20px;height:auto;border-radius:2px;vertical-align:-3px;box-shadow:0 0 0 1px rgba(255,255,255,.3)}

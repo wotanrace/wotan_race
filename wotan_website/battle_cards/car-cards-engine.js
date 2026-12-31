@@ -128,13 +128,16 @@
     var rawPlateStr = typeof rawPlateObj === 'string'
       ? rawPlateObj
       : (isPlainObj(rawPlateObj) && typeof rawPlateObj.text === 'string' ? rawPlateObj.text : '');
-    var plateClean = rawPlateStr.trim().toUpperCase().replace(/[^A-Z0-9 _-]/g, '').slice(0, 10);
+    var plateClean = rawPlateStr.trim().toUpperCase().replace(/[^A-Z0-9 _.'!?#@&+=:;()\/*-]/g, '').slice(0, 10);
+    var plateStateRaw = (isPlainObj(rawPlateObj) && typeof rawPlateObj.stateFlag === 'string') ? rawPlateObj.stateFlag.trim().toUpperCase() : '';
+    var plateState = ('AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' ').indexOf(plateStateRaw) !== -1) ? plateStateRaw : '';
     return {
       ok: true,
       build: parsed,
       carId: carId,
       carLabel: CAR_SPECS[carId].label,
-      plate: plateClean || 'BAYVIEW'
+      plate: plateClean || 'BAYVIEW',
+      plateState: plateState
     };
   }
 
@@ -294,6 +297,7 @@
       cls: spec.cls,
       suit: spec.suit,
       plate: v.plate,
+      plateState: v.plateState || '',
       owner: ownerName,
       rarity: rarity,
       totalHp: totalHp,
@@ -381,7 +385,7 @@
       +          mediaHtml
       + (o.example ? '        <span class="wcc-example-ribbon">EXAMPLE</span>' : '')
       + '        <span class="wcc-hp-tag">' + esc(card.totalHp) + ' HP</span>'
-      + '        <span class="wcc-plate-tag">' + esc(card.plate) + '</span>'
+      + '        <span class="wcc-plate-tag">' + (card.plateState ? '<img class="wcc-plate-flag" src="https://flagcdn.com/w40/us-' + esc(String(card.plateState).toLowerCase()) + '.png" alt="' + esc(card.plateState) + ' state flag" loading="lazy"> ' : '') + esc(card.plate) + '</span>'
       + '      </div>'
       + '      <div class="wcc-identity">'
       + '        <div class="wcc-owner">' + esc(card.owner) + '</div>'

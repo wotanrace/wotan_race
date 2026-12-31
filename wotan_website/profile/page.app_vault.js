@@ -10,6 +10,78 @@
       getEloMeta, renderEloBadge, formatRelativeTime,
       getHomeHref, renderCommunitySection, mountCommunityWidget
     } = ctx || {};
+    /* PLATE EDITOR (plate1, owner order 2026-12-31): edit plate numbers/symbols
+       + US state flag, persisted by backend action savePlate into the car slot
+       blueprint visual.plate {text,stateFlag}. Symbols whitelist is identical
+       in front, Apps Script and the Discord worker validator. */
+    const PLATE_TEXT_RE = /^[A-Z0-9 _.\'!?#@&+=:;()\/*-]{1,10}$/;
+    const PLATE_STATES = 'AL Alabama|AK Alaska|AZ Arizona|AR Arkansas|CA California|CO Colorado|CT Connecticut|DE Delaware|DC District of Columbia|FL Florida|GA Georgia|HI Hawaii|ID Idaho|IL Illinois|IN Indiana|IA Iowa|KS Kansas|KY Kentucky|LA Louisiana|ME Maine|MD Maryland|MA Massachusetts|MI Michigan|MN Minnesota|MS Mississippi|MO Missouri|MT Montana|NE Nebraska|NV Nevada|NH New Hampshire|NJ New Jersey|NM New Mexico|NY New York|NC North Carolina|ND North Dakota|OH Ohio|OK Oklahoma|OR Oregon|PA Pennsylvania|RI Rhode Island|SC South Carolina|SD South Dakota|TN Tennessee|TX Texas|UT Utah|VT Vermont|VA Virginia|WA Washington|WV West Virginia|WI Wisconsin|WY Wyoming'.split('|').map(s => { const i = s.indexOf(' '); return [s.slice(0, i), s.slice(i + 1)]; });
+    const PLATE_STATE_CODES = new Set(PLATE_STATES.map(s => s[0]));
+    function plateStateOf(entry) {
+      const raw = String((entry && (entry.plateState || (entry.blueprint && entry.blueprint.visual && entry.blueprint.visual.plate && entry.blueprint.visual.plate.stateFlag))) || '').trim().toUpperCase();
+      return PLATE_STATE_CODES.has(raw) ? raw : '';
+    }
+    function plateFlagHtml(state) {
+      return state ? `<img class="bv-gr-plate-flag" src="https://flagcdn.com/w80/us-${state.toLowerCase()}.png" alt="${escapeHtml(state)} state flag" title="${escapeHtml(state)}" loading="lazy">` : '';
+    }
+    function plateEditorHtml(slotKey, plateTxt, state) {
+      const opts = ['<option value="">No state flag</option>'].concat(PLATE_STATES.map(([c, n]) =>
+        `<option value="${c}"${c === state ? ' selected' : ''}>${c} - ${n}</option>`)).join('');
+      return `<form class="bv-gr-plate-editor" data-plate-editor="${slotKey}">
+        <label class="bv-gr-plate-label">LICENSE PLATE
+          <span class="bv-gr-plate-preview">${plateFlagHtml(state)}<span class="bv-gr-plate" data-plate-preview>${escapeHtml(plateTxt)}</span></span>
+        </label>
+        <div class="bv-gr-plate-row">
+          <input class="bv-gr-plate-input" data-plate-input maxlength="10" value="${escapeHtml(plateTxt)}" autocomplete="off" spellcheck="false" aria-label="Plate text, up to 10 characters">
+          <select class="bv-gr-plate-state" data-plate-state aria-label="State flag">${opts}</select>
+          <button type="submit" class="bv-gr-plate-save">SAVE PLATE</button>
+        </div>
+        <small class="bv-gr-plate-hint">1-10 chars: A-Z, 0-9 and symbols - _ . ' ! ? # @ &amp; + = : ; ( ) / *</small>
+        <div class="bv-gr-plate-status" data-plate-status role="status" aria-live="polite"></div>
+      </form>`;
+    }
+    function bindPlateEditorPreview(form) {
+      const input = form.querySelector('[data-plate-input]');
+      const sel = form.querySelector('[data-plate-state]');
+      const prev = form.querySelector('[data-plate-preview]');
+      const flagWrap = form.querySelector('.bv-gr-plate-preview');
+      const sync = () => {
+        input.value = input.value.toUpperCase().slice(0, 10);
+        if (prev) prev.textContent = input.value || 'PLATE';
+        const old = flagWrap.querySelector('.bv-gr-plate-flag');
+        if (old) old.remove();
+        if (sel.value) flagWrap.insertAdjacentHTML('afterbegin', plateFlagHtml(sel.value));
+      };
+      input.addEventListener('input', sync);
+      sel.addEventListener('change', sync);
+    }
+    function bindPlateEditors(box, remount, postAction, sessionTokenOf) {
+      box.querySelectorAll('[data-plate-editor]').forEach(form => {
+        bindPlateEditorPreview(form);
+        form.addEventListener('submit', async ev => {
+          ev.preventDefault();
+          const slotKey = form.dataset.plateEditor === 'backup' ? 'backup' : 'main';
+          const input = form.querySelector('[data-plate-input]');
+          const sel = form.querySelector('[data-plate-state]');
+          const status = form.querySelector('[data-plate-status]');
+          const plateText = String(input.value || '').trim().toUpperCase();
+          const plateState = String(sel.value || '').trim().toUpperCase();
+          if (!PLATE_TEXT_RE.test(plateText)) { status.textContent = 'Plate must be 1-10 chars: A-Z, 0-9 and symbols - _ . \' ! ? # @ & + = : ; ( ) / *'; return; }
+          if (plateState && !PLATE_STATE_CODES.has(plateState)) { status.textContent = 'Pick a valid state flag.'; return; }
+          const sessionToken = sessionTokenOf();
+          if (!sessionToken) { status.textContent = 'Sign in to edit your plate.'; return; }
+          status.textContent = 'Saving plate...';
+          try {
+            const res = await postAction({ action: 'savePlate', sessionToken, slot: slotKey, plateText, plateState });
+            if (!res || !res.ok) throw new Error((res && res.error) || 'Plate save failed.');
+            await remount(slotKey, 'ok', `Plate saved: ${res.entry.plate}${res.entry.plateState ? ' (' + res.entry.plateState + ')' : ''}`);
+          } catch (err) {
+            status.textContent = String((err && err.message) || err || 'Plate save failed.');
+          }
+        });
+      });
+    }
+
     const HOME_HERO_DEFAULTS = {
       logoLayers:{ desktop:{ serpent:{x:0,y:0,z:0,scale:1,zIndex:10}, cards:{x:0,y:-15,z:-2,scale:1,zIndex:20}, skull:{x:0,y:18,z:3,scale:0.62,zIndex:30}, wordmark:{x:0,y:-18,z:6,scale:0.86,zIndex:40} }, mobile:{ serpent:{x:0,y:0,z:0,scale:1,zIndex:10}, cards:{x:0,y:-15,z:-2,scale:1,zIndex:20}, skull:{x:0,y:18,z:3,scale:0.62,zIndex:30}, wordmark:{x:0,y:-18,z:6,scale:0.86,zIndex:40} } },
       flags: { leftAngle:60, rightAngle:-60, leftScale:0.71, rightScale:0.73, leftX:15, leftY:-12.9, leftZ:73.9, rightX:-19.3, rightY:23.1, rightZ:41.2, leftPerspective:8, rightPerspective:-8 },
@@ -3324,7 +3396,18 @@
               if (lr.ok) {
                 const lj = await lr.json();
                 if (lj && lj.ok && lj.cars) {
-                  Object.keys(lj.cars).forEach(k => { carsMap[k.toLowerCase()] = Object.assign({}, carsMap[k.toLowerCase()] || {}, lj.cars[k]); });
+                                    Object.keys(lj.cars).forEach(k => {
+                    const nk = k.toLowerCase();
+                    const prevRec = carsMap[nk] || {};
+                    const nextRec = Object.assign({}, prevRec, lj.cars[k]);
+                    ['main', 'backup'].forEach(slot => {
+                      const prevSlot = prevRec[slot], nextSlot = nextRec[slot];
+                      if (prevSlot && nextSlot && prevSlot.plate && !nextSlot.plate) {
+                        nextRec[slot] = Object.assign({}, nextSlot, { plate: prevSlot.plate, plateState: plateStateOf(prevSlot) });
+                      }
+                    });
+                    carsMap[nk] = nextRec;
+                  });
                 }
               }
             } catch (_) {}
@@ -3339,14 +3422,16 @@
             const lockDate = locked ? String(ent.nextChangeAt || new Date(nextMs).toISOString()).slice(0, 16).replace('T', ' ') + ' UTC' : '';
             const modelTxt = isCustom ? (ent.carLabel || ent.carId) : 'Wotan Hummer H2';
             const plateTxt = isCustom ? (ent.plate || ent.carId) : 'WOTAN';
-            const href = isCustom ? (ent.presetSlug ? `${linkBase}garage/?v=20261231fitfix1&car=${encodeURIComponent(ent.presetSlug)}` : `${linkBase}garage/?v=20261231fitfix1&driver=${encodeURIComponent(nick)}&slot=${slotKey}`) : `${linkBase}garage/?v=20261231fitfix1&car=hummer`;
+              const plateState = isCustom ? plateStateOf(ent) : '';
+            const href = isCustom ? (ent.presetSlug ? `${linkBase}garage/?v=20261231lampglass10&car=${encodeURIComponent(ent.presetSlug)}` : `${linkBase}garage/?v=20261231lampglass10&driver=${encodeURIComponent(nick)}&slot=${slotKey}`) : `${linkBase}garage/?v=20261231lampglass10&car=hummer`;
             const fb = fbSlot === slotKey && fbText ? `<div class="bv-gr-fb ${fbType === 'err' ? 'is-err' : 'is-ok'}">${escapeHtml(fbText)}</div>` : '';
             return `<article class="bv-gr-slot-card${isCustom ? ' is-custom' : ' is-default'}">
               <div class="bv-gr-slot-media"><img src="${escapeHtml(root)}assets/wotan_hummer.png" alt="${escapeHtml(modelTxt)}"><span class="bv-gr-slot-kicker">${title}</span><span class="bv-gr-slot-src${isCustom ? ' is-live' : ''}">${isCustom ? escapeHtml(String(ent.source || 'SITE').replace(/_/g, ' ')) : 'DEFAULT'}</span></div>
               <div class="bv-gr-slot-body">
-                <div class="bv-gr-slot-title"><strong>${escapeHtml(modelTxt)}</strong><span class="bv-gr-plate">${escapeHtml(plateTxt)}</span></div>
+                <div class="bv-gr-slot-title"><strong>${escapeHtml(modelTxt)}</strong><span class="bv-gr-plate-wrap">${plateFlagHtml(plateState)}<span class="bv-gr-plate">${escapeHtml(plateTxt)}</span></span></div>
                 <a class="bv-tab-action-link bv-gr-view-btn" href="${escapeHtml(href)}">VIEW IN 3D GARAGE →</a>
-                ${editable ? `<div class="bv-gr-upload-row"><label class="bv-gr-upload-btn${locked ? ' is-locked' : ''}">${locked ? `LOCKED (${escapeHtml(lockDate)})` : 'UPLOAD .NFSBUILD.JSON'}<input type="file" accept=".json,.nfsbuild" data-prof-bp-slot="${slotKey}" ${locked ? 'disabled' : ''} hidden></label><small>Discord: <code>/${slotKey === 'backup' ? 'backup_car' : 'main_car'}</code> · 7-day lock</small></div>${fb}` : '<small class="bv-gr-slot-hint">Sign in to upload your .nfsbuild.json (7-day lock).</small>'}
+                ${editable && isCustom ? plateEditorHtml(slotKey, plateTxt, plateState) : ''}
+                  ${editable ? `<div class="bv-gr-upload-row"><label class="bv-gr-upload-btn${locked ? ' is-locked' : ''}">${locked ? `LOCKED (${escapeHtml(lockDate)})` : 'UPLOAD .NFSBUILD.JSON'}<input type="file" accept=".json,.nfsbuild" data-prof-bp-slot="${slotKey}" ${locked ? 'disabled' : ''} hidden></label><small>Discord: <code>/${slotKey === 'backup' ? 'backup_car' : 'main_car'}</code> · 7-day lock</small></div>${fb}` : '<small class="bv-gr-slot-hint">Sign in to upload your .nfsbuild.json (7-day lock).</small>'}
               </div>
             </article>`;
           };
@@ -3358,6 +3443,7 @@
               <div><b>03</b><span>Run <code>/reset_my_password</code> in <code>#reset_password</code> &amp; sign in on site.</span></div>
               <div><b>04</b><span>Upload cars here or via <code>/main_car</code> &amp; <code>/backup_car</code> and set Spotify.</span></div>
             </div>`;
+          bindPlateEditors(bpBox, (slotKey, type, text) => mountBlueprintGarage(bpBox, editable, slotKey, type, text), apiPostAction, () => vaultState.sessionToken);
           bpBox.querySelectorAll('[data-prof-bp-slot]').forEach(inp => {
             inp.addEventListener('change', async ev => {
               const file = ev.target.files && ev.target.files[0];
@@ -3671,7 +3757,18 @@
                 if (lr.ok) {
                   const lj = await lr.json();
                   if (lj && lj.ok && lj.cars) {
-                    Object.keys(lj.cars).forEach(k => { carsMap[k.toLowerCase()] = Object.assign({}, carsMap[k.toLowerCase()] || {}, lj.cars[k]); });
+                                      Object.keys(lj.cars).forEach(k => {
+                    const nk = k.toLowerCase();
+                    const prevRec = carsMap[nk] || {};
+                    const nextRec = Object.assign({}, prevRec, lj.cars[k]);
+                    ['main', 'backup'].forEach(slot => {
+                      const prevSlot = prevRec[slot], nextSlot = nextRec[slot];
+                      if (prevSlot && nextSlot && prevSlot.plate && !nextSlot.plate) {
+                        nextRec[slot] = Object.assign({}, nextSlot, { plate: prevSlot.plate, plateState: plateStateOf(prevSlot) });
+                      }
+                    });
+                    carsMap[nk] = nextRec;
+                  });
                   }
                 }
               } catch (_) {}
@@ -3686,13 +3783,15 @@
               const lockDate = locked ? String(ent.nextChangeAt || new Date(nextMs).toISOString()).slice(0, 16).replace('T', ' ') + ' UTC' : '';
               const modelTxt = isCustom ? (ent.carLabel || ent.carId) : 'Wotan Hummer H2';
               const plateTxt = isCustom ? (ent.plate || ent.carId) : 'WOTAN';
-              const href = isCustom ? (ent.presetSlug ? `${linkBase}garage/?v=20261231fitfix1&car=${encodeURIComponent(ent.presetSlug)}` : `${linkBase}garage/?v=20261231fitfix1&driver=${encodeURIComponent(nick)}&slot=${slotKey}`) : `${linkBase}garage/?v=20261231fitfix1&car=hummer`;
+              const plateState = isCustom ? plateStateOf(ent) : '';
+              const href = isCustom ? (ent.presetSlug ? `${linkBase}garage/?v=20261231lampglass10&car=${encodeURIComponent(ent.presetSlug)}` : `${linkBase}garage/?v=20261231lampglass10&driver=${encodeURIComponent(nick)}&slot=${slotKey}`) : `${linkBase}garage/?v=20261231lampglass10&car=hummer`;
               const fb = fbSlot === slotKey && fbText ? `<div class="bv-gr-fb ${fbType === 'err' ? 'is-err' : 'is-ok'}">${escapeHtml(fbText)}</div>` : '';
               return `<article class="bv-gr-slot-card${isCustom ? ' is-custom' : ' is-default'}">
                 <div class="bv-gr-slot-media"><img src="${escapeHtml(root)}assets/wotan_hummer.png" alt="${escapeHtml(modelTxt)}"><span class="bv-gr-slot-kicker">${title}</span><span class="bv-gr-slot-src${isCustom ? ' is-live' : ''}">${isCustom ? escapeHtml(String(ent.source || 'SITE').replace(/_/g, ' ')) : 'DEFAULT'}</span></div>
                 <div class="bv-gr-slot-body">
-                  <div class="bv-gr-slot-title"><strong>${escapeHtml(modelTxt)}</strong><span class="bv-gr-plate">${escapeHtml(plateTxt)}</span></div>
+                  <div class="bv-gr-slot-title"><strong>${escapeHtml(modelTxt)}</strong><span class="bv-gr-plate-wrap">${plateFlagHtml(plateState)}<span class="bv-gr-plate">${escapeHtml(plateTxt)}</span></span></div>
                   <a class="bv-tab-action-link bv-gr-view-btn" href="${escapeHtml(href)}">VIEW IN 3D GARAGE →</a>
+                  ${editable && isCustom ? plateEditorHtml(slotKey, plateTxt, plateState) : ''}
                   ${editable ? `<div class="bv-gr-upload-row"><label class="bv-gr-upload-btn${locked ? ' is-locked' : ''}">${locked ? `LOCKED (${escapeHtml(lockDate)})` : 'UPLOAD .NFSBUILD.JSON'}<input type="file" accept=".json,.nfsbuild" data-prof-bp-slot="${slotKey}" ${locked ? 'disabled' : ''} hidden></label><small>Discord: <code>/${slotKey === 'backup' ? 'backup_car' : 'main_car'}</code> · 7-day lock</small></div>${fb}` : '<small class="bv-gr-slot-hint">Sign in to upload your .nfsbuild.json (7-day lock).</small>'}
                 </div>
               </article>`;
@@ -3705,6 +3804,7 @@
                 <div><b>03</b><span>Run <code>/reset_my_password</code> in <code>#reset_password</code> &amp; sign in on site.</span></div>
                 <div><b>04</b><span>Upload cars here or via <code>/main_car</code> &amp; <code>/backup_car</code> and set Spotify.</span></div>
               </div>`;
+            bindPlateEditors(bpBox, (slotKey, type, text) => mountBlueprintBox(slotKey, type, text), apiPostAction, () => vaultState.sessionToken);
             bpBox.querySelectorAll('[data-prof-bp-slot]').forEach(inp => {
               inp.addEventListener('change', async ev => {
                 const file = ev.target.files && ev.target.files[0];

@@ -1953,3 +1953,17 @@ button.bv-featured-car-slot:hover .bv-featured-car-plus{color:#ff4b53}
 .bv-doombot-sig strong{color:#ffb35c;font:800 11px Orbitron,sans-serif;text-align:right;white-space:nowrap}
 .bv-doombot-conf{margin:9px 0 0;color:#8a93a3;font:600 10.5px/1.5 'Exo 2',sans-serif}
 @media(max-width:640px){.bv-doombot-sig{grid-template-columns:1fr 64px;grid-template-rows:auto auto}.bv-doombot-sig-track{grid-column:1/-1;order:3}.bv-doombot-sig-val{white-space:normal}}
+
+/* PLATE EDITOR (plate1): state flag + plate editor in garage slot */
+.bv-gr-plate-wrap{display:inline-flex;align-items:center;gap:6px}
+.bv-gr-plate-flag{width:26px;height:auto;border-radius:2px;box-shadow:0 0 0 1px rgba(255,255,255,.25);vertical-align:middle}
+.bv-gr-plate-editor{margin-top:10px;padding:10px;border:1px solid rgba(255,255,255,.14);border-radius:8px;background:rgba(0,0,0,.35)}
+.bv-gr-plate-label{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;letter-spacing:.12em;color:#9fb4c4}
+.bv-gr-plate-preview{display:inline-flex;align-items:center;gap:6px}
+.bv-gr-plate-row{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.bv-gr-plate-input{flex:1 1 110px;min-width:0;background:#0a0f14;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:8px;font-family:Orbitron,monospace;letter-spacing:.14em;text-transform:uppercase}
+.bv-gr-plate-state{flex:1 1 130px;min-width:0;background:#0a0f14;color:#fff;border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:8px}
+.bv-gr-plate-save{background:#e10600;color:#fff;border:0;border-radius:6px;padding:8px 12px;font-weight:800;letter-spacing:.08em;cursor:pointer}
+.bv-gr-plate-save:hover{filter:brightness(1.15)}
+.bv-gr-plate-hint{display:block;margin-top:6px;color:#7d93a5;font-size:11px}
+.bv-gr-plate-status{margin-top:6px;color:#ffd166;font-size:12px;min-height:14px}

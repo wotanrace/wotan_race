@@ -1057,10 +1057,12 @@ async function registerPlayerStatusCommands(appId, guildId, headers, force = fal
   const guildFullCheckName = selectFullCheckName(commands);
   const specs = [
     { name: "nickname", description: "Register your exact mapped NFSU2 player nickname", options: [{ type: 3, name: "nickname", description: "Your exact in-game nickname", required: true }] },
+    { name: "gametag", description: "Register your exact mapped NFSU2 player nickname", options: [{ type: 3, name: "nickname", description: "Your exact in-game nickname", required: true }] },
     { name: "country", description: "Select your country", options: [{ type: 3, name: "country", description: "Start typing and pick your country from the list", required: true, autocomplete: true }] },
     { name: "check_registration", description: "Show nickname, crew, nationality, and car" },
     { name: guildFullCheckName, description: fullCheckDescription },
     { name: "reset_password", description: "Generate your own password reset token (#_reset_password only, 1 per week)" },
+    { name: "spotify", description: "Set your Spotify track on your site profile (#_spotify only, 1 per week)", options: [{ type: 3, name: "link", description: "Paste your Spotify track link (open.spotify.com/track/...)", required: true }] },
     { name: "format", description: "Format copied player profile rows for Discord", options: [{ type: 3, name: "profile_text", description: "Paste the copied player rows", required: true }] },
     { name: "set_profile", description: "Apply formatted GameTag, country, car, and crew to a player", options: [{ type: 3, name: "profile", description: "Output from /format", required: true }] },
     { name: "car", description: "Set your main car model (NFSU 2 only)", options: [{ type: 3, name: "model", description: "Model only, e.g. 350Z or Skyline GT-R R34", required: true, autocomplete: true }] },
@@ -1120,11 +1122,155 @@ async function memberHasLineupRole(guildId, memberRoleIds, headers) {
 }
 
 function isResetPasswordChannelName(name) {
+  return isNamedChannelName(name, "reset_password");
+}
+
+function isNamedChannelName(name, target) {
   const clean = String(name || "").trim().toLowerCase();
   if (!clean) return false;
-  if (clean === "reset_password") return true;
+  if (clean === target) return true;
   const stripped = clean.replace(/^[^\p{L}\p{N}]+/gu, "");
-  return stripped === "reset_password";
+  return stripped === target;
+}
+
+function isSpotifyChannelName(name) {
+  return isNamedChannelName(name, "spotify");
+}
+
+function canonicalSpotifyTrackUrl(input) {
+  const match = String(input || "").trim().match(/^https:\/\/open\.spotify\.com\/(?:intl-[a-z]{2}\/)?track\/([A-Za-z0-9]{10,64})(?:\?[^\s]*)?$/i);
+  return match ? `https://open.spotify.com/track/${match[1]}` : "";
+}
+
+// ROLLING COUNTER (owner order 2026-12-30): each command channel keeps ONE
+// bot message, edited in place on every successful use, showing the last 5
+// racers and the all-time total (never resets). This replaces the old
+// new-audit-message-per-use posts in /spotify and /reset_password. State
+// lives in the NicknameClaims Durable Object (table rolling_counters), so
+// increments are serialized inside the DO. Only successful uses count:
+// errors, bots, wrong channel, Spotify cooldown, identical track and
+// refused resets never reach recordRollingCounter.
+const ROLLING_COUNTERS = {
+  spotify: {
+    channelId: "1587994997381136457",
+    title: "🎧 **SPOTIFY // PROFILE TRACK UPDATES**",
+    totalLabel: "successful track changes",
+    command: "/spotify",
+    emptyLine: "- No successful track changes yet. Be the first!",
+    footer: "Only successful track changes count. Cooldown and identical-track submissions do not move this counter.",
+  },
+  reset_password: {
+    channelId: "1585876636346093568",
+    title: "🔑 **PASSWORD RESET // TOKENS GENERATED**",
+    totalLabel: "reset tokens generated",
+    command: "/reset_password",
+    emptyLine: "- No reset tokens generated yet.",
+    footer: "Only successfully generated tokens count. Your token is only visible to you and is never posted here.",
+  },
+};
+
+function rollingEscapeNickname(value) {
+  return String(value || "").replace(/[<>()`\\*_~|]/g, "").trim().slice(0, 60) || "unknown";
+}
+
+function formatRollingCounter(key, state) {
+  const cfg = ROLLING_COUNTERS[key];
+  const total = Math.max(0, Number(state?.total || 0));
+  const recent = Array.isArray(state?.recent) ? state.recent.slice(0, 5) : [];
+  const lines = [
+    cfg.title,
+    `## 🏆 TOTAL: **${total}** ${cfg.totalLabel}`,
+    "",
+    `**Last 5 racers who used ${cfg.command}:**`,
+  ];
+  if (!recent.length) lines.push(cfg.emptyLine);
+  recent.forEach((entry, index) => {
+    const atMs = Number(entry?.atMs || 0);
+    const when = atMs > 0 ? ` - <t:${Math.floor(atMs / 1000)}:R>` : "";
+    lines.push(`${index + 1}. **${rollingEscapeNickname(entry.nickname)}**${when}`);
+  });
+  lines.push("", cfg.footer);
+  return lines.join("\n");
+}
+
+async function rollingCounterDo(env, path, body) {
+  const stub = env.NICKNAME_CLAIMS.get(env.NICKNAME_CLAIMS.idFromName("wotan-global-nickname-roster"));
+  const res = await stub.fetch(`https://nickname-db${path}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body || {}),
+  });
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data?.ok) throw new Error(data?.error || `Rolling counter DO failed (${res.status}).`);
+  return data;
+}
+
+// Edit the rolling message in place; recreate it (and store the new id)
+// only if it is gone. Re-reads state after each edit so a concurrent use
+// never leaves an older total on screen.
+async function publishRollingCounter(env, headers, key, state) {
+  const cfg = ROLLING_COUNTERS[key];
+  let current = state;
+  let result = { ok: false, status: null, messageId: current?.messageId || null, created: false };
+  for (let attempt = 0; attempt < 3; attempt++) {
+    const channelId = String(current?.channelId || cfg.channelId);
+    const content = formatRollingCounter(key, current);
+    if (current?.messageId) {
+      const editRes = await fetch(`https://discord.com/api/v10/channels/${channelId}/messages/${current.messageId}`, {
+        method: "PATCH",
+        headers: { ...headers, "Content-Type": "application/json" },
+        body: JSON.stringify({ content, allowed_mentions: { parse: [], users: [], roles: [] } }),
+      });
+      result = { ok: editRes.ok, status: editRes.status, messageId: String(current.messageId), created: false };
+      if (!editRes.ok && editRes.status !== 404) return result;
+      if (editRes.ok) {
+        const fresh = await rollingCounterDo(env, "/rolling-get", { key }).catch(() => null);
+        if (fresh?.state && Number(fresh.state.total || 0) > Number(current.total || 0)) {
+          current = fresh.state;
+          continue;
+        }
+        return result;
+      }
+      // 404: rolling message was deleted; fall through and recreate it.
+    }
+    const postRes = await fetch(`https://discord.com/api/v10/channels/${channelId}/messages`, {
+      method: "POST",
+      headers: { ...headers, "Content-Type": "application/json" },
+      body: JSON.stringify({ content, allowed_mentions: { parse: [], users: [], roles: [] } }),
+    });
+    const postData = await postRes.json().catch(() => ({}));
+    result = { ok: postRes.ok, status: postRes.status, messageId: postData?.id ? String(postData.id) : null, created: postRes.ok };
+    if (!postRes.ok || !result.messageId) return result;
+    const saved = await rollingCounterDo(env, "/rolling-set-message", { key, channelId, messageId: result.messageId });
+    current = saved.state;
+    const fresh = await rollingCounterDo(env, "/rolling-get", { key }).catch(() => null);
+    if (fresh?.state && Number(fresh.state.total || 0) > Number(current.total || 0)) {
+      current = fresh.state;
+      continue;
+    }
+    return result;
+  }
+  return result;
+}
+
+// Called ONLY after a command fully succeeded. Never throws into the
+// handler: the player already got their ephemeral answer.
+async function recordRollingCounter(env, headers, key, channelId, userId, nickname) {
+  try {
+    const cfg = ROLLING_COUNTERS[key];
+    if (!cfg || !env.NICKNAME_CLAIMS) return;
+    if (String(channelId || "") !== cfg.channelId) {
+      console.error(`Rolling counter ${key} skipped: unexpected channel ${channelId}`);
+      return;
+    }
+    const data = await rollingCounterDo(env, "/rolling-record", {
+      key, channelId: cfg.channelId, userId: String(userId || ""), nickname: String(nickname || ""),
+    });
+    const published = await publishRollingCounter(env, headers, key, data.state);
+    if (!published.ok) console.error(`Rolling counter ${key} publish HTTP:`, published.status);
+  } catch (error) {
+    console.error(`Rolling counter ${key} failed:`, error.message || error);
+  }
 }
 
 async function resolveChannelInfo(channelId, bodyChannel, headers) {
@@ -1574,7 +1720,7 @@ function validateNfsBuildStrict(rawInput) {
     if (vis.purge!==undefined){ const s=nPaint(vis.purge); if(!s) return {ok:false,error:"Invalid visual.purge."}; cv.purge=s; }
     if (vis.specialties!==undefined){ if(!isObj(vis.specialties)) return {ok:false,error:"Invalid visual.specialties."}; const o={}; for(const [k,v] of Object.entries(vis.specialties)){ if(!spSet.has(k)) return {ok:false,error:"Invalid visual.specialties."+k}; const h=nHex(v); if(!h) return {ok:false,error:"Invalid visual.specialties."+k}; o[k]=h; } if(Object.keys(o).length) cv.specialties=o; }
     if (vis.trunkAudio!==undefined){ if(!isObj(vis.trunkAudio)) return {ok:false,error:"Invalid visual.trunkAudio."}; const ct={}; if(vis.trunkAudio.layout!==undefined){ const h=nHex(vis.trunkAudio.layout); if(!h) return {ok:false,error:"Invalid trunkAudio.layout."}; ct.layout=h; } if(vis.trunkAudio.components!==undefined){ if(!isObj(vis.trunkAudio.components)) return {ok:false,error:"Invalid trunkAudio.components."}; ct.components={}; for(const [k,v] of Object.entries(vis.trunkAudio.components)){ if(!/^[0-9]{1,2}$/.test(k)) return {ok:false,error:"Invalid trunkAudio slot."}; const h=nHex(v); if(!h) return {ok:false,error:"Invalid trunkAudio hash."}; ct.components[k]=h; } } if(Object.keys(ct).length) cv.trunkAudio=ct; }
-    if (vis.plate!==undefined){ if(!isObj(vis.plate)) return {ok:false,error:"Invalid visual.plate."}; const cp={}; if(vis.plate.text!==undefined){ const t=String(vis.plate.text||"").trim().toUpperCase(); if(!/^[A-Z0-9 _-]{1,10}$/.test(t)) return {ok:false,error:"Invalid plate.text (1-10 chars)."}; cp.text=t; } if(vis.plate.style!==undefined){ const s=String(vis.plate.style||"").trim().toLowerCase(); if(!/^[a-z0-9_-]{1,20}$/.test(s)) return {ok:false,error:"Invalid plate.style."}; cp.style=s; } if(vis.plate.bg!==undefined){ const r=nRgb(vis.plate.bg); if(!r) return {ok:false,error:"Invalid plate.bg."}; cp.bg=r; } if(vis.plate.fg!==undefined){ const r=nRgb(vis.plate.fg); if(!r) return {ok:false,error:"Invalid plate.fg."}; cp.fg=r; } if(Object.keys(cp).length) cv.plate=cp; }
+    if (vis.plate!==undefined){ if(!isObj(vis.plate)) return {ok:false,error:"Invalid visual.plate."}; const cp={}; if(vis.plate.text!==undefined){ const t=String(vis.plate.text||"").trim().toUpperCase(); if(!/^[A-Z0-9 _.'!?#@&+=:;()\/*-]{1,10}$/.test(t)) return {ok:false,error:"Invalid plate.text (1-10 chars)."}; cp.text=t; } if(vis.plate.stateFlag!==undefined){ const sf=String(vis.plate.stateFlag||"").trim().toUpperCase(); if(sf&&('AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY'.split(' ').indexOf(sf)===-1)) return {ok:false,error:"Invalid plate.stateFlag."}; if(sf) cp.stateFlag=sf; } if(vis.plate.style!==undefined){ const s=String(vis.plate.style||"").trim().toLowerCase(); if(!/^[a-z0-9_-]{1,20}$/.test(s)) return {ok:false,error:"Invalid plate.style."}; cp.style=s; } if(vis.plate.bg!==undefined){ const r=nRgb(vis.plate.bg); if(!r) return {ok:false,error:"Invalid plate.bg."}; cp.bg=r; } if(vis.plate.fg!==undefined){ const r=nRgb(vis.plate.fg); if(!r) return {ok:false,error:"Invalid plate.fg."}; cp.fg=r; } if(Object.keys(cp).length) cv.plate=cp; }
     if (vis.exhaustLayout!==undefined){ const ex=String(vis.exhaustLayout||"").trim().toLowerCase(); if(!/^[a-z0-9_-]{1,16}$/.test(ex)) return {ok:false,error:"Invalid exhaustLayout."}; cv.exhaustLayout=ex; }
     if (vis.stance!==undefined){ if(!isObj(vis.stance)) return {ok:false,error:"Invalid stance."}; const cs={}; for(const sk of ["frontCamber","rearCamber","frontOffset","rearOffset","trackWidth","frontRideHeight","rearRideHeight"]){ if(vis.stance[sk]===undefined) continue; const n=Number(vis.stance[sk]); if(!Number.isFinite(n)||n<-500||n>500) return {ok:false,error:"Out-of-range stance."+sk}; cs[sk]=Math.round(n*100)/100; } if(vis.stance.noSpoiler!==undefined) cs.noSpoiler=Boolean(vis.stance.noSpoiler); if(vis.stance.noHood!==undefined) cs.noHood=Boolean(vis.stance.noHood); if(Object.keys(cs).length) cv.stance=cs; }
     if (vis.brakeDisc!==undefined){ if(!isObj(vis.brakeDisc)) return {ok:false,error:"Invalid brakeDisc."}; const cb={}; if(vis.brakeDisc.kind!==undefined){ const n=Number(vis.brakeDisc.kind); if(!Number.isInteger(n)||n<0||n>32) return {ok:false,error:"Invalid brakeDisc.kind."}; cb.kind=n; } if(vis.brakeDisc.finish!==undefined){ const n=Number(vis.brakeDisc.finish); if(!Number.isInteger(n)||n<0||n>32) return {ok:false,error:"Invalid brakeDisc.finish."}; cb.finish=n; } if(vis.brakeDisc.rgb!==undefined){ const r=nRgb(vis.brakeDisc.rgb); if(!r) return {ok:false,error:"Invalid brakeDisc.rgb."}; cb.rgb=r; } if(Object.keys(cb).length) cv.brakeDisc=cb; }
@@ -3259,6 +3405,341 @@ if (request.method === "POST" && requestUrl.pathname === "/internal/reconcile-si
       return Response.json({ ok: true, messages: (msgs || []).map((m) => ({ id: m.id, author: m.author?.username, bot: Boolean(m.author?.bot), content: String(m.content || "").slice(0, 200), components: (m.components || []).length })) }, { headers: { "Cache-Control": "no-store" } });
     }
 
+    if (request.method === "POST" && requestUrl.pathname === "/internal/spotify-setup") {
+      const setupKey = String(env.SPOTIFY_SETUP_KEY || "");
+      if (!setupKey || !constantTimeTextEqual(request.headers.get("X-Spotify-Setup-Key"), setupKey)) {
+        return new Response("Unauthorized", { status: 401 });
+      }
+      try {
+        const payload = await request.json().catch(() => ({}));
+        const headers = { Authorization: `Bot ${env.DISCORD_TOKEN}`, "Content-Type": "application/json" };
+        const guildId = "1568238397317718148";
+        const action = String(payload.action || "inspect");
+        const slimChannel = (c) => c ? ({ id: c.id, name: c.name, type: c.type, parent_id: c.parent_id || null, position: c.position, topic: c.topic || null, nsfw: Boolean(c.nsfw), rate_limit_per_user: c.rate_limit_per_user || 0, permission_overwrites: c.permission_overwrites || [] }) : null;
+        if (action === "inspect" || action === "setup") {
+          const channels = await fetchDiscordJson(`https://discord.com/api/v10/guilds/${guildId}/channels`, headers);
+          const reset = (channels || []).find((c) => c.type === 0 && isResetPasswordChannelName(c.name)) || null;
+          if (!reset) return Response.json({ ok: false, error: "reset_password channel not found" }, { status: 404 });
+          const category = (channels || []).find((c) => c.type === 4 && String(c.id) === String(reset.parent_id)) || null;
+          const siblings = (channels || []).filter((c) => String(c.parent_id || "") === String(reset.parent_id))
+            .map((c) => ({ id: c.id, name: c.name, type: c.type, position: c.position }))
+            .sort((a, b) => a.position - b.position);
+          if (action === "inspect") {
+            return Response.json({ ok: true, category: category ? { id: category.id, name: category.name, position: category.position } : null, reset: slimChannel(reset), siblings });
+          }
+          // setup: create (or reuse) the spotify channel mirroring reset_password
+          const desiredName = String(reset.name).replace(/reset_password/i, "spotify");
+          let channel = (channels || []).find((c) => c.type === 0 && String(c.parent_id || "") === String(reset.parent_id) && isSpotifyChannelName(c.name)) || null;
+          let created = false, createStatus = null, createError = null;
+          if (!channel) {
+            const createRes = await fetch(`https://discord.com/api/v10/guilds/${guildId}/channels`, {
+              method: "POST", headers,
+              body: JSON.stringify({
+                name: desiredName,
+                type: 0,
+                parent_id: reset.parent_id,
+                position: Number(reset.position || 0) + 1,
+                topic: "Set your Spotify track on your site profile with /spotify - paste the track link (1 change per week).",
+                nsfw: Boolean(reset.nsfw),
+                rate_limit_per_user: Number(reset.rate_limit_per_user || 0),
+                permission_overwrites: reset.permission_overwrites || [],
+              }),
+            });
+            createStatus = createRes.status;
+            const createdData = await createRes.json().catch(() => ({}));
+            if (!createRes.ok) {
+              createError = JSON.stringify(createdData).slice(0, 500);
+              return Response.json({ ok: false, step: "create-channel", status: createStatus, error: createError, desiredName, category: category ? { id: category.id, name: category.name } : null, reset: slimChannel(reset) }, { status: 502 });
+            }
+            channel = createdData;
+            created = true;
+          }
+          // explanation message (idempotent: reuse pinned/recent bot explanation)
+          const marker = "SPOTIFY // YOUR ONE PROFILE TRACK";
+          let explanation = null;
+          const pinsRes = await fetch(`https://discord.com/api/v10/channels/${channel.id}/pins`, { headers, cache: "no-store" });
+          const pinsData = await pinsRes.json().catch(() => []);
+          if (Array.isArray(pinsData)) explanation = pinsData.find((m) => String(m.content || "").includes(marker)) || null;
+          if (!explanation) {
+            const recent = await fetchDiscordJson(`https://discord.com/api/v10/channels/${channel.id}/messages?limit=20`, headers).catch(() => []);
+            explanation = (recent || []).find((m) => m.author?.bot && String(m.content || "").includes(marker)) || null;
+          }
+          let posted = false;
+          if (!explanation) {
+            const content = [
+              "🎧 **SPOTIFY // YOUR ONE PROFILE TRACK**",
+              "Set the Spotify track shown on your **wotanrace.org** driver profile, right here on Discord.",
+              "",
+              "**How to set your track:**",
+              "1. Copy a track link from Spotify: `https://open.spotify.com/track/...`",
+              `2. Run **/spotify** in this channel (<#${channel.id}>) and paste the link in the **link** option.`,
+              "3. Done - the track is saved straight to your site profile.",
+              "",
+              "⚠️ **Limit: 1 track change per week (7 days).** `/spotify` works **exclusively** in this channel. You need your GameTag registered (`/nickname`) and a site account. Albums, playlists and other services are not accepted - track links only."
+            ].join("\n");
+            const postRes = await fetch(`https://discord.com/api/v10/channels/${channel.id}/messages`, {
+              method: "POST", headers,
+              body: JSON.stringify({ content, allowed_mentions: { parse: [] } }),
+            });
+            const postData = await postRes.json().catch(() => ({}));
+            if (!postRes.ok) return Response.json({ ok: false, step: "post-explanation", status: postRes.status, error: JSON.stringify(postData).slice(0, 500), channel: slimChannel(channel), created }, { status: 502 });
+            explanation = postData;
+            posted = true;
+          }
+          let pinStatus = null;
+          if (!explanation.pinned) {
+            const pinRes = await fetch(`https://discord.com/api/v10/channels/${channel.id}/pins/${explanation.id}`, { method: "PUT", headers });
+            pinStatus = pinRes.status;
+          } else {
+            pinStatus = "already-pinned";
+          }
+          // register slash commands (force) and verify spotify is listed
+          const appInfo = await fetchDiscordJson("https://discord.com/api/v10/oauth2/applications/@me", headers);
+          const appId = String(appInfo?.id || "1581246039518744639");
+          const synced = await registerPlayerStatusCommands(appId, guildId, headers, true);
+          const guildCmds = await fetchDiscordJson(`https://discord.com/api/v10/applications/${appId}/guilds/${guildId}/commands`, headers);
+          const spotifyCmd = (guildCmds || []).find((c) => c.name === "spotify") || null;
+          const after = await fetchDiscordJson(`https://discord.com/api/v10/guilds/${guildId}/channels`, headers);
+          const finalChannel = (after || []).find((c) => String(c.id) === String(channel.id)) || channel;
+          const finalSiblings = (after || []).filter((c) => String(c.parent_id || "") === String(reset.parent_id))
+            .map((c) => ({ id: c.id, name: c.name, type: c.type, position: c.position }))
+            .sort((a, b) => a.position - b.position);
+          return Response.json({
+            ok: true, created, createStatus,
+            category: category ? { id: category.id, name: category.name, position: category.position } : null,
+            reset: slimChannel(reset),
+            channel: slimChannel(finalChannel),
+            siblingsBefore: siblings, siblingsAfter: finalSiblings,
+            explanation: { id: explanation.id, posted, pinStatus, pinned: pinStatus === 204 || pinStatus === "already-pinned" },
+            spotifyCommand: spotifyCmd ? { id: spotifyCmd.id, name: spotifyCmd.name, description: spotifyCmd.description, options: (spotifyCmd.options || []).map((o) => ({ name: o.name, type: o.type, required: Boolean(o.required), description: o.description })) } : null,
+            synced,
+          });
+        }
+        if (action === "commands") {
+          const appInfo = await fetchDiscordJson("https://discord.com/api/v10/oauth2/applications/@me", headers);
+          const appId = String(appInfo?.id || "1581246039518744639");
+          const guildCmds = await fetchDiscordJson(`https://discord.com/api/v10/applications/${appId}/guilds/${guildId}/commands`, headers);
+          return Response.json({ ok: true, appId, commands: (guildCmds || []).map((c) => ({ id: c.id, name: c.name, description: c.description, options: (c.options || []).map((o) => o.name) })) });
+        }
+        if (action === "register-commands") {
+          const appInfo = await fetchDiscordJson("https://discord.com/api/v10/oauth2/applications/@me", headers);
+          const appId = String(appInfo?.id || "1581246039518744639");
+          const slimCmd = (c) => ({ id: c.id, name: c.name, description: c.description, options: (c.options || []).map((o) => ({ name: o.name, type: o.type, required: Boolean(o.required), description: o.description })) });
+          const beforeCmds = await fetchDiscordJson(`https://discord.com/api/v10/applications/${appId}/guilds/${guildId}/commands`, headers);
+          const synced = await registerPlayerStatusCommands(appId, guildId, headers, true);
+          const afterCmds = await fetchDiscordJson(`https://discord.com/api/v10/applications/${appId}/guilds/${guildId}/commands`, headers);
+          let otherAppCheck = { status: null, gametag: [] };
+          try {
+            const idxRes = await fetch(`https://discord.com/api/v10/guilds/${guildId}/application-command-index`, { headers, cache: "no-store" });
+            otherAppCheck.status = idxRes.status;
+            if (idxRes.ok) {
+              const idx = await idxRes.json().catch(() => null);
+              const all = idx?.application_commands || idx?.commands || [];
+              otherAppCheck.gametag = (Array.isArray(all) ? all : []).filter((c) => c.name === "gametag" || c.name === "nickname")
+                .map((c) => ({ id: c.id, application_id: c.application_id || null, name: c.name }));
+            }
+          } catch (e) { otherAppCheck.error = String(e.message || e); }
+          return Response.json({ ok: true, appId, before: (beforeCmds || []).map(slimCmd), synced, after: (afterCmds || []).map(slimCmd), otherAppCheck });
+        }
+        if (action === "backend-test") {
+          const payloadRaw = JSON.stringify({
+            action: "discordSaveSpotifyTrack",
+            nickname: "ZZ_SPOTIFY_TEST_NONEXISTENT",
+            discordId: "000000000000000000",
+            spotifyUrl: "https://open.spotify.com/track/1234567890abcdefghij",
+            issuedAt: Date.now(),
+            nonce: crypto.randomUUID(),
+          });
+          const signature = await signRegistrationPayload(payloadRaw, env.DISCORD_SYNC_HMAC_SECRET);
+          const res = await fetch(APPS_SCRIPT_SYNC_URL, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "discordSaveSpotifyTrack", payload: payloadRaw, signature }),
+            redirect: "follow",
+          });
+          const text = await res.text();
+          let data; try { data = JSON.parse(text); } catch { data = { raw: text.slice(0, 500) }; }
+          return Response.json({ ok: true, backendStatus: res.status, backend: data });
+        }
+        if (action === "lock-messages") {
+          const LOCKABLE = {
+            "1587994997381136457": "spotify",
+            "1585876636346093568": "reset_password",
+            "1583199126856929470": "1-registration",
+          };
+          const channelId = String(payload.channelId || "1587994997381136457");
+          const expectedNamePart = LOCKABLE[channelId];
+          if (!expectedNamePart) {
+            return Response.json({ ok: false, step: "lock-messages", error: "channelId not in lock allowlist" }, { status: 400 });
+          }
+          const dryRun = payload.dryRun === true;
+          const SEND_MESSAGES = 2048n;
+          const THREAD_DENY = SEND_MESSAGES | (1n << 35n) | (1n << 36n) | (1n << 38n);
+          const [channelBefore, guildRoles] = await Promise.all([
+            fetchDiscordJson(`https://discord.com/api/v10/channels/${channelId}`, headers),
+            fetchDiscordJson(`https://discord.com/api/v10/guilds/${guildId}/roles`, headers),
+          ]);
+          if (!channelBefore || String(channelBefore.id) !== channelId) {
+            return Response.json({ ok: false, step: "read-channel", error: "channel not found", channelId }, { status: 404 });
+          }
+          const cleanName = String(channelBefore.name || "").trim().toLowerCase();
+          const strippedName = cleanName.replace(/^[^\p{L}\p{N}]+/gu, "");
+          if (Number(channelBefore.type) !== 0 || String(channelBefore.guild_id || guildId) !== guildId || !(cleanName.includes(expectedNamePart) || strippedName === expectedNamePart)) {
+            return Response.json({ ok: false, step: "verify-channel", error: "channel name/type/guild diverged from expected", channelId, expectedNamePart, channel: slimChannel(channelBefore) }, { status: 409 });
+          }
+          const roleById = new Map((guildRoles || []).map((r) => [String(r.id), r]));
+          const isAdminRole = (id) => {
+            const role = roleById.get(String(id));
+            if (!role) return false;
+            try { return (BigInt(role.permissions || "0") & 8n) === 8n; } catch { return false; }
+          };
+          const decorate = async (overwrites) => {
+            const out = [];
+            for (const ow of overwrites || []) {
+              let name = null;
+              if (Number(ow.type) === 0) {
+                name = String(ow.id) === guildId ? "@everyone" : (roleById.get(String(ow.id))?.name || null);
+              } else if (Number(ow.type) === 1) {
+                const member = await fetchDiscordJson(`https://discord.com/api/v10/guilds/${guildId}/members/${ow.id}`, headers).catch(() => null);
+                name = member?.user?.username ? `${member.user.username} (member)` : "member";
+              }
+              out.push({
+                id: String(ow.id), type: Number(ow.type), name,
+                allow: String(ow.allow || "0"), deny: String(ow.deny || "0"),
+                administrator: Number(ow.type) === 0 ? isAdminRole(ow.id) : false,
+              });
+            }
+            return out;
+          };
+          const before = await decorate(channelBefore.permission_overwrites || []);
+          const newOverwrites = (channelBefore.permission_overwrites || []).map((ow) => {
+            if (Number(ow.type) !== 0 || isAdminRole(ow.id)) {
+              return { id: String(ow.id), type: Number(ow.type), allow: String(ow.allow || "0"), deny: String(ow.deny || "0") };
+            }
+            const allow = BigInt(ow.allow || "0") & ~SEND_MESSAGES;
+            const deny = BigInt(ow.deny || "0") | THREAD_DENY;
+            return { id: String(ow.id), type: 0, allow: allow.toString(), deny: deny.toString() };
+          });
+          if (dryRun) {
+            return Response.json({
+              ok: true, step: "lock-messages", dryRun: true, patchStatus: null,
+              channel: slimChannel(channelBefore), before, after: null,
+              plannedOverwrites: newOverwrites,
+            });
+          }
+          const patchRes = await fetch(`https://discord.com/api/v10/channels/${channelId}`, {
+            method: "PATCH", headers,
+            body: JSON.stringify({ permission_overwrites: newOverwrites }),
+          });
+          const patchData = await patchRes.json().catch(() => ({}));
+          const channelAfter = await fetchDiscordJson(`https://discord.com/api/v10/channels/${channelId}`, headers).catch(() => null);
+          const after = channelAfter ? await decorate(channelAfter.permission_overwrites || []) : null;
+          return Response.json({
+            ok: patchRes.ok, step: "lock-messages", dryRun: false, patchStatus: patchRes.status,
+            error: patchRes.ok ? null : JSON.stringify(patchData).slice(0, 500),
+            channelBefore: slimChannel(channelBefore),
+            channel: channelAfter ? slimChannel(channelAfter) : slimChannel(channelBefore),
+            before, after,
+          }, { status: patchRes.ok ? 200 : 502 });
+        }
+        if (action === "rolling-inspect" || action === "rolling-setup" || action === "rolling-read" || action === "rolling-edit-proof" || action === "rolling-delete-current") {
+          const slimMsg = (m) => m ? ({
+            id: String(m.id),
+            authorId: m.author?.id ? String(m.author.id) : null,
+            authorUsername: m.author?.username || null,
+            authorBot: Boolean(m.author?.bot),
+            timestamp: m.timestamp || null,
+            editedTimestamp: m.edited_timestamp || null,
+            pinned: Boolean(m.pinned),
+            type: m.type,
+            content: String(m.content || "").slice(0, 400),
+          }) : null;
+          const out = {};
+          for (const key of Object.keys(ROLLING_COUNTERS)) {
+            const channelId = ROLLING_COUNTERS[key].channelId;
+            if (action === "rolling-inspect") {
+              const channel = await fetchDiscordJson(`https://discord.com/api/v10/channels/${channelId}`, headers).catch(() => null);
+              const pinsData = await fetchDiscordJson(`https://discord.com/api/v10/channels/${channelId}/pins`, headers).catch(() => []);
+              const messages = [];
+              let before = "";
+              for (let page = 0; page < 10; page++) {
+                const batch = await fetchDiscordJson(`https://discord.com/api/v10/channels/${channelId}/messages?limit=100${before ? `&before=${before}` : ""}`, headers).catch(() => []);
+                if (!Array.isArray(batch) || !batch.length) break;
+                messages.push(...batch.map(slimMsg));
+                before = String(batch[batch.length - 1].id);
+                if (batch.length < 100) break;
+              }
+              out[key] = {
+                channel: slimChannel(channel),
+                pins: (Array.isArray(pinsData) ? pinsData : []).map(slimMsg),
+                messageCount: messages.length,
+                messages,
+              };
+            } else if (action === "rolling-delete-current") {
+              // Owner correction 2026-12-30: seeded rolling messages mentioned
+              // old players; delete exactly those two, keep total/recent,
+              // clear messageId so the next successful command creates ONE
+              // fresh plain-text message. No new post here.
+              const expected = {
+                spotify: "1588008137280069675",
+                reset_password: "1588008139158986765",
+              }[key];
+              const beforeState = (await rollingCounterDo(env, "/rolling-get", { key })).state;
+              const delRes = await fetch(`https://discord.com/api/v10/channels/${channelId}/messages/${expected}`, {
+                method: "DELETE", headers,
+              });
+              const cleared = await rollingCounterDo(env, "/rolling-set-message", { key, channelId, messageId: null });
+              const latest = await fetchDiscordJson(`https://discord.com/api/v10/channels/${channelId}/messages?limit=10`, headers).catch(() => []);
+              const pinsData = await fetchDiscordJson(`https://discord.com/api/v10/channels/${channelId}/pins`, headers).catch(() => []);
+              const goneCheck = await fetch(`https://discord.com/api/v10/channels/${channelId}/messages/${expected}`, { headers, cache: "no-store" });
+              out[key] = {
+                deletedMessageId: expected,
+                deleteStatus: delRes.status,
+                goneStatus: goneCheck.status,
+                beforeState,
+                state: cleared.state,
+                latestMessageIds: (Array.isArray(latest) ? latest : []).map((m) => String(m.id)),
+                pins: (Array.isArray(pinsData) ? pinsData : []).map((m) => String(m.id)),
+              };
+            } else if (action === "rolling-setup") {
+              const seed = payload.seeds?.[key] || {};
+              const seeded = await rollingCounterDo(env, "/rolling-seed", {
+                key, channelId, total: Number(seed.total || 0), recent: Array.isArray(seed.recent) ? seed.recent : [],
+              });
+              const published = await publishRollingCounter(env, headers, key, seeded.state);
+              const after = await rollingCounterDo(env, "/rolling-get", { key });
+              out[key] = { seedApplied: seeded.applied, published, state: after.state };
+            } else {
+              const current = await rollingCounterDo(env, "/rolling-get", { key });
+              const state = current.state;
+              let message = null;
+              let editProof = null;
+              if (state?.messageId) {
+                message = slimMsg(await fetchDiscordJson(`https://discord.com/api/v10/channels/${channelId}/messages/${state.messageId}`, headers).catch(() => null));
+                if (action === "rolling-edit-proof" && message) {
+                  const beforeEdited = message.editedTimestamp;
+                  const published = await publishRollingCounter(env, headers, key, state);
+                  const afterMsg = slimMsg(await fetchDiscordJson(`https://discord.com/api/v10/channels/${channelId}/messages/${state.messageId}`, headers).catch(() => null));
+                  editProof = { published, beforeEditedTimestamp: beforeEdited, afterEditedTimestamp: afterMsg?.editedTimestamp || null, messageIdStable: Boolean(afterMsg && afterMsg.id === String(state.messageId)) };
+                  message = afterMsg;
+                }
+              }
+              const pinsData = await fetchDiscordJson(`https://discord.com/api/v10/channels/${channelId}/pins`, headers).catch(() => []);
+              const recentMsgs = await fetchDiscordJson(`https://discord.com/api/v10/channels/${channelId}/messages?limit=10`, headers).catch(() => []);
+              out[key] = {
+                state, message, editProof,
+                pins: (Array.isArray(pinsData) ? pinsData : []).map((m) => String(m.id)),
+                latestMessageIds: (Array.isArray(recentMsgs) ? recentMsgs : []).map((m) => String(m.id)),
+              };
+            }
+          }
+          return Response.json({ ok: true, action, rolling: out });
+        }
+        return Response.json({ ok: false, error: "unknown action" }, { status: 400 });
+      } catch (error) {
+        return Response.json({ ok: false, error: String(error.message || error) }, { status: 502 });
+      }
+    }
     if (request.method === "POST" && requestUrl.pathname === "/internal/post-doombot-warn") {
       const warnKey = String(env.DOOMBOT_WARN_KEY || "");
       if (!warnKey || !constantTimeTextEqual(request.headers.get("X-Doombot-Warn-Key"), warnKey)) {
@@ -3850,7 +4331,7 @@ if (request.method === "POST" && requestUrl.pathname === "/internal/reconcile-si
         }));
       }
 
-      if (body.member?.user?.bot && ["nickname", "country", "garage", "car", "backup", "main_car", "backup_car", "reset_password", "reset_my_password"].includes(cmd)) {
+      if (body.member?.user?.bot && ["nickname", "gametag", "country", "garage", "car", "backup", "main_car", "backup_car", "reset_password", "reset_my_password", "spotify"].includes(cmd)) {
         return Response.json({ type: 4, data: { content: "❌ Bot accounts cannot claim player access roles or password reset tokens.", flags: 64 } });
       }
 
@@ -3860,12 +4341,12 @@ if (request.method === "POST" && requestUrl.pathname === "/internal/reconcile-si
         const channelId = String(body.channel_id || "");
         const channelName = String(body.channel?.name || "").toLowerCase();
         const isRegistration = channelId === "1583199126856929470" || channelName.includes("_1_registration");
-        const isRegistrationCmd = ["nickname", "country"].includes(cmd);
+        const isRegistrationCmd = ["nickname", "gametag", "country"].includes(cmd);
         if (isRegistrationCmd && !isRegistration) {
           return Response.json({ type: 4, data: { content: "❌ Use this command exclusively in the **_1_registration** channel.", flags: 64 } });
         }
         if (isRegistration && !isRegistrationCmd) {
-          return Response.json({ type: 4, data: { content: "❌ Only `/nickname` and `/country` work in this channel.", flags: 64 } });
+          return Response.json({ type: 4, data: { content: "❌ Only `/nickname`, `/gametag` and `/country` work in this channel.", flags: 64 } });
         }
       }
 
@@ -4108,21 +4589,7 @@ if (request.method === "POST" && requestUrl.pathname === "/internal/reconcile-si
               "⚠️ Only visible to you. Limit: **1 self-service token per week (7 days)**. Valid once until redeemed or replaced by a new token."
             ].join("\n");
             await editDeferredInteraction(appId, interactionToken, { "Content-Type": "application/json" }, msg);
-            try {
-              const auditRes = await fetch(`https://discord.com/api/v10/channels/${channelId}/messages`, {
-                method: "POST",
-                headers: { ...headers, "Content-Type": "application/json" },
-                body: JSON.stringify({
-                  content: `🔑 New token generated for the user <@${userId}> (**${result.nickname}**).`,
-                  allowed_mentions: { parse: [] }
-                })
-              });
-              if (!auditRes.ok) {
-                console.error("/reset_password audit post HTTP:", auditRes.status);
-              }
-            } catch (logErr) {
-              console.error("/reset_password audit post failed:", logErr.message || logErr);
-            }
+            await recordRollingCounter(env, headers, "reset_password", channelId, userId, result.nickname);
           } catch (error) {
             console.error("/reset_password failed:", error.message || error);
             await editDeferredInteraction(
@@ -4130,6 +4597,139 @@ if (request.method === "POST" && requestUrl.pathname === "/internal/reconcile-si
               interactionToken,
               { "Content-Type": "application/json" },
               `❌ Could not generate your reset token. ${error.message || error}`
+            );
+          }
+        })());
+        return Response.json({ type: 5, data: { flags: 64 } });
+      }
+
+      if (cmd === "spotify") {
+        const appId = body.application_id;
+        const interactionToken = body.token;
+        const channelId = String(body.channel_id || "").trim();
+        if (!appId || !interactionToken || !userId || !guildId || !channelId) {
+          return Response.json({ type: 4, data: { content: "❌ Run this command inside the **#_spotify** channel on the server.", flags: 64 } });
+        }
+        ctx.waitUntil((async () => {
+          try {
+            const channelInfo = await resolveChannelInfo(channelId, body.channel, headers);
+            const isTextChannel = channelInfo.type === 0;
+            if (!isTextChannel || !isSpotifyChannelName(channelInfo.name)) {
+              await editDeferredInteraction(
+                appId,
+                interactionToken,
+                { "Content-Type": "application/json" },
+                "❌ `/spotify` works **exclusively** inside the **#_spotify** channel."
+              );
+              return;
+            }
+            const [roles, member] = await Promise.all([
+              fetchDiscordJson(`https://discord.com/api/v10/guilds/${guildId}/roles`, headers),
+              fetchDiscordJson(`https://discord.com/api/v10/guilds/${guildId}/members/${userId}`, headers),
+            ]);
+            const memberRoleIds = new Set((member.roles || []).map(String));
+            const gameTags = [...new Set(roles.filter((r) => memberRoleIds.has(String(r.id)) && gameTagFromRoleName(r.name)).map((r) => gameTagFromRoleName(r.name)))];
+            if (!gameTags.length) {
+              await editDeferredInteraction(
+                appId,
+                interactionToken,
+                { "Content-Type": "application/json" },
+                "❌ Register your exact in-game nickname first with `/nickname` in the registration channel before setting your Spotify track."
+              );
+              return;
+            }
+            if (gameTags.length > 1) {
+              const alerted = await alertDoombot(guildId, headers, {
+                title: "Multiple GameTags on one account — Spotify track blocked",
+                nickname: gameTags.join(" / "),
+                attemptUserId: userId,
+                primaryUserId: null,
+                action: "Tried /spotify while holding more than one GameTag role.",
+                result: "BLOCKED — no Spotify track saved.",
+              });
+              await editDeferredInteraction(appId, interactionToken, { "Content-Type": "application/json" },
+                `❌ Your account holds more than one GameTag (${gameTags.map((t) => `**${t}**`).join(", ")}). Setting your Spotify track is blocked until moderation fixes this.${alerted ? " A DOOMBOT alert was sent to moderation." : ""}`);
+              return;
+            }
+            const registeredGameTag = gameTags[0];
+            const claim = await reserveMappedNickname(env, registeredGameTag, userId);
+            if (claim.conflict || claim.secondary) {
+              const alerted = await alertNicknameConflict(guildId, userId, claim, headers, "Tried /spotify for a nickname first registered by another account.");
+              await editDeferredInteraction(appId, interactionToken, { "Content-Type": "application/json" },
+                `❌ This nickname is already registered by another player. Setting the Spotify track is only available to the first registered account.${alerted ? " A DOOMBOT alert was sent to moderation (identity dispute review)." : ""}`);
+              return;
+            }
+            if (!claim.ok || !claim.nickname) {
+              await editDeferredInteraction(
+                appId,
+                interactionToken,
+                { "Content-Type": "application/json" },
+                `❌ Could not verify ownership of GameTag **${registeredGameTag}**: ${claim.error || "claim mismatch."}`
+              );
+              return;
+            }
+            const primaryCheck = await checkNicknameClaimPrimary(env, claim.nickname, userId);
+            if (!primaryCheck.isPrimary) {
+              const alerted = await alertNicknameConflict(guildId, userId, { nickname: claim.nickname, primaryDiscordId: primaryCheck.primaryDiscordId || null }, headers, "Tried /spotify without being the first registered account.");
+              await editDeferredInteraction(appId, interactionToken, { "Content-Type": "application/json" },
+                `❌ This nickname was first registered by another Discord account. Setting the Spotify track is only available to that first registered account.${alerted ? " A DOOMBOT alert was sent to moderation (identity dispute review)." : ""}`);
+              return;
+            }
+            const linkInput = String(body.data.options?.find((option) => option.name === "link")?.value || "");
+            const spotifyUrl = canonicalSpotifyTrackUrl(linkInput);
+            if (!spotifyUrl) {
+              await editDeferredInteraction(appId, interactionToken, { "Content-Type": "application/json" },
+                "❌ Paste one Spotify **track** link: `https://open.spotify.com/track/...` — albums, playlists and other services are not accepted.");
+              return;
+            }
+            const payloadRaw = JSON.stringify({
+              action: "discordSaveSpotifyTrack",
+              nickname: claim.nickname,
+              discordId: userId,
+              spotifyUrl,
+              issuedAt: Date.now(),
+              nonce: crypto.randomUUID(),
+            });
+            const signature = await signRegistrationPayload(payloadRaw, env.DISCORD_SYNC_HMAC_SECRET);
+            const saveRes = await fetch(APPS_SCRIPT_SYNC_URL, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ action: "discordSaveSpotifyTrack", payload: payloadRaw, signature }),
+              redirect: "follow",
+            });
+            const saveText = await saveRes.text();
+            let saved;
+            try { saved = JSON.parse(saveText); } catch { saved = { ok: false, error: saveText.slice(0, 300) }; }
+            const nextMs = Number(saved.nextChangeAtMs || 0) || (saved.nextChangeAt ? Date.parse(saved.nextChangeAt) : 0);
+            const nextText = nextMs > 0 ? `<t:${Math.floor(nextMs / 1000)}:F> (<t:${Math.floor(nextMs / 1000)}:R>)` : "";
+            if (!saveRes.ok || !saved.ok) {
+              const cooldownText = (saved.cooldown || nextText)
+                ? `❌ **Spotify track not changed:** you already changed your track this week. Limit: **1 change per week (7 days)**.${nextText ? `\nNext change available: ${nextText}.` : ""}`
+                : `❌ **Spotify track not saved:** ${saved.error || ("HTTP " + saveRes.status)}`;
+              await editDeferredInteraction(appId, interactionToken, { "Content-Type": "application/json" }, cooldownText);
+              return;
+            }
+            const savedUrl = canonicalSpotifyTrackUrl(saved.spotifyUrl || spotifyUrl) || spotifyUrl;
+            const msg = [
+              `🎧 **Spotify track saved for \`${saved.nickname || claim.nickname}\`!**`,
+              `• **Track:** ${savedUrl}`,
+              "• **Profile:** https://www.wotanrace.org/profile/",
+              "",
+              `⚠️ Limit: **1 track change per week (7 days)**.${nextText ? ` Next change available: ${nextText}.` : ""}`
+            ].join("\n");
+            await editDeferredInteraction(appId, interactionToken, { "Content-Type": "application/json" }, msg);
+            // Identical track: backend ok:true + unchanged:true, no real
+            // change and no cooldown consumed, so it must not count.
+            if (saved.unchanged !== true) {
+              await recordRollingCounter(env, headers, "spotify", channelId, userId, saved.nickname || claim.nickname);
+            }
+          } catch (error) {
+            console.error("/spotify failed:", error.message || error);
+            await editDeferredInteraction(
+              appId,
+              interactionToken,
+              { "Content-Type": "application/json" },
+              `❌ Could not save your Spotify track. ${error.message || error}`
             );
           }
         })());
@@ -4384,7 +4984,7 @@ if (request.method === "POST" && requestUrl.pathname === "/internal/reconcile-si
       // =========================================================
       // COMMAND: /gametag (In-game nickname saved via role)
       // =========================================================
-      if (cmd === "nickname") {
+      if (cmd === "nickname" || cmd === "gametag") {
         const gameNick = String(body.data.options?.find((option) => option.name === "nickname")?.value || body.data.options?.[0]?.value || "").trim();
         const countryInput = String(body.data.options?.find((option) => option.name === "country")?.value || "").trim();
         let chosenCountry = canonicalCountryName(countryInput);
@@ -4884,6 +5484,7 @@ export class NicknameClaims {
       ["verified_drivers", "CREATE TABLE verified_drivers (nickname_key TEXT PRIMARY KEY, nickname TEXT NOT NULL, added_at INTEGER NOT NULL)"],
       ["verified_state", "CREATE TABLE verified_state (id INTEGER PRIMARY KEY CHECK (id = 1), state_json TEXT NOT NULL)"],
       ["excomm_watch", "CREATE TABLE excomm_watch (discord_id TEXT PRIMARY KEY, nickname_key TEXT NOT NULL, nickname TEXT NOT NULL, source TEXT NOT NULL, added_at INTEGER NOT NULL, quarantined_at INTEGER)"],
+      ["rolling_counters", "CREATE TABLE rolling_counters (counter_key TEXT PRIMARY KEY, total INTEGER NOT NULL DEFAULT 0, recent_json TEXT NOT NULL DEFAULT '[]', channel_id TEXT, message_id TEXT, seeded_at INTEGER NOT NULL DEFAULT 0, updated_at INTEGER NOT NULL DEFAULT 0)"],
     ];
     for (const [name, statement] of schema) if (!tables.has(name)) this.sql.exec(statement);
   }
@@ -4985,6 +5586,91 @@ export class NicknameClaims {
         sync: verifiedSyncSummary(t.state)
       });
     }
+    if (url.pathname.startsWith("/rolling-")) {
+      const key = String(body.key || "");
+      if (!Object.prototype.hasOwnProperty.call(ROLLING_COUNTERS, key)) {
+        return Response.json({ ok: false, error: "Unknown rolling counter." }, { status: 400 });
+      }
+      const cleanRecent = (list) => (Array.isArray(list) ? list : [])
+        .filter((entry) => /^\d{17,20}$/.test(String(entry?.userId || "")))
+        .map((entry) => ({
+          userId: String(entry.userId),
+          nickname: String(entry.nickname || "").slice(0, 60),
+          atMs: Math.max(0, Number(entry.atMs || 0)),
+        }))
+        .sort((a, b) => b.atMs - a.atMs)
+        .slice(0, 5);
+      const readState = () => {
+        const row = this.sql.exec("SELECT total, recent_json, channel_id, message_id, seeded_at FROM rolling_counters WHERE counter_key = ?", key).toArray()[0];
+        if (!row) return null;
+        let recent = [];
+        try { recent = JSON.parse(row.recent_json || "[]"); } catch { recent = []; }
+        return {
+          key,
+          total: Number(row.total || 0),
+          recent: cleanRecent(recent),
+          channelId: row.channel_id ? String(row.channel_id) : ROLLING_COUNTERS[key].channelId,
+          messageId: row.message_id ? String(row.message_id) : null,
+          seededAt: Number(row.seeded_at || 0),
+        };
+      };
+      const writeState = (state) => {
+        this.sql.exec(
+          "INSERT INTO rolling_counters (counter_key, total, recent_json, channel_id, message_id, seeded_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(counter_key) DO UPDATE SET total = excluded.total, recent_json = excluded.recent_json, channel_id = excluded.channel_id, message_id = excluded.message_id, seeded_at = excluded.seeded_at, updated_at = excluded.updated_at",
+          key, state.total, JSON.stringify(state.recent), state.channelId, state.messageId, state.seededAt, Date.now()
+        );
+      };
+      if (url.pathname === "/rolling-get") {
+        return Response.json({ ok: true, state: readState() });
+      }
+      if (url.pathname === "/rolling-seed") {
+        // Idempotent: seeding an already-seeded counter changes nothing, so
+        // redeploys/re-runs never reset or double the total. If a real use
+        // landed before the seed, the seed base is added on top of it.
+        const result = this.ctx.storage.transactionSync(() => {
+          const current = readState();
+          if (current && current.seededAt > 0) return { applied: false, state: current };
+          const seedTotal = Math.max(0, Math.floor(Number(body.total || 0)));
+          const seedRecent = cleanRecent(body.recent);
+          const state = current
+            ? { ...current, total: current.total + seedTotal, recent: cleanRecent([...current.recent, ...seedRecent]), seededAt: Date.now() }
+            : { key, total: seedTotal, recent: seedRecent, channelId: ROLLING_COUNTERS[key].channelId, messageId: null, seededAt: Date.now() };
+          writeState(state);
+          return { applied: true, state: readState() };
+        });
+        return Response.json({ ok: true, ...result });
+      }
+      if (url.pathname === "/rolling-record") {
+        const userId = String(body.userId || "").trim();
+        if (!/^\d{17,20}$/.test(userId)) return Response.json({ ok: false, error: "Invalid Discord user ID." }, { status: 400 });
+        const nickname = String(body.nickname || "").slice(0, 60);
+        // Single DO transaction: concurrent uses serialize here, so no
+        // increment is lost and the recent list always rolls correctly.
+        const state = this.ctx.storage.transactionSync(() => {
+          const current = readState() || { key, total: 0, recent: [], channelId: ROLLING_COUNTERS[key].channelId, messageId: null, seededAt: 0 };
+          const next = {
+            ...current,
+            total: current.total + 1,
+            recent: [{ userId, nickname, atMs: Date.now() }, ...current.recent].slice(0, 5),
+          };
+          writeState(next);
+          return readState();
+        });
+        return Response.json({ ok: true, state });
+      }
+      if (url.pathname === "/rolling-set-message") {
+        const messageId = body.messageId === null ? null : String(body.messageId || "").trim();
+        if (messageId !== null && !/^\d{17,20}$/.test(messageId)) return Response.json({ ok: false, error: "Invalid message ID." }, { status: 400 });
+        const state = this.ctx.storage.transactionSync(() => {
+          const current = readState() || { key, total: 0, recent: [], channelId: ROLLING_COUNTERS[key].channelId, messageId: null, seededAt: 0 };
+          writeState({ ...current, messageId });
+          return readState();
+        });
+        return Response.json({ ok: true, state });
+      }
+      return Response.json({ ok: false, error: "Unknown rolling counter route." }, { status: 404 });
+    }
+
     if (url.pathname === "/export-all") {
       const tables = ["mapped_nicknames", "roster_state", "nickname_claims", "member_car_slots", "member_cleanup_config", "guild_member_presence", "member_cleanup_pending", "member_cleanup_departed", "nickname_links", "nickname_reset_locks", "nickname_change_history", "excomm_watch"];
       const snapshot = {};
@@ -5425,4 +6111,3 @@ export class NicknameClaims {
     return new Response("Not found", { status: 404 });
   }
 }
-

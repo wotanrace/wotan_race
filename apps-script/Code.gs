@@ -5426,6 +5426,7 @@ function doPost(e) {
     if (action === 'adminUnbindLiveApiKey') return handleAdminUnbindLiveApiKey_(data);
     if (action === 'adminSetLiveSyncSecret') return handleAdminSetLiveSyncSecret_(data);
     if (action === 'savePlayerCarBlueprint') return handleSavePlayerCarBlueprintSite_(data);
+    if (action === 'savePlate') return handleSavePlateSite_(data);
     if (action === 'discordSavePlayerCarBlueprint') return handleDiscordSavePlayerCarBlueprint_(data);
     if (action === 'forgeBattleCard') return jsonResponse(handleForgeBattleCardPost_(data));
     if (action === 'getNotifications') return jsonResponse(handleGetNotificationsPost_(data));
@@ -6607,6 +6608,17 @@ var PLAYER_CAR_HEADERS_ = [
   'Source', 'DiscordId', 'BlueprintJson'
 ];
 var PLAYER_CAR_COOLDOWN_MS_ = 7 * 24 * 60 * 60 * 1000;
+// PLATE EDITOR (plate1): US state flag whitelist (50 states + DC). Flag image
+// is the real state flag served by flagcdn (us-xx), same CDN as country flags.
+var PLATE_STATE_CODES_ = ('AL AK AZ AR CA CO CT DE DC FL GA HI ID IL IN IA KS KY LA ME MD MA MI MN MS MO MT NE NV NH NJ NM NY NC ND OH OK OR PA RI SC SD TN TX UT VT VA WA WV WI WY').split(' ');
+function normalizePlateState_(v) {
+  var s = String(v || '').trim().toUpperCase();
+  return PLATE_STATE_CODES_.indexOf(s) !== -1 ? s : '';
+}
+function normalizePlateText_(v) {
+  return String(v || '').trim().toUpperCase();
+}
+var PLATE_TEXT_RE_ = /^[A-Z0-9 _.'!?#@&+=:;()\/*-]{1,10}$/;
 var MAX_PLAYER_CAR_BYTES_ = 65536;
 var ALLOWED_NFSU2_CARS_ = {
   HUMMER: 'Hummer H2', ESCALADE: 'Cadillac Escalade', NAVIGATOR: 'Lincoln Navigator',
@@ -6942,8 +6954,13 @@ function validateNfsBuildEs5_(rawInput) {
       var cpl = {};
       if (vis.plate.text !== undefined) {
         var pt = String(vis.plate.text || '').trim().toUpperCase();
-        if (!/^[A-Z0-9 _-]{1,10}$/.test(pt)) return { ok: false, error: 'Invalid plate.text (1-10 chars: A-Z, 0-9, space, _, -).' };
+        if (!PLATE_TEXT_RE_.test(pt)) return { ok: false, error: 'Invalid plate.text (1-10 chars: A-Z, 0-9, space and symbols - _ . \' ! ? # @ & + = : ; ( ) / *).' };
         cpl.text = pt;
+      }
+      if (vis.plate.stateFlag !== undefined) {
+        var psf = String(vis.plate.stateFlag || '').trim().toUpperCase();
+        if (psf && !normalizePlateState_(psf)) return { ok: false, error: 'Invalid plate.stateFlag (US state code).' };
+        if (psf) cpl.stateFlag = psf;
       }
       if (vis.plate.style !== undefined) {
         var pst = String(vis.plate.style || '').trim().toLowerCase();
@@ -7088,11 +7105,12 @@ function validateNfsBuildEs5_(rawInput) {
   }
 
   var plate = (clean.visual && clean.visual.plate && clean.visual.plate.text) || carId;
+  var plateState = normalizePlateState_(clean.visual && clean.visual.plate && clean.visual.plate.stateFlag);
   var lvls = (clean.performance && clean.performance.levels) || {};
   var rCats = ['weight', 'transmission', 'nitrous', 'engine', 'turbo', 'suspension', 'brakes', 'ecu', 'tires'];
   var rSum = 0;
   for (var ri = 0; ri < rCats.length; ri++) rSum += Number(lvls[rCats[ri]] || 0);
-  return { ok: true, carId: carId, carLabel: ALLOWED_NFSU2_CARS_[carId], plate: plate, rating: rSum, maxRating: 27, blueprint: clean };
+  return { ok: true, carId: carId, carLabel: ALLOWED_NFSU2_CARS_[carId], plate: plate, plateState: plateState, rating: rSum, maxRating: 27, blueprint: clean };
 }
 
 function handleGetPlayerCars_(params) {
@@ -7121,6 +7139,7 @@ function handleGetPlayerCars_(params) {
         carId: String(r[3] || ''),
         carLabel: String(r[4] || ''),
         plate: String(r[5] || ''),
+        plateState: normalizePlateState_(bp && bp.visual && bp.visual.plate && bp.visual.plate.stateFlag),
         rating: Number(r[6] || 0),
         updatedAtMs: Number(r[7] || 0),
         updatedAt: String(r[8] || ''),
@@ -7165,6 +7184,29 @@ function savePlayerCarBlueprintCore_(vault, nickname, slotRaw, blueprintRaw, sou
     }
   }
 
+  // PLATE EDITOR (plate1): a blueprint re-upload that carries no plate text
+  // (or no stateFlag) must not wipe the plate the player already saved.
+  if (rowNum > 0) {
+    try {
+      var prevVals = sh.getRange(rowNum, 6, 1, 9).getDisplayValues()[0];
+      var prevPlate = String(prevVals[0] || '').trim();
+      var prevBp = null;
+      try { prevBp = JSON.parse(String(prevVals[8] || 'null')); } catch (ePrev) { prevBp = null; }
+      var prevState = normalizePlateState_(prevBp && prevBp.visual && prevBp.visual.plate && prevBp.visual.plate.stateFlag);
+      if (!check.blueprint.visual) check.blueprint.visual = {};
+      if (!check.blueprint.visual.plate) check.blueprint.visual.plate = {};
+      if (!check.blueprint.visual.plate.text && prevPlate) {
+        check.blueprint.visual.plate.text = prevPlate;
+        check.plate = prevPlate;
+      }
+      if (!check.blueprint.visual.plate.stateFlag && prevState) {
+        check.blueprint.visual.plate.stateFlag = prevState;
+        check.plateState = prevState;
+      }
+      if (!Object.keys(check.blueprint.visual.plate).length) delete check.blueprint.visual.plate;
+    } catch (eKeep) {}
+  }
+
   var nowMs = Date.now();
   if (rowNum > 0 && existingNextMs > nowMs) {
     var remHours = Math.max(1, Math.ceil((existingNextMs - nowMs) / 3600000));
@@ -7204,6 +7246,7 @@ function savePlayerCarBlueprintCore_(vault, nickname, slotRaw, blueprintRaw, sou
       carId: check.carId,
       carLabel: check.carLabel,
       plate: check.plate,
+      plateState: check.plateState || '',
       rating: check.rating,
       updatedAtMs: nowMs,
       updatedAt: nowIsoStr,
@@ -7225,6 +7268,52 @@ function handleSavePlayerCarBlueprintSite_(data) {
   }
   var res = savePlayerCarBlueprintCore_(vault, user.nickname, data.slot || 'main', data.blueprint, 'SITE', '');
   return jsonResponse(res);
+}
+
+// PLATE EDITOR (plate1): plate-only edit. Merges into the existing car slot
+// row (Plate column + blueprint visual.plate) and touches nothing else:
+// car, rating, source and the 7-day cooldown timestamps stay exactly as-is,
+// so editing a plate neither needs nor resets the car-change cooldown.
+function handleSavePlateSite_(data) {
+  var vault = getVaultSpreadsheet();
+  var user = resolveSession(vault, data.sessionToken || '');
+  if (!user) return jsonResponse({ ok: false, authRequired: true, error: 'Sign in required to edit your plate.' });
+  if (!user.nickname || user.nickname.toLowerCase() === user.email.toLowerCase()) {
+    return jsonResponse({ ok: false, nicknameRequired: true, error: 'Set your pilot nickname first before editing your plate.' });
+  }
+  var slot = String(data.slot || '').trim().toLowerCase() === 'backup' ? 'backup' : 'main';
+  var plateText = normalizePlateText_(data.plateText);
+  if (!PLATE_TEXT_RE_.test(plateText)) {
+    return jsonResponse({ ok: false, error: 'Plate must be 1-10 chars: A-Z, 0-9, space and symbols - _ . \' ! ? # @ & + = : ; ( ) / *' });
+  }
+  var plateStateRaw = String(data.plateState || '').trim().toUpperCase();
+  var plateState = normalizePlateState_(plateStateRaw);
+  if (plateStateRaw && !plateState) return jsonResponse({ ok: false, error: 'Pick a valid US state flag.' });
+
+  var nickKey = String(user.nickname).trim().toLowerCase();
+  var sh = ensurePlayerCarBlueprintsSheet_(vault);
+  var last = sh.getLastRow();
+  var rowNum = -1;
+  if (last >= 2) {
+    var keys = sh.getRange(2, 1, last - 1, 3).getDisplayValues();
+    for (var i = 0; i < keys.length; i++) {
+      if (String(keys[i][0] || '').trim().toLowerCase() === nickKey && String(keys[i][2] || '').trim().toLowerCase() === slot) { rowNum = 2 + i; break; }
+    }
+  }
+  if (rowNum < 0) {
+    return jsonResponse({ ok: false, error: 'Upload your ' + (slot === 'backup' ? 'BACKUP' : 'MAIN') + ' car first, then edit its plate.' });
+  }
+  var bp = null;
+  try { bp = JSON.parse(String(sh.getRange(rowNum, 14).getDisplayValue() || 'null')); } catch (eBp) { bp = null; }
+  if (!bp || typeof bp !== 'object') bp = {};
+  if (!bp.visual || typeof bp.visual !== 'object') bp.visual = {};
+  if (!bp.visual.plate || typeof bp.visual.plate !== 'object') bp.visual.plate = {};
+  bp.visual.plate.text = plateText;
+  if (plateState) bp.visual.plate.stateFlag = plateState; else delete bp.visual.plate.stateFlag;
+  sh.getRange(rowNum, 6).setValue(plateText);
+  sh.getRange(rowNum, 14).setValue(JSON.stringify(bp));
+  clearPlayerCarsCache_();
+  return jsonResponse({ ok: true, slot: slot, entry: { plate: plateText, plateState: plateState } });
 }
 
 function handleDiscordSavePlayerCarBlueprint_(requestData) {
