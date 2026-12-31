@@ -218,15 +218,21 @@ document.write('<script src="../widgets/site-nav.js?v=20261230fkeys1"><\/script>
    original geometry (outer HEADLIGHTGLASS shell, housing, reflector,
    HEADLIGHT emitter surface) was given the same opaque emissive lens
    shader, so the real layered geometry was hidden behind one flat
-   textured surface. This rebuild restores the layers:
-     outer shell group  -> solid physical glass (transmission +
-                           refraction on desktop, fresnel-transparent
-                           on mobile: no transmission pass there)
-     middle groups      -> chrome reflector / dark housing (real
-                           geometry, kept, re-materialled only)
-     deepest group      -> dark emitter back plate (texture, when the
-                           asset has one, becomes emissive detail only,
-                           never a white/red painted surface)
+   textured surface. lampglass1 re-materialled groups by the extreme
+   z of their bbox (outer=glass, middle=dark chrome, deepest=dark
+   plate); on a wrapped lamp that extreme is NOT a layer. Measured
+   on all 29 catalog cars (owner prints 2026-12-31, D250/TT/Acura/
+   Corolla front, SE rear): the real HEADLIGHTGLASS became a black
+   plate on Corolla (housing reaches 15 mm further forward at one
+   point) and reflector/CHROME/HEADLIGHT groups became opaque
+   near-black on 29/29 cars front, covering the interior.
+   lampglass2: EVERY tagged original group becomes solid physical
+   glass (transmission + refraction on desktop, fresnel-transparent
+   on mobile: no transmission pass there). No original surface is
+   ever opaque dark again; the generated interior behind the glass
+   carries reflector/housing/emitter. Lights on also project a
+   volumetric beam + view-dependent flare out of each lamp (front
+   cones, rear red neon cone/flare), additive shader, no new pass.
      generated interior -> housing tub, fluted reflector bowls, twin
                            projectors with visible LED emitters, DRL
                            strip, amber turn segment (front); LED
@@ -396,44 +402,39 @@ function buildMaterials() {
     clearcoat: 0.6, clearcoatRoughness: 0.08, envMapIntensity: 1.9,
   }), 420.0);
   MAT.chromeDark = new THREE.MeshPhysicalMaterial({
-    color: 0x171d24, metalness: 0.85, roughness: 0.42, envMapIntensity: 0.55,
+    color: 0x4a5764, metalness: 0.95, roughness: 0.30, envMapIntensity: 1.3,
   });
   MAT.housing = new THREE.MeshStandardMaterial({
-    color: 0x080a0d, metalness: 0.3, roughness: 0.6, envMapIntensity: 0.35,
+    color: 0x2c3641, metalness: 0.88, roughness: 0.40, envMapIntensity: 1.05,
   });
+  /* projector lens: transparent crystal, emitter visible through it,
+     never an opaque dark cap over the LED */
   MAT.projectorLens = new THREE.MeshPhysicalMaterial({
-    color: 0x141c26, metalness: 0.1, roughness: 0.05,
-    clearcoat: 1.0, clearcoatRoughness: 0.02, envMapIntensity: 2.4,
-    emissive: 0x9fc4ff, emissiveIntensity: 0.12,
+    color: 0xcfe0ee, metalness: 0, roughness: 0.04, transparent: true,
+    opacity: 0.36, depthWrite: false,
+    clearcoat: 1.0, clearcoatRoughness: 0.02, envMapIntensity: 2.6,
+    emissive: 0x9fc4ff, emissiveIntensity: 0.22,
   });
   MAT.emitter = new THREE.MeshStandardMaterial({
-    color: 0x111111, emissive: 0xfff3e0, emissiveIntensity: 3.4, roughness: 0.4,
+    color: 0x111111, emissive: 0xfff3e0, emissiveIntensity: 3.8, roughness: 0.4,
   });
   MAT.drl = new THREE.MeshStandardMaterial({
-    color: 0x111111, emissive: 0xeaf4ff, emissiveIntensity: 2.6, roughness: 0.35,
+    color: 0x111111, emissive: 0xeaf4ff, emissiveIntensity: 3.0, roughness: 0.35,
   });
   MAT.amber = new THREE.MeshPhysicalMaterial({
     color: 0x2a1400, emissive: 0xff7a00, emissiveIntensity: 1.9,
     roughness: 0.18, clearcoat: 1.0, clearcoatRoughness: 0.05, envMapIntensity: 1.4,
   });
   MAT.ledRed = new THREE.MeshStandardMaterial({
-    color: 0x1a0202, emissive: 0xff1408, emissiveIntensity: 2.4, roughness: 0.3,
+    color: 0x1a0202, emissive: 0xff1a10, emissiveIntensity: 3.4, roughness: 0.3,
   });
   MAT.ledRedDim = new THREE.MeshPhysicalMaterial({
-    color: 0x30060a, emissive: 0xc40d12, emissiveIntensity: 1.15,
+    color: 0x30060a, emissive: 0xe81218, emissiveIntensity: 2.0,
     roughness: 0.16, clearcoat: 1.0, clearcoatRoughness: 0.04, envMapIntensity: 1.5,
   });
   MAT.crystal = new THREE.MeshPhysicalMaterial({
     color: 0xdfe8ee, emissive: 0xf4f8ff, emissiveIntensity: 0.9,
     roughness: 0.08, clearcoat: 1.0, clearcoatRoughness: 0.03, envMapIntensity: 2.0,
-  });
-  MAT.plateFront = new THREE.MeshStandardMaterial({
-    color: 0x11161c, metalness: 0.65, roughness: 0.42, envMapIntensity: 0.9,
-    emissive: 0xffffff, emissiveIntensity: 0.0,
-  });
-  MAT.plateRear = new THREE.MeshStandardMaterial({
-    color: 0x160608, metalness: 0.5, roughness: 0.45, envMapIntensity: 0.8,
-    emissive: 0xffffff, emissiveIntensity: 0.0,
   });
   return MAT;
 }
@@ -455,14 +456,20 @@ function syncLights() {
   lightsOn = on;
   const M = buildMaterials();
   const k = on > 0.5 ? 1 : 0;
-  M.emitter.emissiveIntensity = k ? 3.4 : 0.03;
-  M.drl.emissiveIntensity = k ? 2.6 : 0.02;
+  M.emitter.emissiveIntensity = k ? 3.8 : 0.03;
+  M.drl.emissiveIntensity = k ? 3.0 : 0.02;
   M.amber.emissiveIntensity = k ? 1.9 : 0.05;
-  M.ledRed.emissiveIntensity = k ? 2.4 : 0.04;
-  M.ledRedDim.emissiveIntensity = k ? 1.15 : 0.03;
+  M.ledRed.emissiveIntensity = k ? 3.4 : 0.04;
+  M.ledRedDim.emissiveIntensity = k ? 2.0 : 0.03;
   M.crystal.emissiveIntensity = k ? 0.9 : 0.02;
-  M.projectorLens.emissiveIntensity = k ? 0.12 : 0.0;
+  M.projectorLens.emissiveIntensity = k ? 0.22 : 0.0;
   if (baseColor && baseColor.isColor) M.emitter.emissive.copy(baseColor).lerp(new THREE.Color(0xfff3e0), 0.55);
+  for (const b of beamMaterials()) {
+    b.uniforms.uOn.value = k;
+    if (baseColor && baseColor.isColor && b.userData.front) {
+      b.uniforms.uColor.value.copy(baseColor).lerp(new THREE.Color(0xffffff), 0.45);
+    }
+  }
 }
 
 /* ---------- geometry helpers ---------- */
@@ -514,6 +521,117 @@ function place(geo, x, y, z, sx, sy, sz, rz) {
     new THREE.Vector3(sx == null ? 1 : sx, sy == null ? 1 : sy, sz == null ? 1 : sz));
   geo.applyMatrix4(m);
   return geo;
+}
+
+
+/* ---------- volumetric beam + flare (lights on, view-dependent) ----------
+   Additive shader cones projecting out of the lamp (+z local) and
+   billboard flares at the emitters. Intensity depends on the angle
+   between the camera and the lamp axis (modelMatrix), computed in
+   the shader: looking into the lamp = flare, side-on = soft cone.
+   No new render pass, depthWrite off, synced with LIGHTS on/off. */
+const BEAM = {};
+function beamMaterial(front, length, intensity) {
+  const key = front ? 'front' : 'rear';
+  if (BEAM[key]) return BEAM[key];
+  const mat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, depthTest: true,
+    blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    uniforms: {
+      uColor: { value: new THREE.Color(front ? 0xdceeff : 0xff2018) },
+      uOn: { value: lightsOn }, uLength: { value: length },
+      uIntensity: { value: intensity * (MOBILE ? 0.75 : 1.0) },
+    },
+    vertexShader: `
+      varying vec3 vWorld; varying vec3 vNormalW; varying vec3 vAxisW;
+      varying float vAxial;
+      uniform float uLength;
+      void main() {
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorld = wp.xyz;
+        vNormalW = normalize(mat3(modelMatrix) * normal);
+        vAxisW = normalize(mat3(modelMatrix) * vec3(0.0, 0.0, 1.0));
+        vAxial = clamp(position.z / uLength, 0.0, 1.0);
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }`,
+    fragmentShader: `
+      varying vec3 vWorld; varying vec3 vNormalW; varying vec3 vAxisW;
+      varying float vAxial;
+      uniform vec3 uColor; uniform float uOn; uniform float uIntensity;
+      void main() {
+        vec3 viewDir = normalize(cameraPosition - vWorld);
+        float align = pow(max(dot(viewDir, normalize(vAxisW)), 0.0), 2.0);
+        float edge = pow(abs(dot(normalize(vNormalW), viewDir)), 1.3);
+        float axial = pow(1.0 - vAxial, 1.55);
+        float a = uOn * uIntensity * axial * (0.22 + 0.78 * edge)
+                * (0.50 + 1.05 * align);
+        gl_FragColor = vec4(uColor, a);
+      }`,
+  });
+  mat.userData.front = front;
+  BEAM[key] = mat;
+  return mat;
+}
+function flareMaterial(front) {
+  const key = front ? 'flareFront' : 'flareRear';
+  if (BEAM[key]) return BEAM[key];
+  const mat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, depthTest: true,
+    blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    uniforms: {
+      uColor: { value: new THREE.Color(front ? 0xe8f4ff : 0xff2a1e) },
+      uOn: { value: lightsOn },
+      uIntensity: { value: (front ? 0.85 : 1.05) * (MOBILE ? 0.75 : 1.0) },
+    },
+    vertexShader: `
+      varying vec2 vUv; varying vec3 vAxisW; varying vec3 vCentre;
+      void main() {
+        vUv = uv;
+        vec4 centre = modelMatrix * vec4(0.0, 0.0, 0.0, 1.0);
+        vCentre = centre.xyz;
+        vAxisW = normalize(mat3(modelMatrix) * vec3(0.0, 0.0, 1.0));
+        vec3 right = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]);
+        vec3 up = vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1]);
+        float scale = length(vec3(modelMatrix[0][0], modelMatrix[1][0], modelMatrix[2][0]));
+        vec3 wp = centre.xyz + (right * position.x + up * position.y) * scale;
+        gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
+      }`,
+    fragmentShader: `
+      varying vec2 vUv; varying vec3 vAxisW; varying vec3 vCentre;
+      uniform vec3 uColor; uniform float uOn; uniform float uIntensity;
+      void main() {
+        vec3 viewDir = normalize(cameraPosition - vCentre);
+        float align = pow(max(dot(viewDir, normalize(vAxisW)), 0.0), 3.0);
+        vec2 d = vUv - 0.5;
+        float core = pow(max(1.0 - length(d) * 2.0, 0.0), 2.4);
+        float streak = exp(-abs(d.y) * 22.0)
+                     * pow(max(1.0 - abs(d.x) * 2.0, 0.0), 2.0);
+        float a = uOn * uIntensity * (core * (0.18 + 0.82 * align)
+                + streak * 0.55 * align);
+        gl_FragColor = vec4(uColor, a);
+      }`,
+  });
+  mat.userData.front = front;
+  BEAM[key] = mat;
+  return mat;
+}
+function beamMaterials() { return Object.values(BEAM); }
+function beamCone(front, r0, r1, length) {
+  const g = new THREE.CylinderGeometry(r1, r0, length, 24, 1, true);
+  g.rotateX(Math.PI / 2); /* axis y -> +z, wide end outward */
+  g.translate(0, 0, length / 2);
+  const mesh = new THREE.Mesh(g, beamMaterial(front, length, front ? 0.34 : 0.42));
+  mesh.name = 'wotan-lamp-beam';
+  mesh.renderOrder = 30;
+  mesh.frustumCulled = false;
+  return mesh;
+}
+function flareQuad(front, size) {
+  const mesh = new THREE.Mesh(new THREE.PlaneGeometry(size, size), flareMaterial(front));
+  mesh.name = 'wotan-lamp-beam';
+  mesh.renderOrder = 31;
+  mesh.frustumCulled = false;
+  return mesh;
 }
 
 /* ---------- generated interior, fitted to one lamp cell ----------
@@ -596,6 +714,30 @@ function buildInterior(mode, w, h, outerSignX) {
 
   const group = new THREE.Group();
   group.name = 'wotan-lamp-interior';
+  /* projected light: volumetric cone(s) + flare(s), view-dependent */
+  if (mode === 2) {
+    const rB = Math.min(h * 0.30, w * 0.15);
+    const cone = beamCone(false, w * 0.30, w * 0.62, 0.85);
+    cone.position.set(0, -h * 0.02, -0.005);
+    group.add(cone);
+    for (const sx of [-1, 1]) {
+      const fl = flareQuad(false, rB * 3.4);
+      fl.position.set(sx * w * 0.22, -h * 0.02, 0.012);
+      group.add(fl);
+    }
+  } else {
+    const rB = Math.min(h * 0.36, w * 0.175);
+    for (const u of [{ x: -outerSignX * w * 0.16, r: rB },
+                     { x: outerSignX * w * 0.15, r: rB * 0.82 }]) {
+      const cone = beamCone(true, u.r * 0.85, 0.30, 1.15);
+      cone.position.set(u.x, -h * 0.04, -0.005);
+      cone.rotation.x = 0.055; /* beam tips slightly down */
+      group.add(cone);
+      const fl = flareQuad(true, u.r * 3.0);
+      fl.position.set(u.x, -h * 0.04, 0.012);
+      group.add(fl);
+    }
+  }
   for (const [mat, geos] of buckets) {
     const flat = geos.some(g => !g.index)
       ? geos.map(g => g.index ? g.toNonIndexed() : g) : geos;
@@ -664,22 +806,13 @@ function rebuildMesh(mesh) {
       }
     });
     if (tagged.length) {
-      const maxOut = Math.max(...tagged.map(t => t.out));
-      const minOut = Math.min(...tagged.map(t => t.out));
+      /* lampglass2: every tagged original group is glass. Role by
+         bbox extreme painted real glass/reflector/emitter groups
+         opaque near-black on wrapped lamps (29/29 cars measured);
+         the generated interior is the reflector/housing/emitter. */
       const newMats = mats.slice();
       for (const t of tagged) {
-        const g = groups[t.gi];
-        if (t.out >= maxOut - 0.008) {
-          newMats[g.materialIndex] = rear ? M.glassRear : M.glassFront;
-        } else if (t.out <= minOut + 0.008 && tagged.length > 2) {
-          const plate = (rear ? M.plateRear : M.plateFront).clone();
-          const srcMap = t.mat.userData.wotanLamp.map;
-          if (srcMap) { plate.emissiveMap = srcMap; plate.emissiveIntensity = 0.55; }
-          if (envTex) plate.envMap = envTex;
-          newMats[g.materialIndex] = plate;
-        } else {
-          newMats[g.materialIndex] = t.mat.userData.wotanLamp.reflector ? M.chrome : M.chromeDark;
-        }
+        newMats[groups[t.gi].materialIndex] = rear ? M.glassRear : M.glassFront;
       }
       mesh.material = newMats;
     }
@@ -739,9 +872,9 @@ function rebuildMesh(mesh) {
     const h = Math.max(ls.y, 0.06);
     const cx = (cell.minX + cell.maxX) / 2;
     const outerSign = cx >= 0 ? 1 : -1;
-    const interior = buildInterior(mode === 3 ? 1 : mode, w * 0.82, h * 0.84,
+    const interior = buildInterior(mode === 3 ? 1 : mode, w * 0.88, h * 0.88,
       s > 0 ? outerSign : -outerSign);
-    interior.position.set(cx, lc.y, s * planeOut - s * 0.012);
+    interior.position.set(cx, lc.y, s * planeOut - s * 0.008);
     if (s < 0) interior.rotation.y = Math.PI;
     mesh.add(interior);
   }
@@ -795,4 +928,4 @@ window.__wotanLamp = {
   stats: () => ({ tagged: taggedCount, lightsOn, frame, lastTagged, env: !!envTex }),
   rebuildMesh, buildInterior, buildMaterials,
 };
-</script><script type="module" src="core.min.js?v=20261230lampglass1"></script></body></html>
+</script><script type="module" src="core.min.js?v=20261231lampglass2"></script></body></html>

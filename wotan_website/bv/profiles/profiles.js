@@ -12,7 +12,7 @@
   var TRACKER_RAW_BASE = 'https://raw.githubusercontent.com/wotanrace/wotan_race/main/RACE_TRACKER';
   var POPUP_SRC = '/bayview_live/player-profile.js?v=20261231streak1';
   var FX_SRC = '/widgets/new-year-fx.js?v=20261231streak1';
-  var RESOLVER_SRC = '/bayview_live/car-records-3d-resolver.js?v=20261230lampglass1';
+  var RESOLVER_SRC = '/bayview_live/car-records-3d-resolver.js?v=20261231lampglass2';
   var deepTab = ''; /* ?tab=garage deep link (COLLECTED -> collector garage) */
   var MIN_CHARS = 2;
   var MAX_RESULTS = 30;
