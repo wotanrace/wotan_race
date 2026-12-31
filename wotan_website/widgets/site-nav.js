@@ -571,8 +571,13 @@
     style.textContent = `
       .wotan-profpop-overlay{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.78);backdrop-filter:blur(6px)}
       .wotan-profpop-overlay[hidden]{display:none!important}
-      .wotan-profpop-frame{box-sizing:border-box;position:relative;width:min(1400px,96vw);max-width:1400px;height:min(850px,92vh);max-height:min(850px,92vh);border:1px solid #383b46;border-radius:14px;background:#111217;box-shadow:0 24px 80px rgba(0,0,0,.7);overflow:hidden}
-      .wotan-profpop-frame iframe{display:block;width:100%;height:100%;border:0;background:#111217}
+      .wotan-profpop-frame{box-sizing:border-box;position:relative;width:min(1400px,96vw);max-width:1400px;height:min(850px,92vh);max-height:min(850px,92vh);border:1px solid #383b46;border-radius:14px;background:linear-gradient(90deg,#111217 calc(100% - 25px),#0b0d12);box-shadow:0 24px 80px rgba(0,0,0,.7),inset -1px 0 0 rgba(57,255,20,.14);overflow:hidden;padding-right:25px}
+      .wotan-profpop-frame iframe{display:block;width:100%;height:100%;border:0;background:#111217;border-radius:13px 0 0 13px}
+      .wotan-profpop-overlay{scrollbar-width:thin;scrollbar-color:#c4001d #0b0d12}
+      .wotan-profpop-overlay::-webkit-scrollbar{width:10px;height:10px}
+      .wotan-profpop-overlay::-webkit-scrollbar-track{background:#0b0d12;border-radius:99px;margin:14px 0}
+      .wotan-profpop-overlay::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#ff1a2e,#7a0010 60%,#1d5c10);border-radius:99px;border:2px solid #0b0d12}
+      .wotan-profpop-overlay::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#39ff14,#0f7a1e);box-shadow:0 0 12px rgba(57,255,20,.8)}
       .wotan-profpop-close{position:absolute;top:10px;right:10px;z-index:2;width:40px;height:40px;border:1px solid rgba(255,255,255,.28);border-radius:10px;background:rgba(10,12,16,.88);color:#fff;font-size:22px;line-height:1;cursor:pointer}
       .wotan-profpop-close:hover{border-color:#39ff14;color:#39ff14}
       @media(max-width:640px){.wotan-profpop-overlay{padding:7px}.wotan-profpop-frame{width:100%;max-width:100%;height:min(850px,95vh);max-height:95vh}}
@@ -608,7 +613,13 @@
         // Clean frame: hide the duplicated site nav inside the popup only.
         // All profile content/tabs stay.
         const st = doc.createElement('style');
-        st.textContent = '.top-nav,#wotanGlobalFixedNav,.wotan-nav-spacer{display:none!important}';
+        st.textContent = '.top-nav,#wotanGlobalFixedNav,.wotan-nav-spacer{display:none!important}' +
+          'html{scrollbar-width:thin;scrollbar-color:#c4001d #0b0d12}' +
+          '::-webkit-scrollbar{width:10px;height:10px}' +
+          '::-webkit-scrollbar-track{background:linear-gradient(180deg,#0b0d12,#14161d 50%,#0b0d12);border-radius:99px;margin:14px 0;box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}' +
+          '::-webkit-scrollbar-thumb{background:linear-gradient(180deg,#ff1a2e,#8f0014 55%,#14540c 115%);border-radius:99px;border:2px solid #0b0d12;box-shadow:0 0 8px rgba(225,6,0,.55)}' +
+          '::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#39ff14,#0f7a1e 70%,#ff1a2e 130%);box-shadow:0 0 14px rgba(57,255,20,.85)}' +
+          '::-webkit-scrollbar-corner{background:#0b0d12}';
         (doc.head || doc.documentElement).appendChild(st);
         doc.addEventListener('click', event => {
           const a = event.target && event.target.closest ? event.target.closest('a[href]') : null;
@@ -1062,6 +1073,9 @@
     }
   }
 
+  // profpop3: bind the PROFILE interceptor at script eval, not only on
+  // DOMContentLoaded, so an early dot click can never navigate away.
+  try { profPopInit(); } catch (_) {}
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', initNavHooks);
   else initNavHooks();
 
