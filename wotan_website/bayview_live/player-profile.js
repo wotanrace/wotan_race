@@ -798,6 +798,36 @@
     }
     return req.then(m => Object.assign({}, out, m));
   }
+  // [new-year-guard-pure:start]
+  // Last-good union for achievement definitions: a partial/seeded payload
+  // (same def count but emptied roster, or a missing def) must never make
+  // a displayed badge disappear. Incoming fields win per def, players are
+  // unioned per def (incoming per-player override wins), defs only in the
+  // previous payload are retained. Intentional removals therefore do not
+  // propagate through this path - that is the owner's last-good rule.
+  function mergeAchievementDefinitions(prevDefs, nextDefs) {
+    const prev = Array.isArray(prevDefs) ? prevDefs : [];
+    const next = Array.isArray(nextDefs) ? nextDefs : [];
+    if (!prev.length) return next.slice();
+    if (!next.length) return prev.slice();
+    const byId = new Map();
+    prev.forEach(def => {
+      if (!def || !def.id) return;
+      byId.set(String(def.id).toLowerCase(), Object.assign({}, def, {
+        players: Object.assign({}, (def.players && typeof def.players === 'object') ? def.players : {}),
+      }));
+    });
+    next.forEach(def => {
+      if (!def || !def.id) return;
+      const id = String(def.id).toLowerCase();
+      const old = byId.get(id);
+      const players = Object.assign({}, old ? old.players : {},
+        (def.players && typeof def.players === 'object') ? def.players : {});
+      byId.set(id, Object.assign({}, old || {}, def, { players }));
+    });
+    return Array.from(byId.values());
+  }
+  // [new-year-guard-pure:end]
   function loadAchievements(forceFresh) {
     if (achievementsData && !forceFresh && (Date.now() - (achievementsData._loadedAt || 0)) < 60000) {
       return Promise.resolve(achievementsData);
@@ -814,10 +844,9 @@
     const baseFetch = fetchLive.then(live => {
       if (live && live.ok && live.seeded && Array.isArray(live.definitions)) {
         const now = Date.now();
-        if (!achievementsData || live.definitions.length >= (achievementsData.definitions || []).length) {
-          achievementsData = { definitions: live.definitions, seeded: true, updatedAt: live.updatedAt || '', _loadedAt: now };
-          writeJsonCache(ACH_CACHE_KEY, { at: now, seeded: true, updatedAt: live.updatedAt || '', definitions: live.definitions });
-        } else if (achievementsData) achievementsData._loadedAt = now;
+        const mergedLive = mergeAchievementDefinitions(achievementsData && achievementsData.definitions, live.definitions);
+        achievementsData = { definitions: mergedLive, seeded: true, updatedAt: live.updatedAt || '', _loadedAt: now };
+        writeJsonCache(ACH_CACHE_KEY, { at: now, seeded: true, updatedAt: live.updatedAt || '', definitions: mergedLive });
         return achievementsData;
       }
       return fetch(fallbackUrl, { cache: forceFresh ? 'no-store' : 'default' })
@@ -825,10 +854,9 @@
         .then(d => {
           if (d && Array.isArray(d.definitions)) {
             const now = Date.now();
-            if (!achievementsData || d.definitions.length >= (achievementsData.definitions || []).length) {
-              achievementsData = { definitions: d.definitions, seeded: false, updatedAt: d.updatedAt || '', _loadedAt: now };
-              writeJsonCache(ACH_CACHE_KEY, { at: now, seeded: false, updatedAt: d.updatedAt || '', definitions: d.definitions });
-            } else if (achievementsData) achievementsData._loadedAt = now;
+            const mergedStatic = mergeAchievementDefinitions(achievementsData && achievementsData.definitions, d.definitions);
+            achievementsData = { definitions: mergedStatic, seeded: false, updatedAt: d.updatedAt || '', _loadedAt: now };
+            writeJsonCache(ACH_CACHE_KEY, { at: now, seeded: false, updatedAt: d.updatedAt || '', definitions: mergedStatic });
             return achievementsData;
           }
           return achievementsData || { definitions: [], _loadedAt: Date.now() };
@@ -1411,7 +1439,7 @@
   const NEW_ERA_PRESENCE_END_MS = Date.UTC(2027, 0, 2, 12, 0, 0);
   const NEW_ERA_WIN_START_MS = Date.UTC(2027, 0, 1, 3, 0, 0);
   function newEraRaceMs(race) {
-    const v = race && (race.finishedAt != null ? race.finishedAt : race.updatedAt);
+    const v = race && race.finishedAt; // fixtures: only finishedAt decides, never updatedAt
     const n = Number(v);
     if (Number.isFinite(n) && n > 1000000000000) return n;
     const parsed = Date.parse(v || '');
@@ -1436,10 +1464,38 @@
     }
     return false;
   }
+  // Last day of 2026 pair (owner order 2026-12-30, fixtures INTEGRATION):
+  // presence mirrors xmas_2026 all-time-zones Dec 31 =
+  // 2026-12-30T10:00Z .. 2027-01-01T12:00Z; win mirrors xmas_winner
+  // America/Sao_Paulo Dec 31 = 2026-12-31T03:00Z .. 2027-01-01T03:00Z.
+  // Only finishedAt decides (never updatedAt). Roster stays permanent.
+  const LAST_2026_START_MS = Date.UTC(2026, 11, 30, 10, 0, 0);
+  const LAST_2026_END_MS = Date.UTC(2027, 0, 1, 12, 0, 0);
+  const FINAL_WINNER_2026_START_MS = Date.UTC(2026, 11, 31, 3, 0, 0);
+  const FINAL_WINNER_2026_END_MS = Date.UTC(2027, 0, 1, 3, 0, 0);
+  function raceIsWin(r, key) {
+    if (!r) return false;
+    if (typeof r.winner === 'boolean') return r.winner;
+    const pos = String(r.pos != null && r.pos !== '' ? r.pos : (r.position != null ? r.position : '')).trim();
+    if (pos === '1') return true;
+    return Boolean(key) && String(r.winner || '').trim().toLowerCase() === key;
+  }
+  function last2026AchievementHit(id, races, key) {
+    const list = Array.isArray(races) ? races : [];
+    if (id === 'last_ride_2026') {
+      return list.some(r => { const at = newEraRaceMs(r); return at >= LAST_2026_START_MS && at < LAST_2026_END_MS; });
+    }
+    if (id === 'final_winner_2026') {
+      return list.some(r => { const at = newEraRaceMs(r); return at >= FINAL_WINNER_2026_START_MS && at < FINAL_WINNER_2026_END_MS && raceIsWin(r, key); });
+    }
+    return false;
+  }
   // [new-era-2027-pure:end]
   const BUILTIN_NEW_ERA_ACHIEVEMENTS = [
-    { id: 'new_era_racer', title: 'NEW ERA RACER', subtitle: 'NEW ERA 2027 // 31 DEC - 01 JAN LOOP', badgeLabel: 'NEW ERA 2027', metricLabel: 'EDITION', metricValue: 'UNIQUE 2027', footer: 'WOTAN RACE', order: 5, style: 'custom', color: '#050a0c', accent: '#fde047', frameColor: '#10b981', icon: 'star', image: '/assets/achievements/new_era_racer.svg?v=20261230newera1', enabled: true, logicNote: 'Exclusive New Era 2027 badge for every driver who raced the Bayview loop on Dec 31 2026 - Jan 1 2027 (all time zones: UTC+14 through UTC-12).', players: {} },
-    { id: 'battle_world_conqueror', title: 'BATTLE WORLD CONQUEROR', subtitle: 'NEW ERA 2027 // FIRST WIN OF THE ERA', badgeLabel: 'FROM 01 JAN 2027', metricLabel: 'NEW ERA WINS', metricValue: 'ERA CONQUEROR', footer: 'WOTAN RACE', order: 6, style: 'custom', color: '#050a0c', accent: '#fde047', frameColor: '#d4af37', icon: 'trophy', image: '/assets/achievements/battle_world_conqueror.svg?v=20261230newera1', enabled: true, logicNote: 'Awarded to every driver who wins at least one Bayview race in the New Era, from Jan 1 2027 (America/Sao_Paulo).', players: {} }
+    { id: 'new_era_racer', title: 'NEW ERA RACER', subtitle: 'NEW ERA 2027 // 31 DEC - 01 JAN LOOP', badgeLabel: 'NEW ERA 2027', metricLabel: 'EDITION', metricValue: 'UNIQUE 2027', footer: 'WOTAN RACE', order: 5, style: 'custom', color: '#050a0c', accent: '#fde047', frameColor: '#10b981', icon: 'star', image: '/assets/achievements/new_era_racer.svg?v=20261231newyear2', enabled: true, logicNote: 'Exclusive New Era 2027 badge for every driver who raced the Bayview loop on Dec 31 2026 - Jan 1 2027 (all time zones: UTC+14 through UTC-12).', players: {} },
+    { id: 'battle_world_conqueror', title: 'BATTLE WORLD CONQUEROR', subtitle: 'NEW ERA 2027 // FIRST WIN OF THE ERA', badgeLabel: 'FROM 01 JAN 2027', metricLabel: 'NEW ERA WINS', metricValue: 'ERA CONQUEROR', footer: 'WOTAN RACE', order: 6, style: 'custom', color: '#050a0c', accent: '#fde047', frameColor: '#d4af37', icon: 'trophy', image: '/assets/achievements/battle_world_conqueror.svg?v=20261231newyear2', enabled: true, logicNote: 'Awarded to every driver who wins at least one Bayview race in the New Era, from Jan 1 2027 (America/Sao_Paulo).', players: {} },
+    { id: 'last_ride_2026', title: 'LAST RIDE OF 2026', subtitle: 'LAST DAY OF 2026 // 31 DEC LOOP', badgeLabel: '31 DEC 2026', metricLabel: 'EDITION', metricValue: 'UNIQUE 2026', footer: 'WOTAN RACE', order: 7, style: 'custom', color: '#050a0c', accent: '#fde047', frameColor: '#10b981', icon: 'star', image: '/assets/achievements/last_ride_2026.svg?v=20261231newyear2', enabled: true, logicNote: 'Exclusive badge for every driver who raced the Bayview loop on the last day of 2026, Dec 31 2026 (all time zones: UTC+14 through UTC-12).', players: {} },
+    { id: 'final_winner_2026', title: 'FINAL WINNER OF 2026', subtitle: 'LAST DAY OF 2026 // 31 DEC WINNER', badgeLabel: '31 DEC 2026', metricLabel: 'FINAL WINS', metricValue: 'FINAL WINNER', footer: 'WOTAN RACE', order: 7.5, style: 'custom', color: '#050a0c', accent: '#fde047', frameColor: '#d4af37', icon: 'trophy', image: '/assets/achievements/final_winner_2026.svg?v=20261231newyear2', enabled: true, logicNote: 'Awarded to every driver who won at least one Bayview race on the last day of 2026, Dec 31 2026 (America/Sao_Paulo).', players: {} }
   ];
   const WIN_MILESTONE_MAP = Object.fromEntries(BUILTIN_WIN_MILESTONES.map(m => [m.id, m.minWins]));
   const WIN_MILESTONE_STAGE_MAP = Object.fromEntries(BUILTIN_WIN_MILESTONES.map((m, idx) => [m.id, idx + 1]));
@@ -1504,7 +1560,7 @@
     const bStatsMap = window.__wotanModeBattleStats || {};
     const dStatsMap = window.__wotanModeDeadStats || {};
     const newEraRaces = (profileRecords && String(profileRecords.nickname || '').trim().toLowerCase() === key
-      && defs.some(d => { const i = String(d.id || '').toLowerCase(); return i === 'new_era_racer' || i === 'battle_world_conqueror'; }))
+      && defs.some(d => { const i = String(d.id || '').toLowerCase(); return i === 'new_era_racer' || i === 'battle_world_conqueror' || i === 'last_ride_2026' || i === 'final_winner_2026'; }))
       ? getRaceList(name) : [];
     const unlocked = defs.filter(def => {
       const idLow = String(def.id || '').toLowerCase();
@@ -1512,8 +1568,10 @@
       const minWins = WIN_MILESTONE_MAP[idLow] || 0;
       const modeHit = Boolean(window.WotanSiteNav && window.WotanSiteNav.matchModeBadge && window.WotanSiteNav.matchModeBadge(idLow, bStatsMap[key], dStatsMap[key]));
       const bountyHit = idLow === 'milionario' && driverWins >= 500;
-      const newEraHit = (idLow === 'new_era_racer' || idLow === 'battle_world_conqueror')
-        && newEraAchievementHit(idLow, newEraRaces, key);
+      const newEraHit = ((idLow === 'new_era_racer' || idLow === 'battle_world_conqueror')
+        && newEraAchievementHit(idLow, newEraRaces, key))
+        || ((idLow === 'last_ride_2026' || idLow === 'final_winner_2026')
+        && last2026AchievementHit(idLow, newEraRaces, key));
       if (idLow === 'damned-soul' || idLow === 'damned_soul') return false; /* derived from harvest only */
       return Boolean(hasPlayer || modeHit || bountyHit || newEraHit || (minWins > 0 && driverWins >= minWins));
     });
@@ -1619,6 +1677,21 @@
   }
   function openAchCard3d(b, fallbackName, sourceCard) {
     if (!b) return;
+    // [new-year-fx-hook] Integration point for the fireworks/eye modules
+    // (agents 3/4/5): a module loaded before this file (or any time before
+    // the click) registers window.WotanNewYearFx.play({ badge, year,
+    // fallbackName, sourceCard, onClose }) and returns true when it takes
+    // over the presentation (2026: fireworks; 2027: 6s fireworks + happy
+    // audio, explosion at 7s into the all-seeing eye + sinister music,
+    // then it removes its own overlay, calls onClose() and the profile
+    // ACHIEVEMENTS tab is back in view). Until a module registers, these
+    // four badges open the normal drag-to-turn 3D card below.
+    const newYearFxYear = { last_ride_2026: 2026, final_winner_2026: 2026, new_era_racer: 2027, battle_world_conqueror: 2027 }[String(b.id || '').toLowerCase()];
+    if (newYearFxYear && window.WotanNewYearFx && typeof window.WotanNewYearFx.play === 'function') {
+      try {
+        if (window.WotanNewYearFx.play({ badge: b, year: newYearFxYear, fallbackName, sourceCard, onClose: () => {} })) return;
+      } catch (_) { /* fall through to the 3D card */ }
+    }
     document.getElementById('bvAchCard3dModal')?.remove();
     const overlay = document.createElement('div');
     overlay.id = 'bvAchCard3dModal';
@@ -3385,6 +3458,7 @@
       </section><section class="bv-profile-right-column">${spotifySection}${profileRaceFrame(name, races, bestTime, null)}</section></div>`;
   }
   function renderAchievementsTabHtml(name) {
+    try { if (window.WotanNewYearFx) window.WotanNewYearFx.preload(); } catch (_) {}
     const rankingList = provider && provider.getData().ranking || [];
     const ranking = rankingList.find(row => String(row.winner || '').trim().toLowerCase() === name.trim().toLowerCase());
     const wins = Number(profileRecords && profileRecords.wins != null ? profileRecords.wins : (ranking && ranking.wins || 0));

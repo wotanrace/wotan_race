@@ -21,8 +21,10 @@
     { id: 'wins_999', minWins: 999, title: '999 WINS', subtitle: 'CRIMSON CARBON MAX // 999+ BAYVIEW WINS',badgeLabel: '999+ WINS', metricLabel: 'EVOLUTION', metricValue: 'MAX // VI',    footer: 'WOTAN RACE', order: 14, style: 'carbon-5', color: '#2b070c', accent: '#ff2b3d', frameColor: '#1b1f28', icon: 'crown',  enabled: true, logicNote: 'Final evolution of the Win Milestone card at 999+ wins.', players: {} }
   ];
   const BUILTIN_NEW_ERA = [
-    { id: 'new_era_racer', title: 'NEW ERA RACER', subtitle: 'NEW ERA 2027 // 31 DEC - 01 JAN LOOP', badgeLabel: 'NEW ERA 2027', metricLabel: 'EDITION', metricValue: 'UNIQUE 2027', footer: 'WOTAN RACE', order: 5, style: 'custom', color: '#050a0c', accent: '#fde047', frameColor: '#10b981', icon: 'star', image: '../assets/achievements/new_era_racer.svg?v=20261230newera1', enabled: true, logicNote: 'Exclusive New Era 2027 badge for every driver who raced the Bayview loop on Dec 31 2026 - Jan 1 2027 (all time zones: UTC+14 through UTC-12).', players: {} },
-    { id: 'battle_world_conqueror', title: 'BATTLE WORLD CONQUEROR', subtitle: 'NEW ERA 2027 // FIRST WIN OF THE ERA', badgeLabel: 'FROM 01 JAN 2027', metricLabel: 'NEW ERA WINS', metricValue: 'ERA CONQUEROR', footer: 'WOTAN RACE', order: 6, style: 'custom', color: '#050a0c', accent: '#fde047', frameColor: '#d4af37', icon: 'trophy', image: '../assets/achievements/battle_world_conqueror.svg?v=20261230newera1', enabled: true, logicNote: 'Awarded to every driver who wins at least one Bayview race in the New Era, from Jan 1 2027 (America/Sao_Paulo).', players: {} }
+    { id: 'new_era_racer', title: 'NEW ERA RACER', subtitle: 'NEW ERA 2027 // 31 DEC - 01 JAN LOOP', badgeLabel: 'NEW ERA 2027', metricLabel: 'EDITION', metricValue: 'UNIQUE 2027', footer: 'WOTAN RACE', order: 5, style: 'custom', color: '#050a0c', accent: '#fde047', frameColor: '#10b981', icon: 'star', image: '../assets/achievements/new_era_racer.svg?v=20261231newyear2', enabled: true, logicNote: 'Exclusive New Era 2027 badge for every driver who raced the Bayview loop on Dec 31 2026 - Jan 1 2027 (all time zones: UTC+14 through UTC-12).', players: {} },
+    { id: 'battle_world_conqueror', title: 'BATTLE WORLD CONQUEROR', subtitle: 'NEW ERA 2027 // FIRST WIN OF THE ERA', badgeLabel: 'FROM 01 JAN 2027', metricLabel: 'NEW ERA WINS', metricValue: 'ERA CONQUEROR', footer: 'WOTAN RACE', order: 6, style: 'custom', color: '#050a0c', accent: '#fde047', frameColor: '#d4af37', icon: 'trophy', image: '../assets/achievements/battle_world_conqueror.svg?v=20261231newyear2', enabled: true, logicNote: 'Awarded to every driver who wins at least one Bayview race in the New Era, from Jan 1 2027 (America/Sao_Paulo).', players: {} },
+    { id: 'last_ride_2026', title: 'LAST RIDE OF 2026', subtitle: 'LAST DAY OF 2026 // 31 DEC LOOP', badgeLabel: '31 DEC 2026', metricLabel: 'EDITION', metricValue: 'UNIQUE 2026', footer: 'WOTAN RACE', order: 7, style: 'custom', color: '#050a0c', accent: '#fde047', frameColor: '#10b981', icon: 'star', image: '../assets/achievements/last_ride_2026.svg?v=20261231newyear2', enabled: true, logicNote: 'Exclusive badge for every driver who raced the Bayview loop on the last day of 2026, Dec 31 2026 (all time zones: UTC+14 through UTC-12).', players: {} },
+    { id: 'final_winner_2026', title: 'FINAL WINNER OF 2026', subtitle: 'LAST DAY OF 2026 // 31 DEC WINNER', badgeLabel: '31 DEC 2026', metricLabel: 'FINAL WINS', metricValue: 'FINAL WINNER', footer: 'WOTAN RACE', order: 7.5, style: 'custom', color: '#050a0c', accent: '#fde047', frameColor: '#d4af37', icon: 'trophy', image: '../assets/achievements/final_winner_2026.svg?v=20261231newyear2', enabled: true, logicNote: 'Awarded to every driver who won at least one Bayview race on the last day of 2026, Dec 31 2026 (America/Sao_Paulo).', players: {} }
   ];
   const MILESTONE_BY_ID = Object.fromEntries(BUILTIN_MILESTONES.map(m => [m.id, m.minWins]));
 
@@ -49,6 +51,33 @@
     return '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6l20 8v16c0 14-8.6 23.8-20 28C20.6 53.8 12 44 12 30V14l20-8z" fill="currentColor" opacity="0.92"/><path d="M32 16l5 10 11 1.6-8 7.8 1.9 11L32 41.2 22.1 46.4 24 35.4l-8-7.8L27 26l5-10z" fill="#0b0d12" opacity="0.55"/></svg>';
   }
 
+  // [new-year-guard-pure:start]
+  // Last-good union (same rule as player-profile.js): a seeded payload
+  // with an emptied roster or a missing def never removes a badge/holder
+  // already shown. Incoming fields win per def; players are unioned.
+  function mergeAchievementDefinitions(prevDefs, nextDefs) {
+    const prev = Array.isArray(prevDefs) ? prevDefs : [];
+    const next = Array.isArray(nextDefs) ? nextDefs : [];
+    if (!prev.length) return next.slice();
+    if (!next.length) return prev.slice();
+    const byId = new Map();
+    prev.forEach(def => {
+      if (!def || !def.id) return;
+      byId.set(String(def.id).toLowerCase(), Object.assign({}, def, {
+        players: Object.assign({}, (def.players && typeof def.players === 'object') ? def.players : {}),
+      }));
+    });
+    next.forEach(def => {
+      if (!def || !def.id) return;
+      const id = String(def.id).toLowerCase();
+      const old = byId.get(id);
+      const players = Object.assign({}, old ? old.players : {},
+        (def.players && typeof def.players === 'object') ? def.players : {});
+      byId.set(id, Object.assign({}, old || {}, def, { players }));
+    });
+    return Array.from(byId.values());
+  }
+  // [new-year-guard-pure:end]
   function mergeBuiltins(list) {
     const out = Array.isArray(list) ? list.slice() : [];
     const seen = new Set(out.map(d => String((d && d.id) || '').toLowerCase()));
@@ -248,7 +277,8 @@
           .then(r => (r.ok ? r.json() : null))
           .then(d => {
             if (d && d.ok && d.seeded && Array.isArray(d.definitions)) {
-              defs = mergeBuiltins(window.WotanNickAlias ? window.WotanNickAlias.mergeAchievements(d.definitions) : d.definitions);
+              const incomingDefs = window.WotanNickAlias ? window.WotanNickAlias.mergeAchievements(d.definitions) : d.definitions;
+              defs = mergeBuiltins(mergeAchievementDefinitions(defs, incomingDefs));
               render();
               hydrateMedia();
             }

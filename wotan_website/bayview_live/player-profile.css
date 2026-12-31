@@ -871,7 +871,7 @@
 .bv-ach-guide-card>strong{color:#f4f7fb;font:800 10.5px Orbitron,sans-serif;letter-spacing:.06em}
 .bv-ach-guide-card>p{margin:0;color:#aab4c6;font:600 11px 'Exo 2',sans-serif;line-height:1.35}
 .bv-ach-deck{display:flex;gap:10px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
-.bv-ach-card{position:relative;flex:0 0 132px;width:132px;height:186px;display:flex;flex-direction:column;padding:14px 6px 20px;border-radius:10px;background:linear-gradient(160deg,color-mix(in srgb,var(--ach-frame,#95aac0) 92%,#fff 8%) 0%,var(--ach-frame,#95aac0) 42%,color-mix(in srgb,var(--ach-frame,#95aac0) 68%,#1b2029 32%) 100%);box-shadow:0 6px 18px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(0,0,0,.35);overflow:hidden;box-sizing:border-box}
+.bv-ach-card{user-select:none;-webkit-user-select:none;position:relative;flex:0 0 132px;width:132px;height:186px;display:flex;flex-direction:column;padding:14px 6px 20px;border-radius:10px;background:linear-gradient(160deg,color-mix(in srgb,var(--ach-frame,#95aac0) 92%,#fff 8%) 0%,var(--ach-frame,#95aac0) 42%,color-mix(in srgb,var(--ach-frame,#95aac0) 68%,#1b2029 32%) 100%);box-shadow:0 6px 18px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(0,0,0,.35);overflow:hidden;box-sizing:border-box}
 .bv-ach-slot{position:absolute;top:5px;left:50%;transform:translateX(-50%);width:28px;height:5px;border-radius:999px;background:#0d0f14;box-shadow:inset 0 1px 2px #000,0 1px 0 rgba(255,255,255,.25);z-index:3}
 .bv-ach-inner{position:relative;z-index:1;flex:1 1 auto;min-height:0;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:8px 6px 7px;border-radius:6px;background:radial-gradient(circle at 50% 34%,color-mix(in srgb,var(--ach-accent,#60a5fa) 24%,var(--ach-bg,#142a46) 76%) 0%,var(--ach-bg,#142a46) 62%,color-mix(in srgb,var(--ach-bg,#142a46) 70%,#000 30%) 100%);border:1px solid color-mix(in srgb,var(--ach-accent,#60a5fa) 32%,transparent 68%);overflow:hidden;text-align:center}
 .bv-ach-bg-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;pointer-events:none}
@@ -1593,7 +1593,7 @@ button.bv-featured-car-slot:hover .bv-featured-car-plus{color:#ff4b53}
 
 /* Achievement 3D card (click a badge on the ACHIEVEMENTS tab): enlarged
    physical card with thickness edges, designed back, gloss and shadow. */
-.bv-ach3d-overlay{position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:20px;background:rgba(3,5,9,.86);backdrop-filter:blur(6px)}
+.bv-ach3d-overlay{user-select:none;-webkit-user-select:none;position:fixed;inset:0;z-index:2147483647;display:grid;place-items:center;padding:20px;background:rgba(3,5,9,.86);backdrop-filter:blur(6px)}
 .bv-ach3d-stage{position:relative;display:grid;justify-items:center;gap:18px;animation:bv-ach3d-in .28s ease}
 @keyframes bv-ach3d-in{from{opacity:0;transform:scale(.72)}to{opacity:1;transform:scale(1)}}
 .bv-ach3d-close{position:absolute;top:-52px;right:-8px;width:40px;height:40px;border:1px solid #4b5568;border-radius:50%;background:#141722;color:#fff;font-size:22px;line-height:1;cursor:pointer;z-index:5}

@@ -1,0 +1,239 @@
+/* WOTAN RACE — 2026 New Year badges presentation module.
+   Self-contained, no framework, no CDN. Pair with badge-2026.js.
+   Variants: .is-player (neon road) / .is-winner (gold trophy), same family. */
+
+.wb26-overlay{
+  --wb26-a:#22d3ee; --wb26-b:#f0f; --wb26-c:#7c3aed;
+  --wb26-ink:#eaf6ff; --wb26-dim:#9db8cc;
+  --wb26-card-w:min(430px,86vw); --wb26-card-h:min(590px,78vh);
+  position:fixed; inset:0; z-index:99990; overflow:hidden;
+  background:radial-gradient(120% 90% at 50% 110%,#101a33 0%,#05070f 55%,#020308 100%);
+  font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+  color:var(--wb26-ink); user-select:none; -webkit-user-select:none;
+  opacity:0; transition:opacity .45s ease; cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.wb26-overlay.is-winner{ --wb26-a:#ffd34d; --wb26-b:#ff9d00; --wb26-c:#b45309; --wb26-ink:#fff7e0; --wb26-dim:#d8bd8a;
+  background:radial-gradient(120% 90% at 50% 110%,#2a1a05 0%,#120a02 55%,#050301 100%); }
+.wb26-overlay.is-open{ opacity:1; }
+.wb26-overlay.is-closing{ opacity:0; transition-duration:.55s; }
+
+/* cinematic letterbox */
+.wb26-bar{ position:absolute; left:0; right:0; height:7vh; background:#000; z-index:6;
+  transition:transform .7s cubic-bezier(.7,0,.2,1); pointer-events:none; }
+.wb26-bar-top{ top:0; transform:translateY(-100%); }
+.wb26-bar-bottom{ bottom:0; transform:translateY(100%); }
+.wb26-overlay.is-open .wb26-bar{ transform:translateY(0); }
+.wb26-overlay.is-closing .wb26-bar-top{ transform:translateY(-100%); }
+.wb26-overlay.is-closing .wb26-bar-bottom{ transform:translateY(100%); }
+
+.wb26-canvas{ position:absolute; inset:-3%; width:106%; height:106%; z-index:1; pointer-events:none; }
+.wb26-vignette{ position:absolute; inset:0; z-index:2; pointer-events:none;
+  background:radial-gradient(75% 65% at 50% 46%,transparent 55%,rgba(0,0,0,.62) 100%); }
+.wb26-glow{ position:absolute; left:50%; top:48%; width:80vmin; height:80vmin; z-index:1;
+  transform:translate(-50%,-50%); pointer-events:none; border-radius:50%;
+  background:radial-gradient(circle,color-mix(in srgb,var(--wb26-a) 26%,transparent) 0%,transparent 62%);
+  animation:wb26-pulse 2.6s ease-in-out infinite; }
+@keyframes wb26-pulse{ 0%,100%{opacity:.55; scale:.94} 50%{opacity:1; scale:1.05} }
+
+.wb26-stage{ position:absolute; inset:0; z-index:3; display:grid; place-items:center;
+  perspective:1400px; pointer-events:none; }
+.wb26-shadow{ position:absolute; left:50%; top:calc(50% + var(--wb26-card-h)/2 + 18px);
+  width:calc(var(--wb26-card-w)*.78); height:34px; transform:translateX(-50%);
+  background:radial-gradient(50% 50% at 50% 50%,rgba(0,0,0,.75),transparent 70%);
+  filter:blur(6px); opacity:0; transition:opacity .8s ease .35s; }
+.wb26-overlay.is-open .wb26-shadow{ opacity:.85; }
+
+/* 3D card — same mechanism as bv-ach3d: preserve-3d, back face, thickness edges */
+.wb26-card{ position:relative; width:var(--wb26-card-w); height:var(--wb26-card-h);
+  transform-style:preserve-3d; pointer-events:auto; cursor:grab; touch-action:none;
+  will-change:transform; }
+.wb26-card.is-dragging{ cursor:grabbing; }
+.wb26-face{ position:absolute; inset:0; border-radius:22px; overflow:hidden;
+  backface-visibility:hidden; -webkit-backface-visibility:hidden;
+  border:1px solid color-mix(in srgb,var(--wb26-a) 55%,transparent);
+  box-shadow:0 0 0 1px rgba(0,0,0,.6),0 30px 80px rgba(0,0,0,.65),
+             0 0 42px color-mix(in srgb,var(--wb26-a) 32%,transparent),
+             inset 0 1px 0 rgba(255,255,255,.22); }
+.wb26-face-front{ background:
+  linear-gradient(165deg,rgba(255,255,255,.10),transparent 34%),
+  radial-gradient(130% 80% at 50% -10%,color-mix(in srgb,var(--wb26-c) 55%,#05070f) 0%,#05070f 58%),
+  linear-gradient(#070b18,#04060d); }
+.is-winner .wb26-face-front{ background:
+  linear-gradient(165deg,rgba(255,255,255,.14),transparent 34%),
+  radial-gradient(130% 80% at 50% -10%,#5a3803 0%,#170e02 58%),
+  linear-gradient(#1a1103,#0a0601); }
+.wb26-face-back{ transform:rotateY(180deg); display:flex; flex-direction:column;
+  align-items:center; justify-content:center; gap:14px; text-align:center; padding:34px;
+  background:radial-gradient(120% 90% at 50% 0%,color-mix(in srgb,var(--wb26-c) 48%,#05070f),#04060d 65%); }
+.is-winner .wb26-face-back{ background:radial-gradient(120% 90% at 50% 0%,#54350a,#0a0601 65%); }
+.wb26-edge{ position:absolute; background:linear-gradient(color-mix(in srgb,var(--wb26-a) 70%,#000),#000); }
+.wb26-edge-left,.wb26-edge-right{ top:6px; bottom:6px; width:10px; }
+.wb26-edge-left{ left:-5px; transform:rotateY(90deg); }
+.wb26-edge-right{ right:-5px; transform:rotateY(90deg); }
+.wb26-edge-top,.wb26-edge-bottom{ left:6px; right:6px; height:10px; }
+.wb26-edge-top{ top:-5px; transform:rotateX(90deg); }
+.wb26-edge-bottom{ bottom:-5px; transform:rotateX(90deg); }
+.wb26-gloss{ position:absolute; inset:0; pointer-events:none; z-index:5;
+  background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.10) var(--wb26-gloss-x,50%),transparent 58%);
+  mix-blend-mode:screen; }
+
+/* card face content */
+.wb26-inner{ position:absolute; inset:0; z-index:2; display:flex; flex-direction:column;
+  align-items:center; padding:26px 24px 36px; text-align:center; }
+.wb26-kicker{ font-size:11px; font-weight:800; letter-spacing:.34em; color:var(--wb26-dim);
+  text-transform:uppercase; }
+.wb26-kicker b{ color:var(--wb26-a); }
+.wb26-emblem{ margin-top:14px; width:74px; height:74px; color:var(--wb26-a);
+  filter:drop-shadow(0 0 14px color-mix(in srgb,var(--wb26-a) 75%,transparent)); }
+.wb26-emblem svg{ width:100%; height:100%; display:block; }
+.is-winner .wb26-emblem{ width:88px; height:88px; }
+
+/* THE YEAR — hero */
+.wb26-year{ position:relative; margin-top:2px; line-height:.92; font-weight:900;
+  font-size:clamp(104px,30vw,168px); letter-spacing:-.015em; font-variant-numeric:tabular-nums;
+  background:linear-gradient(180deg,#fff 4%,var(--wb26-a) 38%,var(--wb26-b) 72%,var(--wb26-c) 100%);
+  -webkit-background-clip:text; background-clip:text; color:transparent;
+  filter:drop-shadow(0 6px 22px color-mix(in srgb,var(--wb26-a) 45%,transparent)); }
+.wb26-year::after{ content:attr(data-year); position:absolute; inset:0;
+  background:linear-gradient(105deg,transparent 42%,rgba(255,255,255,.95) 50%,transparent 58%);
+  background-size:260% 100%; background-position:130% 0;
+  -webkit-background-clip:text; background-clip:text; color:transparent; }
+.wb26-overlay.is-celebrating .wb26-year::after{ animation:wb26-shine 1.5s ease .15s 2; }
+@keyframes wb26-shine{ from{background-position:130% 0} to{background-position:-60% 0} }
+
+.wb26-title{ margin-top:10px; font-size:clamp(21px,5.4vw,30px); font-weight:900;
+  letter-spacing:.06em; text-transform:uppercase; line-height:1.12; }
+.wb26-title .wb26-word{ display:inline-block; white-space:nowrap; }
+.wb26-title .wb26-ch{ display:inline-block; opacity:0; transform:translateY(16px) rotateX(70deg); }
+.wb26-overlay.is-celebrating .wb26-title .wb26-word{ display:inline-block; white-space:nowrap; }
+.wb26-title .wb26-ch{
+  animation:wb26-ch-in .55s cubic-bezier(.2,1.4,.3,1) forwards;
+  animation-delay:calc(var(--i)*38ms); }
+@keyframes wb26-ch-in{ to{opacity:1; transform:none} }
+.wb26-rule{ margin-top:14px; width:62%; height:2px; border-radius:2px;
+  background:linear-gradient(90deg,transparent,var(--wb26-a),var(--wb26-b),transparent);
+  box-shadow:0 0 12px color-mix(in srgb,var(--wb26-a) 70%,transparent); }
+.wb26-sub{ margin-top:12px; font-size:12px; font-weight:700; letter-spacing:.22em;
+  color:var(--wb26-dim); text-transform:uppercase; line-height:1.7; }
+.wb26-name{ margin-top:auto; font-size:15px; font-weight:800; letter-spacing:.14em;
+  text-transform:uppercase; }
+.wb26-name:empty{ display:none; }
+.wb26-footer{ margin-top:8px; font-size:10px; font-weight:800; letter-spacing:.4em;
+  color:var(--wb26-dim); text-transform:uppercase; }
+
+/* player: neon road */
+.wb26-road{ position:absolute; left:-12%; right:-12%; bottom:0; height:40%; z-index:1;
+  pointer-events:none; opacity:.95;
+  background:
+    linear-gradient(90deg,transparent 49.6%,color-mix(in srgb,var(--wb26-a) 85%,transparent) 50%,transparent 50.4%),
+    repeating-linear-gradient(0deg,transparent 0 26px,color-mix(in srgb,var(--wb26-b) 40%,transparent) 26px 28px),
+    repeating-linear-gradient(90deg,transparent 0 46px,color-mix(in srgb,var(--wb26-a) 34%,transparent) 46px 48px);
+  transform:perspective(320px) rotateX(62deg); transform-origin:bottom;
+  -webkit-mask-image:linear-gradient(180deg,transparent,#000 42%);
+          mask-image:linear-gradient(180deg,transparent,#000 42%);
+  animation:wb26-road-run .5s linear infinite; }
+@keyframes wb26-road-run{ from{background-position:0 0,0 0,0 0} to{background-position:0 0,0 28px,0 0} }
+.wb26-checker{ position:absolute; left:0; right:0; bottom:0; height:16px; z-index:3; opacity:.9;
+  background:repeating-conic-gradient(#e8f4ff 0% 25%,#0a0f1c 0% 50%) 0 0/16px 16px; }
+
+/* winner: sunburst rays + laurel */
+.wb26-rays{ position:absolute; left:50%; top:34%; width:150%; aspect-ratio:1; z-index:0;
+  transform:translate(-50%,-50%); pointer-events:none; opacity:.5; border-radius:50%;
+  background:repeating-conic-gradient(from 0deg,rgba(255,211,77,.20) 0deg 5deg,transparent 5deg 14deg);
+  -webkit-mask-image:radial-gradient(circle,#000 0%,transparent 66%);
+          mask-image:radial-gradient(circle,#000 0%,transparent 66%);
+  animation:wb26-rays-spin 26s linear infinite; }
+@keyframes wb26-rays-spin{ to{transform:translate(-50%,-50%) rotate(360deg)} }
+.wb26-laurel{ position:absolute; left:50%; top:45%; width:82%; z-index:1; transform:translate(-50%,-50%);
+  color:color-mix(in srgb,var(--wb26-a) 80%,transparent); opacity:.5; pointer-events:none;
+  filter:drop-shadow(0 0 10px rgba(255,180,0,.45)); }
+.wb26-laurel svg{ width:100%; display:block; }
+
+/* back face */
+.wb26-back-year{ font-size:64px; font-weight:900; line-height:1;
+  background:linear-gradient(180deg,#fff,var(--wb26-a),var(--wb26-b));
+  -webkit-background-clip:text; background-clip:text; color:transparent; }
+.wb26-back-title{ font-size:20px; font-weight:900; letter-spacing:.08em; text-transform:uppercase; }
+.wb26-back-note{ font-size:13px; line-height:1.65; color:var(--wb26-dim); max-width:300px; }
+.wb26-chip{ font-size:10px; font-weight:900; letter-spacing:.26em; padding:7px 14px;
+  border:1px solid color-mix(in srgb,var(--wb26-a) 65%,transparent); border-radius:999px;
+  color:var(--wb26-a); text-transform:uppercase; }
+
+.wb26-close{ position:absolute; top:calc(7vh + 14px); right:18px; z-index:7; width:42px; height:42px;
+  border-radius:50%; border:1px solid rgba(255,255,255,.35); background:rgba(0,0,0,.45);
+  color:#fff; font-size:20px; line-height:1; cursor:pointer; }
+.wb26-close:hover{ background:rgba(0,0,0,.75); }
+.wb26-hint{ position:absolute; left:0; right:0; bottom:calc(7vh + 14px); z-index:7; text-align:center;
+  font-size:10px; font-weight:800; letter-spacing:.3em; color:rgba(255,255,255,.55);
+  text-transform:uppercase; pointer-events:none; }
+
+/* static face for the achievements deck (renderFaceHTML) */
+.wb26-face-static{ position:relative; width:100%; height:100%; min-height:280px; overflow:hidden;
+  border-radius:18px; user-select:none; -webkit-user-select:none;
+  --wb26-a:#22d3ee; --wb26-b:#f0f; --wb26-c:#7c3aed; --wb26-ink:#eaf6ff; --wb26-dim:#9db8cc;
+  color:var(--wb26-ink);
+  font-family:"Segoe UI",system-ui,-apple-system,Roboto,Helvetica,Arial,sans-serif;
+  background:radial-gradient(130% 80% at 50% -10%,color-mix(in srgb,var(--wb26-c) 55%,#05070f) 0%,#05070f 58%); }
+.wb26-face-static.is-winner{ --wb26-a:#ffd34d; --wb26-b:#ff9d00; --wb26-c:#b45309;
+  --wb26-ink:#fff7e0; --wb26-dim:#d8bd8a;
+  background:radial-gradient(130% 80% at 50% -10%,#5a3803 0%,#170e02 58%); }
+.wb26-face-static .wb26-year{ font-size:clamp(72px,16vw,110px); }
+.wb26-face-static .wb26-title .wb26-word{ display:inline-block; white-space:nowrap; }
+.wb26-face-static .wb26-title .wb26-ch{ opacity:1; transform:none; }
+.wb26-face-static .wb26-emblem{ width:52px; height:52px; margin-top:8px; }
+.wb26-face-static .wb26-title{ font-size:clamp(18px,4.6vw,26px); }
+
+/* entrance / exit choreography (JS drives transform for drag+parallax;
+   these classes only stage opacity of inner pieces) */
+.wb26-inner>*{ transition:opacity .6s ease,translate .6s cubic-bezier(.2,1,.3,1); }
+.wb26-overlay:not(.is-celebrating) .wb26-sub,
+.wb26-overlay:not(.is-celebrating) .wb26-name,
+.wb26-overlay:not(.is-celebrating) .wb26-footer{ opacity:0; translate:0 12px; }
+
+/* prefers-reduced-motion: short fade version, no fireworks/parallax/road/rays */
+@media (prefers-reduced-motion: reduce){
+  .wb26-overlay,.wb26-bar,.wb26-inner>*{ transition-duration:.25s !important; }
+  .wb26-glow,.wb26-road,.wb26-rays{ animation:none !important; }
+  .wb26-overlay.is-celebrating .wb26-year::after{ animation:none !important; }
+  .wb26-title .wb26-word{ display:inline-block; white-space:nowrap; }
+.wb26-title .wb26-ch{ opacity:1 !important; transform:none !important; animation:none !important; }
+}
+.wb26-overlay.is-reduced .wb26-canvas{ display:none; }
+
+/* === Owner correction 2026-12-31: SAME SIZE/STYLE as bv-ach3d open card
+   (264x372 desktop, 211x298 <=560px), not a fullscreen popup. Fireworks
+   and giant number live INSIDE the card; back/thickness kept. === */
+.wb26-overlay{--wb26-card-w:264px;--wb26-card-h:372px;
+  background:rgba(3,5,9,.86);backdrop-filter:blur(6px)}
+.wb26-overlay.is-winner{background:rgba(3,5,9,.88)}
+.wb26-bar{display:none}
+.wb26-canvas{inset:auto;left:50%;top:50%;width:264px;height:372px;
+  transform:translate(-50%,-50%);border-radius:16px;z-index:4}
+.wb26-vignette,.wb26-glow{display:none}
+.wb26-face{border-radius:16px;border:2px solid color-mix(in srgb,var(--wb26-a) 70%,transparent);
+  box-shadow:inset 0 0 0 3px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.3),
+             0 0 42px color-mix(in srgb,var(--wb26-a) 32%,transparent)}
+.wb26-inner{padding:18px 16px 24px}
+.wb26-kicker{font-size:9px;letter-spacing:.22em}
+.wb26-emblem{width:46px;height:46px;margin-top:8px}
+.is-winner .wb26-emblem{width:54px;height:54px}
+.wb26-year{font-size:66px}
+.wb26-title{font-size:20px;margin-top:6px}
+.wb26-rule{margin-top:9px}
+.wb26-sub{font-size:10px;margin-top:8px}
+.wb26-name{font-size:12px}
+.wb26-footer{font-size:8.5px}
+.wb26-back-year{font-size:48px}
+.wb26-back-title{font-size:16px}
+.wb26-face-back{padding:22px 18px}
+.wb26-close{top:calc(50% - 372px/2 - 52px);right:calc(50% - 264px/2 - 8px);width:40px;height:40px}
+.wb26-hint{bottom:calc(50% - 372px/2 - 34px)}
+@media(max-width:560px){
+  .wb26-overlay{--wb26-card-w:211px;--wb26-card-h:298px}
+  .wb26-canvas{width:211px;height:298px}
+  .wb26-year{font-size:53px}.wb26-title{font-size:16px}
+  .wb26-emblem{width:36px;height:36px}
+  .wb26-close{top:calc(50% - 298px/2 - 52px);right:calc(50% - 211px/2 - 8px)}
+  .wb26-hint{bottom:calc(50% - 298px/2 - 34px)}
+}
