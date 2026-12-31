@@ -147,3 +147,11 @@ body.ach-codex-page {
 .achc-group-head.is-event span {
   color: var(--ach-gold);
 }
+/* RARITY TIERS (owner order 2026-12-31) */
+.achc-tag.achc-rarity.is-common{border-color:#9aa3ad;background:#171a1f;color:#c7ced6}
+.achc-tag.achc-rarity.is-uncommon{border-color:#22c55e;background:#0a2415;color:#4ade80}
+.achc-tag.achc-rarity.is-rare{border-color:#3b82f6;background:#0a1a33;color:#60a5fa}
+.achc-tag.achc-rarity.is-mythic{border-color:#8b5cf6;background:#1d1033;color:#a78bfa}
+.achc-tag.achc-rarity.is-epic{border-color:#e879f9;background:#2b0a33;color:#f0abfc}
+.achc-tag.achc-rarity.is-legendary{border-color:#d4af37;background:#2b2103;color:#ffd34d}
+.achc-tag.achc-rarity.is-immortal{border-color:#ff2b3d;background:linear-gradient(90deg,#000,#5c0a0a);color:#fff}

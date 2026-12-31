@@ -1098,6 +1098,44 @@
       damnedCollector: h.collector, damnedCycle: h.cycle, damnedTargetWins: h.targetWins,
     };
   }
+  /* ALTAR OF SACRIFICE + COLUMNS OF HELL (owner order 2026-12-31):
+     collector achievements derived from the SAME recorded harvest as
+     DAMNED SOUL (collector side). ALTAR = sacrificed/collected a soul
+     at the altar; COLUMNS = collection + infernal seal of that act.
+     Granted the moment the harvest exists (no waiting for race
+     10,000) and they do NOT touch the license: collector stays DOOM
+     until the cycle end, INFERNAL + IMMORTAL license only then
+     (doomlic1). Names/victims always from the harvest, never
+     hardcoded; no harvest = no cards; payload defs can never grant
+     them (filtered in getPlayerAchievements, like damned-soul). */
+  function collectorAchievementCards(name) {
+    const mine = collectorHarvestsFor(name);
+    if (!mine.length) return [];
+    const victims = mine.map(h => h.target).join(', ');
+    const winsTaken = mine.reduce((sum, h) => sum + (h.targetWins || 0), 0);
+    const metricValue = winsTaken > 0 ? winsTaken.toLocaleString() + ' WINS TAKEN'
+      : (mine.length > 1 ? mine.length + ' SOULS TAKEN' : 'SOUL TAKEN');
+    const base = {
+      image: '', imageKey: '', bgImage: '', bgImageKey: '', frameImage: '', frameImageKey: '',
+      color: '#0a0203', accent: '#ff2b3d', frameColor: '#17171c',
+      footer: 'WOTAN RACE', displayName: String(name || mine[0].collector || ''),
+      metricLabel: '', metricValue,
+    };
+    return [
+      Object.assign({}, base, {
+        id: 'columns-of-hell', title: 'COLUMNS OF HELL',
+        subtitle: 'INFERNAL COLLECTOR // ' + victims,
+        badgeLabel: 'HELL COLLECTOR', icon: 'flame', style: 'columns-of-hell', order: -3,
+        logicNote: 'Collected the soul of ' + victims + ' and sealed it between the columns of hell. The infernal collector of this cycle.',
+      }),
+      Object.assign({}, base, {
+        id: 'altar-of-sacrifice', title: 'ALTAR OF SACRIFICE',
+        subtitle: 'SOUL SACRIFICED // ' + victims,
+        badgeLabel: 'SOUL SACRIFICED', icon: 'skull', style: 'altar-of-sacrifice', order: -2,
+        logicNote: 'Stood at the altar of sacrifice and collected the soul of ' + victims + ' from the Top 100.',
+      }),
+    ];
+  }
   /* DAMNED-LICENSE-CAGE (owner order 2026-12-30): green magic particles
      born in the MIDDLE of the cage, as if the soul is held by magic.
      Deterministic table (no Math.random = stable markup, no rerender
@@ -1130,10 +1168,16 @@
         Array.isArray(state.harvests) ? state.harvests : [],
         state.harvestThisCycle ? [state.harvestThisCycle] : [],
         (!Array.isArray(state.harvests) && state.harvest) ? [state.harvest] : []);
+      /* Last-good: an empty/partial payload never erases a harvest
+         already known (seed cache / doom.json / earlier backend). */
+      if (!harvests.length && Array.isArray(soulHarvests) && soulHarvests.length) return soulHarvests;
       soulHarvests = harvests;
       soulHarvestsFromBackend = true;
       soulHarvestsAt = Date.now();
-      if (state.infernals !== undefined) soulInfernals = normalizeSoulInfernals(state.infernals);
+      if (state.infernals !== undefined) {
+        const nextInfernals = normalizeSoulInfernals(state.infernals);
+        if (Object.keys(nextInfernals).length || !soulInfernals || !Object.keys(soulInfernals).length) soulInfernals = nextInfernals;
+      }
       const stateTotal = Number(state.totalRaces || state.racesTotal || state.totalMatches || 0);
       if (stateTotal > soulCycleTotalRaces) soulCycleTotalRaces = stateTotal;
       try {
@@ -1620,9 +1664,10 @@
     if (exm) return []; /* cheater: no achievements, excommunicado overrides all */
     const key = String(name || '').trim().toLowerCase();
     const damned = damnedSoulCard(name);
+    const collectorCards = collectorAchievementCards(name);
     const defs = getMergedAchievementDefs();
     if (!key) return [];
-    if (!defs.length) return damned ? [damned] : [];
+    if (!defs.length) return collectorCards.concat(damned ? [damned] : []);
     const driverWins = winsOverride != null ? Math.max(0, Number(winsOverride) || 0) : resolveDriverWins(name);
     const bStatsMap = window.__wotanModeBattleStats || {};
     const dStatsMap = window.__wotanModeDeadStats || {};
@@ -1644,7 +1689,9 @@
         && newEraAchievementHit(idLow, newEraRaces, key, identity))
         || ((idLow === 'last_ride_2026' || idLow === 'final_winner_2026')
         && last2026AchievementHit(idLow, newEraRaces, key, identity));
-      if (idLow === 'damned-soul' || idLow === 'damned_soul') return false; /* derived from harvest only */
+      if (idLow === 'damned-soul' || idLow === 'damned_soul'
+        || idLow === 'altar-of-sacrifice' || idLow === 'altar_of_sacrifice'
+        || idLow === 'columns-of-hell' || idLow === 'columns_of_hell') return false; /* derived from harvest only */
       if (presenceBadgeTooEarly(idLow, identity)) return false;
       return Boolean(hasPlayer || modeHit || bountyHit || newEraHit || (minWins > 0 && driverWins >= minWins));
     });
@@ -1669,10 +1716,32 @@
       card.nextMilestoneLabel = nextMs ? nextMs.title : 'MAX TIER';
       eventCards.push(card);
     }
+    collectorCards.forEach(c => eventCards.push(c));
     if (damned) eventCards.push(damned);
     return eventCards.sort((a, b) => a.order - b.order || a.title.localeCompare(b.title));
   }
 
+  /* RARITY TIERS (owner order 2026-12-31): COMMON < UNCOMMON < RARE
+     < MYTHIC < EPIC < LEGENDARY < IMMORTAL (MYTHIC below EPIC, his
+     order). Explicit map = single source for the tier shown on the
+     card; unknown badge = COMMON. Status (RANDOM weight) stays in
+     ACHIEVEMENT_STATUS below, unchanged for the 35 existing badges. */
+  const ACHIEVEMENT_RARITY = {
+    'columns-of-hell': 'IMMORTAL', 'altar-of-sacrifice': 'IMMORTAL', 'damned-soul': 'IMMORTAL',
+    'goat_winners': 'LEGENDARY', 'wins_999': 'LEGENDARY', 'bug_bounty': 'LEGENDARY', 'milionario': 'LEGENDARY',
+    'wins_666': 'EPIC', 'final_winner_2026': 'EPIC', 'battle_world_conqueror': 'EPIC', 'xmas_winner': 'EPIC',
+    'wins_333': 'MYTHIC', 'cards_5v5_10': 'MYTHIC', 'survivor_9x': 'MYTHIC', 'cards_3v3_10': 'MYTHIC', 'cards_1v1_10': 'MYTHIC',
+    'wins_111': 'RARE', 'cards_5v5_5': 'RARE', 'survivor_7x': 'RARE', 'cards_3v3_5': 'RARE', 'goat_registered': 'RARE', 'cards_1v1_5': 'RARE', 'cards_forge_5': 'RARE',
+    'survivor_5x': 'UNCOMMON', 'wins_33': 'UNCOMMON', 'new_era_racer': 'UNCOMMON', 'last_ride_2026': 'UNCOMMON', 'cards_5v5_1': 'UNCOMMON', 'survivor_3x': 'UNCOMMON', 'xmas_2026': 'UNCOMMON',
+    'cards_3v3_1': 'COMMON', 'cards_1v1_1': 'COMMON', 'cards_forge_3': 'COMMON', 'survivor_1x': 'COMMON', 'wins_11': 'COMMON', 'cards_forge_1': 'COMMON', 'trickster': 'COMMON'
+  };
+  function achievementRarityOf(badge) {
+    return ACHIEVEMENT_RARITY[String((badge && badge.id) || '').toLowerCase()] || 'COMMON';
+  }
+  function rarityChipHtml(badge) {
+    const tier = achievementRarityOf(badge);
+    return `<div class="bv-ach-rarity is-${tier.toLowerCase()}" aria-label="Rarity ${tier}">${tier}</div>`;
+  }
   /* [ny26-face] External 2026 face = internal badge-2026 animation face
      (owner 2026-12-31): same composition/palette, deck 132x186 is exactly
      half of the 264x372 open card, so scale(2) in bv-ach3d matches it. */
@@ -1694,6 +1763,7 @@
         <div class="bv-ny26-title">${esc(b.title)}</div>
         <div class="bv-ny26-rule"></div>
         <div class="bv-ny26-sub">${sub}</div>
+        ${rarityChipHtml(b)}
         <div class="bv-ny26-name">${esc(b.displayName || fallbackName || '')}</div>
         <div class="bv-ny26-footer">WOTAN RACE</div>
       </div>
@@ -1735,6 +1805,7 @@
         ${bgHtml}
         ${watermark}
         <div class="bv-ach-title">${esc(b.title)}</div>
+        ${rarityChipHtml(b)}
         <div class="bv-ach-emblem">${emblem}${b.id === 'damned-soul' ? damnedCageParticlesHtml() : ''}</div>
         <div class="bv-ach-name">${esc(b.displayName || fallbackName)}</div>
         ${pillHtml}
@@ -1761,6 +1832,8 @@
       if (b.nextMilestoneLabel) rows.push(`<p class="bv-ach3d-back-note">Next: ${esc(b.nextMilestoneLabel)}</p>`);
     }
     const chips = [];
+    const rarityTier = achievementRarityOf(b);
+    chips.push(`<span class="bv-ach-rarity-chip is-${rarityTier.toLowerCase()}">${rarityTier}</span>`);
     if (b.id !== 'trickster' && b.id !== 'damned-soul') chips.push('<span>EARNED</span>');
     if (isDamned && b.damnedCycle) chips.push(`<span>CYCLE #${esc(b.damnedCycle)}</span>`);
     if (b.badgeLabel) chips.push(`<span>${esc(b.badgeLabel)}</span>`);
@@ -1891,12 +1964,14 @@
   }
   /* RANDOM deck (owner order 2026-12-31): no forced
      interleaving. True random draw weighted by each badge's status
-     (small scale inside 0-100: 28.0 top, 4.0 floor, owner correction 2026-12-31): key = u^(1/status),
+     (small scale inside 0-100: 29.6 top, 4.0 floor, owner correction 2026-12-31): key = u^(1/status),
      highest keys first, so important badges tend to the front
      without ever becoming a fixed order. Status lives here, the
      single source the profile deck reads; a def may override it
      with its own numeric `status` field. */
   const ACHIEVEMENT_STATUS = {
+    'columns-of-hell': 29.6,
+    'altar-of-sacrifice': 29.0,
     'damned-soul': 28.0,
     'goat_winners': 27.2,
     'wins_999': 26.7,

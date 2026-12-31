@@ -27,6 +27,56 @@
     { id: 'final_winner_2026', title: 'LAST POLE POSITION 2026', subtitle: 'LAST DAY OF 2026 // 31 DEC WINNER', badgeLabel: '31 DEC 2026', metricLabel: 'LAST WINS', metricValue: 'POLE POSITION', footer: 'WOTAN RACE', order: 7.5, style: 'custom', color: '#0a0601', accent: '#ffd34d', frameColor: '#ffd34d', icon: 'trophy', image: '../assets/achievements/final_winner_2026.svg?v=20261231random2face2', enabled: true, logicNote: 'Awarded to every driver who won at least one Bayview race on the last day of 2026, Dec 31 2026 in his own nationality time zone (UTC date if nationality unknown).', players: {} }
   ];
   const MILESTONE_BY_ID = Object.fromEntries(BUILTIN_MILESTONES.map(m => [m.id, m.minWins]));
+  // IMMORTAL harvest badges (owner order 2026-12-31): catalog entries
+  // for the three IMMORTAL tiers. Holders are derived from the recorded
+  // harvest (getSoulCollectorState, same source as the profile), never
+  // from a roster payload: collectors hold COLUMNS OF HELL + ALTAR OF
+  // SACRIFICE, victims hold DAMNED SOUL.
+  const BUILTIN_IMMORTAL = [
+    { id: 'columns-of-hell', title: 'COLUMNS OF HELL', subtitle: 'INFERNAL COLLECTOR', badgeLabel: 'HELL COLLECTOR', metricLabel: '', metricValue: 'SOUL TAKEN', footer: 'WOTAN RACE', order: -3, style: 'columns-of-hell', color: '#0a0203', accent: '#ff2b3d', frameColor: '#17171c', icon: 'flame', enabled: true, logicNote: 'Awarded to the DOOM collector who collected a Top 100 soul and sealed it between the columns of hell.', players: {} },
+    { id: 'altar-of-sacrifice', title: 'ALTAR OF SACRIFICE', subtitle: 'SOUL SACRIFICED', badgeLabel: 'SOUL SACRIFICED', metricLabel: '', metricValue: 'SOUL TAKEN', footer: 'WOTAN RACE', order: -2, style: 'altar-of-sacrifice', color: '#0a0203', accent: '#ff2b3d', frameColor: '#17171c', icon: 'skull', enabled: true, logicNote: 'Awarded to the DOOM collector who stood at the altar of sacrifice and collected a Top 100 soul.', players: {} },
+    { id: 'damned-soul', title: 'DAMNED SOUL', subtitle: 'SOUL COLLECTED', badgeLabel: 'SOUL COLLECTED', metricLabel: '', metricValue: 'SOUL TAKEN', footer: 'WOTAN RACE', order: -1, style: 'damned-soul', color: '#f4f1e6', accent: '#1d7a35', frameColor: '#e9e5d8', icon: 'skull', enabled: true, logicNote: 'The collected victim: a Top 100 soul taken at the altar of sacrifice by the DOOM collector.', players: {} }
+  ];
+  const IMMORTAL_IDS = { 'columns-of-hell': 1, 'altar-of-sacrifice': 1, 'damned-soul': 1 };
+  let soulHarvests = [];
+  try {
+    const seed = JSON.parse(localStorage.getItem('bv-soul-harvests-v1') || 'null');
+    if (Array.isArray(seed)) soulHarvests = seed;
+  } catch (_) {}
+  function immortalHolders(id) {
+    const seen = new Set(); const out = [];
+    (Array.isArray(soulHarvests) ? soulHarvests : []).forEach(h => {
+      if (!h || typeof h !== 'object') return;
+      const collector = String(h.collectorDisplay || h.collector || '').trim();
+      const target = String(h.targetDisplay || h.target || '').trim();
+      if (!collector || !target || collector.toLowerCase() === target.toLowerCase()) return;
+      const name = id === 'damned-soul' ? target : collector;
+      if (seen.has(name.toLowerCase())) return;
+      seen.add(name.toLowerCase()); out.push(name);
+    });
+    return out;
+  }
+  /* RARITY TIERS (owner order 2026-12-31): COMMON < UNCOMMON < RARE
+     < MYTHIC < EPIC < LEGENDARY < IMMORTAL (MYTHIC below EPIC, his
+     order). Explicit map = single source for the tier shown on the
+     card; unknown badge = COMMON. Mirror of the player-profile.js map (catalog renders its own cards). */
+  const ACHIEVEMENT_RARITY = {
+    'columns-of-hell': 'IMMORTAL', 'altar-of-sacrifice': 'IMMORTAL', 'damned-soul': 'IMMORTAL',
+    'goat_winners': 'LEGENDARY', 'wins_999': 'LEGENDARY', 'bug_bounty': 'LEGENDARY', 'milionario': 'LEGENDARY',
+    'wins_666': 'EPIC', 'final_winner_2026': 'EPIC', 'battle_world_conqueror': 'EPIC', 'xmas_winner': 'EPIC',
+    'wins_333': 'MYTHIC', 'cards_5v5_10': 'MYTHIC', 'survivor_9x': 'MYTHIC', 'cards_3v3_10': 'MYTHIC', 'cards_1v1_10': 'MYTHIC',
+    'wins_111': 'RARE', 'cards_5v5_5': 'RARE', 'survivor_7x': 'RARE', 'cards_3v3_5': 'RARE', 'goat_registered': 'RARE', 'cards_1v1_5': 'RARE', 'cards_forge_5': 'RARE',
+    'survivor_5x': 'UNCOMMON', 'wins_33': 'UNCOMMON', 'new_era_racer': 'UNCOMMON', 'last_ride_2026': 'UNCOMMON', 'cards_5v5_1': 'UNCOMMON', 'survivor_3x': 'UNCOMMON', 'xmas_2026': 'UNCOMMON',
+    'cards_3v3_1': 'COMMON', 'cards_1v1_1': 'COMMON', 'cards_forge_3': 'COMMON', 'survivor_1x': 'COMMON', 'wins_11': 'COMMON', 'cards_forge_1': 'COMMON', 'trickster': 'COMMON'
+  };
+  function achievementRarityOf(badge) {
+    return ACHIEVEMENT_RARITY[String((badge && badge.id) || '').toLowerCase()] || 'COMMON';
+  }
+  function rarityChipHtml(badge) {
+    const tier = achievementRarityOf(badge);
+    return `<div class="bv-ach-rarity is-${tier.toLowerCase()}" aria-label="Rarity ${tier}">${tier}</div>`;
+  }
+
 
   let activeFilter = 'all';
   let defs = [];
@@ -44,6 +94,7 @@
 
   function iconSvg(iconName) {
     const k = String(iconName || 'shield').toLowerCase();
+    if (k === 'skull') return '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2.5a8 8 0 0 0-5 14.25V20a1.5 1.5 0 0 0 1.5 1.5h7A1.5 1.5 0 0 0 17 20v-3.25A8 8 0 0 0 12 2.5Z" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="9.4" cy="11.7" r="1.7" fill="currentColor"/><circle cx="14.6" cy="11.7" r="1.7" fill="currentColor"/><path d="M12 13.6l1 2.2h-2l1-2.2Z" fill="currentColor"/><path d="M9.8 18.4v2M12 18.4v2.1M14.2 18.4v2" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg>';
     if (k === 'trophy') return '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M18 10h28v14c0 9-6 16-14 16s-14-7-14-16V10z" fill="currentColor" opacity="0.92"/><path d="M18 14h-8v6c0 6 4 10 9 10M46 14h8v6c0 6-4 10-9 10" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><rect x="28" y="38" width="8" height="10" fill="currentColor"/><path d="M20 50h24l2 6H18l2-6z" fill="currentColor"/></svg>';
     if (k === 'crown') return '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M8 46L14 18l18 14 18-14 6 28H8z" fill="currentColor"/><rect x="8" y="48" width="48" height="6" rx="2" fill="currentColor"/></svg>';
     if (k === 'star') return '<svg viewBox="0 0 64 64" aria-hidden="true"><path d="M32 6l7.6 15.8L57 24.2 44.3 36.4 47.4 54 32 45.6 16.6 54l3.1-17.6L7 24.2l17.4-2.4z" fill="currentColor"/></svg>';
@@ -243,6 +294,9 @@
     BUILTIN_NEW_ERA.forEach(m => {
       if (!seen.has(m.id)) out.push(Object.assign({}, m));
     });
+    BUILTIN_IMMORTAL.forEach(m => {
+      if (!seen.has(m.id)) out.push(Object.assign({}, m));
+    });
     const modeBuiltins = (window.WotanSiteNav && window.WotanSiteNav.MODE_ACHIEVEMENTS) || [];
     modeBuiltins.forEach(m => {
       if (!seen.has(m.id)) out.push(Object.assign({}, m));
@@ -274,6 +328,7 @@
         <div class="bv-ny26-title">${esc(b.title)}</div>
         <div class="bv-ny26-rule"></div>
         <div class="bv-ny26-sub">${sub}</div>
+        ${rarityChipHtml(b)}
         <div class="bv-ny26-name">${esc(b.displayName || fallbackName || '')}</div>
         <div class="bv-ny26-footer">WOTAN RACE</div>
       </div>
@@ -296,6 +351,7 @@
       <div class="bv-ach-inner">
         ${bgHtml}${wmHtml}
         <div class="bv-ach-title">${esc(def.title || 'ACHIEVEMENT')}</div>
+        ${rarityChipHtml(def)}
         <div class="bv-ach-emblem">${emHtml}</div>
         <div class="bv-ach-name">RACER</div>
         ${def.badgeLabel ? `<div class="bv-ach-pill">${esc(def.badgeLabel)}</div>` : ''}
@@ -351,6 +407,10 @@
         const merged = Array.from(new Set([...matched, ...entries.map(p => String((p && p.nickname) || '')).filter(Boolean)]));
         holderCount = merged.length;
         holders = merged.slice(0, 8);
+      } else if (IMMORTAL_IDS[String(def.id || '').toLowerCase()]) {
+        const names = immortalHolders(String(def.id).toLowerCase());
+        holderCount = names.length;
+        holders = names.slice(0, 8);
       } else {
         const entries = visibleAchievementHolders(def, driverProfilesByKey, Date.now(), driverProfilesLoaded)
           .map(([, p]) => p);
@@ -375,11 +435,12 @@
           <div class="achc-badges">
             <span class="achc-tag ${isMs ? 'is-milestone' : 'is-event'}">${isMs ? 'WIN MILESTONE' : 'EVENT HONOR'}</span>
             <span class="achc-tag">${esc(def.badgeLabel || def.id.toUpperCase())}</span>
+            <span class="achc-tag achc-rarity is-${achievementRarityOf(def).toLowerCase()}">${achievementRarityOf(def)}</span>
           </div>
           <h2>${esc(def.title)}</h2>
           <p>${desc}</p>
           <div class="achc-chip-grid">
-            <div class="achc-chip" style="--chip-accent:${accent}"><span>UNLOCK RULE</span><strong>${isMs ? `${minWins}+ Bayview Wins` : 'Official Event Roster'}</strong></div>
+            <div class="achc-chip" style="--chip-accent:${accent}"><span>UNLOCK RULE</span><strong>${isMs ? `${minWins}+ Bayview Wins` : (IMMORTAL_IDS[String(def.id || '').toLowerCase()] ? 'Soul Harvest' : 'Official Event Roster')}</strong></div>
             <div class="achc-chip" style="--chip-accent:${accent}"><span>CURRENT HOLDERS</span><strong>${holderCount.toLocaleString()} ${holderCount === 1 ? 'Driver' : 'Drivers'}</strong></div>
             <div class="achc-chip" style="--chip-accent:${accent}"><span>STACKABLE</span><strong>${isMs ? 'YES // Auto-Sync' : 'Permanent Honor'}</strong></div>
           </div>
@@ -503,7 +564,23 @@
         }).catch(() => {})
       : Promise.resolve();
 
-    await Promise.all([staticTask, overallTask, profilesTask]);
+    const soulTask = api
+      ? fetch(api, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action: 'getSoulCollectorState' }) })
+          .then(r => (r.ok ? r.json() : null))
+          .then(state => {
+            if (!state || state.ok === false) return;
+            const harvests = [].concat(
+              Array.isArray(state.harvests) ? state.harvests : [],
+              state.harvestThisCycle ? [state.harvestThisCycle] : [],
+              (!Array.isArray(state.harvests) && state.harvest) ? [state.harvest] : []);
+            if (!harvests.length && soulHarvests.length) return; /* last-good */
+            soulHarvests = harvests;
+            try { localStorage.setItem('bv-soul-harvests-v1', JSON.stringify(harvests)); } catch (_) {}
+            render();
+          }).catch(() => {})
+      : Promise.resolve();
+
+    await Promise.all([staticTask, overallTask, profilesTask, soulTask]);
     hydrateMedia();
     await Promise.all([liveTask, modeTask]);
   }
