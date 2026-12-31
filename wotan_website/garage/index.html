@@ -2021,44 +2021,124 @@ function makeWotanGlass(THREE, ensureEnv) {
     return fixed;
   }
 
-  /* dark cabin fitted inside the measured glass bbox of the BASE
-     mesh: dash, front seats + headrests, rear bench, wheel.
-     Silhouettes behind insulfilm, never poking through glass. */
+  /* detailed cockpit fitted inside the measured glass bbox of the
+     BASE mesh (own procedural geometry, cockpit1): leather seats with
+     bolsters/headrests/stitching, dash + gauge cluster + centre stack,
+     console/shifter, 3-spoke wheel, door panels, rear bench, mirror.
+     Lit enough to read through insulfilm, never poking through glass. */
   function buildCabin(bb) {
     const g = new THREE.Group();
     g.name = 'wotanGlassCabin';
-    const fabric = new THREE.MeshStandardMaterial({ color: 0x2b333f, roughness: 0.98, metalness: 0 });
-    const trim = new THREE.MeshStandardMaterial({ color: 0x202833, roughness: 0.85, metalness: 0.05 });
+    const M = (c, r, m, e, ei) => new THREE.MeshStandardMaterial({
+      color: c, roughness: r, metalness: m || 0,
+      emissive: e || 0x000000, emissiveIntensity: ei || 0 });
+    const leather = M(0x1d2026, 0.58, 0.02);
+    const fabric  = M(0x252a33, 0.96, 0);
+    const fabric2 = M(0x22262e, 0.96, 0);
+    const dash    = M(0x1a1d22, 0.72, 0.02);
+    const carpet  = M(0x131519, 1.0, 0);
+    const silver  = M(0xb9c1cc, 0.32, 0.92);
+    const stitch  = M(0x6b7688, 0.8, 0);
+    const gaugeF  = M(0x0b0d10, 0.4, 0.1, 0xff7a1a, 0.55);
+    const screen  = M(0x0a1420, 0.25, 0.1, 0x2e6ea8, 0.85);
+    const lampDot = M(0x111111, 0.5, 0, 0xffb347, 1.2);
     const top = bb.mx[1], sill = bb.mn[1];
     const wf = Math.min(1.3, Math.max(0.82, (bb.mx[0] - bb.mn[0]) / 1.6));
     const zF = bb.mn[2], zR = bb.mx[2], midZ = (zF + zR) / 2;
-    const box = (w, h, d, x, y, z, mat, rx) => {
+    const box = (w, h, d, x, y, z, mat, rx, rz) => {
       const m = new THREE.Mesh(new THREE.BoxGeometry(w * wf, h, d), mat || fabric);
-      m.position.set(x * wf, y, z); if (rx) m.rotation.x = rx; g.add(m); return m;
+      m.position.set(x * wf, y, z);
+      if (rx) m.rotation.x = rx; if (rz) m.rotation.z = rz;
+      g.add(m); return m;
     };
-    /* dashboard + centre console */
-    box(1.14, 0.11, 0.34, 0, sill + 0.01, zF + 0.60, trim, 0.18);
-    box(0.24, 0.14, 0.62, 0, sill - 0.16, midZ - 0.18, trim);
-    /* front seats */
-    for (const sx of [-0.33, 0.33]) {
-      box(0.52, 0.14, 0.52, sx, sill - 0.24, midZ - 0.02);
-      box(0.52, 0.62, 0.13, sx, sill + 0.02, midZ + 0.26, fabric, -0.16);
-      box(0.26, 0.16, 0.09, sx, Math.min(top - 0.16, sill + 0.42), midZ + 0.33, fabric, -0.16);
+    /* puffy cushion: squashed sphere reads as padded leather/fabric */
+    const puff = (w, h, d, x, y, z, mat, rx) => {
+      const m = new THREE.Mesh(new THREE.SphereGeometry(0.5, 20, 14), mat || leather);
+      m.scale.set(w * wf, h, d); m.position.set(x * wf, y, z);
+      if (rx) m.rotation.x = rx; g.add(m); return m;
+    };
+    const cyl = (r, len, x, y, z, mat, rx, rz) => {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 14), mat || dash);
+      m.position.set(x * wf, y, z);
+      if (rx) m.rotation.x = rx; if (rz) m.rotation.z = rz;
+      g.add(m); return m;
+    };
+    const torus = (r, tube, x, y, z, mat, rx) => {
+      const m = new THREE.Mesh(new THREE.TorusGeometry(r, tube, 10, 32), mat || leather);
+      m.position.set(x * wf, y, z); if (rx) m.rotation.x = rx;
+      g.add(m); return m;
+    };
+    /* floor carpet + rear shelf */
+    box(1.16, 0.04, Math.max(0.6, zR - zF - 0.7), 0, sill - 0.38, midZ + 0.05, carpet);
+    box(1.10, 0.035, 0.30, 0, sill - 0.02, zR - 0.30, fabric2, 0.10);
+    /* dashboard: slab, padded top, silver strip, glovebox seam */
+    box(1.16, 0.20, 0.36, 0, sill - 0.05, zF + 0.58, dash, 0.14);
+    puff(1.16, 0.13, 0.40, 0, sill + 0.045, zF + 0.56, dash, 0.14);
+    box(1.10, 0.018, 0.012, 0, sill - 0.055, zF + 0.775, silver, 0.14);
+    box(0.42, 0.012, 0.012, 0.34, sill - 0.13, zF + 0.765, fabric2, 0.14);
+    /* gauge binnacle + 3 emissive dials facing the driver */
+    puff(0.44, 0.16, 0.30, -0.33, sill + 0.06, zF + 0.60, dash, 0.20);
+    for (const [gx, gr] of [[-0.44, 0.045], [-0.33, 0.058], [-0.22, 0.045]]) {
+      cyl(gr, 0.016, gx, sill + 0.035, zF + 0.745, gaugeF, Math.PI / 2 - 0.20);
+      torus(gr, 0.006, gx, sill + 0.035, zF + 0.752, silver, -0.20);
+      box(0.006, gr * 1.25, 0.006, gx, sill + 0.045, zF + 0.758, lampDot, -0.20, 0.7);
     }
-    /* rear bench */
-    box(1.12, 0.14, 0.46, 0, sill - 0.22, zR - 0.52);
-    box(1.12, 0.46, 0.12, 0, sill - 0.08, zR - 0.42, fabric, -0.22);
+    /* centre stack: screen, vents, button row */
+    box(0.26, 0.17, 0.03, 0, sill + 0.02, zF + 0.72, dash, -0.16);
+    box(0.22, 0.13, 0.012, 0, sill + 0.02, zF + 0.738, screen, -0.16);
+    for (const vx of [-0.17, 0.17]) for (let i = 0; i < 3; i++)
+      box(0.11, 0.010, 0.012, vx, sill + 0.055 - i * 0.028, zF + 0.765, silver, 0.14);
+    for (let i = 0; i < 5; i++)
+      cyl(0.011, 0.012, -0.08 + i * 0.04, sill - 0.105, zF + 0.765, lampDot, Math.PI / 2 - 0.14);
+    /* centre console, armrest, shifter, cupholders */
+    box(0.24, 0.20, 0.66, 0, sill - 0.20, midZ - 0.16, dash);
+    puff(0.24, 0.10, 0.34, 0, sill - 0.085, midZ + 0.02, leather);
+    cyl(0.013, 0.13, 0, sill - 0.06, midZ - 0.34, silver, 0.25);
+    puff(0.055, 0.075, 0.055, 0, sill + 0.005, midZ - 0.355, leather);
+    for (const cz of [midZ - 0.20, midZ - 0.08])
+      torus(0.038, 0.007, 0, sill - 0.095, cz, fabric2, Math.PI / 2);
+    /* front seats: cushion, bolsters, backrest, stitching, headrest */
+    for (const sx of [-0.33, 0.33]) {
+      box(0.40, 0.07, 0.40, sx, sill - 0.345, midZ - 0.02, fabric2);
+      puff(0.54, 0.17, 0.54, sx, sill - 0.25, midZ - 0.02, leather);
+      for (const bx of [-0.235, 0.235])
+        puff(0.13, 0.15, 0.48, sx + bx, sill - 0.215, midZ - 0.02, leather);
+      puff(0.54, 0.66, 0.17, sx, sill + 0.03, midZ + 0.27, leather, -0.16);
+      for (const bx of [-0.235, 0.235])
+        puff(0.13, 0.52, 0.15, sx + bx, sill + 0.03, midZ + 0.245, leather, -0.16);
+      puff(0.34, 0.44, 0.06, sx, sill + 0.03, midZ + 0.195, fabric, -0.16);
+      for (const stx of [-0.13, 0.13])
+        box(0.008, 0.40, 0.008, sx + stx, sill + 0.03, midZ + 0.168, stitch, -0.16);
+      for (const px of [-0.07, 0.07])
+        cyl(0.009, 0.10, sx + px, Math.min(top - 0.20, sill + 0.40), midZ + 0.345, silver, -0.16);
+      puff(0.28, 0.17, 0.11, sx, Math.min(top - 0.13, sill + 0.47), midZ + 0.36, leather, -0.16);
+    }
+    /* rear bench + headrests + centre armrest */
+    puff(1.14, 0.17, 0.48, 0, sill - 0.24, zR - 0.55, leather);
+    puff(1.14, 0.52, 0.16, 0, sill - 0.02, zR - 0.42, leather, -0.22);
+    puff(0.80, 0.36, 0.06, 0, sill - 0.02, zR - 0.495, fabric, -0.22);
     for (const sx of [-0.34, 0.34])
-      box(0.26, 0.13, 0.08, sx, Math.min(top - 0.26, sill + 0.24), zR - 0.38, fabric, -0.22);
-    /* steering wheel (LHD) */
-    const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.155, 0.019, 10, 28), trim);
-    wheel.position.set(-0.33 * wf, sill + 0.04, zF + 0.80);
-    wheel.rotation.x = -0.42;
-    g.add(wheel);
-    const column = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.30, 8), trim);
-    column.position.set(-0.33 * wf, sill - 0.02, zF + 0.68);
-    column.rotation.x = Math.PI / 2 - 0.42;
-    g.add(column);
+      puff(0.28, 0.15, 0.10, sx, Math.min(top - 0.20, sill + 0.26), zR - 0.37, leather, -0.22);
+    puff(0.20, 0.09, 0.34, 0, sill - 0.13, zR - 0.55, leather);
+    /* door panels: card, armrest, silver strip, speaker */
+    for (const dx of [-0.585, 0.585]) {
+      box(0.045, 0.34, Math.max(0.7, zR - zF - 0.85), dx, sill - 0.10, midZ - 0.02, fabric2);
+      puff(0.07, 0.09, 0.52, dx * 0.96, sill - 0.10, midZ - 0.05, leather);
+      box(0.014, 0.016, 0.60, dx * 0.955, sill + 0.015, midZ - 0.05, silver);
+      cyl(0.075, 0.02, dx * 0.955, sill - 0.24, midZ - 0.38, dash, 0, Math.PI / 2);
+    }
+    /* steering wheel (LHD): rim, silver ring, hub, 3 spokes, column */
+    torus(0.158, 0.021, -0.33, sill + 0.045, zF + 0.84, leather, -0.42);
+    torus(0.138, 0.005, -0.33, sill + 0.045, zF + 0.848, silver, -0.42);
+    cyl(0.052, 0.045, -0.33, sill + 0.045, zF + 0.835, dash, Math.PI / 2 - 0.42);
+    puff(0.075, 0.075, 0.04, -0.33, sill + 0.045, zF + 0.855, leather, -0.42);
+    box(0.27, 0.032, 0.022, -0.33, sill + 0.038, zF + 0.842, dash, -0.42);
+    box(0.034, 0.15, 0.022, -0.33, sill - 0.035, zF + 0.875, dash, -0.42);
+    cyl(0.026, 0.30, -0.33, sill - 0.01, zF + 0.70, dash, Math.PI / 2 - 0.42);
+    /* rear-view mirror (visors read as black bars through glass: omitted) */
+    cyl(0.008, 0.09, 0, top - 0.10, zF + 0.42, dash, 0.5);
+    box(0.23, 0.06, 0.018, 0, top - 0.14, zF + 0.46, dash, -0.25);
+    box(0.21, 0.045, 0.008, 0, top - 0.14, zF + 0.472, silver, -0.25);
     return g;
   }
 
@@ -3392,4 +3472,4 @@ window.__wotanPlate = {
   detectPlateMount, PLATE_TYPES, drawPlateFace,
 };
 
-</script><script type="module" src="core.min.js?v=20261231plateslocal1glassgrad1exhaustmetal4glasstab2glassalpha1"></script></body></html>
+</script><script type="module" src="core.min.js?v=20261231plateslocal1glassgrad1exhaustmetal4glasstab2glassalpha1cockpit1"></script></body></html>
