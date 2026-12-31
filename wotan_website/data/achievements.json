@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T23:22:42.139378+00:00",
+  "updatedAt": "2026-12-31T23:33:30.722711+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -14061,6 +14061,12 @@
         },
         "tachanka": {
           "nickname": "Tachanka"
+        },
+        "japy": {
+          "nickname": "Japy"
+        },
+        "tequilafestival": {
+          "nickname": "TequilaFestival"
         }
       }
     },
@@ -14098,6 +14104,10 @@
         "che7": {
           "nickname": "Che7",
           "dynastyStreakLevel": 13
+        },
+        "pukisan": {
+          "nickname": "PUKISAN",
+          "dynastyStreakLevel": 1
         }
       }
     },
@@ -20396,6 +20406,54 @@
         },
         "u2babe": {
           "nickname": "u2babe"
+        },
+        "_borov_": {
+          "nickname": "_BOROV_"
+        },
+        "alexisdj": {
+          "nickname": "alexisdj"
+        },
+        "boeza_99udomwan": {
+          "nickname": "Boeza_99Udomwan"
+        },
+        "calaverin_v1": {
+          "nickname": "CALAVERIN_V1"
+        },
+        "exonn": {
+          "nickname": "ExOnN"
+        },
+        "hiroto_sgx": {
+          "nickname": "Hiroto_SGX"
+        },
+        "king_zull": {
+          "nickname": "King_Zull"
+        },
+        "mad_house": {
+          "nickname": "mad_house"
+        },
+        "markovlz": {
+          "nickname": "markovlz"
+        },
+        "mi_0929": {
+          "nickname": "Mi_0929"
+        },
+        "redant1": {
+          "nickname": "RedAnt1"
+        },
+        "seu_raza": {
+          "nickname": "seu_raza"
+        },
+        "slimboifatty": {
+          "nickname": "Slimboifatty"
+        },
+        "spring_gg": {
+          "nickname": "Spring_GG"
+        },
+        "xiety": {
+          "nickname": "XiETY"
+        },
+        "yngflama": {
+          "nickname": "yngflama"
         }
       }
     },
