@@ -1325,9 +1325,11 @@ button.bv-profile-race-car.is-set:hover{border-color:#35cde8;color:#fff}
 /* Featured collected cars + driver license + achievements mode (2026-12-28) */
 .bv-profile-right-column .bv-profile-spotify{margin-top:0;flex:0 0 auto}
 .bv-featured-cars{margin-top:auto;padding-top:12px}
-.bv-featured-cars-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}
-.bv-featured-cars-head h3{margin:0;color:#e8ecf4;font:800 11px Orbitron,sans-serif;letter-spacing:.08em}
-.bv-featured-cars-head span{color:#8b93a5;font:700 10px Orbitron,sans-serif}
+/* COLLECTED-TITLE (2026-12-30): title centered over the MIDDLE slot,
+   same 3-col grid as the cars row; counter keeps the right edge. */
+.bv-featured-cars-head{display:grid;grid-template-columns:repeat(3,1fr);align-items:center;gap:10px;margin-bottom:8px}
+.bv-featured-cars-head h3{grid-column:2;justify-self:center;margin:0;text-align:center;color:#e8ecf4;font:800 11px Orbitron,sans-serif;letter-spacing:.08em}
+.bv-featured-cars-head span{grid-column:3;justify-self:end;color:#8b93a5;font:700 10px Orbitron,sans-serif}
 .bv-featured-cars-row{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .bv-featured-car-slot{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:150px;padding:10px;border:1px dashed #3a4256;border-radius:12px;background:#10131c;color:#aeb6c8;text-align:center;overflow:hidden}
 button.bv-featured-car-slot{cursor:pointer;font:inherit}
