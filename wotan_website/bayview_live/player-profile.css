@@ -1537,13 +1537,18 @@ button.bv-featured-car-slot:hover .bv-featured-car-plus{color:#ff4b53}
    halo never blocks the header button or the block below. */
 .bv-ach-deck{padding:20px 14px;margin:-20px -14px -16px;pointer-events:none}
 .bv-ach-deck .bv-ach-card{pointer-events:auto}
-/* ACHIEVEMENTS/FEATURED centered (owner order 2026-12-31 05:28): the
-   3-card deck (3x132px + 2x10px gap = 416px) sat left in a wider frame,
-   leaving the extra gap on the right. Cards center via auto margins
-   (scroll-safe when the frame is narrower than the deck) and the header
-   becomes the same 416px cluster, centered on the same axis, so title,
-   FEATURED chip and BADGES count align with the cards. */
-.bv-profile-achievements:not(.is-damned-only) .bv-ach-head{width:min(416px,100%);margin-inline:auto}
+/* ACHIEVEMENTS/FEATURED centered (owner orders 2026-12-31 05:28/05:49):
+   the 3-card deck (3x132px + 2x10px gap = 416px) sat left in a wider
+   frame, leaving the extra gap on the right. Cards center via auto
+   margins (scroll-safe when the frame is narrower than the deck). The
+   header is the same 416px width on the same axis, laid out as
+   1fr auto 1fr: the ACHIEVEMENTS + FEATURED cluster sits in the middle
+   column so its center is the exact center of the card row, and the
+   BADGES count sits in the right column, right-aligned with the last
+   card, without pushing the title off center. */
+.bv-profile-achievements:not(.is-damned-only) .bv-ach-head{width:min(416px,100%);margin-inline:auto;display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
+.bv-profile-achievements:not(.is-damned-only) .bv-ach-head .bv-status-title-wrap{grid-column:2;justify-self:center}
+.bv-profile-achievements:not(.is-damned-only) .bv-ach-head>span{grid-column:3;justify-self:end;white-space:nowrap}
 .bv-profile-achievements:not(.is-damned-only) .bv-ach-deck .bv-ach-card:first-child{margin-left:auto}
 .bv-profile-achievements:not(.is-damned-only) .bv-ach-deck .bv-ach-card:last-child{margin-right:auto}
 @media(max-width:900px){
