@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T08:27:18.777931+00:00",
+  "updatedAt": "2026-12-31T08:37:52.624354+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -16701,6 +16701,63 @@
         },
         "xanxet": {
           "nickname": "XanXet"
+        },
+        "_desu": {
+          "nickname": "_desu"
+        },
+        "b2bludaka": {
+          "nickname": "b2bLuDaKa"
+        },
+        "bayyt": {
+          "nickname": "bayyt"
+        },
+        "gaslark": {
+          "nickname": "Gaslark"
+        },
+        "haykal_7": {
+          "nickname": "haykal_7"
+        },
+        "its_kenny_": {
+          "nickname": "Its_Kenny_"
+        },
+        "jazzytr": {
+          "nickname": "JazzyTr"
+        },
+        "jericho": {
+          "nickname": "JERICHO"
+        },
+        "lordtyd": {
+          "nickname": "Lordtyd"
+        },
+        "lqd": {
+          "nickname": "Lqd"
+        },
+        "metekaniko": {
+          "nickname": "metekaniko"
+        },
+        "mke0": {
+          "nickname": "Mke0"
+        },
+        "namebabi": {
+          "nickname": "NAMEbabi"
+        },
+        "nives5116": {
+          "nickname": "nives5116"
+        },
+        "noctis": {
+          "nickname": "Noctis"
+        },
+        "samet73": {
+          "nickname": "samet73"
+        },
+        "sax-hass": {
+          "nickname": "Sax-Hass"
+        },
+        "sphring": {
+          "nickname": "sphring"
+        },
+        "zorro2591": {
+          "nickname": "zorro2591"
         }
       }
     },
@@ -16792,6 +16849,9 @@
         },
         "drixmonster": {
           "nickname": "Drixmonster"
+        },
+        "metekaniko": {
+          "nickname": "metekaniko"
         }
       }
     },
