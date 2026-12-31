@@ -1891,53 +1891,53 @@
   }
   /* RANDOM deck (owner order 2026-12-31): no forced
      interleaving. True random draw weighted by each badge's status
-     (0-100 importance, none at 100 for now): key = u^(1/status),
+     (small scale inside 0-100: 28.0 top, 4.0 floor, owner correction 2026-12-31): key = u^(1/status),
      highest keys first, so important badges tend to the front
      without ever becoming a fixed order. Status lives here, the
      single source the profile deck reads; a def may override it
      with its own numeric `status` field. */
   const ACHIEVEMENT_STATUS = {
-    'damned-soul': 95,
-    'goat_winners': 92,
-    'wins_999': 90,
-    'bug_bounty': 88,
-    'milionario': 85,
-    'wins_666': 82,
-    'final_winner_2026': 80,
-    'battle_world_conqueror': 78,
-    'xmas_winner': 75,
-    'wins_333': 72,
-    'cards_5v5_10': 70,
-    'survivor_9x': 68,
-    'cards_3v3_10': 66,
-    'cards_1v1_10': 64,
-    'wins_111': 60,
-    'cards_5v5_5': 58,
-    'survivor_7x': 56,
-    'cards_3v3_5': 54,
-    'goat_registered': 52,
-    'cards_1v1_5': 50,
-    'cards_forge_5': 48,
-    'survivor_5x': 46,
-    'wins_33': 42,
-    'new_era_racer': 40,
-    'last_ride_2026': 38,
-    'cards_5v5_1': 36,
-    'survivor_3x': 34,
-    'xmas_2026': 32,
-    'cards_3v3_1': 30,
-    'cards_1v1_1': 28,
-    'cards_forge_3': 26,
-    'survivor_1x': 24,
-    'wins_11': 20,
-    'cards_forge_1': 18,
-    'trickster': 5
+    'damned-soul': 28.0,
+    'goat_winners': 27.2,
+    'wins_999': 26.7,
+    'bug_bounty': 26.1,
+    'milionario': 25.3,
+    'wins_666': 24.5,
+    'final_winner_2026': 24.0,
+    'battle_world_conqueror': 23.5,
+    'xmas_winner': 22.7,
+    'wins_333': 21.9,
+    'cards_5v5_10': 21.3,
+    'survivor_9x': 20.8,
+    'cards_3v3_10': 20.3,
+    'cards_1v1_10': 19.7,
+    'wins_111': 18.7,
+    'cards_5v5_5': 18.1,
+    'survivor_7x': 17.6,
+    'cards_3v3_5': 17.1,
+    'goat_registered': 16.5,
+    'cards_1v1_5': 16.0,
+    'cards_forge_5': 15.5,
+    'survivor_5x': 14.9,
+    'wins_33': 13.9,
+    'new_era_racer': 13.3,
+    'last_ride_2026': 12.8,
+    'cards_5v5_1': 12.3,
+    'survivor_3x': 11.7,
+    'xmas_2026': 11.2,
+    'cards_3v3_1': 10.7,
+    'cards_1v1_1': 10.1,
+    'cards_forge_3': 9.6,
+    'survivor_1x': 9.1,
+    'wins_11': 8.0,
+    'cards_forge_1': 7.5,
+    'trickster': 4.0
   };
   function achievementStatusOf(badge) {
     const own = Number(badge && badge.status);
-    if (Number.isFinite(own) && own > 0) return Math.min(99, own); /* owner: no badge at 100 for now, cap override at 99 */
+    if (Number.isFinite(own) && own > 0) return Math.min(30, own); /* owner 2026-12-31: small scale, cap override at 30 */
     const table = ACHIEVEMENT_STATUS[String((badge && badge.id) || '').toLowerCase()];
-    return table != null ? table : 10;
+    return table != null ? table : 6;
   }
   function weightedRandomBadges(badges, count) {
     return (badges || [])
