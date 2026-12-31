@@ -2166,6 +2166,257 @@ function detectPlateMount(positions, normals, indices, side) {
    (embossed) characters, a raised border and screw heads: a real plate,
    never a cartoon. Symbols are user-picked glyphs stamped like characters. */
 
+/* Plate support detector core (frente4): pure grid math, no imports.
+   Grid: outermost body surface z(x,y), DX=0.01, x[-0.45,0.45], y[0.02,1.25].
+   A real plate support = flat-ish centred rectangle (plate-sized) with a
+   recess lip / panel step around it. No support => no plate invented. */
+const PF_DX = 0.01, PF_X0 = -0.45, PF_Y0 = 0.02;
+const PF_NX = 91, PF_NY = 124;
+function pfGz(z, x, y) {
+  const i = Math.round((x - PF_X0) / PF_DX), j = Math.round((y - PF_Y0) / PF_DX);
+  if (i < 0 || j < 0 || i >= PF_NX || j >= PF_NY) return NaN;
+  return z[j * PF_NX + i];
+}
+function pfFitRect(z, side, cx, cy, w, h) {
+  const out = side === 'rear' ? 1 : -1;
+  let n = 0, tot = 0, sx = 0, sy = 0, sz = 0, sxx = 0, syy = 0, sxy = 0, sxz = 0, syz = 0;
+  const pts = [];
+  for (let y = cy - h / 2; y <= cy + h / 2 + 1e-9; y += PF_DX)
+    for (let x = cx - w / 2; x <= cx + w / 2 + 1e-9; x += PF_DX) {
+      tot++;
+      const zz = pfGz(z, x, y);
+      if (!Number.isFinite(zz)) continue;
+      pts.push(x, y, zz); n++;
+      sx += x; sy += y; sz += zz; sxx += x * x; syy += y * y; sxy += x * y; sxz += x * zz; syz += y * zz;
+    }
+  if (n < tot * 0.94) return null;
+  const mx = sx / n, my = sy / n, mz = sz / n;
+  const Sxx = sxx - n * mx * mx, Syy = syy - n * my * my, Sxy = sxy - n * mx * my;
+  const Sxz = sxz - n * mx * mz, Syz = syz - n * my * mz;
+  const det = Sxx * Syy - Sxy * Sxy;
+  if (Math.abs(det) < 1e-12) return null;
+  const a = (Sxz * Syy - Syz * Sxy) / det, b = (Syz * Sxx - Sxz * Sxy) / det;
+  const c = mz - a * mx - b * my;
+  let se = 0, maxe = 0;
+  for (let k = 0; k < pts.length; k += 3) {
+    const e = pts[k + 2] - (a * pts[k] + b * pts[k + 1] + c);
+    se += e * e; if (Math.abs(e) > maxe) maxe = Math.abs(e);
+  }
+  // internal step: largest z jump between adjacent cells inside the rect
+  let step = 0;
+  for (let y = cy - h / 2; y <= cy + h / 2; y += PF_DX)
+    for (let x = cx - w / 2; x < cx + w / 2; x += PF_DX) {
+      const z1 = pfGz(z, x, y), z2 = pfGz(z, x + PF_DX, y), z3 = pfGz(z, x, y + PF_DX);
+      if (Number.isFinite(z1) && Number.isFinite(z2)) step = Math.max(step, Math.abs(z2 - z1));
+      if (Number.isFinite(z1) && Number.isFinite(z3)) step = Math.max(step, Math.abs(z3 - z1));
+    }
+  // border lip per edge (2 cm outside), outward step vs fitted plane
+  const edge = (list) => {
+    let rn = 0, sum = 0;
+    for (const [x, y] of list) {
+      const zz = pfGz(z, x, y);
+      if (!Number.isFinite(zz)) continue;
+      rn++; sum += out * (zz - (a * x + b * y + c));
+    }
+    return rn >= list.length * 0.6 ? sum / rn : null;
+  };
+  const top = [], bottom = [], left = [], right = [];
+  for (let x = cx - w / 2; x <= cx + w / 2; x += PF_DX) {
+    top.push([x, cy + h / 2 + 0.02]); bottom.push([x, cy - h / 2 - 0.02]);
+  }
+  for (let y = cy - h / 2; y <= cy + h / 2; y += PF_DX) {
+    left.push([cx - w / 2 - 0.02, y]); right.push([cx + w / 2 + 0.02, y]);
+  }
+  const lips = { top: edge(top), bottom: edge(bottom), left: edge(left), right: edge(right) };
+  // perimeter outline: outward step from inside edge to 2cm outside
+  let oN = 0, oHit = 0, oSum = 0;
+  const per = [];
+  for (let x = cx - w / 2; x <= cx + w / 2; x += PF_DX) {
+    per.push([x, cy + h / 2, x, cy + h / 2 + 0.02]);
+    per.push([x, cy - h / 2, x, cy - h / 2 - 0.02]);
+  }
+  for (let y = cy - h / 2; y <= cy + h / 2; y += PF_DX) {
+    per.push([cx - w / 2, y, cx - w / 2 - 0.02, y]);
+    per.push([cx + w / 2, y, cx + w / 2 + 0.02, y]);
+  }
+  for (const [x1, y1, x2, y2] of per) {
+    const z1 = pfGz(z, x1, y1), z2 = pfGz(z, x2, y2);
+    if (!Number.isFinite(z1) || !Number.isFinite(z2)) continue;
+    const st = out * (z2 - z1);
+    oN++; oSum += Math.min(Math.max(st, -0.02), 0.06);
+    if (st > 0.004) oHit++;
+  }
+  const outline = oN ? oHit / oN : 0;
+  const outlineStep = oN ? oSum / oN : 0;
+  const lipVals = Object.values(lips).filter(v => v !== null);
+  const lip = lipVals.length ? lipVals.reduce((s, v) => s + v, 0) / lipVals.length : null;
+  return { cx, cy, w, h, a, b, c, cz: a * cx + b * cy + c, rms: Math.sqrt(se / n),
+    maxe, step, fill: n / tot, lip, lips, outline, outlineStep };
+}
+function pfDetectSupport(z, side) {
+  const out = side === 'rear' ? 1 : -1;
+  let extreme = side === 'rear' ? -1e9 : 1e9;
+  for (let y = 0.05; y <= 1.1; y += PF_DX)
+    for (let x = -0.3; x <= 0.3; x += PF_DX) {
+      const zz = pfGz(z, x, y);
+      if (Number.isFinite(zz) && out * zz > out * extreme) extreme = zz;
+    }
+  // prefix sums over grid for O(1) rectangle moments (phase 1 pruning)
+  const W = PF_NX + 1;
+  const pc = new Float64Array(W * (PF_NY + 1)), pz = new Float64Array(W * (PF_NY + 1));
+  const pzz = new Float64Array(W * (PF_NY + 1)), pxz = new Float64Array(W * (PF_NY + 1));
+  const pyz = new Float64Array(W * (PF_NY + 1));
+  const px = new Float64Array(W * (PF_NY + 1)), py = new Float64Array(W * (PF_NY + 1));
+  const pxx = new Float64Array(W * (PF_NY + 1)), pyy = new Float64Array(W * (PF_NY + 1));
+  const pxy = new Float64Array(W * (PF_NY + 1));
+  for (let j = 0; j < PF_NY; j++) for (let i = 0; i < PF_NX; i++) {
+    const zz = z[j * PF_NX + i], ok = Number.isFinite(zz) ? 1 : 0;
+    const x = PF_X0 + i * PF_DX, y = PF_Y0 + j * PF_DX, v = ok ? zz : 0;
+    const k = (j + 1) * W + i + 1, a = j * W + i + 1, b = (j + 1) * W + i, c = j * W + i;
+    pc[k] = ok + pc[a] + pc[b] - pc[c];
+    pz[k] = v + pz[a] + pz[b] - pz[c];
+    pzz[k] = v * v + pzz[a] + pzz[b] - pzz[c];
+    pxz[k] = x * v + pxz[a] + pxz[b] - pxz[c];
+    pyz[k] = y * v + pyz[a] + pyz[b] - pyz[c];
+    px[k] = (ok ? x : 0) + px[a] + px[b] - px[c];
+    py[k] = (ok ? y : 0) + py[a] + py[b] - py[c];
+    pxx[k] = (ok ? x * x : 0) + pxx[a] + pxx[b] - pxx[c];
+    pyy[k] = (ok ? y * y : 0) + pyy[a] + pyy[b] - pyy[c];
+    pxy[k] = (ok ? x * y : 0) + pxy[a] + pxy[b] - pxy[c];
+  }
+  const rectSum = (p, i0, j0, i1, j1) =>
+    p[(j1 + 1) * W + i1 + 1] - p[j0 * W + i1 + 1] - p[(j1 + 1) * W + i0] + p[j0 * W + i0];
+  const cands = [];
+  const cyMax = side === 'rear' ? 0.88 : 0.55;
+  for (const w of [0.52, 0.48, 0.44, 0.40, 0.36, 0.33])
+    for (const h of [0.20, 0.17, 0.15, 0.13])
+      for (const cx of [-0.02, 0, 0.02])
+        for (let cy = 0.12; cy <= cyMax; cy += 0.01) {
+          const i0 = Math.round((cx - w / 2 - PF_X0) / PF_DX), i1 = Math.round((cx + w / 2 - PF_X0) / PF_DX);
+          const j0 = Math.round((cy - h / 2 - PF_Y0) / PF_DX), j1 = Math.round((cy + h / 2 - PF_Y0) / PF_DX);
+          if (i0 < 0 || j0 < 0 || i1 >= PF_NX || j1 >= PF_NY) continue;
+          const tot = (i1 - i0 + 1) * (j1 - j0 + 1);
+          const n = rectSum(pc, i0, j0, i1, j1);
+          if (n < tot * 0.94) continue;
+          const sz = rectSum(pz, i0, j0, i1, j1), mz = sz / n;
+          if (out * (extreme - mz) > (side === 'rear' ? 0.42 : 0.20)) continue;
+          const mx = rectSum(px, i0, j0, i1, j1) / n, my = rectSum(py, i0, j0, i1, j1) / n;
+          const Sxx = rectSum(pxx, i0, j0, i1, j1) - n * mx * mx;
+          const Syy = rectSum(pyy, i0, j0, i1, j1) - n * my * my;
+          const Sxy = rectSum(pxy, i0, j0, i1, j1) - n * mx * my;
+          const Sxz = rectSum(pxz, i0, j0, i1, j1) - n * mx * mz;
+          const Syz = rectSum(pyz, i0, j0, i1, j1) - n * my * mz;
+          const det = Sxx * Syy - Sxy * Sxy;
+          if (Math.abs(det) < 1e-12) continue;
+          const pa = (Sxz * Syy - Syz * Sxy) / det, pb = (Syz * Sxx - Sxz * Sxy) / det;
+          if (Math.abs(pa) > 0.45 || Math.abs(pb) > 0.85) continue;
+          const sse = rectSum(pzz, i0, j0, i1, j1) - n * mz * mz - pa * Sxz - pb * Syz;
+          const rms = Math.sqrt(Math.max(sse, 0) / n);
+          if (rms > 0.014) continue;
+          // cheap outline approx (2cm sampling) to rank phase-2 checks
+          let oN = 0, oHit = 0, oSum = 0;
+          const per = [];
+          for (let x = cx - w / 2; x <= cx + w / 2; x += 0.02) {
+            per.push([x, cy + h / 2, x, cy + h / 2 + 0.02]);
+            per.push([x, cy - h / 2, x, cy - h / 2 - 0.02]);
+          }
+          for (let y = cy - h / 2; y <= cy + h / 2; y += 0.02) {
+            per.push([cx - w / 2, y, cx - w / 2 - 0.02, y]);
+            per.push([cx + w / 2, y, cx + w / 2 + 0.02, y]);
+          }
+          for (const [x1, y1, x2, y2] of per) {
+            const z1 = pfGz(z, x1, y1), z2 = pfGz(z, x2, y2);
+            if (!Number.isFinite(z1) || !Number.isFinite(z2)) continue;
+            const st = out * (z2 - z1);
+            oN++; oSum += Math.min(Math.max(st, -0.02), 0.06);
+            if (st > 0.004) oHit++;
+          }
+          const outline = oN ? oHit / oN : 0, oStep = oN ? oSum / oN : 0;
+          if (outline < 0.28) continue;
+          cands.push({ cx, cy, w, h, mz, sd: rms,
+            approx: outline * 2.2 + Math.min(oStep, 0.05) * 24 - rms * 30 });
+        }
+  // phase 2: exact metrics, best-first by flatness, keep global best score
+  cands.sort((a, b) => b.approx - a.approx);
+  let best = null, checked = 0;
+  for (const cand of cands) {
+    if (checked >= 300) break;
+    checked++;
+    const r = pfFitRect(z, side, cand.cx, cand.cy, cand.w, cand.h);
+    if (!r) continue;
+    if (Math.abs(r.a) > 0.45 || Math.abs(r.b) > 0.85) continue;
+    if (r.rms > 0.014 || r.maxe > 0.040 || r.step > 0.045) continue;
+    if (out * (extreme - r.cz) > (side === 'rear' ? 0.38 : 0.16)) continue;
+    const enclosed = r.outline >= 0.42 && r.outlineStep >= 0.006;
+    const recess = r.lip !== null && r.lip >= 0.008 && r.outline >= 0.30;
+    if (!enclosed && !recess) continue;
+    const score = r.outline * 2.2 + Math.min(r.outlineStep, 0.05) * 24
+      + Math.min(Math.max(r.lip || 0, 0), 0.04) * 14
+      - r.rms * 30 - r.maxe * 4 - Math.abs(cand.cx) * 2;
+    if (!best || score > best.score)
+      best = { ...r, score: +score.toFixed(3), kind: enclosed ? 'enclosed-recess' : 'recess' };
+  }
+  return best;
+}
+
+
+/* --- fused-scene plate mount (2026-12-31): core fuses car by material
+   (body_paint/tire_trim, name=""), so scan-by-part-name never attaches.
+   Detect in the mesh LOCAL frame (geometry coords x world scale = BIN
+   metres): ROTATE turns the car group, never the local frame, so a door
+   can never become the front. Anti-lateral guard |nz|>=0.85, |nx|<=0.35.
+   Support = enclosed recess / recess lip only (frente4 audit: rear
+   32/32, front 14/32); no support -> no plate invented. */
+function pfSurfaceGrid(meshes, side, scale) {
+  const z = new Float32Array(PF_NX * PF_NY).fill(NaN);
+  const rear = side === 'rear';
+  for (const mesh of meshes) {
+    const pos = mesh.geometry.attributes.position, idx = mesh.geometry.index;
+    const n = idx ? idx.count : pos.count;
+    const vi = k => idx ? idx.getX(k) : k;
+    for (let t = 0; t < n; t += 3) {
+      const xs = [], ys = [], zs = [];
+      for (let k = 0; k < 3; k++) { const v = vi(t + k);
+        xs.push(pos.getX(v) * scale); ys.push(pos.getY(v) * scale); zs.push(pos.getZ(v) * scale); }
+      if (rear ? Math.max(...zs) < 0.8 : Math.min(...zs) > -0.8) continue;
+      const minx = Math.min(...xs), maxx = Math.max(...xs), miny = Math.min(...ys), maxy = Math.max(...ys);
+      if (maxx < PF_X0 || minx > 0.45 || maxy < PF_Y0 || miny > 1.25) continue;
+      const den = (ys[1] - ys[2]) * (xs[0] - xs[2]) + (xs[2] - xs[1]) * (ys[0] - ys[2]);
+      if (Math.abs(den) < 1e-9) continue;
+      const i0 = Math.max(0, Math.floor((minx - PF_X0) / PF_DX)), i1 = Math.min(PF_NX - 1, Math.ceil((maxx - PF_X0) / PF_DX));
+      const j0 = Math.max(0, Math.floor((miny - PF_Y0) / PF_DX)), j1 = Math.min(PF_NY - 1, Math.ceil((maxy - PF_Y0) / PF_DX));
+      for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) {
+        const x = PF_X0 + i * PF_DX, y = PF_Y0 + j * PF_DX;
+        const w0 = ((ys[1] - ys[2]) * (x - xs[2]) + (xs[2] - xs[1]) * (y - ys[2])) / den;
+        const w1 = ((ys[2] - ys[0]) * (x - xs[2]) + (xs[0] - xs[2]) * (y - ys[2])) / den;
+        const w2 = 1 - w0 - w1;
+        if (w0 < -0.001 || w1 < -0.001 || w2 < -0.001) continue;
+        const zz = w0 * zs[0] + w1 * zs[1] + w2 * zs[2], k = j * PF_NX + i;
+        if (!Number.isFinite(z[k]) || (rear ? zz > z[k] : zz < z[k])) z[k] = zz;
+      }
+    }
+  }
+  return z;
+}
+function plateMountFused(meshes, side) {
+  if (!meshes.length) return null;
+  const ws = new THREE.Vector3();
+  meshes[0].getWorldScale(ws);
+  const scale = Math.max(0.2, (Math.abs(ws.x) + Math.abs(ws.y) + Math.abs(ws.z)) / 3) || 1;
+  const r = pfDetectSupport(pfSurfaceGrid(meshes, side, scale), side);
+  if (!r) return null;
+  /* anti-lateral guard in car-local frame */
+  const nl = Math.hypot(r.a, r.b, 1);
+  if (1 / nl < 0.85 || Math.abs(r.a) / nl > 0.35) return null;
+  const sgn = side === 'front' ? -1 : 1;
+  return { side, score: r.score, rms: r.rms, inset: r.lip || 0,
+    cx: r.cx / scale, cy: r.cy / scale, w: r.w / scale, h: r.h / scale,
+    a: sgn * r.a, b: sgn * r.b, c: (sgn * r.c) / scale,
+    burial: Math.min(r.maxe || 0, 0.012) / scale, gap: 0,
+    center: [r.cx / scale, r.cy / scale, r.cz / scale],
+    normal: [-sgn * r.a / nl, -sgn * r.b / nl, sgn / nl], kind: r.kind, scale };
+}
+
 const PLATE_SYMBOLS = ['★', '♥', '⚡', '☠', '♛', '⚜', '☀', '☾', '✚', '◆', '♞', '✿'];
 
 function flagBR(g, x, y, w, h) {
@@ -2482,14 +2733,19 @@ function isVisibleChain(o) {
   return true;
 }
 
-function scanScene() {
-  if (!capturedScene) return;
+const wotanPlateScenes = new Set();
+function scanScene(sceneArg) {
+  const scene0 = sceneArg || capturedScene;
+  if (!scene0) return;
   const candidates = { front: [], rear: [] };
   const plateMeshes = [];
-  capturedScene.traverse(o => {
+  const fused = [];
+  scene0.traverse(o => {
     if (!o.isMesh || o.name.startsWith('wotan-')) return;
     const name = String(o.name || '').toUpperCase();
-    if (!name || !isVisibleChain(o)) return;
+    if (!isVisibleChain(o)) return;
+    if ((o.name === 'body_paint' || o.name === 'tire_trim') && o.geometry && o.geometry.attributes.position) { fused.push(o); return; }
+    if (!name) return;
     if (/PLATE|LICENSE/.test(name)) { plateMeshes.push(o); return; }
     if (/AUDIO|UNDER|DECAL/.test(name)) return;
     const side = /FRONT_BUMPER/.test(name) ? 'front'
@@ -2506,11 +2762,25 @@ function scanScene() {
     }
     if (mount) candidates[side].push({ mesh: o, mount });
   });
+  /* fused body_paint+tire_trim in local frame (real scene); named-part
+     candidates above stay as fallback for unfused scenes */
+  if (fused.length) {
+    const host = fused.find(m => m.name === 'body_paint') || fused[0];
+    for (const side of ['front', 'rear']) {
+      const cacheKey = 'fused:' + fused.map(m => m.geometry.uuid).join('+') + ':' + side;
+      let mount = mountCache.get(cacheKey);
+      if (mount === undefined) {
+        try { mount = plateMountFused(fused, side); } catch (e) { mount = null; }
+        mountCache.set(cacheKey, mount);
+      }
+      if (mount) candidates[side].unshift({ mesh: host, mount });
+    }
+  }
   /* one plate per side: the best real mount wins (bumper vs trunk) */
   const wanted = {};
   for (const side of ['front', 'rear']) {
     if (!cfg[side]) continue;
-    candidates[side].sort((a, b) => b.mount.score - a.mount.score);
+    candidates[side].sort((a, b) => (b.mount.kind ? 100 : 0) + b.mount.score - ((a.mount.kind ? 100 : 0) + a.mount.score));
     if (candidates[side][0]) wanted[side] = candidates[side][0];
   }
   const scanKey = ['front', 'rear'].map(s =>
@@ -2561,8 +2831,8 @@ if (typeof origAdd === 'function') {
   THREE.Object3D.prototype.add = function (...objects) {
     const result = origAdd.apply(this, objects);
     try {
-      if (this.isScene) capturedScene = this;
-      for (const o of objects) if (o && o.isScene) capturedScene = o;
+      if (this.isScene) { capturedScene = this; wotanPlateScenes.add(this); }
+      for (const o of objects) if (o && o.isScene) { capturedScene = o; wotanPlateScenes.add(o); }
     } catch (e) { /* cosmetic */ }
     return result;
   };
@@ -2571,9 +2841,10 @@ let frame = 0;
 function tick() {
   requestAnimationFrame(tick);
   frame++;
-  if (frame % 10 === 0) { try { scanScene(); } catch (e) { /* never break the car */ } }
+  if (frame % 10 === 0) { try { for (const sc of wotanPlateScenes) scanScene(sc); if (!wotanPlateScenes.size) scanScene(); } catch (e) { /* never break the car */ } }
 }
 requestAnimationFrame(tick);
+setInterval(() => { try { for (const sc of wotanPlateScenes) scanScene(sc); } catch (e) { /* cosmetic */ } }, 900);
 
 /* ---------- editor UI: PLATES tab ---------- */
 function refreshPlates() { lastScanKey = ''; try { scanScene(); } catch (e) { /* cosmetic */ } }
@@ -2667,4 +2938,4 @@ window.__wotanPlate = {
   detectPlateMount, PLATE_TYPES, drawPlateFace,
 };
 
-</script><script type="module" src="core.min.js?v=20261231glassall3exhaustmetal2"></script></body></html>
+</script><script type="module" src="core.min.js?v=20261231plateslocal1glassall3exhaustmetal2"></script></body></html>
