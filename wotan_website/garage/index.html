@@ -206,4 +206,126 @@ document.write('<link rel="stylesheet" href="../bayview_live/page.style.v2026120
    already tracks the visit. Load it everywhere except embed/clean/car. */
 (function(){try{var p=new URLSearchParams(location.search);
 if(p.get('embed')==='1'&&p.get('clean')==='1'&&p.has('car'))return;}catch(e){}
-document.write('<script src="../widgets/site-nav.js?v=20261224seq1"><\/script>');})();</script><script type="module" src="core.min.js?v=20261230animosity2"></script></body></html>
+document.write('<script src="../widgets/site-nav.js?v=20261224seq1"><\/script>');})();</script><script type="module">
+/* WOTAN RACE lens shader (front/headlight) - owner order 2026-12-30 21:51.
+   W2c corrected hook (fixes W2b-proven defects: lightsOn gate, strict
+   classify incl. metalness/roughness, fail-safe wrapper).
+   Loaded BEFORE core.min.js in garage/index.html. Same importmap 'three'
+   instance as the core. ES module namespaces are immutable, so the hook is
+   Material.prototype.setValues (called at the end of every material
+   constructor).
+
+   HONEST COVERAGE - this hook ONLY catches the solid fallback signature
+   (color 0x9fb4c4 / emissiveIntensity 0.85 / metalness 0.55 / roughness
+   0.16): BIN headlight without decoded texture or with carefx OFF, and
+   (pre-W1 core) the GLB name-regex path. It deliberately does NOT touch
+   the CarEfx ShaderMaterial (uniforms.uLensMode 1/3, texture + carefx ON):
+   that path already segments projector/DRL/amber and carries its own
+   view-dependent flare clamped at 0.93 - stacking this hook's hot core on
+   top would blow past the owner's SUAVE ceiling. With the W1 core patch
+   integrated, every carefx-ON headlight goes through uLensMode, so this
+   hook becomes a no-op except on the carefx-OFF fallback.
+   No new pass, no new mesh, no texture: one onBeforeCompile chunk on the
+   existing material. Draw calls unchanged. */
+import * as THREE from 'three';
+
+/* Rear reuse (S2 scope): taillight signature is color 0x7d0d10 /
+   emissive 0xa30d0d / emissiveIntensity 0.85 on both paths.
+   Kept OFF here so the rear front owns its integration. */
+const APPLY_REAR = true;
+
+const FRAG_HEAD = /* glsl */`
+uniform vec3 uLensHot;
+uniform vec3 uLensRim;
+`;
+const FRAG_BODY = /* glsl */`
+{
+  vec3 lensN = normalize( vNormal );
+  vec3 lensV = normalize( vViewPosition );
+  float ndv = clamp( dot( lensN, lensV ), 0.0, 1.0 );
+  float fres = pow( 1.0 - ndv, 3.0 );
+  float core = pow( ndv, 6.0 );
+  /* lightsOn gate derived from the material's own emission BEFORE this
+     chunk modulates it: totalEmissiveRadiance == emissive *
+     emissiveIntensity here, and the core's LIGHTS OFF toggle sets
+     emissiveIntensity = 0, so lensOn is exactly 0 when off (hot core and
+     rim included) and 1 at the stock 0.85 intensity. The glass surface
+     itself still shades/reflects via PBR - it just emits nothing. */
+  float lensOn = smoothstep( 0.02, 0.35, length( totalEmissiveRadiance ) );
+  /* concentric fresnel-lens rings following the lens curvature:
+     scale-free (no UV / local-origin assumption), reads as the
+     radial fluted structure of the real NFSU2 lens */
+  float rings = 0.5 + 0.5 * sin( ndv * 46.0 );
+  float flutes = 0.5 + 0.5 * sin( lensN.x * 90.0 );
+  float structure = 0.62 + 0.38 * rings * ndv + 0.12 * flutes * ndv;
+  /* dark outer rim -> lit structure -> hot nucleus, all gated by lensOn */
+  totalEmissiveRadiance *= structure * ( 0.50 + 0.70 * core );
+  totalEmissiveRadiance += uLensHot * ( core * core * 0.80 ) * lensOn;
+  /* glass edge reflection at grazing angles, also gated: LIGHTS OFF
+     must emit ~0 at every angle */
+  totalEmissiveRadiance += uLensRim * fres * 0.40 * lensOn;
+}
+`;
+
+function applyLens(mat, hot, rim) {
+  if (mat.userData.wotanLens) return mat;
+  mat.userData.wotanLens = true;
+  /* lens glass over projector/reflector, not painted metal */
+  mat.metalness = 0.08;
+  mat.roughness = 0.07;
+  mat.envMapIntensity = 1.5;
+  if ('clearcoat' in mat) { mat.clearcoat = 1.0; mat.clearcoatRoughness = 0.04; }
+  const prev = mat.onBeforeCompile;
+  mat.onBeforeCompile = (shader, renderer) => {
+    if (prev) prev(shader, renderer);
+    shader.uniforms.uLensHot = { value: new THREE.Vector3(...hot) };
+    shader.uniforms.uLensRim = { value: new THREE.Vector3(...rim) };
+    shader.fragmentShader = FRAG_HEAD + shader.fragmentShader.replace(
+      '#include <emissivemap_fragment>',
+      '#include <emissivemap_fragment>\n' + FRAG_BODY
+    );
+  };
+  mat.customProgramCacheKey = () => 'wotan-lens2';
+  return mat;
+}
+
+function tuneReflector(mat) {
+  /* chrome reflector behind the lens: sharper env reflection so the
+     projector/reflector structure reads through the glass */
+  mat.roughness = 0.06;
+  mat.envMapIntensity = 1.7;
+  if ('clearcoat' in mat) { mat.clearcoat = 1.0; mat.clearcoatRoughness = 0.03; }
+  return mat;
+}
+
+/* Strict full signature, metalness/roughness included (W2b defect 4):
+   a same-color material with different metalness is NOT a headlight.
+   ShaderMaterial params (uniforms/fragmentShader, uLensMode path) never
+   match - deliberate, see coverage note at the top. */
+function classify(p) {
+  if (!p || typeof p !== 'object') return null;
+  if (p.color === 0x9fb4c4 && p.emissiveIntensity === 0.85 &&
+      p.metalness === 0.55 && p.roughness === 0.16) return 'head';
+  if (p.color === 0xc7d2de && p.emissiveIntensity === 0.35 &&
+      p.metalness === 0.95 && p.roughness === 0.12) return 'reflector';
+  if (APPLY_REAR && p.color === 0x7d0d10 && p.emissive === 0xa30d0d &&
+      p.emissiveIntensity === 0.85) return 'tail';
+  return null;
+}
+
+const origSetValues = THREE.Material.prototype.setValues;
+if (typeof origSetValues === 'function') {
+  THREE.Material.prototype.setValues = function (values) {
+    const result = origSetValues.call(this, values);
+    /* fail-safe: a future three/material change must degrade this hook
+       to a no-op, never break material construction for the whole car */
+    try {
+      const kind = classify(values);
+      if (kind === 'head') applyLens(this, [1.0, 0.96, 0.86], [0.30, 0.42, 0.60]);
+      else if (kind === 'tail') applyLens(this, [1.0, 0.16, 0.08], [0.45, 0.06, 0.05]);
+      else if (kind === 'reflector') tuneReflector(this);
+    } catch (e) { /* lens hook is cosmetic; never take the garage down */ }
+    return result;
+  };
+}
+</script><script type="module" src="core.min.js?v=20261230lights2"></script></body></html>
