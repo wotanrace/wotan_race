@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T06:31:11.783618+00:00",
+  "updatedAt": "2026-12-31T06:41:29.227262+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -16161,6 +16161,63 @@
         },
         "themaddad": {
           "nickname": "TheMadDad"
+        },
+        "carvs": {
+          "nickname": "carvs"
+        },
+        "cloud401497524": {
+          "nickname": "cloud401497524"
+        },
+        "dededer": {
+          "nickname": "dededer"
+        },
+        "e85temtank": {
+          "nickname": "E85Temtank"
+        },
+        "endeng": {
+          "nickname": "Endeng"
+        },
+        "ese-miklo_oo": {
+          "nickname": "Ese-Miklo_oo"
+        },
+        "fiforrrrr": {
+          "nickname": "Fiforrrrr"
+        },
+        "kpk2520": {
+          "nickname": "KPK2520"
+        },
+        "laviero": {
+          "nickname": "Laviero"
+        },
+        "oneloxx": {
+          "nickname": "oneloxx"
+        },
+        "pichuco": {
+          "nickname": "pichuco"
+        },
+        "pukisan": {
+          "nickname": "PUKISAN"
+        },
+        "ramiroww": {
+          "nickname": "Ramiroww"
+        },
+        "ryo_wtnb": {
+          "nickname": "RYO_Wtnb"
+        },
+        "shadetree73": {
+          "nickname": "ShadeTree73"
+        },
+        "starset_974": {
+          "nickname": "StarSet_974"
+        },
+        "sweeng": {
+          "nickname": "Sweeng"
+        },
+        "targoddamnn": {
+          "nickname": "targoddamnn"
+        },
+        "xxghost411xx": {
+          "nickname": "XxGhost411xX"
         }
       }
     },
