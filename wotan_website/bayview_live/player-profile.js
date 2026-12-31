@@ -3913,8 +3913,12 @@
   }
   // DOOMBOT — forensic statistical analysis (read-only; never bans anyone).
   let doombotDataPromise = null;
-  function loadDoombotData() {
-    if (doombotDataPromise) return doombotDataPromise;
+  let doombotDataAt = 0;
+  const DOOMBOT_TTL_MS = 5 * 60 * 1000; // same 5min bucket as the rest
+  function loadDoombotData(forceFresh) {
+    if (doombotDataPromise && !forceFresh && (Date.now() - doombotDataAt) < DOOMBOT_TTL_MS) return doombotDataPromise;
+    doombotDataAt = Date.now();
+    const bucket = Math.floor(Date.now() / DOOMBOT_TTL_MS);
     const parseT = (s) => { const m = String(s || '').match(/^(\d+):(\d{2})\.(\d{2,3})$/); return m ? Number(m[1]) * 60 + Number(m[2]) + Number(m[3]) / (m[3].length === 3 ? 1000 : 100) : null; };
     doombotDataPromise = (async () => {
       // NOTE: cars_ranking.json / overall.json bestTime are NEVER used here:
@@ -3926,8 +3930,8 @@
         Promise.race([
           (window.__bvVital ? window.__bvVital.load('doom').catch(() => null) : Promise.resolve(null)).then(() => (window.WotanDoomEngine && window.WotanDoomEngine.loadSharedArchive ? window.WotanDoomEngine.loadSharedArchive({ urgent: true }) : Promise.reject(new Error('no shared archive')))),
           new Promise((_, reject) => setTimeout(() => reject(new Error('shared archive slow')), 4000)),
-        ]).catch(() => fetch(TRACKER_RAW_BASE + '/archive.json').then(r => { if (!r.ok) throw new Error('archive'); return r.json(); })),
-        fetch(TRACKER_RAW_BASE + '/current.json').then(r => r.ok ? r.json() : { d: [], r: [] }).catch(() => ({ d: [], r: [] })),
+        ]).catch(() => fetch(TRACKER_RAW_BASE + '/archive.json?_=' + bucket).then(r => { if (!r.ok) throw new Error('archive'); return r.json(); })),
+        fetch(TRACKER_RAW_BASE + '/current.json?_=' + bucket).then(r => r.ok ? r.json() : { d: [], r: [] }).catch(() => ({ d: [], r: [] })),
       ]);
       const byId = new Map();
       [arch, cur].forEach(src => {
@@ -3991,7 +3995,7 @@
         });
       });
       return { races: races.length, eraMedian, eraMad, drivers, carTop, carFloor, median };
-    })().catch(err => { doombotDataPromise = null; throw err; });
+    })().catch(err => { doombotDataPromise = null; doombotDataAt = 0; throw err; });
     return doombotDataPromise;
   }
   // DOOMBOT multi-signal score (owner order 2026-12-31): ONE score,
