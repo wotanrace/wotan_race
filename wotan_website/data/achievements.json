@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T23:00:46.608837+00:00",
+  "updatedAt": "2026-12-31T23:11:47.989781+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -14052,6 +14052,15 @@
         },
         "pukisan": {
           "nickname": "PUKISAN"
+        },
+        "grkm414": {
+          "nickname": "grkm414"
+        },
+        "j0gr": {
+          "nickname": "J0gr"
+        },
+        "tachanka": {
+          "nickname": "Tachanka"
         }
       }
     },
@@ -20276,6 +20285,48 @@
         },
         "thedr3a": {
           "nickname": "thedr3a"
+        },
+        "200sx": {
+          "nickname": "200sx"
+        },
+        "biscoitodbr": {
+          "nickname": "BiscoitoDBR"
+        },
+        "dotleon": {
+          "nickname": "dotleon"
+        },
+        "dvllng": {
+          "nickname": "dvllng"
+        },
+        "egormby": {
+          "nickname": "EgorMBY"
+        },
+        "haylee_7": {
+          "nickname": "haylee_7"
+        },
+        "josonat": {
+          "nickname": "Josonat"
+        },
+        "maciek1880": {
+          "nickname": "maciek1880"
+        },
+        "madseason": {
+          "nickname": "MadSeason"
+        },
+        "mel1981": {
+          "nickname": "mel1981"
+        },
+        "melihb": {
+          "nickname": "melihb"
+        },
+        "pinkspider": {
+          "nickname": "Pinkspider"
+        },
+        "reaper02": {
+          "nickname": "ReAPer02"
+        },
+        "ryari": {
+          "nickname": "Ryari"
         }
       }
     },
