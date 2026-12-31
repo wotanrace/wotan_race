@@ -1382,8 +1382,33 @@ function fitFixScan(THREE, scene) {
    grain, heat tint bands at the tip, soot-black interior/backfaces
    and tip cap, road grime underneath, polished fresnel edge. */
 let exhaustDone = 0;
+/* metal3 (owner print 2026-12-31, SKYLINE CTX008 still teal, S2000
+   fixed): measured on the served page - the rig "exhaust" mesh sat
+   with its raw teal exhaustColor (2dd4bf), wotanExhaust=false,
+   done=0. The metal2 shader never landed because exhaustScan only
+   ran inside the lamp module's rAF tick, while the glass module
+   (own setInterval) applied fine. Fix: own 700ms rescan over every
+   captured scene (rAF or not), and re-apply whenever the core swaps
+   or clones the material - a clone copies userData.wotanExhaust but
+   not the shader, so the old userData guard + mesh-done flag made
+   the teal permanent. Applied materials are tracked in a WeakSet
+   (never serialised into a clone). */
+const exhaustApplied = new WeakSet();
+const exhaustOwner = new WeakMap(); /* material -> geometry uuid */
+function exhaustEnforce(mat) {
+  if (mat.emissive && mat.emissive.setRGB) mat.emissive.setRGB(0, 0, 0);
+  if ('emissiveIntensity' in mat) mat.emissiveIntensity = 0;
+  if (mat.color && mat.color.setRGB) mat.color.setRGB(0.40, 0.395, 0.385);
+}
 function exhaustMaterial(mat, mesh) {
-  if (!mat || mat.userData.wotanExhaust) return false;
+  if (!mat) return false;
+  if (exhaustApplied.has(mat)) { exhaustEnforce(mat); return false; }
+  if (mat.userData && mat.userData.wotanExhaust) {
+    /* clone of an already-finished material: userData copied, shader
+       closure stale - reset hooks so the finish applies exactly once */
+    mat.onBeforeCompile = () => {};
+    mat.customProgramCacheKey = () => 'wotan-exhaust-metal3';
+  }
   const geo = mesh.geometry;
   geo.computeBoundingBox();
   const bb = geo.boundingBox;
@@ -1508,8 +1533,10 @@ function exhaustMaterial(mat, mesh) {
       }`);
     shader.fragmentShader = 'float vExhRough;\nfloat vExhSoot;\n' + shader.fragmentShader;
   };
-  mat.customProgramCacheKey = () => 'wotan-exhaust-metal2';
+  mat.customProgramCacheKey = () => 'wotan-exhaust-metal3';
   mat.userData.wotanExhaust = true;
+  exhaustApplied.add(mat);
+  exhaustOwner.set(mat, mesh.geometry.uuid);
   mat.needsUpdate = true;
   return true;
 }
@@ -1517,21 +1544,56 @@ function exhaustScan(scene) {
   if (!scene) return 0;
   let n = 0;
   scene.traverse((o) => {
-    if (!o.isMesh || o.userData.wotanExhaustDone) return;
-    if (!/exhaust|muffler/i.test(o.name || '')) return;
+    if (!o.isMesh) return;
+    if (!/exhaust|muffler|tailpipe/i.test(o.name || '')) return;
     if (!o.geometry || !o.geometry.attributes.position) return;
-    const mats = Array.isArray(o.material) ? o.material : [o.material];
-    let touched = false;
-    for (const m of mats) {
-      try { if (exhaustMaterial(m, o)) touched = true; }
-      catch (e) { /* cosmetic: never break the car */ }
+    const isArr = Array.isArray(o.material);
+    const mats = isArr ? o.material.slice() : [o.material];
+    let touched = false, swapped = false;
+    for (let i = 0; i < mats.length; i++) {
+      let m = mats[i];
+      try {
+        if (m && exhaustApplied.has(m)
+            && exhaustOwner.get(m) !== o.geometry.uuid
+            && typeof m.clone === 'function') {
+          /* one finished material shared by two exhaust geometries:
+             clone so this mesh gets its own tip/len uniforms */
+          m = m.clone(); mats[i] = m; swapped = true;
+        }
+        if (exhaustMaterial(m, o)) touched = true;
+      } catch (e) { /* cosmetic: never break the car */ }
     }
+    if (swapped) o.material = isArr ? mats : mats[0];
     o.userData.wotanExhaustDone = true;
     if (touched) { exhaustDone++; n++; }
   });
   return n;
 }
-window.__wotanExhaust = { stats: () => ({ done: exhaustDone }) };
+/* own rescan loop: never depend on the lamp rAF tick again */
+const exhaustScenes = new Set();
+const exhaustPrevAdd = THREE.Object3D.prototype.add;
+if (typeof exhaustPrevAdd === 'function') {
+  THREE.Object3D.prototype.add = function (...objects) {
+    const result = exhaustPrevAdd.apply(this, objects);
+    try {
+      if (this.isScene) exhaustScenes.add(this);
+      for (const o of objects) if (o && o.isScene) exhaustScenes.add(o);
+    } catch (e) { /* cosmetic */ }
+    return result;
+  };
+}
+function exhaustRescanAll() {
+  try { if (capturedScene) exhaustScenes.add(capturedScene); } catch (e) {}
+  try { for (const sc of wotanGlassScenes) exhaustScenes.add(sc); } catch (e) {}
+  let n = 0;
+  for (const sc of exhaustScenes) {
+    try { n += exhaustScan(sc); } catch (e) { /* cosmetic */ }
+  }
+  return n;
+}
+setInterval(exhaustRescanAll, 700);
+window.__wotanExhaust = { stats: () => ({ done: exhaustDone }),
+  apply: exhaustScan, rescan: exhaustRescanAll };
 
 /* WOTAN RACE window glass ALL CARS unified (lotes A-H+I-P+Q-Z/numeric+GLB extras) - owner order 2026-12-31: PS5 insulfilm, rear line, never solid. Scope WINDOW GLASS ONLY; paint/headlights/plates/exhaust untouched. Cause: WINDSHIELD+WINDOWMASK+texture-less banner share one solid glass material; rear banner = line. Fix transparent MeshPhysicalMaterial insulfilm, fresnel cap .90, frit borders (GTO/SKYLINE combined-pane guards), banner hide, dark cabin. */
 function makeWotanGlass(THREE, ensureEnv) {
@@ -2938,4 +3000,4 @@ window.__wotanPlate = {
   detectPlateMount, PLATE_TYPES, drawPlateFace,
 };
 
-</script><script type="module" src="core.min.js?v=20261231plateslocal1glassall3exhaustmetal2"></script></body></html>
+</script><script type="module" src="core.min.js?v=20261231plateslocal1glassall3exhaustmetal3"></script></body></html>
