@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T13:02:09.598000+00:00",
+  "updatedAt": "2026-12-31T13:12:58.241748+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -17949,6 +17949,63 @@
         },
         "yolerizm": {
           "nickname": "yoleriZm"
+        },
+        "artmesr": {
+          "nickname": "artmesr"
+        },
+        "azad_by": {
+          "nickname": "AZAD_BY"
+        },
+        "brsnfsu": {
+          "nickname": "BRSNFSU"
+        },
+        "glcwinter": {
+          "nickname": "glcwinter"
+        },
+        "gorynych": {
+          "nickname": "Gorynych"
+        },
+        "grkm12": {
+          "nickname": "grkm12"
+        },
+        "hk_berlin": {
+          "nickname": "HK_Berlin"
+        },
+        "kauanztt": {
+          "nickname": "kauanztt"
+        },
+        "ker1m": {
+          "nickname": "KeR1M"
+        },
+        "kspk_07": {
+          "nickname": "Kspk_07"
+        },
+        "lilj3k": {
+          "nickname": "LilJ3K"
+        },
+        "lsiwo": {
+          "nickname": "lsiwo"
+        },
+        "oliveirafx": {
+          "nickname": "OliveiraFX"
+        },
+        "ondrejoh": {
+          "nickname": "Ondrejoh"
+        },
+        "onilehcram": {
+          "nickname": "OniLehcram"
+        },
+        "rumalyn": {
+          "nickname": "Rumalyn"
+        },
+        "unlogischesbrot": {
+          "nickname": "UnlogischesBrot"
+        },
+        "v1noble": {
+          "nickname": "v1noble"
+        },
+        "ytsel": {
+          "nickname": "ytseL"
         }
       }
     },
@@ -18070,6 +18127,12 @@
         },
         "kiko_dimovski": {
           "nickname": "kiko_dimovski"
+        },
+        "gtrr32rb": {
+          "nickname": "GTRR32RB"
+        },
+        "shouko": {
+          "nickname": "Shouko"
         }
       }
     },
