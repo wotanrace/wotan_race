@@ -33,6 +33,8 @@
   let ranking = [];
   let battleStats = {};
   let deadStats = {};
+  let driverProfilesByKey = {};
+  let driverProfilesLoaded = false;
   const mediaCache = {};
 
   try {
@@ -107,6 +109,119 @@
     return Array.from(byId.values());
   }
   // [new-year-guard-pure:end]
+  // [new-era-2027-pure:start]
+  // Owner correction 2026-12-31: ALL FOUR badges use the PLAYER'S OWN
+  // time zone from nationality/countryCode, same as the chatbot.
+  // Unknown nationality = UTC date only. NEVER the all-time-zones
+  // window (that granted NEW ERA RACER to PUKISAN in Malaysia on
+  // Dec 31 local, before his 2027) and never America/Sao_Paulo for
+  // winners. LAST RIDE = raced Dec 31 2026 local (day 31 stays);
+  // LAST POLE POSITION = won Dec 31 2026 local; NEW ERA RACER =
+  // raced Jan 1 2027 local; INQUISITOR = won on/after Jan 1 2027
+  // local, no end.
+  const COUNTRY_TIME_ZONE = {AD:'Europe/Andorra',AE:'Asia/Dubai',AF:'Asia/Kabul',AG:'America/Antigua',AI:'America/Anguilla',AL:'Europe/Tirane',AM:'Asia/Yerevan',AO:'Africa/Luanda',AQ:'Antarctica/McMurdo',AR:'America/Argentina/Buenos_Aires',AS:'Pacific/Pago_Pago',AT:'Europe/Vienna',AU:'Australia/Sydney',AW:'America/Aruba',AX:'Europe/Mariehamn',AZ:'Asia/Baku',BA:'Europe/Sarajevo',BB:'America/Barbados',BD:'Asia/Dhaka',BE:'Europe/Brussels',BF:'Africa/Ouagadougou',BG:'Europe/Sofia',BH:'Asia/Bahrain',BI:'Africa/Bujumbura',BJ:'Africa/Porto-Novo',BL:'America/St_Barthelemy',BM:'Atlantic/Bermuda',BN:'Asia/Brunei',BO:'America/La_Paz',BQ:'America/Kralendijk',BR:'America/Sao_Paulo',BS:'America/Nassau',BT:'Asia/Thimphu',BW:'Africa/Gaborone',BY:'Europe/Minsk',BZ:'America/Belize',CA:'America/Toronto',CC:'Indian/Cocos',CD:'Africa/Kinshasa',CF:'Africa/Bangui',CG:'Africa/Brazzaville',CH:'Europe/Zurich',CI:'Africa/Abidjan',CK:'Pacific/Rarotonga',CL:'America/Santiago',CM:'Africa/Douala',CN:'Asia/Shanghai',CO:'America/Bogota',CR:'America/Costa_Rica',CU:'America/Havana',CV:'Atlantic/Cape_Verde',CW:'America/Curacao',CX:'Indian/Christmas',CY:'Asia/Nicosia',CZ:'Europe/Prague',DE:'Europe/Berlin',DJ:'Africa/Djibouti',DK:'Europe/Copenhagen',DM:'America/Dominica',DO:'America/Santo_Domingo',DZ:'Africa/Algiers',EC:'America/Guayaquil',EE:'Europe/Tallinn',EG:'Africa/Cairo',EH:'Africa/El_Aaiun',ER:'Africa/Asmara',ES:'Europe/Madrid',ET:'Africa/Addis_Ababa',FI:'Europe/Helsinki',FJ:'Pacific/Fiji',FK:'Atlantic/Stanley',FM:'Pacific/Chuuk',FO:'Atlantic/Faroe',FR:'Europe/Paris',GA:'Africa/Libreville',GB:'Europe/London',GD:'America/Grenada',GE:'Asia/Tbilisi',GF:'America/Cayenne',GG:'Europe/Guernsey',GH:'Africa/Accra',GI:'Europe/Gibraltar',GL:'America/Nuuk',GM:'Africa/Banjul',GN:'Africa/Conakry',GP:'America/Guadeloupe',GQ:'Africa/Malabo',GR:'Europe/Athens',GS:'Atlantic/South_Georgia',GT:'America/Guatemala',GU:'Pacific/Guam',GW:'Africa/Bissau',GY:'America/Guyana',HK:'Asia/Hong_Kong',HN:'America/Tegucigalpa',HR:'Europe/Zagreb',HT:'America/Port-au-Prince',HU:'Europe/Budapest',ID:'Asia/Jakarta',IE:'Europe/Dublin',IL:'Asia/Jerusalem',IM:'Europe/Isle_of_Man',IN:'Asia/Kolkata',IO:'Indian/Chagos',IQ:'Asia/Baghdad',IR:'Asia/Tehran',IS:'Atlantic/Reykjavik',IT:'Europe/Rome',JE:'Europe/Jersey',JM:'America/Jamaica',JO:'Asia/Amman',JP:'Asia/Tokyo',KE:'Africa/Nairobi',KG:'Asia/Bishkek',KH:'Asia/Phnom_Penh',KI:'Pacific/Kiritimati',KM:'Indian/Comoro',KN:'America/St_Kitts',KP:'Asia/Pyongyang',KR:'Asia/Seoul',KW:'Asia/Kuwait',KY:'America/Cayman',KZ:'Asia/Almaty',LA:'Asia/Vientiane',LB:'Asia/Beirut',LC:'America/St_Lucia',LI:'Europe/Vaduz',LK:'Asia/Colombo',LR:'Africa/Monrovia',LS:'Africa/Maseru',LT:'Europe/Vilnius',LU:'Europe/Luxembourg',LV:'Europe/Riga',LY:'Africa/Tripoli',MA:'Africa/Casablanca',MC:'Europe/Monaco',MD:'Europe/Chisinau',ME:'Europe/Podgorica',MF:'America/Marigot',MG:'Indian/Antananarivo',MH:'Pacific/Majuro',MK:'Europe/Skopje',ML:'Africa/Bamako',MM:'Asia/Yangon',MN:'Asia/Ulaanbaatar',MO:'Asia/Macau',MP:'Pacific/Saipan',MQ:'America/Martinique',MR:'Africa/Nouakchott',MS:'America/Montserrat',MT:'Europe/Malta',MU:'Indian/Mauritius',MV:'Indian/Maldives',MW:'Africa/Blantyre',MX:'America/Mexico_City',MY:'Asia/Kuala_Lumpur',MZ:'Africa/Maputo',NA:'Africa/Windhoek',NC:'Pacific/Noumea',NE:'Africa/Niamey',NF:'Pacific/Norfolk',NG:'Africa/Lagos',NI:'America/Managua',NL:'Europe/Amsterdam',NO:'Europe/Oslo',NP:'Asia/Kathmandu',NR:'Pacific/Nauru',NU:'Pacific/Niue',NZ:'Pacific/Auckland',OM:'Asia/Muscat',PA:'America/Panama',PE:'America/Lima',PF:'Pacific/Tahiti',PG:'Pacific/Port_Moresby',PH:'Asia/Manila',PK:'Asia/Karachi',PL:'Europe/Warsaw',PM:'America/Miquelon',PN:'Pacific/Pitcairn',PR:'America/Puerto_Rico',PS:'Asia/Gaza',PT:'Europe/Lisbon',PW:'Pacific/Palau',PY:'America/Asuncion',QA:'Asia/Qatar',RE:'Indian/Reunion',RO:'Europe/Bucharest',RS:'Europe/Belgrade',RU:'Europe/Moscow',RW:'Africa/Kigali',SA:'Asia/Riyadh',SB:'Pacific/Guadalcanal',SC:'Indian/Mahe',SD:'Africa/Khartoum',SE:'Europe/Stockholm',SG:'Asia/Singapore',SH:'Atlantic/St_Helena',SI:'Europe/Ljubljana',SJ:'Arctic/Longyearbyen',SK:'Europe/Bratislava',SL:'Africa/Freetown',SM:'Europe/San_Marino',SN:'Africa/Dakar',SO:'Africa/Mogadishu',SR:'America/Paramaribo',SS:'Africa/Juba',ST:'Africa/Sao_Tome',SV:'America/El_Salvador',SX:'America/Lower_Princes',SY:'Asia/Damascus',SZ:'Africa/Mbabane',TC:'America/Grand_Turk',TD:'Africa/Ndjamena',TF:'Indian/Kerguelen',TG:'Africa/Lome',TH:'Asia/Bangkok',TJ:'Asia/Dushanbe',TK:'Pacific/Fakaofo',TL:'Asia/Dili',TM:'Asia/Ashgabat',TN:'Africa/Tunis',TO:'Pacific/Tongatapu',TR:'Europe/Istanbul',TT:'America/Port_of_Spain',TV:'Pacific/Funafuti',TW:'Asia/Taipei',TZ:'Africa/Dar_es_Salaam',UA:'Europe/Kyiv',UG:'Africa/Kampala',UM:'Pacific/Midway',US:'America/New_York',UY:'America/Montevideo',UZ:'Asia/Tashkent',VA:'Europe/Vatican',VC:'America/St_Vincent',VE:'America/Caracas',VG:'America/Tortola',VI:'America/St_Thomas',VN:'Asia/Ho_Chi_Minh',VU:'Pacific/Efate',WF:'Pacific/Wallis',WS:'Pacific/Apia',YE:'Asia/Aden',YT:'Indian/Mayotte',ZA:'Africa/Johannesburg',ZM:'Africa/Lusaka',ZW:'Africa/Harare'};
+  const COUNTRY_NAME_ALIASES = {usa:'US','united states of america':'US',uk:'GB','great britain':'GB',england:'GB',scotland:'GB',wales:'GB',russia:'RU','south korea':'KR','korea':'KR','north korea':'KP',vietnam:'VN',iran:'IR',syria:'SY',laos:'LA',bolivia:'BO',venezuela:'VE',moldova:'MD',tanzania:'TZ',brunei:'BN',palestine:'PS','czech republic':'CZ',czechia:'CZ',macedonia:'MK','ivory coast':'CI',holland:'NL',turkiye:'TR',turkey:'TR'};
+  let countryNameToCode = null;
+  function countryCodeOf(identity) {
+    const o = (identity && typeof identity === 'object') ? identity : { nationality: identity };
+    let code = String(o.countryCode || o.country_code || '').trim().toUpperCase();
+    if (COUNTRY_TIME_ZONE[code]) return code;
+    const name = String(o.nationality || o.country || '').trim().toLowerCase().replace(/\s+/g, ' ');
+    if (!name) return '';
+    if (COUNTRY_TIME_ZONE[name.toUpperCase()]) return name.toUpperCase();
+    if (COUNTRY_NAME_ALIASES[name]) return COUNTRY_NAME_ALIASES[name];
+    try {
+      if (!countryNameToCode) {
+        countryNameToCode = {};
+        const dn = new Intl.DisplayNames(['en'], { type: 'region' });
+        Object.keys(COUNTRY_TIME_ZONE).forEach(c => { try { countryNameToCode[String(dn.of(c)).toLowerCase()] = c; } catch (_) {} });
+      }
+      return countryNameToCode[name] || '';
+    } catch (_) { return ''; }
+  }
+  function playerTimeZone(identity) {
+    const code = countryCodeOf(identity);
+    return code ? COUNTRY_TIME_ZONE[code] : 'UTC';
+  }
+  function localDateKey(ms, identity) {
+    if (!ms) return '';
+    try {
+      const parts = new Intl.DateTimeFormat('en-CA', { timeZone: playerTimeZone(identity), year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(ms));
+      const v = {}; parts.forEach(p => { v[p.type] = p.value; });
+      return v.year + '-' + v.month + '-' + v.day;
+    } catch (_) { return new Date(ms).toISOString().slice(0, 10); }
+  }
+  function newEraRaceMs(race) {
+    const v = race && race.finishedAt; // only finishedAt decides, never updatedAt
+    const n = Number(v);
+    if (Number.isFinite(n) && n > 1000000000000) return n;
+    const parsed = Date.parse(v || '');
+    return Number.isFinite(parsed) ? parsed : 0;
+  }
+  function raceIsWin(r, key) {
+    if (!r) return false;
+    if (typeof r.winner === 'boolean') return r.winner;
+    const pos = String(r.pos != null && r.pos !== '' ? r.pos : (r.position != null ? r.position : '')).trim();
+    if (pos === '1') return true;
+    return Boolean(key) && String(r.winner || '').trim().toLowerCase() === key;
+  }
+  function newEraAchievementHit(id, races, key, identity) {
+    const list = Array.isArray(races) ? races : [];
+    if (id === 'new_era_racer') {
+      return list.some(r => localDateKey(newEraRaceMs(r), identity) === '2027-01-01');
+    }
+    if (id === 'battle_world_conqueror') {
+      return list.some(r => localDateKey(newEraRaceMs(r), identity) >= '2027-01-01' && raceIsWin(r, key));
+    }
+    return false;
+  }
+  function last2026AchievementHit(id, races, key, identity) {
+    const list = Array.isArray(races) ? races : [];
+    if (id === 'last_ride_2026') {
+      return list.some(r => localDateKey(newEraRaceMs(r), identity) === '2026-12-31');
+    }
+    if (id === 'final_winner_2026') {
+      return list.some(r => localDateKey(newEraRaceMs(r), identity) === '2026-12-31' && raceIsWin(r, key));
+    }
+    return false;
+  }
+  // A roster grant can never show before the player's own target date
+  // arrives (known nationality = his zone; unknown = UTC). This removes
+  // early/wrong grants like PUKISAN (Malaysia, still Dec 31) at display.
+  function presenceBadgeTooEarly(id, identity, nowMs) {
+    const target = (id === 'new_era_racer' || id === 'battle_world_conqueror') ? '2027-01-01'
+      : ((id === 'last_ride_2026' || id === 'final_winner_2026') ? '2026-12-31' : '');
+    if (!target) return false;
+    return localDateKey(nowMs || Date.now(), identity) < target;
+  }
+  // [new-era-2027-pure:end]
+  // [catalog-holder-gate-pure:start]
+  // Catalog UNLOCKED BY uses the SAME too-early gate as the profile for
+  // all four New Year badges. Identity: nationality/countryCode on the
+  // roster entry itself, else driver_profiles.json by nick key, else
+  // unknown = UTC. While driver_profiles is still loading, a holder with
+  // no nationality on the entry stays hidden (never flash an early US
+  // grant under the UTC fallback, then hide it). Filtering is display
+  // only: roster/LEVEL data is untouched, so the holder appears intact
+  // once his local target date arrives.
+  const NEW_YEAR_BADGE_IDS = { new_era_racer: 1, battle_world_conqueror: 1, last_ride_2026: 1, final_winner_2026: 1 };
+  function visibleAchievementHolders(def, profilesByKey, nowMs, profilesLoaded) {
+    const entries = Object.entries((def && def.players) || {});
+    const id = String((def && def.id) || '').toLowerCase();
+    if (!NEW_YEAR_BADGE_IDS[id]) return entries;
+    return entries.filter(([key, entry]) => {
+      const own = (entry && typeof entry === 'object') ? entry : {};
+      let identity = own;
+      if (!countryCodeOf(own)) {
+        const nickKey = String(own.nickname || key || '').trim().toLowerCase();
+        const prof = (profilesByKey && (profilesByKey[String(key || '').trim().toLowerCase()] || profilesByKey[nickKey])) || null;
+        if (!prof && !profilesLoaded) return false;
+        identity = prof || {};
+      }
+      return !presenceBadgeTooEarly(id, identity, nowMs);
+    });
+  }
+  // [catalog-holder-gate-pure:end]
   function mergeBuiltins(list) {
     const out = Array.isArray(list) ? list.slice() : [];
     const seen = new Set(out.map(d => String((d && d.id) || '').toLowerCase()));
@@ -197,7 +312,8 @@
         holderCount = merged.length;
         holders = merged.slice(0, 8);
       } else {
-        const entries = Object.values(def.players || {});
+        const entries = visibleAchievementHolders(def, driverProfilesByKey, Date.now(), driverProfilesLoaded)
+          .map(([, p]) => p);
         holderCount = entries.length;
         holders = entries.slice(0, 8).map(p => String((p && p.nickname) || '')).filter(Boolean);
       }
@@ -291,6 +407,28 @@
       .then(d => { if (d && Array.isArray(d.ranking)) { ranking = window.WotanNickAlias ? window.WotanNickAlias.mergeRanking(d.ranking) : d.ranking; render(); } })
       .catch(() => {});
 
+    const profilesTask = fetch('../data/driver_profiles.json?_=' + Math.floor(Date.now() / 60000))
+      .then(r => (r.ok ? r.json() : null))
+      .then(d => {
+        const raw = (d && d.profiles && typeof d.profiles === 'object') ? d.profiles : {};
+        const canon = window.WotanNickAlias && window.WotanNickAlias.mergeProfiles
+          ? window.WotanNickAlias.mergeProfiles(raw) : raw;
+        const byKey = {};
+        Object.keys(canon || {}).forEach(k => {
+          const prof = canon[k];
+          if (!prof || typeof prof !== 'object') return;
+          // Last-good: a known nationality is never blanked by a later
+          // partial profile without one.
+          const prev = byKey[String(k).trim().toLowerCase()];
+          if (prev && countryCodeOf(prev) && !countryCodeOf(prof)) return;
+          byKey[String(k).trim().toLowerCase()] = prof;
+          const nick = String(prof.nickname || '').trim().toLowerCase();
+          if (nick && !(byKey[nick] && countryCodeOf(byKey[nick]) && !countryCodeOf(prof))) byKey[nick] = prof;
+        });
+        driverProfilesByKey = byKey;
+      }).catch(() => {})
+      .then(() => { driverProfilesLoaded = true; render(); });
+
     const staticTask = fetch('../data/achievements.json?_=' + Math.floor(Date.now() / 60000))
       .then(r => (r.ok ? r.json() : null))
       .then(d => {
@@ -325,7 +463,7 @@
         }).catch(() => {})
       : Promise.resolve();
 
-    await Promise.all([staticTask, overallTask]);
+    await Promise.all([staticTask, overallTask, profilesTask]);
     hydrateMedia();
     await Promise.all([liveTask, modeTask]);
   }
