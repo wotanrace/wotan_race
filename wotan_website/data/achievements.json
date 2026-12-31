@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T09:41:49.406353+00:00",
+  "updatedAt": "2026-12-31T09:52:19.843400+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -17064,6 +17064,60 @@
         },
         "velezpr": {
           "nickname": "VelezPR"
+        },
+        "aarongax": {
+          "nickname": "AaronGax"
+        },
+        "aleks_str": {
+          "nickname": "Aleks_STR"
+        },
+        "alex5193": {
+          "nickname": "Alex5193"
+        },
+        "bacil2124": {
+          "nickname": "Bacil2124"
+        },
+        "bscha": {
+          "nickname": "bscha"
+        },
+        "c0smic": {
+          "nickname": "C0SMIC"
+        },
+        "ddzx111": {
+          "nickname": "ddzx111"
+        },
+        "es_batu": {
+          "nickname": "es_batu"
+        },
+        "hejek": {
+          "nickname": "hejek"
+        },
+        "kyrull": {
+          "nickname": "KyruLL"
+        },
+        "onurcan7895": {
+          "nickname": "onurcan7895"
+        },
+        "radar98": {
+          "nickname": "radar98"
+        },
+        "razertta": {
+          "nickname": "razertta"
+        },
+        "ree498": {
+          "nickname": "ree498"
+        },
+        "rider121696": {
+          "nickname": "rider121696"
+        },
+        "shogun": {
+          "nickname": "Shogun"
+        },
+        "stage0_1": {
+          "nickname": "Stage0_1"
+        },
+        "stopwar": {
+          "nickname": "STOPWAR"
         }
       }
     },
