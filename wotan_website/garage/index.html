@@ -848,7 +848,7 @@ function buildInterior(mode, w, h, outerSignX) {
        1.0h at the mouth) and one flare no larger than the emitter;
        lampglass2's round cone was 2.9x the block height (black ball) */
     const cone = beamCone(false, w * 0.42, w * 0.52, 0.38);
-    cone.scale.y = Math.max(0.05, Math.min(1, h / (w * 1.04)));
+    cone.scale.y = Math.max(0.015, Math.min(1, h / (w * 1.04)));
     cone.position.set(0, 0, -0.005);
     group.add(cone);
     const fl = flareQuad(false, Math.min(w * 0.62, h * 1.15));
@@ -960,7 +960,7 @@ function rearEmitterCells(geo, taggedGroups, s) {
   for (const c of clusters) {
     const w = c.box.max.x - c.box.min.x, h = c.box.max.y - c.box.min.y,
           d = c.box.max.z - c.box.min.z;
-    if (w < 0.012 || h < 0.012) continue;              /* sliver noise */
+    if (w < 0.012 || h < 0.006) continue;              /* sliver noise */
     if (c.comps === 1 && w > 0.45 && h > 0.05 && d < 0.05) continue; /* garnish */
     const out = c.verts.map(v => s * pos.getZ(v)).sort((a, b) => a - b);
     cells.push({
@@ -1081,7 +1081,7 @@ function rebuildMesh(mesh) {
     const rearCell = rear && cell.minY !== undefined;
     const w = rearCell ? Math.max((cell.maxX - cell.minX) * 0.88, 0.03)
                        : Math.max(cell.maxX - cell.minX, 0.08) * 0.88;
-    const h = rearCell ? Math.max((cell.maxY - cell.minY) * 0.88, 0.016)
+    const h = rearCell ? Math.max((cell.maxY - cell.minY) * 0.88, 0.006)
                        : Math.max(ls.y, 0.06) * 0.88;
     const cx = (cell.minX + cell.maxX) / 2;
     const cy = rearCell ? (cell.minY + cell.maxY) / 2 : lc.y;
@@ -1144,4 +1144,4 @@ window.__wotanLamp = {
   stats: () => ({ tagged: taggedCount, lightsOn, frame, lastTagged, env: !!envTex }),
   rebuildMesh, buildInterior, buildMaterials, rearEmitterCells, dustPoints,
 };
-</script><script type="module" src="core.min.js?v=20261231lampglass3"></script></body></html>
+</script><script type="module" src="core.min.js?v=20261231lampglass4"></script></body></html>
