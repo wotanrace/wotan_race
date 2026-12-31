@@ -6842,3 +6842,7 @@ html.bv-scrolling .bv-lw-trophy-3 { filter: none !important; }
 .bv-country-player-wins{white-space:nowrap}
 @media (max-width:900px){.bv-country-player-wins{white-space:normal;text-align:right}}
 .bv-mob-rank-table.is-country .bv-mob-rank-thead{grid-template-columns:40px 28px 1.1fr .55fr .55fr .55fr .8fr .55fr 1fr}
+
+/* country2: ALL PLAYERS pagination */
+.bv-country-more{display:block;width:100%;margin:10px 0;padding:12px;border:1px solid rgba(255,255,255,.22);border-radius:10px;background:rgba(255,26,26,.14);color:#fff;font-family:var(--font-display);font-weight:800;letter-spacing:.12em;cursor:pointer}
+.bv-country-more:hover{background:rgba(255,26,26,.28)}
