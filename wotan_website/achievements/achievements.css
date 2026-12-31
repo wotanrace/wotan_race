@@ -13,7 +13,13 @@
 html, body { overflow-x: clip; }
 body.ach-codex-page {
   margin: 0;
-  min-height: 100dvh;
+  /* Board is viewport-locked (fix achboard2): exact height, not
+     min-height, so the flex chain below has a definite height and
+     tile height derives from the 7 rows, never from column width.
+     Wide screens must not grow tiles past the viewport. */
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   background:
@@ -41,6 +47,7 @@ body.ach-codex-page {
   min-height: 0;
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
   gap: 10px;
 }
 .achc-loading {
@@ -97,8 +104,10 @@ body.ach-codex-page {
 /* ---------- tile: art only, hover grows, click = details ---------- */
 .achc-tile {
   position: relative;
-  flex: 0 0 auto;
+  flex: 0 1 auto;
+  min-height: 0;
   height: calc((100% - (var(--achc-rows) - 1) * var(--achc-gap)) / var(--achc-rows));
+  max-height: calc((100% - (var(--achc-rows) - 1) * var(--achc-gap)) / var(--achc-rows));
   aspect-ratio: 132 / 186;
   max-width: 96%;
   padding: 0;
