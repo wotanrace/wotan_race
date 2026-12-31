@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T15:30:52.217600+00:00",
+  "updatedAt": "2026-12-31T15:41:36.492225+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -18678,6 +18678,48 @@
         },
         "yourfavnpc": {
           "nickname": "YourFavNPC"
+        },
+        "binim_binim3161": {
+          "nickname": "binim_binim3161"
+        },
+        "chihayakisaragi": {
+          "nickname": "ChihayaKisaragi"
+        },
+        "deraldo": {
+          "nickname": "Deraldo"
+        },
+        "dracoelso": {
+          "nickname": "Dracoelso"
+        },
+        "haibanerenmei": {
+          "nickname": "HaibaneRenmei"
+        },
+        "idem": {
+          "nickname": "IDem"
+        },
+        "ideolo": {
+          "nickname": "Ideolo"
+        },
+        "janch2961": {
+          "nickname": "Janch2961"
+        },
+        "laprou": {
+          "nickname": "LAPROU"
+        },
+        "matteo8989": {
+          "nickname": "matteo8989"
+        },
+        "negoveio": {
+          "nickname": "Negoveio"
+        },
+        "yoll2": {
+          "nickname": "yoll2"
+        },
+        "yomist": {
+          "nickname": "yomist"
+        },
+        "yt_yuv0": {
+          "nickname": "YT_YuV0"
         }
       }
     },
@@ -18835,6 +18877,9 @@
         },
         "freshik": {
           "nickname": "freshik"
+        },
+        "deluxassj4": {
+          "nickname": "DeluxaSSJ4"
         }
       }
     },
