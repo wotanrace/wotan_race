@@ -210,7 +210,7 @@
       var ring = Math.random() < 0.22;
       for (var i = 0; i < n; i++) {
         var a = ring ? (i / n) * Math.PI * 2 : Math.random() * Math.PI * 2;
-        var sp = (ring ? rand(2.6, 3.1) : Math.pow(Math.random(), .55) * 4.4) * (big ? 1.35 : 1);
+        var sp = (ring ? rand(1.6, 1.9) : Math.pow(Math.random(), .55) * 2.7) * (big ? 1.35 : 1); /* escala card 264 */
         sparks.push({
           x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
           life: 1, decay: rand(.004, .009), r: rand(1.6, 3.4),
@@ -221,7 +221,7 @@
     function launch() {
       rockets.push({
         x: rand(W * .08, W * .92), y: H + 8,
-        vx: rand(-.7, .7), vy: rand(-11.5, -8.6) * Math.max(.62, H / 820),
+        vx: rand(-.5, .5), vy: rand(-7.6, -5.9), /* sobe dentro do card 372 */
         targetY: rand(H * .12, H * .46), color: pick(colors), big: Math.random() < .16
       });
     }
@@ -239,9 +239,9 @@
       }
       ctx.globalCompositeOperation = 'lighter';
       if ((mode === 'happy' || mode === 'anticipation') && now >= nextLaunch) {
-        launch(); if (mode === 'happy' && Math.random() < .45) launch();
+        launch(); if (mode === 'happy' && Math.random() < .65) launch();
         nextLaunch = now + (mode === 'anticipation' ? rand(650, 950)
-          : reduced ? rand(650, 1000) : rand(170, 400));
+          : reduced ? rand(650, 1000) : rand(130, 300));
       }
       for (i = rockets.length - 1; i >= 0; i--) {
         var r = rockets[i];
@@ -322,29 +322,50 @@
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-modal', opts.mount ? 'false' : 'true');
     root.setAttribute('aria-label', (opts.title || v.title) + ' 2027');
+    /* CARD, não popup (correção do dono 00:12): mesma carta 3D aberta do
+       bv-ach3d — 264x372 (211x298 mobile), verso, espessura 14px.
+       Fogos/explosão/olho vivem DENTRO da face da frente. */
     root.innerHTML =
-      '<canvas class="wb27-canvas"></canvas><div class="wb27-vignette"></div><div class="wb27-scan"></div>' +
-      '<div class="wb27-card">' +
-        '<button type="button" class="wb27-close" aria-label="Close badge">&times;</button>' +
-        '<div class="wb27-kicker">' + esc(opts.kicker || v.kicker) + '</div>' +
-        '<div class="wb27-emblem">' + emblemSVG(variant) + '</div>' +
-        '<h2 class="wb27-title">' + esc(opts.title || v.title) + '</h2>' +
-        '<p class="wb27-sub">' + esc(opts.subtitle || v.subtitle) + '</p>' +
-        '<div class="wb27-player">' + esc(opts.playerName || '') + '</div>' +
-        '<div class="wb27-stage">' +
-          '<div class="wb27-halo"></div>' +
-          '<div class="wb27-number" aria-hidden="true">' +
-            '2027'.split('').map(function (d, i) {
-              return '<span class="wb27-digit" style="--i:' + i + '">' + d + '</span>';
-            }).join('') +
+      '<div class="wb27-shadow" aria-hidden="true"></div>' +
+      '<div class="wb27-scene"><div class="wb27-card">' +
+        '<div class="wb27-face wb27-face-front">' +
+          '<canvas class="wb27-canvas"></canvas><div class="wb27-vignette"></div><div class="wb27-scan"></div>' +
+          '<button type="button" class="wb27-close" aria-label="Close badge">&times;</button>' +
+          '<div class="wb27-kicker">' + esc(opts.kicker || v.kicker) + '</div>' +
+          '<div class="wb27-emblem">' + emblemSVG(variant) + '</div>' +
+          '<h2 class="wb27-title">' + esc(opts.title || v.title) + '</h2>' +
+          '<p class="wb27-sub">' + esc(opts.subtitle || v.subtitle) + '</p>' +
+          '<div class="wb27-player">' + esc(opts.playerName || '') + '</div>' +
+          '<div class="wb27-stage">' +
+            '<div class="wb27-halo"></div>' +
+            '<div class="wb27-number" aria-hidden="true">' +
+              '2027'.split('').map(function (d, i) {
+                return '<span class="wb27-digit" style="--i:' + i + '">' + d + '</span>';
+              }).join('') +
+            '</div>' +
+            '<div class="wb27-eye-wrap">' + eyeSVG(v) +
+              '<div class="wb27-eye-caption">' + esc(opts.eyeCaption || v.eyeCaption) + '</div></div>' +
           '</div>' +
-          '<div class="wb27-eye-wrap">' + eyeSVG(v) +
-            '<div class="wb27-eye-caption">' + esc(opts.eyeCaption || v.eyeCaption) + '</div></div>' +
+          '<div class="wb27-foot"><div class="wb27-progress"><i></i></div></div>' +
+          '<div class="wb27-ring"></div><div class="wb27-flash"></div>' +
+          '<span class="wb27-gloss" aria-hidden="true"></span>' +
         '</div>' +
-        '<div class="wb27-foot"><div class="wb27-progress"><i></i></div>' +
-        '<div class="wb27-hint">Esc / click to close</div></div>' +
-      '</div>' +
-      '<div class="wb27-ring"></div><div class="wb27-flash"></div>';
+        '<div class="wb27-face wb27-face-back">' +
+          '<div class="wb27-back-kicker">WOTAN RACE // ACHIEVEMENT</div>' +
+          '<div class="wb27-back-year">2027</div>' +
+          '<div class="wb27-back-title">' + esc(opts.title || v.title) + '</div>' +
+          '<p class="wb27-back-note">' + esc(opts.subtitle || v.subtitle) + '</p>' +
+          '<span class="wb27-chip">NEW ERA</span>' +
+          '<div class="wb27-back-name">' + esc(opts.playerName || '') + '</div>' +
+          '<div class="wb27-back-footer">WOTAN RACE</div>' +
+          '<span class="wb27-gloss" aria-hidden="true"></span>' +
+        '</div>' +
+        '<span class="wb27-edge wb27-edge-left" aria-hidden="true"></span>' +
+        '<span class="wb27-edge wb27-edge-right" aria-hidden="true"></span>' +
+        '<span class="wb27-edge wb27-edge-top" aria-hidden="true"></span>' +
+        '<span class="wb27-edge wb27-edge-bottom" aria-hidden="true"></span>' +
+      '</div></div>' +
+      '<div class="wb27-hint-out">DRAG TO TURN THE CARD &middot; CLICK OUTSIDE OR PRESS ESC TO CLOSE</div>';
 
     (opts.mount || document.body).appendChild(root);
 
@@ -398,10 +419,10 @@
       }
       safeHook(opts.onExplode, info('explode'));
       if (!reduced) {
-        card.classList.add('wb27-shake');
+        root.querySelector('.wb27-scene').classList.add('wb27-shake'); /* shake na cena: não mata o transform do drag */
         root.querySelector('.wb27-flash').classList.add('wb27-go');
         root.querySelector('.wb27-ring').classList.add('wb27-go');
-        var r = number.getBoundingClientRect(), rr = root.getBoundingClientRect();
+        var r = number.getBoundingClientRect(), rr = root.querySelector('.wb27-canvas').getBoundingClientRect();
         fx.explodeAt(r.left - rr.left + r.width / 2, r.top - rr.top + r.height / 2);
       }
       fx.setMode('dying');
@@ -448,7 +469,34 @@
     global.addEventListener('resize', fx.resize);
     root.addEventListener('pointermove', function (e) { pointer = { x: e.clientX, y: e.clientY }; });
     root.addEventListener('pointerdown', function (e) { pointer = { x: e.clientX, y: e.clientY }; });
-    root.addEventListener('click', function () { close('click'); });
+    /* arrastar gira o card (verso/espessura, igual bv-ach3d);
+       clique sem arrastar fecha */
+    var drag = null, dragMoved = false, rotX = 0, rotY = 0;
+    var sceneEl = root.querySelector('.wb27-scene');
+    sceneEl.appendChild(root.querySelector('.wb27-close')); /* X fora do card, igual bv-ach3d */
+    sceneEl.addEventListener('pointerdown', function (e) {
+      if (e.target.closest && e.target.closest('.wb27-close')) return;
+      drag = { x: e.clientX, y: e.clientY, rx: rotX, ry: rotY };
+      dragMoved = false;
+      card.classList.add('wb27-dragging');
+      try { sceneEl.setPointerCapture(e.pointerId); } catch (err) {}
+    });
+    sceneEl.addEventListener('pointermove', function (e) {
+      if (!drag) return;
+      var dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (Math.hypot(dx, dy) > 6) dragMoved = true;
+      if (!dragMoved) return;
+      rotY = drag.ry + dx * 0.55;
+      rotX = Math.max(-28, Math.min(28, drag.rx - dy * 0.35));
+      card.style.transform = 'rotateX(' + rotX.toFixed(2) + 'deg) rotateY(' + rotY.toFixed(2) + 'deg)';
+    });
+    function endDrag() { drag = null; card.classList.remove('wb27-dragging'); }
+    sceneEl.addEventListener('pointerup', endDrag);
+    sceneEl.addEventListener('pointercancel', endDrag);
+    root.addEventListener('click', function (e) {
+      if (dragMoved) { dragMoved = false; return; }
+      close('click');
+    });
     root.querySelector('.wb27-close').addEventListener('click', function (e) {
       e.stopPropagation(); close('button');
     });

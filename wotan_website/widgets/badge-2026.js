@@ -134,7 +134,7 @@
   }
   Fireworks.prototype.resize = function () {
     var dpr = Math.min(global.devicePixelRatio || 1, 2);
-    this.w = global.innerWidth; this.h = global.innerHeight;
+    this.w = this.canvas.clientWidth || 264; this.h = this.canvas.clientHeight || 372; /* fogos dentro do card */
     this.canvas.width = Math.round(this.w * dpr);
     this.canvas.height = Math.round(this.h * dpr);
     this.ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -160,7 +160,7 @@
     var n = r.big ? 270 : 160 + (Math.random() * 80 | 0);
     var base = this.palette[(Math.random() * this.palette.length) | 0];
     var alt = this.palette[(Math.random() * this.palette.length) | 0];
-    var power = (r.big ? 9.4 : 7.2) * (0.8 + Math.random() * 0.45);
+    var power = (r.big ? 9.4 : 7.2) * (0.8 + Math.random() * 0.45) * Math.min(1, this.w / 380); /* escala do card 264 */
     for (var i = 0; i < n; i++) {
       var a, sp;
       if (type === 'ring') { a = (i / n) * Math.PI * 2; sp = power * (0.92 + Math.random() * 0.1); }
@@ -364,6 +364,9 @@
     var card = overlay.querySelector('.wb26-card');
     var shadow = overlay.querySelector('.wb26-shadow');
     var canvas = overlay.querySelector('.wb26-canvas');
+    /* fogos DENTRO da face do card (correção do dono: nada fullscreen) */
+    var frontFace = overlay.querySelector('.wb26-face-front');
+    frontFace.insertBefore(canvas, frontFace.firstChild);
     var fw = reduced ? null : new Fireworks(canvas, v.palette, variant);
     if (fw) fw.start();
 
@@ -404,6 +407,7 @@
       finished = true;
       if (reason !== 'auto') stopAudio();   // ESC/click/X/api/replaced: kill audio now
       timers.forEach(global.clearTimeout);
+      if (dragging) endDrag();   // release document drag listeners if closed mid-drag
       global.cancelAnimationFrame(rafId);
       if (fw) fw.stop();
       document.removeEventListener('keydown', onKey, true);
@@ -446,6 +450,7 @@
     }
     card.addEventListener('pointerdown', function (e) {
       dragging = true; lastX = e.clientX; lastY = e.clientY;
+      downOnOverlay = false;   // a drag released outside must never read as click-outside
       card.classList.add('is-dragging');
       document.addEventListener('pointermove', onMove);
       document.addEventListener('pointerup', endDrag);
@@ -473,8 +478,8 @@
     if (!reduced) {
       overlay.addEventListener('pointermove', function (e) {
         if (dragging) return;
-        parX = (e.clientX / global.innerWidth - 0.5) * -22;
-        parY = (e.clientY / global.innerHeight - 0.5) * -14;
+        parX = (e.clientX / global.innerWidth - 0.5) * -7;
+        parY = (e.clientY / global.innerHeight - 0.5) * -5;
         canvas.style.transform = 'translate(' + parX.toFixed(1) + 'px,' + parY.toFixed(1) + 'px)';
       });
     }
@@ -489,9 +494,9 @@
       overlay.classList.add('is-celebrating');
       call(opts.onCelebrate, payload());
       if (fw) {
-        fw.launch(global.innerWidth * 0.28, global.innerHeight * 0.22, true);
-        later(function () { if (fw && !finished) fw.launch(global.innerWidth * 0.72, global.innerHeight * 0.18, true); }, 160);
-        later(function () { if (fw && !finished) fw.launch(global.innerWidth * 0.5, global.innerHeight * 0.12, true); }, 340);
+        fw.launch(fw.w * 0.28, fw.h * 0.22, true);
+        later(function () { if (fw && !finished) fw.launch(fw.w * 0.72, fw.h * 0.18, true); }, 160);
+        later(function () { if (fw && !finished) fw.launch(fw.w * 0.5, fw.h * 0.12, true); }, 340);
         (function ambient() {
           if (finished || overlay.classList.contains('is-closing')) return;
           if (performance.now() - t0 > finaleAt) return;  // finale owns the sky after 5.2s
@@ -510,8 +515,8 @@
         (function (k) {
           later(function () {
             if (fw && !finished) fw.launch(
-              global.innerWidth * (0.1 + k * 0.133),
-              global.innerHeight * (0.12 + (k % 3) * 0.07), true);
+              fw.w * (0.1 + k * 0.133),
+              fw.h * (0.12 + (k % 3) * 0.07), true);
           }, k * 95);
         })(i);
       }
