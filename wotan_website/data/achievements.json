@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T21:15:37.013091+00:00",
+  "updatedAt": "2026-12-31T21:26:02.507755+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -14069,6 +14069,10 @@
         "tkover": {
           "nickname": "TKover",
           "dynastyStreakLevel": 1
+        },
+        "hisokarb": {
+          "nickname": "Hisokarb",
+          "dynastyStreakLevel": 1
         }
       }
     },
@@ -19896,6 +19900,57 @@
         },
         "yagyurenzou": {
           "nickname": "YagyuRenzou"
+        },
+        "arsalan": {
+          "nickname": "Arsalan"
+        },
+        "badflip72": {
+          "nickname": "Badflip72"
+        },
+        "can0641": {
+          "nickname": "CAN0641"
+        },
+        "gustavo67": {
+          "nickname": "gustavo67"
+        },
+        "ivnziin": {
+          "nickname": "iVnziin"
+        },
+        "jasonx13": {
+          "nickname": "JASONX13"
+        },
+        "llo_234": {
+          "nickname": "LLo_234"
+        },
+        "mugas": {
+          "nickname": "mugas"
+        },
+        "ncikbos": {
+          "nickname": "NcikBoS"
+        },
+        "nhuigvjnkm_dnb": {
+          "nickname": "nhuigvjnkm_dnb"
+        },
+        "nonschlatt": {
+          "nickname": "NoNSchlatt"
+        },
+        "psy-": {
+          "nickname": "psy-"
+        },
+        "red4397": {
+          "nickname": "red4397"
+        },
+        "thexray": {
+          "nickname": "TheXray"
+        },
+        "xnxx68": {
+          "nickname": "XNXX68"
+        },
+        "yasinyasar": {
+          "nickname": "YASINYASAR"
+        },
+        "zhawn": {
+          "nickname": "Zhawn"
         }
       }
     },
