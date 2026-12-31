@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T14:48:41.722600+00:00",
+  "updatedAt": "2026-12-31T14:59:48.628450+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -18462,6 +18462,81 @@
         },
         "yuns": {
           "nickname": "yuns"
+        },
+        "artemalborov": {
+          "nickname": "ArtemAlborov"
+        },
+        "arturka": {
+          "nickname": "Arturka"
+        },
+        "cabbage_head": {
+          "nickname": "Cabbage_Head"
+        },
+        "cafuzo": {
+          "nickname": "Cafuzo"
+        },
+        "dimonhive": {
+          "nickname": "Dimonhive"
+        },
+        "fireroad2006": {
+          "nickname": "FireRoad2006"
+        },
+        "jabali": {
+          "nickname": "Jabali"
+        },
+        "jennifersatou": {
+          "nickname": "JenniferSatou"
+        },
+        "keffir": {
+          "nickname": "KEFFIR"
+        },
+        "kostysh": {
+          "nickname": "Kostysh"
+        },
+        "lezeriz": {
+          "nickname": "Lezeriz"
+        },
+        "marc_barriga": {
+          "nickname": "Marc_Barriga"
+        },
+        "messiker": {
+          "nickname": "Messiker"
+        },
+        "mia_norajado": {
+          "nickname": "Mia_Norajado"
+        },
+        "mogart": {
+          "nickname": "mogart"
+        },
+        "myprimeraciamba": {
+          "nickname": "myprimeraCiamba"
+        },
+        "ovvunc35": {
+          "nickname": "ovvunc35"
+        },
+        "pavoo": {
+          "nickname": "Pavoo"
+        },
+        "peter95": {
+          "nickname": "Peter95"
+        },
+        "rudro": {
+          "nickname": "Rudro"
+        },
+        "s2ci7231": {
+          "nickname": "s2ci7231"
+        },
+        "seytaninavukati": {
+          "nickname": "SeytaninAvukati"
+        },
+        "skiki": {
+          "nickname": "skiki"
+        },
+        "t0x1c_pain": {
+          "nickname": "t0x1c_pain"
+        },
+        "trdxshadow_737": {
+          "nickname": "TRDxShadow_737"
         }
       }
     },
