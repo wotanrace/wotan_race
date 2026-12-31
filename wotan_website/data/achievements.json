@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2026-12-31T04:18:20.632106+00:00",
+  "updatedAt": "2026-12-31T04:28:33.137379+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -15576,6 +15576,48 @@
         },
         "zuya_takeshi": {
           "nickname": "zuya_takeshi"
+        },
+        "banme": {
+          "nickname": "BanMe"
+        },
+        "djz3vs": {
+          "nickname": "djz3vs"
+        },
+        "gustouzo": {
+          "nickname": "Gustouzo"
+        },
+        "lawww": {
+          "nickname": "lawww"
+        },
+        "leov8vip": {
+          "nickname": "Leov8vip"
+        },
+        "luna_tsuki": {
+          "nickname": "Luna_Tsuki"
+        },
+        "mocaloca": {
+          "nickname": "Mocaloca"
+        },
+        "razorx4": {
+          "nickname": "razorx4"
+        },
+        "rickshi": {
+          "nickname": "Rickshi"
+        },
+        "shaldo": {
+          "nickname": "SHALDO"
+        },
+        "shaurya": {
+          "nickname": "Shaurya"
+        },
+        "xxknjt125": {
+          "nickname": "xxknjt125"
+        },
+        "yoreandoro": {
+          "nickname": "YoReandoro"
+        },
+        "zelidor": {
+          "nickname": "Zelidor"
         }
       }
     },
