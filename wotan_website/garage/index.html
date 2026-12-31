@@ -257,6 +257,16 @@ document.write('<script src="../widgets/site-nav.js?v=20261230fkeys1"><\/script>
    for truly flat strips (cell h <= 0.07 m); wide tall tail blocks
    (Eclipse 0.77x0.153, Supra 0.479x0.109) use the rings branch, so
    no orange coin discs spill past the lens ends. Front untouched.
+   lampglass7 (owner order 2026-12-31 01:51, front dust only): motes
+   no longer oscillate around a fixed point (read as parked). Each
+   mote travels vertically across the whole cone height at its own
+   constant speed - down to the lower edge of the beam volume, then
+   back up (triangle wave, |vy| never zero) - random phase, so about
+   half are falling and half rising at any instant, with a light
+   lateral drift. Alpha fades at the cone boundary, so the highlight
+   lives only on the volumetric cone; LIGHTS OFF still kills it.
+   Cone opacity 0.18, dust intensity, interior, rear, paint and
+   textures untouched.
      generated interior -> housing tub, fluted reflector bowls, twin
                            projectors with visible LED emitters, DRL
                            strip, amber turn segment (front); LED
@@ -666,10 +676,12 @@ function flareQuad(front, size) {
   return mesh;
 }
 
-/* dust motes inside the front volumetric beam (lampglass3): one
+/* dust motes inside the front volumetric beam (lampglass3/7): one
    Points cloud per projector cone, additive soft sprites, twinkle
-   + slow drift in the vertex shader, view-dependent like the flare,
-   synced with LIGHTS on/off, no new pass; fewer motes on mobile. */
+   in the vertex shader, view-dependent like the flare, synced with
+   LIGHTS on/off, no new pass; fewer motes on mobile. lampglass7:
+   real vertical travel (fall to the beam's lower edge, rise back)
+   instead of sinusoidal drift around a fixed point. */
 const DUST = [];
 function dustMaterial() {
   if (DUST.length) return DUST[0];
@@ -683,18 +695,31 @@ function dustMaterial() {
     },
     vertexShader: `
       attribute float aSeed; attribute float aSpeed;
+      attribute float aYLim; attribute float aConeR;
       varying float vTwinkle; varying float vAxial; varying vec3 vAxisW;
-      varying vec3 vWorld;
+      varying vec3 vWorld; varying float vEdge;
       uniform float uTime;
       void main() {
         vec3 p = position;
         float ph = aSeed * 37.0;
-        /* per-mote speed (lampglass5): aSpeed 0.45..3.20x scales every
-           drift frequency, so fast motes really move faster */
-        p.x += sin(uTime * 0.35 * aSpeed + ph) * 0.012;
-        p.y += sin(uTime * 0.27 * aSpeed + ph * 1.7) * 0.010
-             + sin(uTime * 0.11 * aSpeed + ph) * 0.008;
-        p.z += sin(uTime * 0.22 * aSpeed + ph * 2.3) * 0.020;
+        /* lampglass7 vertical travel: triangle wave between the upper
+           and lower edges of the cone volume at this mote's z (aYLim,
+           computed per mote in dustPoints so x stays inside the cone).
+           |vy| = 0.035 + 0.045*aSpeed m/s (aSpeed 0.45..3.20, so
+           0.055..0.179 m/s), constant magnitude, sign flips only at
+           the edges: never parked, never zero speed. Random phase
+           (aSeed) => ~half falling, ~half rising at any instant. */
+        float vy = 0.035 + 0.045 * aSpeed;
+        float cyc = fract(aSeed * 7.31 + uTime * vy / (4.0 * aYLim));
+        p.y = (1.0 - 4.0 * abs(cyc - 0.5)) * aYLim;
+        /* light lateral/axial drift only (lampglass7: smaller than the
+           old parked oscillation, never the main motion) */
+        p.x += sin(uTime * 0.35 * aSpeed + ph) * 0.006;
+        p.z += sin(uTime * 0.22 * aSpeed + ph * 2.3) * 0.010;
+        /* highlight only ON the volumetric cone: fade to zero at the
+           cone surface (radial ratio -> 1), full inside 0.60 */
+        vEdge = 1.0 - smoothstep(0.60, 0.98,
+                                 length(p.xy) / max(aConeR, 0.001));
         vec4 wp = modelMatrix * vec4(p, 1.0);
         vWorld = wp.xyz;
         vAxisW = normalize(mat3(modelMatrix) * vec3(0.0, 0.0, 1.0));
@@ -708,7 +733,7 @@ function dustMaterial() {
       }`,
     fragmentShader: `
       varying float vTwinkle; varying float vAxial; varying vec3 vAxisW;
-      varying vec3 vWorld;
+      varying vec3 vWorld; varying float vEdge;
       uniform vec3 uColor; uniform float uOn; uniform float uIntensity;
       void main() {
         vec2 d = gl_PointCoord - 0.5;
@@ -716,8 +741,9 @@ function dustMaterial() {
         vec3 viewDir = normalize(cameraPosition - vWorld);
         float align = pow(max(dot(viewDir, normalize(vAxisW)), 0.0), 1.5);
         float axial = pow(1.0 - vAxial, 1.2);
-        float a = uOn * uIntensity * disc * vTwinkle * axial
-                * (0.30 + 0.70 * align);
+        float a = uOn * uIntensity * disc * vTwinkle * axial * vEdge
+                * (0.30 + 0.70 * align); /* lampglass7: vEdge confines
+                   the highlight to the volumetric cone volume */
         gl_FragColor = vec4(uColor, a); /* lampglass5: no 0.85 dimming */
       }`,
   });
@@ -731,6 +757,7 @@ function dustPoints(r0) {
   const N = MOBILE ? 48 : 120;
   const pos = new Float32Array(N * 3), seed = new Float32Array(N);
   const speed = new Float32Array(N);
+  const yLim = new Float32Array(N), coneR = new Float32Array(N);
   let state = 123456789;
   const rnd = () => { state = (state * 1103515245 + 12345) & 0x7fffffff;
                       return state / 0x7fffffff; };
@@ -742,6 +769,14 @@ function dustPoints(r0) {
     pos[i * 3] = Math.cos(ang) * rr;
     pos[i * 3 + 1] = Math.sin(ang) * rr;
     pos[i * 3 + 2] = z;
+    /* lampglass7: cone radius at this z and the vertical half-travel
+       that keeps the mote (plus its 6 mm lateral drift) inside 88% of
+       that radius, so it falls to near the lower edge of the beam
+       volume and rises back without leaving the volumetric cone */
+    coneR[i] = r0 + (0.30 - r0) * (z / 1.15);
+    const rAllow = coneR[i] * 0.88;
+    const xAbs = Math.abs(pos[i * 3]) + 0.008;
+    yLim[i] = Math.sqrt(Math.max(rAllow * rAllow - xAbs * xAbs, 0.0004));
     seed[i] = rnd();
     /* lampglass5: drawn after position/seed so motes stay put; skewed
        distribution: most near/below the old uniform rate, a fast tail */
@@ -751,6 +786,8 @@ function dustPoints(r0) {
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
   g.setAttribute('aSpeed', new THREE.BufferAttribute(speed, 1));
+  g.setAttribute('aYLim', new THREE.BufferAttribute(yLim, 1));
+  g.setAttribute('aConeR', new THREE.BufferAttribute(coneR, 1));
   const pts = new THREE.Points(g, dustMaterial());
   pts.name = 'wotan-lamp-dust';
   pts.renderOrder = 32;
@@ -1162,4 +1199,4 @@ window.__wotanLamp = {
   stats: () => ({ tagged: taggedCount, lightsOn, frame, lastTagged, env: !!envTex }),
   rebuildMesh, buildInterior, buildMaterials, rearEmitterCells, dustPoints,
 };
-</script><script type="module" src="core.min.js?v=20261231lampglass6"></script></body></html>
+</script><script type="module" src="core.min.js?v=20261231lampglass7"></script></body></html>
