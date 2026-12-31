@@ -1745,13 +1745,13 @@
   }
 
   /* RARITY TIERS (owner order 2026-12-31): COMMON < UNCOMMON < RARE
-     < EPIC < CARBON < INFERNAL < VALHALLA (owner 2026-12-31 04:10, VALHALLA last:
+     < EPIC < CARBON < INFERNAL < VALHALLA (owner 2026-12-31 04:10, VALHALLA last, 888/999 INFERNAL per owner 2026-12-31 05:36:
      old tier folded into EPIC, CARBON inserted, ladder stays 7). Explicit map = single source for the tier shown on the
      card; unknown badge = COMMON. Status (RANDOM weight) stays in
      ACHIEVEMENT_STATUS below, unchanged for the 35 existing badges. */
   const ACHIEVEMENT_RARITY = {
-    'goat_winners': 'VALHALLA', 'wins_999': 'VALHALLA', 'wins_888': 'VALHALLA',
-    'columns-of-hell': 'INFERNAL', 'altar-of-sacrifice': 'INFERNAL', 'damned-soul': 'INFERNAL',
+    'goat_winners': 'VALHALLA',
+    'columns-of-hell': 'INFERNAL', 'altar-of-sacrifice': 'INFERNAL', 'damned-soul': 'INFERNAL', 'wins_999': 'INFERNAL', 'wins_888': 'INFERNAL',
     'wins_111': 'CARBON', 'wins_333': 'CARBON', 'wins_666': 'CARBON', 'bug_bounty': 'CARBON',
     'final_winner_2026': 'EPIC', 'battle_world_conqueror': 'EPIC', 'xmas_winner': 'EPIC',
     'cards_5v5_10': 'EPIC', 'survivor_9x': 'EPIC', 'cards_3v3_10': 'EPIC', 'cards_1v1_10': 'EPIC',
