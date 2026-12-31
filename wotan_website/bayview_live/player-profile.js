@@ -2618,38 +2618,6 @@
       doombotExcom: true, coverage: drv.coverage || '', coverageNote: drv.note || '',
     };
   }
-  function excomReading(drv) {
-    const st = drv.stats || {};
-    return {
-      insufficient: false, score: Number(st.score || 0), band: doombotBand(Number(st.score || 0)),
-      plays: Number(st.plays || 0), wins: Number(st.wins || 0), winrate: Number(st.winrate || 0),
-      medWin: st.medWin != null ? Number(st.medWin) : null, z: Number(st.z || 0),
-      gap: st.gap != null ? Number(st.gap) : null, floor: Number(st.floor || 0),
-      mainCar: drv.mainCar ? [drv.mainCar, Number(st.mainCarPlays || 0)] : null,
-      carMed: st.carMed != null ? Number(st.carMed) : null,
-      otherBest: st.otherBest != null ? Number(st.otherBest) : null,
-      carDelta: st.carDelta != null ? Number(st.carDelta) : null,
-      best: st.best != null ? Number(st.best) : null,
-      sub110: Number(st.sub110 || 0), sub109: Number(st.sub109 || 0), sub108: Number(st.sub108 || 0),
-      debut: st.debut || null, excommunicado: true,
-    };
-  }
-  function excomDriverAggregate(drv) {
-    const st = drv.stats || {};
-    const cars = new Map(); const carTimes = new Map();
-    (Array.isArray(drv.races) ? drv.races : []).forEach(r => {
-      if (!r.car || r.time == null || !Number.isInteger(r.pos)) return;
-      cars.set(r.car, (cars.get(r.car) || 0) + 1);
-      if (!carTimes.has(r.car)) carTimes.set(r.car, []);
-      carTimes.get(r.car).push(Number(r.time));
-    });
-    return {
-      name: drv.name, plays: Number(st.plays || 0), wins: Number(st.wins || 0),
-      best: st.best != null ? Number(st.best) : null,
-      sub110: Number(st.sub110 || 0), sub109: Number(st.sub109 || 0), sub108: Number(st.sub108 || 0),
-      cars, carTimes,
-    };
-  }
   function excommCategoryOf(src) {
     return String((src && src.category) || '').trim().toLowerCase() === 'trickster' ? 'trickster' : 'cheater';
   }
@@ -4020,259 +3988,112 @@
       </table></div>` : '<div class="bv-ach-empty"><span>NO CAR STATISTICS RECORDED YET</span><small>Car statistics appear after races with a recorded car.</small></div>'}
     </section>`;
   }
-  // DOOMBOT — forensic statistical analysis (read-only; never bans anyone).
-  let doombotDataPromise = null;
-  let doombotDataAt = 0;
-  const DOOMBOT_TTL_MS = 5 * 60 * 1000; // same 5min bucket as the rest
+  // DOOMBOT reading comes from the server. A flag is a statistical
+  // anomaly, not proof, and never bans anyone.
+  const DOOMBOT_SCORES_URL = 'https://quiet-credit-fb04.wotanrace.workers.dev/doombot/scores';
+  const DOOMBOT_TTL_MS = 5 * 60 * 1000;
+  const DOOMBOT_LAST_GOOD_KEY = 'wotan-doombot-scores-v1';
+  let doombotScoresPromise = null;
+  let doombotScoresAt = 0;
+  let doombotLastGood = null;
+  function doombotBandCls(label) {
+    return label === 'STRONGLY SUSPECT' ? 'is-strong' : label === 'SUSPECT' ? 'is-suspect' : label === 'WATCH' ? 'is-watch' : 'is-authentic';
+  }
+  function doombotNormalizeScores(payload) {
+    if (!payload || !Array.isArray(payload.drivers) || !payload.drivers.length) return null;
+    const drivers = new Map();
+    payload.drivers.forEach(d => {
+      if (!d || !d.name || !Number.isFinite(Number(d.score))) return;
+      drivers.set(String(d.name).trim().toLowerCase(), {
+        name: String(d.name), score: Number(d.score), band: [String(d.band || ''), doombotBandCls(String(d.band || ''))],
+        flagged: Boolean(d.flagged), status: String(d.status || 'RACER'),
+        wins: Number(d.wins || 0), plays: Number(d.plays || 0), car: String(d.car || ''),
+        nationality: String(d.nationality || ''), countryCode: String(d.countryCode || ''),
+        category: String(d.category || ''), coverage: String(d.coverage || ''),
+      });
+    });
+    if (!drivers.size) return null;
+    return { generatedAt: payload.generatedAt || null, races: Number(payload.races || 0), drivers };
+  }
+  function doombotReadLastGood() {
+    if (doombotLastGood) return doombotLastGood;
+    try {
+      const raw = window.localStorage && window.localStorage.getItem(DOOMBOT_LAST_GOOD_KEY);
+      const parsed = raw ? doombotNormalizeScores(JSON.parse(raw)) : null;
+      if (parsed) doombotLastGood = parsed;
+    } catch (_) {}
+    return doombotLastGood;
+  }
   function loadDoombotData(forceFresh) {
-    if (doombotDataPromise && !forceFresh && (Date.now() - doombotDataAt) < DOOMBOT_TTL_MS) return doombotDataPromise;
-    doombotDataAt = Date.now();
+    if (doombotScoresPromise && !forceFresh && (Date.now() - doombotScoresAt) < DOOMBOT_TTL_MS) return doombotScoresPromise;
+    doombotScoresAt = Date.now();
     const bucket = Math.floor(Date.now() / DOOMBOT_TTL_MS);
-    const parseT = (s) => { const m = String(s || '').match(/^(\d+):(\d{2})\.(\d{2,3})$/); return m ? Number(m[1]) * 60 + Number(m[2]) + Number(m[3]) / (m[3].length === 3 ? 1000 : 100) : null; };
-    doombotDataPromise = (async () => {
-      // NOTE: cars_ranking.json / overall.json bestTime are NEVER used here:
-      // they inherited [BANNED] times (69 innocent drivers). Own archive
-      // entries only.
-      const [arch, cur] = await Promise.all([
-        // Shared archive can sit behind long idle queues; race it with a
-        // direct fetch after a short grace so flags/STATS never hang.
-        Promise.race([
-          (window.__bvVital ? window.__bvVital.load('doom').catch(() => null) : Promise.resolve(null)).then(() => (window.WotanDoomEngine && window.WotanDoomEngine.loadSharedArchive ? window.WotanDoomEngine.loadSharedArchive({ urgent: true }) : Promise.reject(new Error('no shared archive')))),
-          new Promise((_, reject) => setTimeout(() => reject(new Error('shared archive slow')), 4000)),
-        ]).catch(() => fetch(TRACKER_RAW_BASE + '/archive.json?_=' + bucket).then(r => { if (!r.ok) throw new Error('archive'); return r.json(); })),
-        fetch(TRACKER_RAW_BASE + '/current.json?_=' + bucket).then(r => r.ok ? r.json() : { d: [], r: [] }).catch(() => ({ d: [], r: [] })),
-      ]);
-      const byId = new Map();
-      [arch, cur].forEach(src => {
-        const names = src.d || [];
-        (src.r || []).forEach(r => {
-          const players = (r[9] || []).map(p => ({ pos: p[0], name: names[p[1]] || '', time: parseT(p[2]), car: p.length > 7 ? String(p[7] || '') : '' }));
-          byId.set(r[1], { num: r[0], ts: r[2], winnerTime: parseT(r[4]), players });
-        });
-      });
-      const races = Array.from(byId.values()).sort((a, b) => a.ts - b.ts);
-      const eraWt = races.slice(-3000).map(r => r.winnerTime).filter(Boolean).sort((a, b) => a - b);
-      const median = (xs) => { if (!xs.length) return null; const s = [...xs].sort((a, b) => a - b); const i = Math.floor(s.length / 2); return s.length % 2 ? s[i] : (s[i - 1] + s[i]) / 2; };
-      const eraMedian = median(eraWt);
-      const eraMad = median(eraWt.map(x => Math.abs(x - eraMedian))) || 0.75;
-      const drivers = new Map(); const carBest = new Map(); const carBestDriver = new Map();
-      const isBannedEntry = (name) => /\[BANNED\]/i.test(String(name || ''));
-      let carFloor = null;
-      races.forEach(race => {
-        const fin = race.players.filter(p => p.time && Number.isInteger(p.pos) && !isBannedEntry(p.name)).sort((a, b) => a.pos - b.pos);
-        fin.forEach(p => {
-          const key = p.name.toLowerCase();
-          let d = drivers.get(key);
-          if (!d) { d = { name: p.name, plays: 0, wins: 0, winTimes: [], gaps: [], best: null, sub110: 0, sub109: 0, sub108: 0, sub108w: 0, bestWin: null, secondWin: null, bestRaceGap: null, bestRaceCar: '', cars: new Map(), carTimes: new Map(), firstTs: race.ts, debut: null }; drivers.set(key, d); }
-          d.plays += 1;
-          if (p.time < 70) { d.sub110 += 1; if (!d.debut) d.debut = { race: d.plays, hours: (race.ts - d.firstTs) / 3600000, time: p.time }; }
-          if (p.time < 69) d.sub109 += 1;
-          if (p.time < 68) d.sub108 += 1;
-          if (d.best == null || p.time < d.best) d.best = p.time;
-          if (p.car && (carFloor == null || p.time < carFloor)) carFloor = p.time;
-          if (p.pos === 1) {
-            d.wins += 1; d.winTimes.push(p.time);
-            if (p.time < 68) d.sub108w += 1;
-            const others = fin.filter(x => x.name.toLowerCase() !== key && x.time > p.time);
-            const gap2 = others.length ? Math.min(...others.map(x => x.time)) - p.time : null;
-            if (gap2 != null) d.gaps.push(gap2);
-            if (d.bestWin == null || p.time < d.bestWin) { d.secondWin = d.bestWin; d.bestWin = p.time; d.bestRaceGap = gap2; d.bestRaceCar = p.car || ''; }
-            else if (d.secondWin == null || p.time < d.secondWin) d.secondWin = p.time;
-          }
-          if (p.car) {
-            d.cars.set(p.car, (d.cars.get(p.car) || 0) + 1);
-            if (!d.carTimes.has(p.car)) d.carTimes.set(p.car, []);
-            d.carTimes.get(p.car).push(p.time);
-            if (!carBest.has(p.car) || p.time < carBest.get(p.car)) { carBest.set(p.car, p.time); carBestDriver.set(p.car, key); }
-          }
-        });
-      });
-      // Best time by OTHER drivers per car needs the runner-up when subject owns the record:
-      // recompute per subject on demand is expensive, so keep top-2 distinct drivers per car.
-      const carTop = new Map();
-      races.forEach(race => {
-        race.players.forEach(p => {
-          if (!p.time || !p.car || !Number.isInteger(p.pos) || isBannedEntry(p.name)) return;
-          const key = p.name.toLowerCase();
-          let top = carTop.get(p.car);
-          if (!top) { top = []; carTop.set(p.car, top); }
-          const ex = top.find(t => t.key === key);
-          if (ex) { if (p.time < ex.time) ex.time = p.time; }
-          else top.push({ key, time: p.time });
-          top.sort((a, b) => a.time - b.time);
-          if (top.length > 2) top.length = 2;
-        });
-      });
-      return { races: races.length, eraMedian, eraMad, drivers, carTop, carFloor, median };
-    })().catch(err => { doombotDataPromise = null; doombotDataAt = 0; throw err; });
-    return doombotDataPromise;
-  }
-  // DOOMBOT reading. A flag is a statistical anomaly, not proof.
-  const DOOMBOT_FLAG_SCORE = 50;
-  function doombotScore(m) {
-    const clamp = (v) => Math.min(1, Math.max(0, v));
-    const iso = (m.bestWin != null && m.secondWin != null) ? m.secondWin - m.bestWin : 0;
-    const parts = [
-      [24, (m.bestWin == null || m.carFloor == null) ? 0 : clamp((m.carFloor - m.bestWin) / 2.2)],
-      [16, clamp((iso - 0.3) / 1.7)],
-      [10, m.bestRaceGap == null ? 0 : clamp((m.bestRaceGap - 2) / 4)],
-      [8, clamp((m.sub108w || 0) / 3)],
-      [10, clamp((-m.z - 0.25) / 2)],
-      [8, clamp((m.winrate - 0.50) / 0.30)],
-      [6, m.gap == null ? 0 : clamp((m.gap - 1.5) / 2)],
-      [8, m.debut ? clamp((80 - m.debut.race) / 75) : 0],
-      [6, clamp((m.floor / Math.max(m.wins, 1) - 0.03) / 0.10)],
-      [4, m.carDelta == null ? 0 : clamp(m.carDelta / 2)],
-    ];
-    const confidence = (m.bestRaceCar ? 1 : 0.95) * (m.plays >= 30 ? 1 : 0.95);
-    const raw = parts.reduce((sum, x) => sum + x[0] * x[1], 0);
-    const score = Math.round(raw * confidence);
-    return { score, confidence };
-  }
-  function doombotBand(score) {
-    return score >= 60 ? ['STRONGLY SUSPECT', 'is-strong'] : score >= 30 ? ['SUSPECT', 'is-suspect'] : score >= 15 ? ['WATCH', 'is-watch'] : ['AUTHENTIC', 'is-authentic'];
-  }
-  // Single source of truth for a driver's DOOMBOT reading: the profile
-  // STATISTICS section and the Bayview Live DOOMBOT table both use this,
-  // so the same driver always shows the same score in both places.
-  function doombotDriverReading(name, data) {
-    const exDrv = doombotExcomDriver(name);
-    if (exDrv) return excomReading(exDrv);
-    const d = data && data.drivers ? data.drivers.get(String(name || '').trim().toLowerCase()) : null;
-    if (!d || !d.wins) return { insufficient: true, plays: d ? d.plays : 0, wins: d ? d.wins : 0 };
-    const medWin = data.median(d.winTimes);
-    const z = medWin == null ? 0 : (medWin - data.eraMedian) / (1.4826 * data.eraMad);
-    const gap = data.median(d.gaps);
-    const floor = d.best == null ? 0 : d.winTimes.filter(t => t <= d.best + 0.3).length;
-    let mainCar = Array.from(d.cars.entries()).sort((a, b) => b[1] - a[1])[0] || null;
-    let carFromProfile = false;
-    if (!mainCar) {
-      const known = knownProfileCar(name);
-      if (known) { mainCar = [known.car, d.plays]; carFromProfile = true; }
-    }
-    let carMed = null, otherBest = null, otherBestName = '', carDelta = null, carRecord = null;
-    if (mainCar) {
-      // No car in the race records: the car median is the median winning
-      // time, and it is shown that way. Nothing is invented per race.
-      carMed = carFromProfile ? medWin : data.median(d.carTimes.get(mainCar[0]) || []);
-      const key = String(name).trim().toLowerCase();
-      let topList = data.carTop.get(mainCar[0]);
-      if (!topList) {
-        for (const [carName, list] of data.carTop.entries()) {
-          if (carName.toLowerCase() === mainCar[0].toLowerCase()) { topList = list; break; }
+    doombotScoresPromise = fetch(DOOMBOT_SCORES_URL + '?_=' + bucket)
+      .then(r => { if (!r.ok) throw new Error('scores'); return r.json(); })
+      .then(payload => {
+        const normalized = doombotNormalizeScores(payload);
+        const last = doombotReadLastGood();
+        // Partial/shrunk payloads never replace the last good reading.
+        if (!normalized || (last && (normalized.races < last.races || normalized.drivers.size < last.drivers.size))) {
+          if (last) return last;
+          throw new Error('scores empty');
         }
-      }
-      const top = (topList || []).find(t => t.key !== key);
-      if (top) { otherBest = top.time; }
-      if (carMed != null && otherBest != null) carDelta = otherBest - carMed;
-      const mine = (topList || []).find(t => t.key === key);
-      if (mine && top && mine.time <= top.time) {
-        carRecord = { car: mainCar[0], best: mine.time, nextName: '', nextTime: top.time, gap: top.time - mine.time };
-      }
-    }
-    const m = { plays: d.plays, wins: d.wins, winrate: d.wins / d.plays, z, gap, floor, debut: d.debut, sub108w: d.sub108w, carDelta,
-      bestWin: d.bestWin, secondWin: d.secondWin, bestRaceGap: d.bestRaceGap, bestRaceCar: d.bestRaceCar, carFloor: data.carFloor };
-    const { score, confidence } = doombotScore(m);
-    const flagged = score >= DOOMBOT_FLAG_SCORE && d.bestWin != null && data.carFloor != null
-      && d.bestWin < data.carFloor && d.plays >= 5 && d.wins >= 3;
-    if (d.plays < 30 && !flagged) return { insufficient: true, plays: d.plays, wins: d.wins };
+        doombotLastGood = normalized;
+        try { window.localStorage && window.localStorage.setItem(DOOMBOT_LAST_GOOD_KEY, JSON.stringify(payload)); } catch (_) {}
+        return normalized;
+      })
+      .catch(err => {
+        const last = doombotReadLastGood();
+        if (last) return last;
+        doombotScoresPromise = null; doombotScoresAt = 0;
+        throw err;
+      });
+    return doombotScoresPromise;
+  }
+  function doombotDriverReading(name, data) {
+    const d = data && data.drivers ? data.drivers.get(String(name || '').trim().toLowerCase()) : null;
+    if (!d) return { insufficient: true, plays: 0, wins: 0 };
     return {
-      insufficient: false, score, band: doombotBand(score), confidence, flagged,
-      plays: d.plays, wins: d.wins, winrate: m.winrate,
-      medWin, z, gap, floor, mainCar, carFromProfile, carMed, otherBest, otherBestName, carDelta, carRecord,
-      best: d.best, bestWin: d.bestWin, secondWin: d.secondWin, bestRaceGap: d.bestRaceGap, carFloor: data.carFloor,
-      sub110: d.sub110, sub109: d.sub109, sub108: d.sub108, sub108w: d.sub108w, debut: d.debut,
+      insufficient: false, score: d.score, band: d.band, flagged: d.flagged,
+      plays: d.plays, wins: d.wins, mainCar: d.car ? [d.car, d.plays] : null,
+      excommunicado: d.status === 'EXCOMMUNICATED',
     };
   }
-  // Shared with the Bayview Live DOOMBOT table (page.bayview_live.js).
   function doombotFlagged(data) {
-    if (!data || !data.drivers || data.carFloor == null) return [];
+    if (!data || !data.drivers) return [];
     const out = [];
-    data.drivers.forEach(d => {
-      if (d.bestWin == null || d.bestWin >= data.carFloor || d.plays < 5 || d.wins < 3) return;
-      if (isDoombotExcomName(d.name)) return;
-      const r = doombotDriverReading(d.name, data);
-      if (r && r.flagged) out.push({ name: d.name, score: r.score, bestWin: r.bestWin });
-    });
+    data.drivers.forEach(d => { if (d.flagged) out.push({ name: d.name, score: d.score }); });
     return out.sort((a, b) => b.score - a.score);
   }
   window.WotanDoombot = {
-    loadData: loadDoombotData, reading: doombotDriverReading, band: doombotBand, flagged: doombotFlagged,
+    loadData: loadDoombotData, reading: doombotDriverReading, flagged: doombotFlagged,
     loadExcom: loadDoombotExcom, excomDriver: doombotExcomDriver, isExcom: isDoombotExcomName,
   };
   function renderDoombotTabHtml(name, data) {
-    const fmt = (t) => t == null ? '—' : `${Math.floor(t / 60)}:${(t % 60).toFixed(2).padStart(5, '0')}`;
     const warn = `<div class="bv-doombot-warn" role="note"><strong>⚠ ATTENTION — DOOMBOT DOES NOT BAN ANYONE.</strong><p>DOOMBOT is a forensic statistical analysis system created by Wotan. It was deliberately built to <b>never issue an excommunicado order</b>. Its job is to deliver clean, comparable data so it can be analyzed <b>together with the race replays</b> — replays are never discarded and are fundamental to every bounty hunt / excommunicado analysis. Statistics alone never ban a driver.</p></div>`;
-    const how = '';
     const exDrv = doombotExcomDriver(name);
     const head = `<header class="bv-tab-hero-bar"><div><span>WOTAN RACE // STATISTICS // DOOMBOT</span><h3>DOOMBOT — ${esc(name)}</h3><p>Forensic statistical analysis · registered races only${exDrv ? ` · <strong class="bv-excom-inline">EXCOMMUNICADO — ${esc(exDrv.coverage || 'RECOVERED RACES')}</strong>` : ''}</p></div></header>`;
-    if (!data) return `<section class="bv-tab-section bv-doombot-wrap" aria-label="${esc(name)} DOOMBOT">${head}<div class="bv-ach-empty"><span>DOOMBOT IS READING THE OFFICIAL HISTORY…</span><small>Loading every registered race to build the comparison. This can take a few seconds.</small></div>${warn}</section>`;
-    const d = exDrv ? excomDriverAggregate(exDrv) : data.drivers.get(String(name || '').trim().toLowerCase());
+    if (!data) return `<section class="bv-tab-section bv-doombot-wrap" aria-label="${esc(name)} DOOMBOT">${head}<div class="bv-ach-empty"><span>DOOMBOT IS READING THE OFFICIAL HISTORY…</span><small>Loading the official history. This can take a few seconds.</small></div>${warn}</section>`;
     const reading = doombotDriverReading(name, data);
     if (reading.insufficient) {
       return `<section class="bv-tab-section bv-doombot-wrap" aria-label="${esc(name)} DOOMBOT">${head}
         <div class="bv-ach-empty"><span>NO READING YET</span><small>No DOOMBOT reading is available for this driver yet.</small></div>
-        ${warn}${how}</section>`;
+        ${warn}</section>`;
     }
-    const { medWin, z, gap, floor, mainCar, carMed, otherBest, carDelta, score, band } = reading;
-    const carFromProfile = Boolean(reading.carFromProfile);
-    const otherBestName = reading.otherBestName || '';
-    const carRecord = reading.carRecord || null;
-    const m = { winrate: reading.winrate };
+    const { score, band } = reading;
     const pulseDur = score < 15 ? '0s' : `${Math.max(0.45, 2.4 - score / 45).toFixed(2)}s`;
-    // Elite reference: 7 most-winning drivers with 300+ plays, excluding the subject.
-    const elite = Array.from(data.drivers.values()).filter(x => x.plays >= 300 && x.name.toLowerCase() !== String(name).trim().toLowerCase()).sort((a, b) => b.wins - a.wins).slice(0, 7);
-    const range = (vals, f) => { const v = vals.filter(x => x != null).sort((a, b) => a - b); const t = v.length >= 5 ? v.slice(1, -1) : v; return t.length ? `${f(Math.min(...t))}–${f(Math.max(...t))}` : '—'; };
-    const eliteMedWin = range(elite.map(x => data.median(x.winTimes)), fmt);
-    const eliteGap = range(elite.map(x => data.median(x.gaps)), v => `${v.toFixed(2)}s`);
-    const eliteWr = range(elite.map(x => x.wins / x.plays * 100), v => `${v.toFixed(1)}%`);
-    const eliteBest = range(elite.map(x => x.best), fmt);
-    const playWin = `${d.wins.toLocaleString()}W / ${d.plays.toLocaleString()} plays = ${(m.winrate * 100).toFixed(1)}%${d.wins ? ` · 1 win per ${(d.plays / d.wins).toFixed(1)} plays` : ''}`;
-    let perCar = Array.from(d.cars.entries()).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([car, plays]) => {
-      const times = d.carTimes.get(car) || [];
-      return exDrv
-        ? `<div class="bv-playwin-car is-excommunicado"><span>${esc(car)}</span><strong>${plays.toLocaleString()} plays · EXCOMMUNICADO</strong></div>`
-        : `<div class="bv-playwin-car"><span>${esc(car)}</span><strong>${plays.toLocaleString()} plays · median ${fmt(data.median(times))} · best ${fmt(Math.min(...times))}</strong></div>`;
-    }).join('');
-    if (!perCar && !exDrv && mainCar && carFromProfile) {
-      perCar = `<div class="bv-playwin-car"><span>${esc(mainCar[0])}</span><strong>${mainCar[1].toLocaleString()} plays · median winning ${fmt(carMed)} · best ${fmt(d.best)}${carRecord ? ` · holds the car record, next best ${esc(carRecord.nextName)} ${fmt(carRecord.nextTime)} (+${carRecord.gap.toFixed(2)}s)` : ''}</strong></div>`;
-    }
-    const exLastTxt = exDrv && exDrv.stats && exDrv.stats.last ? new Date(Number(exDrv.stats.last)).toLocaleDateString('en-GB') + ' ' + new Date(Number(exDrv.stats.last)).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '—';
-    const rows = exDrv ? [
-      ['Status', '<strong class="bv-excom-inline">EXCOMMUNICADO</strong>', 'banned under Continental Rules'],
-      ['Plays / historical wins / proportional winrate', playWin, `elite winrate ${eliteWr}`],
-      ['Last played', exLastTxt, 'activity only — no last wins or times are shown'],
-      ['Best / median / gap / sub-1:10 counts', 'EXCOMMUNICADO', 'times are not displayed for excommunicado drivers'],
-      ['Main car', mainCar ? `${esc(mainCar[0])} · ${mainCar[1].toLocaleString()} plays with recorded car` : 'no recorded car', 'EXCOMMUNICADO'],
-      ['DOOMBOT score', `${score}/100 · ${band[0]}`, 'forensic index — replays decide, statistics alone never ban'],
-    ] : [
-      ['Plays / wins / proportional winrate', playWin, `elite winrate ${eliteWr}`],
-      ['Best time', fmt(d.best), `elite best ${eliteBest}`],
-      ['Median winning time', `${fmt(medWin)} (robust z ${z.toFixed(2)})`, `field median ${fmt(data.eraMedian)} · elite ${eliteMedWin}`],
-      ['Median gap to 2nd place', gap == null ? '—' : `${gap.toFixed(2)}s`, `elite ${eliteGap}`],
-      ['Sub-1:10 / sub-1:09 / sub-1:08', `${d.sub110} / ${d.sub109} / ${d.sub108}`, 'of registered finishes'],
-      ['Main car vs everyone else\u2019s record', mainCar ? `${esc(mainCar[0])}: median ${carFromProfile ? 'winning ' : ''}${fmt(carMed)} vs best other ${otherBestName ? esc(otherBestName) + ' ' : ''}${fmt(otherBest)}${carDelta != null ? ` (${carDelta >= 0 ? '+' : ''}${carDelta.toFixed(2)}s)` : ''}` : 'no recorded car', mainCar ? (carFromProfile ? 'car from profile · race records have no car' : `${mainCar[1].toLocaleString()} plays with recorded car`) : '—'],
-      ['Debut → first elite time (sub-1:10)', d.debut ? `race #${d.debut.race} · ${d.debut.hours < 48 ? `${d.debut.hours.toFixed(1)}h` : `${(d.debut.hours / 24).toFixed(1)} days`} after debut · ${fmt(d.debut.time)}` : 'never recorded', 'humans usually need a learning curve'],
-      ['Artificial floor (wins ≤0.30s of best)', `${floor} of ${d.wins.toLocaleString()} wins`, 'elite: isolated best, median well above'],
-    ];
-    if (!exDrv && carRecord) {
-      rows.splice(6, 0, ['Car record', `Holds the ${esc(carRecord.car)} record: ${fmt(carRecord.best)} · next best ${esc(carRecord.nextName)} ${fmt(carRecord.nextTime)} (+${carRecord.gap.toFixed(2)}s)`, 'official car ranking']);
-    }
-    const breakdownHtml = '';
-    const keyNumsHtml = '';
     const flagHtml = (!exDrv && reading.flagged) ? `<div class="bv-doombot-flag" role="note">
       <strong>⚠ AUTOMATED FLAG — STATISTICAL ANOMALY, NOT PROOF OF CHEATING.</strong>
       <p>DOOMBOT score ${score}/100. <b>DOOMBOT does not ban anyone.</b></p>
     </div>` : '';
     return `<section class="bv-tab-section bv-doombot-wrap" aria-label="${esc(name)} DOOMBOT">${head}
-      ${flagHtml}${keyNumsHtml}
+      ${flagHtml}
       <div class="bv-doombot-thermo ${band[1]}" style="--doombot-score:${score};--doombot-pulse:${pulseDur}">
         <div class="bv-doombot-thermo-head"><span>AUTHENTIC ↔ CHEATER THERMOMETER</span><strong>${band[0]} · ${score}/100</strong></div>
         <div class="bv-doombot-bar" role="img" aria-label="DOOMBOT score ${score} of 100, ${band[0]}"><i class="bv-doombot-marker"></i></div>
         <div class="bv-doombot-scale"><span>AUTHENTIC</span><span>WATCH</span><span>SUSPECT</span><span>STRONGLY SUSPECT</span></div>
       </div>
-      ${breakdownHtml}
-      ${warn}${how}</section>`;
+      ${warn}</section>`;
   }
   function loadPlayerCars(forceFresh) {
     if (!forceFresh && playerCarsData && (Date.now() - Number(playerCarsData._loadedAt || 0)) < 60000) {
@@ -6128,7 +5949,7 @@
         }).catch(() => {
           if (!isAlive() || activeTab !== 'statistics' || currentName !== doombotName) return;
           const slot = panel.querySelector('.bv-doombot-slot');
-          if (slot) { slot.innerHTML = renderDoombotTabHtml(doombotName, { drivers: new Map(), races: 0, eraMedian: null, eraMad: 0.75, carTop: new Map(), carRecords: new Map(), median: () => null }); mountDoombotThermoLeft(); }
+          if (slot) { slot.innerHTML = renderDoombotTabHtml(doombotName, { drivers: new Map(), races: 0 }); mountDoombotThermoLeft(); }
         });
       } else if (activeTab === 'garage') {
         setTabPanelHtml(renderGarageTabHtml(currentName));
