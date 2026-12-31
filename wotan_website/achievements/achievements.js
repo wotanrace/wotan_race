@@ -361,14 +361,16 @@
     </article>`;
   }
 
-  /* HORIZONTAL TIER BOARD (owner order 2026-12-31 02:43): 7 vertical
-     columns side by side, COMMON -> IMMORTAL left to right. Listing
-     cards are ART ONLY (emblem/bg/frame + tier-colored border), the
-     only listing text is the tier name on top of each column. Hover
-     scales the tile (CSS transform, no reflow, no tooltip); click
-     opens the details modal with name/tier/rule/holders. Data,
-     holders and the rarity map are untouched. */
-  const TIER_ORDER = ['COMMON', 'UNCOMMON', 'RARE', 'MYTHIC', 'EPIC', 'LEGENDARY', 'IMMORTAL'];
+  /* VERTICAL TIER RANKING (owner correction 2026-12-31 02:58):
+     7 horizontal rows stacked one over another, IMMORTAL on top
+     down to COMMON; cards of the tier side by side inside the row.
+     Listing cards are ART ONLY (emblem/bg/frame + tier-colored
+     border), the only listing text is the tier name labelling the
+     row. Hover scales the tile (CSS transform, no reflow, no
+     tooltip); click opens the details modal with
+     name/tier/rule/holders. Data, holders and the rarity map are
+     untouched. */
+  const TIER_ORDER = ['IMMORTAL', 'LEGENDARY', 'EPIC', 'MYTHIC', 'RARE', 'UNCOMMON', 'COMMON'];
   let lastBoardHtml = '';
   let openDetailId = '';
   let lastTileEl = null;
@@ -504,20 +506,18 @@
     const byTier = {};
     TIER_ORDER.forEach(t => { byTier[t] = []; });
     defs.forEach(def => { byTier[achievementRarityOf(def)].push(def); });
-    const rows = Math.max(7, ...TIER_ORDER.map(t => byTier[t].length));
     const html = TIER_ORDER.map(tier => {
       const tiles = byTier[tier].map(def =>
         `<button type="button" class="achc-tile" data-ach-id="${esc(def.id)}" aria-label="${esc(def.title)} — ${tier}. Open details">${artCardHtml(def)}</button>`
       ).join('');
-      return `<section class="achc-col is-${tier.toLowerCase()}" aria-label="${tier}">
-        <h2 class="achc-col-head">${tier}</h2>
-        <div class="achc-col-cards">${tiles}</div>
+      return `<section class="achc-row is-${tier.toLowerCase()}" aria-label="${tier}">
+        <h2 class="achc-row-head">${tier}</h2>
+        <div class="achc-row-cards">${tiles}</div>
       </section>`;
     }).join('');
     // Identical board = no DOM swap, so a data refresh never kills hover.
     if (html !== lastBoardHtml) {
       lastBoardHtml = html;
-      listEl.style.setProperty('--achc-rows', String(rows));
       listEl.innerHTML = html;
     }
     if (openDetailId) {

@@ -1,7 +1,9 @@
-/* WOTAN RACE // Achievements catalog — horizontal tier board
-   (owner order 2026-12-31 02:43): 7 vertical columns COMMON..IMMORTAL
-   side by side, listing cards art-only (only text = tier name on top
-   of each column), hover scales the tile, click opens details. */
+/* WOTAN RACE // Achievements catalog — vertical tier ranking
+   (owner correction 2026-12-31 02:58): 7 horizontal rows stacked
+   one over another, IMMORTAL on top down to COMMON. Cards of the
+   tier sit side by side inside their row, art only (only listing
+   text = tier name labelling the row), hover scales the tile,
+   click opens details. */
 :root {
   --ach-bg: #080a0f;
   --ach-border: #282f3e;
@@ -13,13 +15,7 @@
 html, body { overflow-x: clip; }
 body.ach-codex-page {
   margin: 0;
-  /* Board is viewport-locked (fix achboard2): exact height, not
-     min-height, so the flex chain below has a definite height and
-     tile height derives from the 7 rows, never from column width.
-     Wide screens must not grow tiles past the viewport. */
-  height: 100dvh;
-  min-height: 0;
-  overflow: hidden;
+  min-height: 100dvh;
   display: flex;
   flex-direction: column;
   background:
@@ -32,27 +28,27 @@ body.ach-codex-page {
 }
 .achc-shell {
   flex: 1 1 auto;
-  min-height: 0;
   display: flex;
   width: min(1560px, 98.5vw);
   margin: 0 auto;
   padding: 10px 0 14px;
 }
 
-/* ---------- board: 7 tier columns, horizontal ---------- */
+/* ---------- ranking: 7 tier rows stacked, IMMORTAL first ---------- */
 .achc-board {
-  --achc-rows: 7;
-  --achc-gap: 8px;
+  /* Tile height derives from viewport height so the 7 rows fit a
+     desktop screen without vertical scroll; capped so a wide/tall
+     screen never makes giant tiles, floored so short screens keep
+     readable cards and scroll naturally instead. */
+  --achc-tile-h: clamp(84px, calc((100dvh - 280px) / 7), 150px);
   flex: 1 1 auto;
-  min-height: 0;
-  display: grid;
-  grid-template-columns: repeat(7, minmax(0, 1fr));
-  grid-template-rows: minmax(0, 1fr);
-  gap: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 .achc-loading {
-  grid-column: 1 / -1;
   place-self: center;
+  margin: auto;
   width: 42px; height: 42px;
   border-radius: 50%;
   border: 3px solid #262e3e;
@@ -62,54 +58,53 @@ body.ach-codex-page {
 @keyframes achc-spin { to { transform: rotate(360deg); } }
 @media (prefers-reduced-motion: reduce) { .achc-loading { animation: none; } }
 
-.achc-col {
+.achc-row {
   --tier: #9aa3ad;
   display: flex;
-  flex-direction: column;
-  min-height: 0;
+  align-items: stretch;
   min-width: 0;
-  padding: 8px 6px 10px;
+  padding: 8px 12px;
   border: 1px solid color-mix(in srgb, var(--tier) 38%, transparent);
   border-radius: 14px;
-  background: linear-gradient(180deg, color-mix(in srgb, var(--tier) 9%, transparent), transparent 42%);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--tier) 9%, transparent), transparent 42%);
 }
-.achc-col.is-common    { --tier: #9aa3ad; }
-.achc-col.is-uncommon  { --tier: #22c55e; }
-.achc-col.is-rare      { --tier: #3b82f6; }
-.achc-col.is-mythic    { --tier: #8b5cf6; }
-.achc-col.is-epic      { --tier: #e879f9; }
-.achc-col.is-legendary { --tier: #d4af37; }
-.achc-col.is-immortal  { --tier: #ff2b3d; }
-.achc-col-head {
-  margin: 0 0 10px;
-  padding-bottom: 8px;
-  border-bottom: 2px solid var(--tier);
+.achc-row.is-common    { --tier: #9aa3ad; }
+.achc-row.is-uncommon  { --tier: #22c55e; }
+.achc-row.is-rare      { --tier: #3b82f6; }
+.achc-row.is-mythic    { --tier: #8b5cf6; }
+.achc-row.is-epic      { --tier: #e879f9; }
+.achc-row.is-legendary { --tier: #d4af37; }
+.achc-row.is-immortal  { --tier: #ff2b3d; }
+.achc-row-head {
+  flex: 0 0 148px;
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding-right: 14px;
+  border-right: 2px solid var(--tier);
   color: var(--tier);
-  font: 900 clamp(10px, 1.05vw, 14px) Orbitron, sans-serif;
+  font: 900 14px Orbitron, sans-serif;
   letter-spacing: .14em;
-  text-align: center;
   white-space: nowrap;
 }
-.achc-col.is-immortal .achc-col-head { color: #fff; text-shadow: 0 0 10px rgba(255,43,61,.85); }
-.achc-col-cards {
+.achc-row.is-immortal .achc-row-head { color: #fff; text-shadow: 0 0 10px rgba(255,43,61,.85); }
+.achc-row-cards {
   flex: 1 1 auto;
-  min-height: 0;
+  min-width: 0;
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--achc-gap);
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-evenly;
+  gap: 10px;
+  padding-left: 14px;
 }
 
 /* ---------- tile: art only, hover grows, click = details ---------- */
 .achc-tile {
   position: relative;
-  flex: 0 1 auto;
-  min-height: 0;
-  height: calc((100% - (var(--achc-rows) - 1) * var(--achc-gap)) / var(--achc-rows));
-  max-height: calc((100% - (var(--achc-rows) - 1) * var(--achc-gap)) / var(--achc-rows));
+  flex: 0 0 auto;
+  height: var(--achc-tile-h);
   aspect-ratio: 132 / 186;
-  max-width: 96%;
   padding: 0;
   border: 2px solid var(--tier);
   border-radius: 12px;
@@ -119,14 +114,14 @@ body.ach-codex-page {
   -webkit-user-select: none;
   transition: transform .18s ease, box-shadow .18s ease;
 }
-.achc-tile:first-child { transform-origin: center top; }
-.achc-tile:last-child { transform-origin: center bottom; }
-.achc-col:first-child .achc-tile { transform-origin: left center; }
-.achc-col:last-child .achc-tile { transform-origin: right center; }
-.achc-col:first-child .achc-tile:first-child { transform-origin: left top; }
-.achc-col:first-child .achc-tile:last-child { transform-origin: left bottom; }
-.achc-col:last-child .achc-tile:first-child { transform-origin: right top; }
-.achc-col:last-child .achc-tile:last-child { transform-origin: right bottom; }
+.achc-row:first-child .achc-tile { transform-origin: center top; }
+.achc-row:last-child .achc-tile { transform-origin: center bottom; }
+.achc-tile:first-child { transform-origin: left center; }
+.achc-tile:last-child { transform-origin: right center; }
+.achc-row:first-child .achc-tile:first-child { transform-origin: left top; }
+.achc-row:first-child .achc-tile:last-child { transform-origin: right top; }
+.achc-row:last-child .achc-tile:first-child { transform-origin: left bottom; }
+.achc-row:last-child .achc-tile:last-child { transform-origin: right bottom; }
 @media (hover: hover) and (pointer: fine) {
   .achc-tile:hover {
     transform: scale(1.4);
@@ -176,17 +171,12 @@ body.ach-codex-page {
   margin: 0;
 }
 
-/* mobile: columns scroll horizontally with snap, never break */
-@media (max-width: 900px) {
-  .achc-board {
-    display: flex;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    padding-bottom: 6px;
-    scrollbar-width: thin;
-  }
-  .achc-col { flex: 0 0 132px; scroll-snap-align: start; }
-  .achc-col-head { font-size: 11px; }
+
+/* mobile: rows stay stacked, cards wrap inside the row */
+@media (max-width: 700px) {
+  .achc-row { padding: 8px; }
+  .achc-row-head { flex-basis: 92px; padding-right: 10px; font-size: 10px; letter-spacing: .08em; }
+  .achc-row-cards { padding-left: 10px; gap: 8px; }
 }
 
 /* ---------- details modal (click) ---------- */
