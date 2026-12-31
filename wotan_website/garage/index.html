@@ -246,6 +246,13 @@ document.write('<script src="../widgets/site-nav.js?v=20261230fkeys1"><\/script>
    an LED segment row instead of rings. Front changes in lampglass3
    are ONLY: twinkling dust motes inside the volumetric beam and a
    slightly lower beam pitch (0.055 -> 0.115 rad).
+   lampglass5 (owner order 2026-12-31 01:32, front only): volumetric
+   cone opacity down (front beam intensity 0.34 -> 0.18, rear 0.30
+   untouched), dust mote opacity up (~2x uIntensity, twinkle floor
+   0.25 -> 0.40, final 0.85 factor dropped), and per-mote drift speed
+   (aSpeed 0.45..3.20x, median ~1.0x) so some motes move faster than
+   others instead of one uniform drift rate. Interior, rear, paint
+   and textures untouched.
      generated interior -> housing tub, fluted reflector bowls, twin
                            projectors with visible LED emitters, DRL
                            strip, amber turn segment (front); LED
@@ -641,7 +648,7 @@ function beamCone(front, r0, r1, length) {
   const g = new THREE.CylinderGeometry(r1, r0, length, 24, 1, true);
   g.rotateX(Math.PI / 2); /* axis y -> +z, wide end outward */
   g.translate(0, 0, length / 2);
-  const mesh = new THREE.Mesh(g, beamMaterial(front, length, front ? 0.34 : 0.30));
+  const mesh = new THREE.Mesh(g, beamMaterial(front, length, front ? 0.18 : 0.30) /* lampglass5: front cone less white */);
   mesh.name = 'wotan-lamp-beam';
   mesh.renderOrder = 30;
   mesh.frustumCulled = false;
@@ -668,26 +675,28 @@ function dustMaterial() {
     uniforms: {
       uColor: { value: new THREE.Color(0xeaf2ff) },
       uOn: { value: lightsOn }, uTime: { value: 0 },
-      uIntensity: { value: MOBILE ? 0.8 : 1.05 },
+      uIntensity: { value: MOBILE ? 1.6 : 2.0 }, /* lampglass5: dust ~2x opacity */
     },
     vertexShader: `
-      attribute float aSeed;
+      attribute float aSeed; attribute float aSpeed;
       varying float vTwinkle; varying float vAxial; varying vec3 vAxisW;
       varying vec3 vWorld;
       uniform float uTime;
       void main() {
         vec3 p = position;
         float ph = aSeed * 37.0;
-        p.x += sin(uTime * 0.35 + ph) * 0.012;
-        p.y += sin(uTime * 0.27 + ph * 1.7) * 0.010
-             + sin(uTime * 0.11 + ph) * 0.008;
-        p.z += sin(uTime * 0.22 + ph * 2.3) * 0.020;
+        /* per-mote speed (lampglass5): aSpeed 0.45..3.20x scales every
+           drift frequency, so fast motes really move faster */
+        p.x += sin(uTime * 0.35 * aSpeed + ph) * 0.012;
+        p.y += sin(uTime * 0.27 * aSpeed + ph * 1.7) * 0.010
+             + sin(uTime * 0.11 * aSpeed + ph) * 0.008;
+        p.z += sin(uTime * 0.22 * aSpeed + ph * 2.3) * 0.020;
         vec4 wp = modelMatrix * vec4(p, 1.0);
         vWorld = wp.xyz;
         vAxisW = normalize(mat3(modelMatrix) * vec3(0.0, 0.0, 1.0));
         vAxial = clamp(p.z / 1.15, 0.0, 1.0);
         float tw = 0.5 + 0.5 * sin(uTime * (1.6 + fract(aSeed * 7.0) * 2.2) + ph * 3.1);
-        vTwinkle = 0.25 + 0.75 * tw * tw * tw;
+        vTwinkle = 0.40 + 0.60 * tw * tw * tw; /* lampglass5: higher floor */
         vec4 mv = viewMatrix * wp;
         gl_PointSize = clamp((210.0 * (0.012 + fract(aSeed * 13.0) * 0.018))
                              / max(-mv.z, 0.1), 1.0, 7.0);
@@ -705,7 +714,7 @@ function dustMaterial() {
         float axial = pow(1.0 - vAxial, 1.2);
         float a = uOn * uIntensity * disc * vTwinkle * axial
                 * (0.30 + 0.70 * align);
-        gl_FragColor = vec4(uColor, a * 0.85);
+        gl_FragColor = vec4(uColor, a); /* lampglass5: no 0.85 dimming */
       }`,
   });
   mat.userData.front = true;
@@ -717,6 +726,7 @@ function dustPoints(r0) {
      radius growing with the cone), seeded so every lamp matches */
   const N = MOBILE ? 48 : 120;
   const pos = new Float32Array(N * 3), seed = new Float32Array(N);
+  const speed = new Float32Array(N);
   let state = 123456789;
   const rnd = () => { state = (state * 1103515245 + 12345) & 0x7fffffff;
                       return state / 0x7fffffff; };
@@ -729,10 +739,14 @@ function dustPoints(r0) {
     pos[i * 3 + 1] = Math.sin(ang) * rr;
     pos[i * 3 + 2] = z;
     seed[i] = rnd();
+    /* lampglass5: drawn after position/seed so motes stay put; skewed
+       distribution: most near/below the old uniform rate, a fast tail */
+    speed[i] = 0.45 + Math.pow(rnd(), 2.2) * 2.75; /* 0.45..3.20x */
   }
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1));
+  g.setAttribute('aSpeed', new THREE.BufferAttribute(speed, 1));
   const pts = new THREE.Points(g, dustMaterial());
   pts.name = 'wotan-lamp-dust';
   pts.renderOrder = 32;
@@ -1144,4 +1158,4 @@ window.__wotanLamp = {
   stats: () => ({ tagged: taggedCount, lightsOn, frame, lastTagged, env: !!envTex }),
   rebuildMesh, buildInterior, buildMaterials, rearEmitterCells, dustPoints,
 };
-</script><script type="module" src="core.min.js?v=20261231lampglass4"></script></body></html>
+</script><script type="module" src="core.min.js?v=20261231lampglass5"></script></body></html>
