@@ -78,7 +78,6 @@
   }
 
 
-  let activeFilter = 'all';
   let defs = [];
   let ranking = [];
   let battleStats = {};
@@ -362,105 +361,170 @@
     </article>`;
   }
 
+  /* HORIZONTAL TIER BOARD (owner order 2026-12-31 02:43): 7 vertical
+     columns side by side, COMMON -> IMMORTAL left to right. Listing
+     cards are ART ONLY (emblem/bg/frame + tier-colored border), the
+     only listing text is the tier name on top of each column. Hover
+     scales the tile (CSS transform, no reflow, no tooltip); click
+     opens the details modal with name/tier/rule/holders. Data,
+     holders and the rarity map are untouched. */
+  const TIER_ORDER = ['COMMON', 'UNCOMMON', 'RARE', 'MYTHIC', 'EPIC', 'LEGENDARY', 'IMMORTAL'];
+  let lastBoardHtml = '';
+  let openDetailId = '';
+  let lastTileEl = null;
+  let openedViaKeyboard = false;
+
+  function ny26ArtMarkup(b) {
+    const winner = String(b.id || '').toLowerCase() === 'final_winner_2026';
+    const emblem = winner
+      ? '<svg viewBox="0 0 96 96" fill="none" aria-hidden="true"><path d="M28 12h40v22c0 13-9 22-20 22S28 47 28 34z" fill="currentColor" opacity=".30"/><path d="M28 12h40v22c0 13-9 22-20 22S28 47 28 34z" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M28 18H14c0 14 6 20 16 21M68 18h14c0 14-6 20-16 21" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M48 56v12M34 82h28M40 68h16l3 14H37z" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M48 22l3.2 6.5 7.1 1-5.1 5 1.2 7-6.4-3.3-6.4 3.3 1.2-7-5.1-5 7.1-1z" fill="currentColor"/></svg>'
+      : '<svg viewBox="0 0 96 96" fill="none" aria-hidden="true"><path d="M14 30h26M8 44h30M14 58h24" stroke="currentColor" stroke-width="5" stroke-linecap="round" opacity=".65"/><path d="M46 14v68" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><path d="M46 16c10-6 20 5 34 0v26c-14 5-24-6-34 0z" fill="currentColor" opacity=".28"/><path d="M46 16c10-6 20 5 34 0v26c-14 5-24-6-34 0z" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M57 13.5v25M69 15v25M46 29c10-6 20 5 34 0" stroke="currentColor" stroke-width="3" opacity=".8"/></svg>';
+    const deco = winner ? '<span class="bv-ny26-rays" aria-hidden="true"></span>'
+      : '<span class="bv-ny26-road" aria-hidden="true"></span><span class="bv-ny26-checker" aria-hidden="true"></span>';
+    return `<article class="bv-ach-card is-ny26${winner ? ' is-winner' : ''}" aria-hidden="true">
+      ${deco}
+      <div class="bv-ny26-inner"><div class="bv-ny26-emblem">${emblem}</div></div>
+    </article>`;
+  }
+
+  // Art-only listing card: same card shell/emblem/bg/frame as cardHtml,
+  // zero text nodes (title/name/pill/metric/footer/chip live in details).
+  function artCardHtml(def) {
+    if (['last_ride_2026', 'final_winner_2026'].includes(String(def.id || '').toLowerCase())) return ny26ArtMarkup(def);
+    const bgSrc = (def.bgImageKey && mediaCache[def.bgImageKey]) || def.bgImage || '';
+    const emSrc = (def.imageKey && mediaCache[def.imageKey]) || def.image || '';
+    const frSrc = (def.frameImageKey && mediaCache[def.frameImageKey]) || def.frameImage || '';
+    const hasBg = Boolean(def.bgImageKey || def.bgImage);
+    const hasEm = Boolean(def.imageKey || def.image);
+    const bgHtml = hasBg ? `<img class="bv-ach-bg-img"${bgSrc ? ` src="${esc(bgSrc)}"` : ' style="display:none"'}${def.bgImageKey ? ` data-ach-media-key="${esc(def.bgImageKey)}"` : ''} alt="">` : '';
+    const frHtml = (def.frameImageKey || def.frameImage) ? `<img class="bv-ach-frame-img"${frSrc ? ` src="${esc(frSrc)}"` : ' style="display:none"'}${def.frameImageKey ? ` data-ach-media-key="${esc(def.frameImageKey)}"` : ''} alt="">` : '';
+    const emHtml = (hasEm && emSrc) ? `<img class="bv-ach-png" src="${esc(emSrc)}"${def.imageKey ? ` data-ach-media-key="${esc(def.imageKey)}"` : ''} alt="">` : `<span class="bv-ach-svg">${iconSvg(def.icon)}</span>`;
+    const wmHtml = (hasBg || hasEm) ? '' : `<span class="bv-ach-watermark" aria-hidden="true">${iconSvg(def.icon)}</span>`;
+    const vars = `--ach-bg:${esc(def.color || '#142a46')};--ach-accent:${esc(def.accent || '#60a5fa')};--ach-frame:${esc(def.frameColor || '#95aac0')};`;
+    return `<article class="bv-ach-card is-${esc(def.style || 'steel-blue')}" style="${vars}" aria-hidden="true">
+      <span class="bv-ach-slot" aria-hidden="true"></span>
+      <div class="bv-ach-inner">${bgHtml}${wmHtml}<div class="bv-ach-emblem">${emHtml}</div></div>
+      ${frHtml}
+    </article>`;
+  }
+
+  function holdersInfo(def) {
+    const minWins = MILESTONE_BY_ID[def.id] || 0;
+    const isMs = minWins > 0;
+    let holders = [];
+    let holderCount = 0;
+    if (isMs) {
+      const matched = ranking.filter(r => Number(r && r.wins || 0) >= minWins);
+      holderCount = matched.length;
+      holders = matched.slice(0, 8).map(r => `${r.winner} (${Number(r.wins).toLocaleString()})`);
+    } else if (window.WotanSiteNav && window.WotanSiteNav.matchModeBadge && (String(def.id).startsWith('cards_') || String(def.id).startsWith('survivor_'))) {
+      const allKeys = new Set([...Object.keys(battleStats), ...Object.keys(deadStats)]);
+      const matched = [];
+      allKeys.forEach(nk => {
+        if (window.WotanSiteNav.matchModeBadge(def.id, battleStats[nk], deadStats[nk])) {
+          const label = (battleStats[nk] && battleStats[nk].nickname) || (deadStats[nk] && deadStats[nk].nickname) || nk;
+          matched.push(label);
+        }
+      });
+      const entries = Object.values(def.players || {});
+      const merged = Array.from(new Set([...matched, ...entries.map(p => String((p && p.nickname) || '')).filter(Boolean)]));
+      holderCount = merged.length;
+      holders = merged.slice(0, 8);
+    } else if (IMMORTAL_IDS[String(def.id || '').toLowerCase()]) {
+      const names = immortalHolders(String(def.id).toLowerCase());
+      holderCount = names.length;
+      holders = names.slice(0, 8);
+    } else {
+      const entries = visibleAchievementHolders(def, driverProfilesByKey, Date.now(), driverProfilesLoaded)
+        .map(([, p]) => p);
+      holderCount = entries.length;
+      holders = entries.slice(0, 8).map(p => String((p && p.nickname) || '')).filter(Boolean);
+    }
+    return { minWins, isMs, holders, holderCount };
+  }
+
+  function detailHtml(def) {
+    const { minWins, isMs, holders, holderCount } = holdersInfo(def);
+    const tier = achievementRarityOf(def);
+    const desc = isMs
+      ? `Automatically unlocked at <strong>${minWins} official Bayview Live wins</strong>. Stackable evolution: your profile displays your single highest evolved Carbon Win card instead of repeating prior stages.`
+      : (def.id === 'goat_winners'
+          ? 'Exclusive champion badge awarded to the winners of GOAT Cup Season 1.'
+          : (def.id === 'goat_registered'
+              ? 'Official competitor credential awarded to all verified GOAT Cup Season 1 registrants.'
+              : esc(def.logicNote || def.subtitle || 'Official custom Wotan Race achievement.')));
+    const accent = esc(def.accent || '#38bdf8');
+    const holdersHtml = holders.length
+      ? `<div class="achc-holders"><span>UNLOCKED BY (${holderCount}):</span>${holders.map(h => `<span class="achc-holder-pill">${esc(h)}</span>`).join('')}${holderCount > holders.length ? `<span class="achc-holder-pill">+${holderCount - holders.length} more</span>` : ''}</div>`
+      : `<div class="achc-holders"><span>${isMs ? (ranking.length ? '0 RACERS HAVE REACHED THIS YET — BE THE FIRST!' : 'Loading live leaderboard count…') : '0 holders assigned yet.'}</span></div>`;
+    return `<div class="achc-stage"><div class="achc-scale">${cardHtml(def)}</div></div>
+      <div class="achc-meta">
+        <div class="achc-badges">
+          <span class="achc-tag achc-rarity is-${tier.toLowerCase()}">${tier}</span>
+          <span class="achc-tag ${isMs ? 'is-milestone' : 'is-event'}">${isMs ? 'WIN MILESTONE' : 'EVENT HONOR'}</span>
+          <span class="achc-tag">${esc(def.badgeLabel || def.id.toUpperCase())}</span>
+        </div>
+        <h2>${esc(def.title)}</h2>
+        <p>${desc}</p>
+        <div class="achc-chip-grid">
+          <div class="achc-chip" style="--chip-accent:${accent}"><span>UNLOCK RULE</span><strong>${isMs ? `${minWins}+ Bayview Wins` : (IMMORTAL_IDS[String(def.id || '').toLowerCase()] ? 'Soul Harvest' : 'Official Event Roster')}</strong></div>
+          <div class="achc-chip" style="--chip-accent:${accent}"><span>CURRENT HOLDERS</span><strong>${holderCount.toLocaleString()} ${holderCount === 1 ? 'Driver' : 'Drivers'}</strong></div>
+          <div class="achc-chip" style="--chip-accent:${accent}"><span>STACKABLE</span><strong>${isMs ? 'YES // Auto-Sync' : 'Permanent Honor'}</strong></div>
+        </div>
+        ${holdersHtml}
+      </div>`;
+  }
+
+  function openDetail(id, tileEl, viaKeyboard) {
+    const def = defs.find(d => String(d.id).toLowerCase() === String(id).toLowerCase());
+    const wrap = document.getElementById('achcDetail');
+    const body = document.getElementById('achcDetailBody');
+    if (!def || !wrap || !body) return;
+    openDetailId = String(def.id);
+    lastTileEl = tileEl || null;
+    openedViaKeyboard = Boolean(viaKeyboard);
+    body.innerHTML = detailHtml(def);
+    wrap.hidden = false;
+    const closeBtn = wrap.querySelector('.achc-detail-close');
+    if (closeBtn) closeBtn.focus();
+  }
+
+  function closeDetail() {
+    const wrap = document.getElementById('achcDetail');
+    if (!wrap || wrap.hidden) return;
+    wrap.hidden = true;
+    openDetailId = '';
+    if (openedViaKeyboard && lastTileEl && document.contains(lastTileEl)) lastTileEl.focus({ preventScroll: true });
+    lastTileEl = null;
+  }
+
   function render() {
     const listEl = document.getElementById('achcList');
-    const totalEl = document.getElementById('achcTotalCount');
-    const msEl = document.getElementById('achcMilestoneCount');
-    const evEl = document.getElementById('achcEventCount');
-    const msCount = defs.filter(d => MILESTONE_BY_ID[d.id]).length;
-    if (totalEl) totalEl.textContent = String(defs.length);
-    if (msEl) msEl.textContent = String(msCount);
-    if (evEl) evEl.textContent = String(Math.max(0, defs.length - msCount));
-
-    const shown = defs.filter(d => {
-      const isMs = Boolean(MILESTONE_BY_ID[d.id]);
-      if (activeFilter === 'milestone') return isMs;
-      if (activeFilter === 'event') return !isMs;
-      return true;
-    });
-
-    if (!listEl) return;
-    if (!shown.length) {
-      listEl.innerHTML = '<div class="achc-empty">No achievements in this category yet.</div>';
-      return;
+    if (!listEl || !defs.length) return;
+    const byTier = {};
+    TIER_ORDER.forEach(t => { byTier[t] = []; });
+    defs.forEach(def => { byTier[achievementRarityOf(def)].push(def); });
+    const rows = Math.max(7, ...TIER_ORDER.map(t => byTier[t].length));
+    const html = TIER_ORDER.map(tier => {
+      const tiles = byTier[tier].map(def =>
+        `<button type="button" class="achc-tile" data-ach-id="${esc(def.id)}" aria-label="${esc(def.title)} — ${tier}. Open details">${artCardHtml(def)}</button>`
+      ).join('');
+      return `<section class="achc-col is-${tier.toLowerCase()}" aria-label="${tier}">
+        <h2 class="achc-col-head">${tier}</h2>
+        <div class="achc-col-cards">${tiles}</div>
+      </section>`;
+    }).join('');
+    // Identical board = no DOM swap, so a data refresh never kills hover.
+    if (html !== lastBoardHtml) {
+      lastBoardHtml = html;
+      listEl.style.setProperty('--achc-rows', String(rows));
+      listEl.innerHTML = html;
     }
-
-    const renderRow = def => {
-      const minWins = MILESTONE_BY_ID[def.id] || 0;
-      const isMs = minWins > 0;
-      let holders = [];
-      let holderCount = 0;
-      if (isMs) {
-        const matched = ranking.filter(r => Number(r && r.wins || 0) >= minWins);
-        holderCount = matched.length;
-        holders = matched.slice(0, 8).map(r => `${r.winner} (${Number(r.wins).toLocaleString()})`);
-      } else if (window.WotanSiteNav && window.WotanSiteNav.matchModeBadge && (String(def.id).startsWith('cards_') || String(def.id).startsWith('survivor_'))) {
-        const allKeys = new Set([...Object.keys(battleStats), ...Object.keys(deadStats)]);
-        const matched = [];
-        allKeys.forEach(nk => {
-          if (window.WotanSiteNav.matchModeBadge(def.id, battleStats[nk], deadStats[nk])) {
-            const label = (battleStats[nk] && battleStats[nk].nickname) || (deadStats[nk] && deadStats[nk].nickname) || nk;
-            matched.push(label);
-          }
-        });
-        const entries = Object.values(def.players || {});
-        const merged = Array.from(new Set([...matched, ...entries.map(p => String((p && p.nickname) || '')).filter(Boolean)]));
-        holderCount = merged.length;
-        holders = merged.slice(0, 8);
-      } else if (IMMORTAL_IDS[String(def.id || '').toLowerCase()]) {
-        const names = immortalHolders(String(def.id).toLowerCase());
-        holderCount = names.length;
-        holders = names.slice(0, 8);
-      } else {
-        const entries = visibleAchievementHolders(def, driverProfilesByKey, Date.now(), driverProfilesLoaded)
-          .map(([, p]) => p);
-        holderCount = entries.length;
-        holders = entries.slice(0, 8).map(p => String((p && p.nickname) || '')).filter(Boolean);
-      }
-      const desc = isMs
-        ? `Automatically unlocked at <strong>${minWins} official Bayview Live wins</strong>. Stackable evolution: your profile displays your single highest evolved Carbon Win card instead of repeating prior stages.`
-        : (def.id === 'goat_winners'
-            ? 'Exclusive champion badge awarded to the winners of GOAT Cup Season 1.'
-            : (def.id === 'goat_registered'
-                ? 'Official competitor credential awarded to all verified GOAT Cup Season 1 registrants.'
-                : esc(def.logicNote || def.subtitle || 'Official custom Wotan Race achievement.')));
-      const accent = esc(def.accent || '#38bdf8');
-      const holdersHtml = holders.length
-        ? `<div class="achc-holders"><span>UNLOCKED BY (${holderCount}):</span>${holders.map(h => `<span class="achc-holder-pill">${esc(h)}</span>`).join('')}${holderCount > holders.length ? `<span class="achc-holder-pill">+${holderCount - holders.length} more</span>` : ''}</div>`
-        : `<div class="achc-holders"><span>${isMs ? (ranking.length ? '0 RACERS HAVE REACHED THIS YET — BE THE FIRST!' : 'Loading live leaderboard count…') : '0 holders assigned yet.'}</span></div>`;
-
-      return `<article id="${esc(def.id)}" class="achc-card-row">
-        <div class="achc-stage"><div class="achc-scale">${cardHtml(def)}</div></div>
-        <div class="achc-meta">
-          <div class="achc-badges">
-            <span class="achc-tag ${isMs ? 'is-milestone' : 'is-event'}">${isMs ? 'WIN MILESTONE' : 'EVENT HONOR'}</span>
-            <span class="achc-tag">${esc(def.badgeLabel || def.id.toUpperCase())}</span>
-            <span class="achc-tag achc-rarity is-${achievementRarityOf(def).toLowerCase()}">${achievementRarityOf(def)}</span>
-          </div>
-          <h2>${esc(def.title)}</h2>
-          <p>${desc}</p>
-          <div class="achc-chip-grid">
-            <div class="achc-chip" style="--chip-accent:${accent}"><span>UNLOCK RULE</span><strong>${isMs ? `${minWins}+ Bayview Wins` : (IMMORTAL_IDS[String(def.id || '').toLowerCase()] ? 'Soul Harvest' : 'Official Event Roster')}</strong></div>
-            <div class="achc-chip" style="--chip-accent:${accent}"><span>CURRENT HOLDERS</span><strong>${holderCount.toLocaleString()} ${holderCount === 1 ? 'Driver' : 'Drivers'}</strong></div>
-            <div class="achc-chip" style="--chip-accent:${accent}"><span>STACKABLE</span><strong>${isMs ? 'YES // Auto-Sync' : 'Permanent Honor'}</strong></div>
-          </div>
-          ${holdersHtml}
-        </div>
-      </article>`;
-    };
-
-    const milestones = shown.filter(d => Boolean(MILESTONE_BY_ID[d.id]));
-    const events = shown.filter(d => !MILESTONE_BY_ID[d.id]);
-    const blocks = [];
-    if (milestones.length) {
-      blocks.push(`<div class="achc-group-head"><h2>WIN MILESTONES</h2><span>AUTOMATIC CAREER PROGRESSION (${milestones.length})</span></div>`);
-      blocks.push(milestones.map(renderRow).join(''));
+    if (openDetailId) {
+      const def = defs.find(d => String(d.id) === openDetailId);
+      const body = document.getElementById('achcDetailBody');
+      if (def && body) body.innerHTML = detailHtml(def);
     }
-    if (events.length) {
-      blocks.push(`<div class="achc-group-head is-event"><h2>EVENT HONORS &amp; TOURNAMENTS</h2><span>OFFICIAL ROSTER BADGES (${events.length})</span></div>`);
-      blocks.push(events.map(renderRow).join(''));
-    }
-    listEl.innerHTML = blocks.join('');
   }
 
   async function hydrateMedia() {
@@ -486,6 +550,22 @@
   }
 
   async function init() {
+    const boardEl = document.getElementById('achcList');
+    if (boardEl) {
+      boardEl.addEventListener('click', ev => {
+        const tile = ev.target.closest ? ev.target.closest('[data-ach-id]') : null;
+        if (tile) openDetail(tile.getAttribute('data-ach-id'), tile, ev.detail === 0);
+      });
+    }
+    const detailEl = document.getElementById('achcDetail');
+    if (detailEl) {
+      detailEl.addEventListener('click', ev => {
+        if (ev.target.closest && ev.target.closest('[data-achc-close]')) closeDetail();
+      });
+    }
+    document.addEventListener('keydown', ev => {
+      if (ev.key === 'Escape') closeDetail();
+    });
     try {
       const cached = JSON.parse(localStorage.getItem(ACH_CACHE_KEY) || '{}');
       if (cached && Array.isArray(cached.definitions)) {
@@ -494,13 +574,6 @@
       }
     } catch (_) {}
 
-    document.querySelectorAll('[data-achc-filter]').forEach(btn => {
-      btn.addEventListener('click', () => {
-        activeFilter = btn.dataset.achcFilter || 'all';
-        document.querySelectorAll('[data-achc-filter]').forEach(b => b.classList.toggle('is-active', b === btn));
-        render();
-      });
-    });
 
     // Load overall.json + static achievements.json + live Apps Script in parallel
     const overallTask = fetch(TRACKER_OVERALL + '?_=' + Math.floor(Date.now() / 60000))
