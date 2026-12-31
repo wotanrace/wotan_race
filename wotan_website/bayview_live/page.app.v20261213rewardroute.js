@@ -423,9 +423,29 @@
     if (document.getElementById('wotanAuthModal')) return;
     const countryOptsHtml = buildAuthCountryOptionsHtml();
     const carOptsHtml = buildAuthCarOptionsHtml();
-    const html = `
+    const authRoot = getRootPrefix();
+    const html = `<style id="wotanAuthPopupStyle">
+#wotanAuthModal .wotan-auth-popup{display:grid;grid-template-columns:60% 40%;width:min(1400px,96vw);max-width:1400px;height:min(850px,92vh);max-height:min(850px,92vh);border:1px solid #383b46;border-radius:14px;background:#111217;box-shadow:0 24px 80px rgba(0,0,0,.7);overflow:hidden}
+#wotanAuthModal .wotan-auth-art{position:relative;overflow:hidden;background:radial-gradient(ellipse at 50% 78%,rgba(0,255,140,.20),transparent 55%),linear-gradient(160deg,#0a1410,#05070a 70%);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6%}
+#wotanAuthModal .wotan-auth-smoke{position:absolute;inset:auto -10% -12% -10%;height:56%;pointer-events:none;filter:blur(16px);opacity:.95;background:radial-gradient(ellipse 55% 90% at 18% 100%,rgba(0,255,140,.5),transparent 70%),radial-gradient(ellipse 60% 100% at 52% 110%,rgba(0,230,120,.55),transparent 72%),radial-gradient(ellipse 50% 85% at 84% 100%,rgba(0,255,170,.42),transparent 70%);animation:wotanAuthSmoke 7s ease-in-out infinite alternate}
+#wotanAuthModal .wotan-auth-hummer{position:relative;width:92%;max-width:760px;filter:drop-shadow(0 0 14px rgba(0,255,170,.55)) drop-shadow(0 18px 24px rgba(0,0,0,.8));animation:wotanAuthNeon 2.6s ease-in-out infinite}
+#wotanAuthModal .wotan-auth-brand{position:relative;font-family:Orbitron,sans-serif;font-weight:900;font-size:clamp(28px,4.2vw,58px);letter-spacing:.14em;color:#eafff3;text-shadow:0 0 8px rgba(0,255,170,.9),0 0 26px rgba(0,255,140,.65),0 0 54px rgba(0,255,140,.4);animation:wotanAuthNeon 2.6s ease-in-out infinite}
+@keyframes wotanAuthNeon{0%,100%{filter:drop-shadow(0 0 10px rgba(0,255,170,.45)) drop-shadow(0 18px 24px rgba(0,0,0,.8))}50%{filter:drop-shadow(0 0 24px rgba(0,255,170,.95)) drop-shadow(0 18px 24px rgba(0,0,0,.8))}}
+@keyframes wotanAuthSmoke{from{transform:translateX(-2%) translateY(0) scale(1)}to{transform:translateX(2%) translateY(-3%) scale(1.06)}}
+#wotanAuthModal .wotan-auth-side{display:flex;flex-direction:column;min-width:0;min-height:0;background:#111217}
+#wotanAuthModal .wotan-auth-side .wotan-modal-body{flex:1;overflow-y:auto;padding:22px}
+#wotanAuthModal .auth-mode-tabs{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+@media(max-width:640px){#wotanAuthModal{padding:7px}#wotanAuthModal .wotan-auth-popup{grid-template-columns:1fr;grid-template-rows:170px 1fr;width:100%;height:min(850px,95vh);max-height:95vh}#wotanAuthModal .wotan-auth-art{gap:4px}#wotanAuthModal .wotan-auth-hummer{width:78%;max-width:340px}#wotanAuthModal .wotan-auth-brand{font-size:24px}#wotanAuthModal .wotan-auth-side .wotan-modal-body{padding:16px}}
+@media(prefers-reduced-motion:reduce){#wotanAuthModal .wotan-auth-hummer,#wotanAuthModal .wotan-auth-brand,#wotanAuthModal .wotan-auth-smoke{animation:none}}
+</style>
       <div id="wotanAuthModal" class="wotan-modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
-        <div class="wotan-modal">
+        <div class="wotan-modal wotan-auth-popup">
+          <div class="wotan-auth-art" aria-hidden="true">
+            <div class="wotan-auth-smoke"></div>
+            <img class="wotan-auth-hummer" src="${authRoot}assets/battle_cards/hummer_card.webp" alt="">
+            <div class="wotan-auth-brand">WOTAN RACE</div>
+          </div>
+          <div class="wotan-auth-side">
           <div class="wotan-modal-head">
             <span id="authModalTitle">// PILOT LOGIN &amp; REGISTER</span>
             <button type="button" id="authModalClose" class="wotan-modal-close" aria-label="Close">✕</button>
@@ -483,6 +503,7 @@
             </form>
             <div id="authModalStatus" class="modal-status-msg info"></div>
           </div>
+          </div>
         </div>
       </div>
 
@@ -532,6 +553,12 @@
     });
     authModal.addEventListener('click', e => {
       if (e.target === authModal) {
+        authModal.classList.remove('open');
+        vaultState.pendingAction = null;
+      }
+    });
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape' && authModal.classList.contains('open')) {
         authModal.classList.remove('open');
         vaultState.pendingAction = null;
       }
@@ -1044,6 +1071,7 @@
       status.textContent = '';
     }
     modal.classList.add('open');
+    setTimeout(() => { const f = document.getElementById(targetMode === 'register' ? 'authEmailNickInput' : 'authEmailInput'); if (f && !f.hidden) f.focus(); }, 60);
   }
 
   function openNicknameModal(pendingFn, opts) {
