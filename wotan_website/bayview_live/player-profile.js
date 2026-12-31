@@ -322,6 +322,26 @@
   const recordsInFlight = new Map();
   const slugFallbackCache = new Map();
   const socialCache = new Map();
+  /* FEATURED flash fix (owner 2026-12-31 02:40): featured ids persist
+     per nick so the deck paints FEATURED on the first render, never a
+     RANDOM frame while profileSocial is still in flight. [] stored =
+     known to have no featured (random paints direct). */
+  const FEATURED_ACH_STORE_KEY = 'bv-featured-ach-v1';
+  function knownFeaturedIds(name) {
+    try {
+      const store = JSON.parse(localStorage.getItem(FEATURED_ACH_STORE_KEY) || '{}');
+      const v = store && store[String(name || '').trim().toLowerCase()];
+      return Array.isArray(v) ? v.slice(0, 3) : null;
+    } catch (_) { return null; }
+  }
+  function rememberFeaturedIds(name, ids) {
+    if (!Array.isArray(ids)) return;
+    try {
+      const store = JSON.parse(localStorage.getItem(FEATURED_ACH_STORE_KEY) || '{}') || {};
+      store[String(name || '').trim().toLowerCase()] = ids.slice(0, 3);
+      localStorage.setItem(FEATURED_ACH_STORE_KEY, JSON.stringify(store));
+    } catch (_) {}
+  }
   const socialInFlight = new Map();
   const mediaCache = new Map();
   const mediaInFlight = new Map();
@@ -2039,7 +2059,15 @@
         .replace('<article ', '<article data-ach-deck-index="0" tabindex="0" role="button" aria-haspopup="dialog" aria-label="DAMNED SOUL achievement. Open the 3D card" ');
       return `<section class="bv-profile-achievements is-damned-only"><header class="bv-ach-head"><div class="bv-status-title-wrap"><h3>DAMNED SOUL</h3></div><span>COLLECTED</span></header><div class="bv-ach-deck is-damned-only">${damnedAchCard}</div></section>`;
     }
-    const featuredIds = (social && Array.isArray(social.featuredAchievements)) ? social.featuredAchievements : [];
+    const storedFeaturedIds = knownFeaturedIds(name);
+    const featuredIds = (social && Array.isArray(social.featuredAchievements)) ? social.featuredAchievements : (storedFeaturedIds || []);
+    if (!socialLoaded && storedFeaturedIds === null && badges.length) {
+      /* Featured unknown yet (first visit, profileSocial pending):
+         never paint a RANDOM deck that may flip to FEATURED. */
+      achDeckBadges = [];
+      achDeckName = name;
+      return `<section class="bv-profile-achievements"><header class="bv-ach-head"><div class="bv-status-title-wrap"><h3>ACHIEVEMENTS</h3></div><span>${badges.length} ${badges.length === 1 ? 'BADGE' : 'BADGES'}</span></header><div class="bv-ach-empty"><span>LOADING ACHIEVEMENTS…</span><small></small></div></section>`;
+    }
     const featured = featuredIds.map(id => badges.find(b => String(b.id) === String(id))).filter(Boolean).slice(0, 3);
     const isFeatured = featured.length > 0;
     const shown = isFeatured ? featured : weightedRandomBadges(badges, 3);
@@ -5566,10 +5594,11 @@
         profilePhotoKey: p.profilePhotoKey || '',
         avatarUrl: p.avatarUrl || '', nationality: p.nationality || '', countryCode: p.countryCode || '',
         reflection: p.reflection || '', spotifyUrl: p.spotifyUrl || '',
-        featuredAchievements: Array.isArray(p.featuredAchievements) ? p.featuredAchievements.slice(0,3) : [],
+        featuredAchievements: Array.isArray(p.featuredAchievements) ? p.featuredAchievements.slice(0,3) : (knownFeaturedIds(targetName) || []),
         featuredCars: Array.isArray(p.featuredCars) ? p.featuredCars.slice(0,3) : [],
         isOwner: Boolean(p.isOwner), reportCount: Number(p.reportCount || 0)
       };
+      if (Array.isArray(p.featuredAchievements)) rememberFeaturedIds(targetName, data.featuredAchievements);
       socialCache.set(cacheKey, { at: Date.now(), data });
       syncClaimedEntry(targetName, data.claimed);
       return data;
