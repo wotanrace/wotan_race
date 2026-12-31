@@ -1391,8 +1391,13 @@ function exhaustMaterial(mat, mesh) {
   const center = bb.getCenter(new THREE.Vector3());
   /* pipe axis = longest bbox dimension (z on every catalog car);
      tip = far end away from the car centre */
-  const axis = size.z >= size.x && size.z >= size.y ? 2
-    : (size.x >= size.y ? 0 : 1);
+  /* merged muffler+tip can be WIDER (x) than long (z) - TT/G35/MIATA
+     proved it: longest-bbox picked x and the soot mouth never landed,
+     leaving a bright teal-white cap. The pipe points away from the
+     car centre, so axis = largest |centre| component. */
+  const ac = [Math.abs(center.x), Math.abs(center.y), Math.abs(center.z)];
+  const axis = ac[2] >= ac[0] && ac[2] >= ac[1] ? 2
+    : (ac[0] >= ac[1] ? 0 : 1);
   const tipSign = center.getComponent(axis) >= 0 ? 1 : -1;
   const tip = tipSign > 0 ? bb.max.getComponent(axis)
                           : bb.min.getComponent(axis);
@@ -1497,13 +1502,13 @@ function exhaustMaterial(mat, mesh) {
         float exhOutLuma = dot(gl_FragColor.rgb,
           vec3(0.299, 0.587, 0.114));
         gl_FragColor.rgb = mix(gl_FragColor.rgb,
-          vec3(exhOutLuma) * vec3(1.02, 1.0, 0.97), 0.88);
+          vec3(exhOutLuma) * vec3(1.02, 1.0, 0.97), 1.0);
         /* soot mouth stays black even under a neon light */
-        gl_FragColor.rgb *= mix(1.0, 0.10, vExhSoot);
+        gl_FragColor.rgb *= mix(1.0, 0.02, vExhSoot);
       }`);
     shader.fragmentShader = 'float vExhRough;\nfloat vExhSoot;\n' + shader.fragmentShader;
   };
-  mat.customProgramCacheKey = () => 'wotan-exhaust-metal1';
+  mat.customProgramCacheKey = () => 'wotan-exhaust-metal2';
   mat.userData.wotanExhaust = true;
   mat.needsUpdate = true;
   return true;
@@ -2662,4 +2667,4 @@ window.__wotanPlate = {
   detectPlateMount, PLATE_TYPES, drawPlateFace,
 };
 
-</script><script type="module" src="core.min.js?v=20261231glassall3"></script></body></html>
+</script><script type="module" src="core.min.js?v=20261231glassall3exhaustmetal2"></script></body></html>
