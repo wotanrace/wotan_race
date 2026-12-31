@@ -1311,209 +1311,147 @@ function fitFixScan(THREE, scene) {
   return done;
 }
 
-/* WOTAN RACE exhaust metal - owner order 2026-12-31 (lote3).
-   Scope: EXHAUST meshes only, lote3 cars only (GTO, HUMMER,
-   IMPREZAWRX, IS300, LANCEREVO8, MIATA). Paint, lamps, plates and
-   every other part are never touched.
-   Cause measured in served core.min.js: /exhaust|muffler/ meshes get a
-   brand-new MeshPhysicalMaterial {color:exhaustColor, metalness:0.96,
-   roughness:0.14, clearcoat:0.8, DoubleSide} with NO map, NO
-   roughness/bump variation and the original texture discarded, so the
-   tip reads as a flat chrome block, inside identical to outside. The
-   stock UVs are atlas patches (IS300 exhaust u span 0.004), so a map
-   on the original UVs would still be invisible.
-   Fix, in place on the core's own exhaust material (so the owner's
-   paintExhaust colour keeps working): generated cylindrical UVs
-   around the pipe axis (seam unwrapped per triangle, underside),
-   procedural brushed-stainless maps (colour + roughness + bump,
-   heat tint bands and soot speckle toward the tip), and a shader
-   term that makes the inside of the pipe dark soot instead of
-   chrome. No geometry is moved, added or removed. */
-const EXHAUST_CARS_LOTE3 = ['GTO', 'HUMMER', 'IMPREZAWRX', 'IS300', 'LANCEREVO8', 'MIATA'];
-let exhaustTex = null;
-function exhaustRng(seed) {
-  let s = seed >>> 0;
-  return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
-}
-function makeExhaustTextures(THREE) {
-  if (exhaustTex) return exhaustTex;
-  const W = 1024, H = 512; /* u: around pipe, v: along pipe, v=1 tip */
-  const rnd = exhaustRng(20261231);
-  const mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
-  const colC = mk(), rghC = mk(), bmpC = mk();
-  const col = colC.getContext('2d'), rgh = rghC.getContext('2d'), bmp = bmpC.getContext('2d');
-  /* base steel: bright so the core exhaustColor tint still reads */
-  const base = col.createLinearGradient(0, H, 0, 0);
-  base.addColorStop(0, '#aeb6bd'); base.addColorStop(0.45, '#d3d9de');
-  base.addColorStop(0.8, '#e6ebef'); base.addColorStop(1, '#f0f3f6');
-  col.fillStyle = base; col.fillRect(0, 0, W, H);
-  rgh.fillStyle = '#3d3d3d'; rgh.fillRect(0, 0, W, H);
-  bmp.fillStyle = '#808080'; bmp.fillRect(0, 0, W, H);
-  /* brushed grain along the tube axis (vertical streaks) */
-  for (let i = 0; i < 5200; i++) {
-    const x = rnd() * W, y = rnd() * H, len = 30 + rnd() * 220;
-    const light = rnd() > 0.5, a = 0.04 + rnd() * 0.13;
-    col.strokeStyle = light ? `rgba(255,255,255,${a})` : `rgba(38,44,50,${a})`;
-    col.lineWidth = rnd() < 0.85 ? 1 : 2;
-    col.beginPath(); col.moveTo(x, y); col.lineTo(x + (rnd() - 0.5) * 2, y + len); col.stroke();
-    const rv = 45 + Math.floor(rnd() * 85);
-    rgh.strokeStyle = `rgba(${rv},${rv},${rv},${0.25 + rnd() * 0.4})`;
-    rgh.lineWidth = 1;
-    rgh.beginPath(); rgh.moveTo(x, y); rgh.lineTo(x, y + len); rgh.stroke();
-    const bv = 105 + Math.floor(rnd() * 45);
-    bmp.strokeStyle = `rgba(${bv},${bv},${bv},0.35)`;
-    bmp.beginPath(); bmp.moveTo(x, y); bmp.lineTo(x, y + len); bmp.stroke();
-  }
-  /* faint machining rings across the tube */
-  for (let i = 0; i < 90; i++) {
-    const y = rnd() * H;
-    col.fillStyle = `rgba(52,58,64,${0.05 + rnd() * 0.09})`;
-    col.fillRect(0, y, W, 1);
-    rgh.fillStyle = 'rgba(120,120,120,0.35)'; rgh.fillRect(0, y, W, 1);
-  }
-  /* heat tint toward the tip: straw -> bronze -> blue/purple bands.
-     Canvas y=0 is v=1 (tip) after flipY. */
-  const heat = col.createLinearGradient(0, H * 0.42, 0, 0);
-  heat.addColorStop(0, 'rgba(196,154,92,0)');
-  heat.addColorStop(0.45, 'rgba(196,154,92,0.20)');
-  heat.addColorStop(0.68, 'rgba(150,104,86,0.24)');
-  heat.addColorStop(0.85, 'rgba(96,104,168,0.30)');
-  heat.addColorStop(0.96, 'rgba(70,76,120,0.22)');
-  heat.addColorStop(1, 'rgba(40,42,52,0.18)');
-  col.fillStyle = heat; col.fillRect(0, 0, W, H * 0.42);
-  const heatR = rgh.createLinearGradient(0, H * 0.42, 0, 0);
-  heatR.addColorStop(0, 'rgba(110,110,110,0)');
-  heatR.addColorStop(1, 'rgba(125,125,125,0.55)');
-  rgh.fillStyle = heatR; rgh.fillRect(0, 0, W, H * 0.42);
-  /* soot speckle + grime, denser at the tip rim */
-  for (let i = 0; i < 2600; i++) {
-    const x = rnd() * W, t = Math.pow(rnd(), 1.8), y = t * H * 0.30;
-    const r = 0.6 + rnd() * 2.6;
-    col.fillStyle = `rgba(18,17,16,${0.10 + rnd() * 0.30})`;
-    col.beginPath(); col.arc(x, y, r, 0, 6.2832); col.fill();
-    rgh.fillStyle = 'rgba(215,215,215,0.5)';
-    rgh.beginPath(); rgh.arc(x, y, r, 0, 6.2832); rgh.fill();
-  }
-  for (let i = 0; i < 500; i++) { /* sparse road grime along the pipe */
-    const x = rnd() * W, y = H * 0.25 + rnd() * H * 0.75;
-    col.fillStyle = `rgba(44,40,34,${0.05 + rnd() * 0.12})`;
-    col.beginPath(); col.arc(x, y, 0.6 + rnd() * 2.0, 0, 6.2832); col.fill();
-  }
-  const tex = (canvas, srgb) => {
-    const t = new THREE.CanvasTexture(canvas);
-    t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.ClampToEdgeWrapping;
-    t.anisotropy = 8;
-    if (srgb && THREE.SRGBColorSpace) t.colorSpace = THREE.SRGBColorSpace;
-    t.needsUpdate = true;
-    return t;
-  };
-  exhaustTex = { map: tex(colC, true), roughnessMap: tex(rghC, false), bumpMap: tex(bmpC, false) };
-  return exhaustTex;
-}
-function exhaustUVs(THREE, mesh) {
-  let geo = mesh.geometry;
-  if (!geo || !geo.attributes || !geo.attributes.position) return false;
-  if (geo.index && typeof geo.toNonIndexed === 'function') geo = geo.toNonIndexed();
-  const pos = geo.attributes.position;
+/* WOTAN RACE exhaust texture - owner order 2026-12-31 (lote4).
+   Scope: EXHAUST / MUFFLER meshes ONLY. Body, paint, lamps and plates
+   are never touched.
+   Measured cause (live garage, SKYLINE/SUPRA dump 2026-12-31): the
+   core merges every exhaust run (CHROME 0x54949afd, PLAINNOTHING
+   0x010cb64a tip cap, unknown shader 0x2e65e067) into ONE mesh named
+   "exhaust" with position+normal only - UVs and vertex colours are
+   stripped - and one flat MeshPhysicalMaterial (exhaustColor tint,
+   metalness 0.96, roughness 0.14, clearcoat 0.8, NO map). The GLB
+   path does the same (/exhaust|muffler/ branch drops the original
+   map). So there is no texture to re-enable: the surface is painted
+   flat chrome. Fix: keep the core material object (appearance
+   exhaustColor updates keep working) and give it a procedural metal
+   finish in object space - brushed streaks along the pipe, fine
+   grain, heat tint bands at the tip, soot-black interior/backfaces
+   and tip cap, road grime underneath, polished fresnel edge. */
+let exhaustDone = 0;
+function exhaustMaterial(mat, mesh) {
+  if (!mat || mat.userData.wotanExhaust) return false;
+  const geo = mesh.geometry;
   geo.computeBoundingBox();
   const bb = geo.boundingBox;
-  const cx = (bb.min.x + bb.max.x) / 2, cy = (bb.min.y + bb.max.y) / 2;
-  const z0 = bb.min.z, zSpan = Math.max(1e-5, bb.max.z - bb.min.z);
-  const uv = new Float32Array(pos.count * 2);
-  for (let i = 0; i < pos.count; i++) {
-    /* seam at the underside (theta = -90deg) */
-    let u = (Math.atan2(pos.getY(i) - cy, pos.getX(i) - cx) + Math.PI / 2) / (Math.PI * 2);
-    u -= Math.floor(u);
-    uv[i * 2] = u;
-    uv[i * 2 + 1] = Math.min(1, Math.max(0, (pos.getZ(i) - z0) / zSpan));
-  }
-  /* unwrap each triangle so no face smears across the seam */
-  for (let t = 0; t + 2 < pos.count; t += 3) {
-    const us = [uv[t * 2], uv[(t + 1) * 2], uv[(t + 2) * 2]];
-    const ref = us[0];
-    for (let k = 1; k < 3; k++) {
-      let d = us[k] - ref;
-      if (d > 0.5) uv[(t + k) * 2] -= 1;
-      else if (d < -0.5) uv[(t + k) * 2] += 1;
-    }
-  }
-  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  geo.computeBoundingBox(); geo.computeBoundingSphere();
-  mesh.geometry = geo;
-  return true;
-}
-function exhaustMaterial(THREE, mat, mesh) {
-  if (!mat || mat.userData.wotanExhaust) return false;
-  const T = makeExhaustTextures(THREE);
-  mat.map = T.map;
-  mat.roughnessMap = T.roughnessMap;
-  mat.bumpMap = T.bumpMap;
-  mat.bumpScale = 0.6;
-  mat.metalness = 0.94;
-  mat.roughness = 1.0; /* roughnessMap carries the real values */
+  const size = bb.getSize(new THREE.Vector3());
+  const center = bb.getCenter(new THREE.Vector3());
+  /* pipe axis = longest bbox dimension (z on every catalog car);
+     tip = far end away from the car centre */
+  const axis = size.z >= size.x && size.z >= size.y ? 2
+    : (size.x >= size.y ? 0 : 1);
+  const tipSign = center.getComponent(axis) >= 0 ? 1 : -1;
+  const tip = tipSign > 0 ? bb.max.getComponent(axis)
+                          : bb.min.getComponent(axis);
+  const len = Math.max(size.getComponent(axis), 0.05);
+  mat.metalness = 0.92;
+  mat.roughness = 0.34;
   if ('clearcoat' in mat) mat.clearcoat = 0.35;
-  if ('clearcoatRoughness' in mat) mat.clearcoatRoughness = 0.22;
-  mat.envMapIntensity = 1.55;
+  mat.envMapIntensity = 1.35;
   mat.side = THREE.DoubleSide;
-  /* tip cap: the stock geometry closes the pipe with a rear-facing
-     cap; that face is the dark mouth of the exhaust, not chrome */
-  let tipZ = 1e9;
-  if (mesh && mesh.geometry) {
-    mesh.geometry.computeBoundingBox();
-    tipZ = mesh.geometry.boundingBox.max.z;
-  }
-  const prev = mat.onBeforeCompile;
+  const prevCompile = mat.onBeforeCompile;
   mat.onBeforeCompile = (shader, renderer) => {
-    if (typeof prev === 'function') prev(shader, renderer);
-    shader.uniforms.uExhTipZ = { value: tipZ };
-    shader.vertexShader = 'varying vec3 vExhPos; varying vec3 vExhNorm;\n' + shader.vertexShader.replace(
-      '#include <begin_vertex>',
-      '#include <begin_vertex>\n vExhPos = position; vExhNorm = normal;');
-    shader.fragmentShader = ('varying vec3 vExhPos; varying vec3 vExhNorm; uniform float uExhTipZ;\n'
-      + shader.fragmentShader)
-      .replace('#include <color_fragment>',
-        `#include <color_fragment>
-         if (!gl_FrontFacing) diffuseColor.rgb *= vec3(0.050, 0.046, 0.043);
-         else if (vExhNorm.z > 0.72 && vExhPos.z > uExhTipZ - 0.014)
-           diffuseColor.rgb *= vec3(0.055, 0.050, 0.047);`)
+    if (typeof prevCompile === 'function') prevCompile(shader, renderer);
+    shader.uniforms.uExhTip = { value: tip };
+    shader.uniforms.uExhLen = { value: len };
+    shader.uniforms.uExhAxis = { value: axis };
+    shader.uniforms.uExhSign = { value: tipSign };
+    shader.vertexShader = 'varying vec3 vExhPos;\nvarying vec3 vExhNrm;\n'
+      + shader.vertexShader.replace('#include <begin_vertex>',
+        '#include <begin_vertex>\n vExhPos = position;\n vExhNrm = normal;');
+    shader.fragmentShader = `
+      varying vec3 vExhPos;
+      varying vec3 vExhNrm;
+      uniform float uExhTip;
+      uniform float uExhLen;
+      uniform int uExhAxis;
+      uniform float uExhSign;
+      float exhHash(vec3 p){ p = fract(p * 0.3183099 + vec3(0.1,0.17,0.13));
+        p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+      float exhNoise(vec3 p){ vec3 i = floor(p); vec3 f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(mix(exhHash(i), exhHash(i+vec3(1,0,0)), f.x),
+                       mix(exhHash(i+vec3(0,1,0)), exhHash(i+vec3(1,1,0)), f.x), f.y),
+                   mix(mix(exhHash(i+vec3(0,0,1)), exhHash(i+vec3(1,0,1)), f.x),
+                       mix(exhHash(i+vec3(0,1,1)), exhHash(i+vec3(1,1,1)), f.x), f.y), f.z); }
+    ` + shader.fragmentShader
+      .replace('#include <map_fragment>', `#include <map_fragment>
+      {
+        float exhAlong = uExhAxis == 2 ? vExhPos.z
+                       : (uExhAxis == 0 ? vExhPos.x : vExhPos.y);
+        float exhTipDist = (uExhTip - exhAlong) * uExhSign; /* 0 at tip */
+        float exhTipT = clamp(1.0 - exhTipDist / (uExhLen * 0.55), 0.0, 1.0);
+        /* brushed metal: streaks stretched along the pipe axis */
+        vec3 exhBrushP = uExhAxis == 2
+          ? vec3(vExhPos.x * 340.0, vExhPos.y * 340.0, vExhPos.z * 16.0)
+          : vec3(vExhPos.x * 16.0, vExhPos.y * 340.0, vExhPos.z * 340.0);
+        float exhBrush = exhNoise(exhBrushP) * 0.65
+                       + exhNoise(exhBrushP * 2.7) * 0.35;
+        float exhGrain = exhNoise(vExhPos * 620.0);
+        float exhMottle = exhNoise(vExhPos * 34.0);
+        /* steel first: the flat exhaustColor tint keeps only a hint of hue */
+        float exhLuma = dot(diffuseColor.rgb, vec3(0.299, 0.587, 0.114));
+        diffuseColor.rgb = mix(diffuseColor.rgb,
+          vec3(exhLuma) * vec3(0.90, 0.97, 1.06), 0.58);
+        diffuseColor.rgb *= 0.80 + exhBrush * 0.32 + exhGrain * 0.10;
+        diffuseColor.rgb *= 0.86 + exhMottle * 0.28;
+        /* heat tint at the tip: straw -> purple -> blue bands */
+        float exhBand = sin(exhTipDist * 210.0) * 0.5 + 0.5;
+        vec3 exhHeat = mix(vec3(1.05, 0.82, 0.45), vec3(0.45, 0.42, 0.95),
+                           exhBand);
+        diffuseColor.rgb = mix(diffuseColor.rgb,
+          diffuseColor.rgb * exhHeat, exhTipT * exhTipT * 0.55);
+        /* soot: interior (backface) and the flat tip cap read as the
+           dark inside of the pipe, never flat chrome */
+        float exhAxialNrm = uExhAxis == 2 ? vExhNrm.z
+                          : (uExhAxis == 0 ? vExhNrm.x : vExhNrm.y);
+        float exhCap = smoothstep(0.82, 0.97, exhAxialNrm * uExhSign)
+                     * smoothstep(0.035, 0.004, exhTipDist);
+        float exhSoot = gl_FrontFacing ? exhCap : 1.0;
+        diffuseColor.rgb *= mix(1.0, 0.045, exhSoot);
+        /* road grime underneath, light dust on top */
+        diffuseColor.rgb *= 1.0 - smoothstep(-0.25, -0.95, vExhNrm.y) * 0.38;
+        diffuseColor.rgb = mix(diffuseColor.rgb,
+          diffuseColor.rgb * vec3(1.02, 0.98, 0.90),
+          smoothstep(0.55, 0.98, vExhNrm.y) * 0.35);
+        vExhSoot = exhSoot;
+        vExhRough = clamp(0.20 + exhBrush * 0.30 + exhMottle * 0.18
+          + exhSoot * 0.62 + exhTipT * 0.10, 0.08, 0.97);
+      }`)
       .replace('#include <roughnessmap_fragment>',
-        `#include <roughnessmap_fragment>
-         if (!gl_FrontFacing || (vExhNorm.z > 0.72 && vExhPos.z > uExhTipZ - 0.014))
-           roughnessFactor = 0.93;`);
+        '#include <roughnessmap_fragment>\n roughnessFactor = vExhRough;')
+      .replace('#include <metalnessmap_fragment>',
+        '#include <metalnessmap_fragment>\n metalnessFactor = mix(metalnessFactor, 0.12, vExhSoot);');
+    shader.fragmentShader = 'float vExhRough;\nfloat vExhSoot;\n' + shader.fragmentShader;
   };
-  mat.customProgramCacheKey = () => 'wotan-exhaust-lote3-1';
+  mat.customProgramCacheKey = () => 'wotan-exhaust1';
   mat.userData.wotanExhaust = true;
   mat.needsUpdate = true;
   return true;
 }
-function exhaustScanLote3(THREE, scene) {
-  const meshes = [];
-  scene.traverse((o) => { if (o.isMesh && o.geometry) meshes.push(o); });
-  /* which lote3 car is on stage (styled exhaust tips may carry no
-     car prefix; HUMMER stock has no EXHAUST part at all) */
-  const carRe = new RegExp('^(' + EXHAUST_CARS_LOTE3.join('|') + ')_');
-  const onStage = meshes.some((m) => carRe.test(m.name || ''));
-  let done = 0;
-  for (const mesh of meshes) {
-    const name = mesh.name || '';
-    if (!/exhaust|muffler/i.test(name)) continue;
-    if (!carRe.test(name) && !onStage) continue;
-    if (mesh.userData.wotanExhaustDone) continue;
-    try {
-      exhaustUVs(THREE, mesh);
-      const mats = Array.isArray(mesh.material) ? mesh.material : [mesh.material];
-      for (const m of mats) exhaustMaterial(THREE, m, mesh);
-      mesh.userData.wotanExhaustDone = true;
-      done++;
-    } catch (e) { /* cosmetic: never break the car */ }
-  }
-  return done;
+function exhaustScan(scene) {
+  if (!scene) return 0;
+  let n = 0;
+  scene.traverse((o) => {
+    if (!o.isMesh || o.userData.wotanExhaustDone) return;
+    if (!/exhaust|muffler/i.test(o.name || '')) return;
+    if (!o.geometry || !o.geometry.attributes.position) return;
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    let touched = false;
+    for (const m of mats) {
+      try { if (exhaustMaterial(m, o)) touched = true; }
+      catch (e) { /* cosmetic: never break the car */ }
+    }
+    o.userData.wotanExhaustDone = true;
+    if (touched) { exhaustDone++; n++; }
+  });
+  return n;
 }
+window.__wotanExhaust = { stats: () => ({ done: exhaustDone }) };
 
 function scan(scene) {
   if (!scene) return;
   try { fitFixScan(THREE, scene); } catch (e) { /* fit fix never breaks the car */ }
-  try { exhaustScanLote3(THREE, scene); } catch (e) { /* exhaust metal never breaks the car */ }
+  try { exhaustScan(scene); } catch (e) { /* exhaust finish never breaks the car */ }
   const found = [];
   scene.traverse((o) => { if (o.isMesh && !o.userData.wotanLampDone) found.push(o); });
   for (const mesh of found) {
@@ -1552,4 +1490,4 @@ window.__wotanLamp = {
   stats: () => ({ tagged: taggedCount, lightsOn, frame, lastTagged, env: !!envTex }),
   rebuildMesh, buildInterior, buildMaterials, rearEmitterCells, dustPoints,
 };
-</script><script type="module" src="core.min.js?v=20261231exhaust3a"></script></body></html>
+</script><script type="module" src="core.min.js?v=20261231exhaust1"></script></body></html>
