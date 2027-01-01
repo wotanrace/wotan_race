@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T00:16:25.635156+00:00",
+  "updatedAt": "2027-01-01T00:26:41.158776+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -14229,6 +14229,66 @@
         },
         "wolf90": {
           "nickname": "Wolf90"
+        },
+        "arwex": {
+          "nickname": "Arwex"
+        },
+        "ayrr6": {
+          "nickname": "ayrr6"
+        },
+        "bimmerlife": {
+          "nickname": "BimmerLife"
+        },
+        "daniie": {
+          "nickname": "Daniie"
+        },
+        "ekizg": {
+          "nickname": "EkiZg"
+        },
+        "elibr01": {
+          "nickname": "ELIBR01"
+        },
+        "fw00": {
+          "nickname": "fw00"
+        },
+        "gustavo5970": {
+          "nickname": "Gustavo5970"
+        },
+        "ico_reisa": {
+          "nickname": "ICO_REISA"
+        },
+        "jon_zucc": {
+          "nickname": "Jon_Zucc"
+        },
+        "lechugamala": {
+          "nickname": "LechugaMala"
+        },
+        "manmance08": {
+          "nickname": "ManManCe08"
+        },
+        "michio1977": {
+          "nickname": "Michio1977"
+        },
+        "name13977": {
+          "nickname": "NAME13977"
+        },
+        "nyxxie": {
+          "nickname": "nyxxie"
+        },
+        "ppkk": {
+          "nickname": "Ppkk"
+        },
+        "riders_x_storm": {
+          "nickname": "Riders_x_Storm"
+        },
+        "skyborn": {
+          "nickname": "Skyborn"
+        },
+        "titan69": {
+          "nickname": "Titan69"
+        },
+        "zlxx": {
+          "nickname": "Zlxx"
         }
       }
     },
