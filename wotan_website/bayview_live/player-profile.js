@@ -4115,79 +4115,19 @@
     return { probPct: p, label: p >= 99.95 ? '100%' : `${p.toFixed(1)}%`, need: info.remaining, rem: 0, muRate: 0, reqRate: 0, hasArchive: false };
   }
 
-  /* DOOMSKULL3 (owner correction 2027-01-01): the DOOM bar ends where
-     the silver skull counter below it ends - bar right edge == silver
-     counter box right edge, measured in real px. The inset (gold +
-     bronze + green boxes + gaps) is measured from the live counters
-     row and kept per player so the persistent banner on the other
-     tabs (which has no counters row) keeps the same bar width.
-     The bar never shrinks below the measured legible width of its
-     own in-bar text (label + souls/trophies center + wins/FROZEN +
-     skull reserve, current fonts/spacing): on narrow columns that
-     minimum wins over the silver edge instead of overlapping text. */
-  let doomBarSilverInset = null;
-  function alignDoomBarToSilver(root, frame) {
-    const parent = frame.parentElement;
-    if (!parent) return;
-    const pRect = parent.getBoundingClientRect();
-    if (!pRect.width) return;
-    const player = String(frame.dataset.doomPlayer || '').trim().toLowerCase();
-    const silver = root.querySelector('.bv-profile-skull-row.is-below-doom .bv-profile-skull-count.is-silver');
-    if (silver) {
-      const sRect = silver.getBoundingClientRect();
-      if (sRect.width) doomBarSilverInset = { player, inset: pRect.right - sRect.right };
-    }
-    if (!doomBarSilverInset || doomBarSilverInset.player !== player) return;
-    let target = pRect.width - doomBarSilverInset.inset;
-    const inbar = frame.querySelector('.bv-doom-inbar-content');
-    if (inbar) {
-      const cs = getComputedStyle(inbar);
-      const kids = Array.from(inbar.children).filter(el => getComputedStyle(el).display !== 'none');
-      const gap = parseFloat(cs.columnGap || cs.gap) || 0;
-      /* Skull reserve at the bar's right tip (skull width * .52),
-         not the wider reaction-button centering reserve: the
-         shortened bar carries the skull on its end. */
-      const skullEl = frame.querySelector('.bv-doom-slider-skull');
-      const skW = (skullEl && skullEl.getBoundingClientRect().width) || 58;
-      const skRightNow = parseFloat(frame.style.getPropertyValue('--doom-sk-right')) || 69;
-      const padRight = Math.max(0, (parseFloat(cs.paddingRight) || 0) - skRightNow + skW * 0.52);
-      const contentMin = kids.reduce((sum, el) => sum + el.getBoundingClientRect().width, 0)
-        + gap * Math.max(0, kids.length - 1)
-        + (parseFloat(cs.paddingLeft) || 0) + padRight + 2;
-      if (contentMin > target) target = contentMin;
-    }
-    frame.style.width = `${Math.min(pRect.width, Math.max(0, target)).toFixed(1)}px`;
-  }
+  /* SKULLROW1 (owner 2027-01-01): bar starts at the left and the
+     skull counter frames follow it in the SAME row, aligned. The
+     big skull effect rides the bar's right tip, right before the
+     green/gold/silver/bronze frames. (Replaces the doomskull3
+     silver-edge bar shortening.) */
   function syncDoomSkullCenter(scopeEl) {
     const root = scopeEl || document;
     const frame = root.querySelector('.bv-profile-doom-slider-frame');
-    const identity = root.querySelector('.bv-profile-identity');
-    const react = identity && identity.querySelector('.bv-profile-reaction-buttons');
     const skull = frame && frame.querySelector('.bv-doom-slider-skull');
     if (!frame || !skull) return;
-    alignDoomBarToSilver(root, frame);
-    if (!react) return;
-    const fRect = frame.getBoundingClientRect();
-    const rRect = react.getBoundingClientRect();
-    const skW = skull.getBoundingClientRect().width || skull.offsetWidth || 64;
-    if (!fRect.width || !rRect.width) return;
-    const gaps = [];
-    ['.bv-profile-vote-row', '.bv-profile-skull-row'].forEach(sel => {
-      const row = react.querySelector(sel);
-      if (!row || row.children.length < 2) return;
-      const b1 = row.children[0].getBoundingClientRect();
-      const b2 = row.children[row.children.length - 1].getBoundingClientRect();
-      if (b1.width && b2.width) gaps.push((b1.right + b2.left) / 2);
-    });
-    const centerX = gaps.length
-      ? gaps.reduce((a, b) => a + b, 0) / gaps.length
-      : (rRect.left + rRect.width / 2);
-    const shortened = doomBarSilverInset
-      && doomBarSilverInset.player === String(frame.dataset.doomPlayer || '').trim().toLowerCase();
-    const distFromRight = shortened
-      ? skW * 0.52
-      : Math.max(skW * 0.52, Math.min(fRect.width * 0.45, fRect.right - centerX));
-    frame.style.setProperty('--doom-sk-right', `${Math.round(distFromRight)}px`);
+    frame.style.width = '';
+    const skW = skull.getBoundingClientRect().width || skull.offsetWidth || 52;
+    frame.style.setProperty('--doom-sk-right', `${Math.round(skW * 0.52)}px`);
   }
 
   function renderDoomSeasonSliderFrame(name, profile, ranking, totalWins) {
@@ -4263,8 +4203,7 @@
     const headerDoom = Boolean(!exDrv && !isTrickster && headerLic.collectorPendingInfernal);
     const headerInfernal = Boolean(!exDrv && !isTrickster && headerLic.infernal && !headerLic.valhalla && !headerDoom);
     return `<div class="bv-profile-content-columns"><section class="bv-profile-left-column"><div class="bv-profile-identity${flagCode ? ' has-flag-bg' : ''}">${flagBg}${profilePhoto}<div class="bv-profile-identity-main"><div class="bv-profile-title-line"><h2${exDrv ? ' class="bv-excom-name"' : (isTrickster ? ' class="bv-trickster-name"' : '')}>${esc(name)}${exDrv ? ' <span class="bv-excom-chip-inline">EXCOMMUNICADO</span>' : (isTrickster ? ' <span class="bv-trickster-chip-inline">TRICKSTER</span>' : (damnedHarvestFor(name) ? ' <span class="bv-damned-chip-inline">DAMNED SOUL</span>' : ''))}${headerDoom ? ' <span class="bv-doom-chip-inline">DOOM</span>' : (headerInfernal ? ' <span class="bv-infernal-chip-inline">INFERNAL</span>' : '')}</h2>${window.WotanBadges ? window.WotanBadges.htmlFor(name, { verified: (window.WotanExcommGuard && window.WotanExcommGuard.isExcommunicado(name)) ? false : (liveVerifiedSet ? liveVerifiedSet.has(String(name).trim().toLowerCase()) : undefined) }) : ''}<i class="bv-profile-status-dot" aria-hidden="true"></i>${(()=>{const _imm=Boolean(headerLic.valhalla||headerLic.infernal);if(!exDrv&&!isTrickster&&headerLic.collectedCollector)return collectedStatusHtml(name);return `<span class="bv-mortal-chip ${_imm?'is-immortal':'is-mortal'}${headerInfernal?' is-infernal-immortal':''}">${_imm?'IMMORTAL':'MORTAL'}</span>`;})()}<strong class="bv-profile-top-wins${exDrv ? ' is-excommunicado' : ''}">${(isTrickster ? 0 : shownWins).toLocaleString()} ${exDrv ? 'HISTORICAL WINS' : 'WINS'}</strong><strong class="bv-profile-rank${exDrv ? ' is-excommunicado' : ''}">${esc(rankBadgeText)}</strong>${exDrv ? `<strong class="bv-profile-best is-excommunicado" title="Last time this driver played — no last wins or times are shown">LAST PLAYED ${esc(exDrv.stats && exDrv.stats.last ? new Date(Number(exDrv.stats.last)).toLocaleDateString('en-GB') + ' ' + new Date(Number(exDrv.stats.last)).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '—')}</strong>` : (isTrickster ? `<strong class="bv-profile-best is-trickster" title="All wins reset to 0">ALL WINS RESET TO 0</strong>` : `<strong class="bv-profile-best" title="Personal Best">BEST ${esc(bestTime)}</strong><strong class="bv-profile-avg" title="Avg. Race Time / Active Day">AVG ${esc(avgDay)}</strong>`)}${renderFriendActionHtml(name)}${renderTargetChipHtml(name)}${renderTargetActionHtml(name)}</div><div class="bv-profile-car-line"><p><button type="button" class="bv-profile-car-link bv-profile-identity-country" data-profile-country="${esc(profile.nationality || social && social.nationality || '')}" ${profile.nationality || social && social.nationality ? '' : 'disabled'}>${esc(profile.nationality || social && social.nationality || 'Nationality not set')}</button><span>//</span> <button type="button" class="bv-profile-car-link" data-profile-car="${esc(activeHeaderCar)}" ${activeHeaderCar ? '' : 'disabled'}>${esc(carLabel)}</button></p>${reportControl}</div></div>${renderReactionInline(name)}</div>
-      ${exDrv ? `<section class="bv-excom-banner" role="note"><strong>💀 EXCOMMUNICADO</strong><span>Banned under Continental Rules. Wins stay redistributed to legitimate drivers — no competitive position, no last wins and no times are shown for this driver.</span></section>` : (isTrickster ? `<section class="bv-excom-banner is-trickster" role="note"><strong>⚠ TRICKSTER</strong><span>Yellow card. Big fault. All wins reset to 0. Badges off. License: ATTENTION. One chance: join the Wotan Race Discord, accept the rules, say you will not do it again. Do it again = excommunicado forever.</span></section>` : renderDoomSeasonSliderFrame(name, profile, ranking, totalWins))}
-      ${renderSkullCountersRow(name, profile, ranking, totalWins)}
+      ${exDrv ? `<section class="bv-excom-banner" role="note"><strong>💀 EXCOMMUNICADO</strong><span>Banned under Continental Rules. Wins stay redistributed to legitimate drivers — no competitive position, no last wins and no times are shown for this driver.</span></section>` + renderSkullCountersRow(name, profile, ranking, totalWins) : (isTrickster ? `<section class="bv-excom-banner is-trickster" role="note"><strong>⚠ TRICKSTER</strong><span>Yellow card. Big fault. All wins reset to 0. Badges off. License: ATTENTION. One chance: join the Wotan Race Discord, accept the rules, say you will not do it again. Do it again = excommunicado forever.</span></section>` + renderSkullCountersRow(name, profile, ranking, totalWins) : `<div class="bv-doom-skull-line">${renderDoomSeasonSliderFrame(name, profile, ranking, totalWins)}${renderSkullCountersRow(name, profile, ranking, totalWins)}</div>`)}
       <div class="bv-profile-credentials-row">${renderStatusLicenseCard(name, profile)}${renderAchievementsSection(name, totalWins)}</div>
       ${social && social.reflection ? `<section class="bv-profile-reflection"><span>PERSONAL REFLECTION</span><p>${esc(social.reflection)}</p></section>` : ''}
       ${renderFeaturedCars(name, profile, carSummary)}
@@ -4421,16 +4360,16 @@
       const lastUsed = Math.max(Number(c.lastUsedAt) || 0, obs.lastUsedAt || 0);
       return `<tr>
         <td class="bv-stats-car">${esc(c.car)}</td>
-        <td>${c.races.toLocaleString()}</td>
-        <td>${c.wins.toLocaleString()}</td>
-        <td>${pct(c.wins, c.races)}</td>
-        <td>${podiums == null ? '—' : podiums.toLocaleString()}</td>
-        <td>${podiums == null ? '—' : pct(podiums, c.races)}</td>
-        <td>${isExcomStats ? 'EXCOMMUNICADO' : esc(c.bestTime || '—')}</td>
-        <td>${isExcomStats ? '—' : (obs.times.length ? fmtMs(avg(obs.times)) : '—')}</td>
-        <td>${obs.positions.length ? avg(obs.positions).toFixed(1) : '—'}</td>
-        <td>${isExcomStats ? '—' : (obs.gaps.length ? `+${avg(obs.gaps).toFixed(2)}s` : '—')}</td>
-        <td>${totalWins > 0 ? `${((c.wins / totalWins) * 100).toFixed(1)}%` : '—'}</td>
+        <td><span class="bv-pnum bv-pnum-count">${c.races.toLocaleString()}</span></td>
+        <td><span class="bv-pnum bv-pnum-count">${c.wins.toLocaleString()}</span></td>
+        <td><span class="bv-pnum bv-pnum-pct">${pct(c.wins, c.races)}</span></td>
+        <td><span class="bv-pnum bv-pnum-count">${podiums == null ? '—' : podiums.toLocaleString()}</span></td>
+        <td><span class="bv-pnum bv-pnum-pct">${podiums == null ? '—' : pct(podiums, c.races)}</span></td>
+        <td><span class="bv-pnum bv-pnum-time">${isExcomStats ? 'EXCOMMUNICADO' : esc(c.bestTime || '—')}</span></td>
+        <td><span class="bv-pnum bv-pnum-time">${isExcomStats ? '—' : (obs.times.length ? fmtMs(avg(obs.times)) : '—')}</span></td>
+        <td><span class="bv-pnum bv-pnum-avgpos">${obs.positions.length ? avg(obs.positions).toFixed(1) : '—'}</span></td>
+        <td><span class="bv-pnum bv-pnum-gap">${isExcomStats ? '—' : (obs.gaps.length ? `+${avg(obs.gaps).toFixed(2)}s` : '—')}</span></td>
+        <td><span class="bv-pnum bv-pnum-pct">${totalWins > 0 ? `${((c.wins / totalWins) * 100).toFixed(1)}%` : '—'}</span></td>
         <td>${fmtDate(lastUsed)}</td>
       </tr>`;
     }).join('');
@@ -5693,7 +5632,7 @@
         };
         const renderCarRows = mode => {
           const rows = mode === 'wins' ? winsRows : timeRows;
-          body.innerHTML = rows.length ? `<div class="bv-profile-data-table-wrap"><table><thead><tr><th>#</th><th>DRIVER</th><th>${mode === 'wins' ? 'WINS' : 'BEST TIME'}</th><th>${mode === 'wins' ? 'BEST TIME' : 'COUNTRY'}</th></tr></thead><tbody>${rows.map((row,index)=>`<tr><td>${index+1}</td><td>${carFlagHtml(row)}<button type="button" class="bv-profile-ranking-player" data-player-profile="${esc(row.nickname || row.winner || '')}">${esc(row.nickname || row.winner || '')}</button>${row.excommunicadoReset ? ' <span class="bv-excom-race-tag">BANNED · ANNULLED</span>' : ''}</td><td>${mode === 'wins' ? Number(row.wins || 0).toLocaleString() : esc(row.time)}</td><td>${mode === 'wins' ? esc(row.bestTime || row.time || '—') : esc(row.country || '—')}</td></tr>`).join('')}</tbody></table></div><p class="bv-profile-data-note">Car rank #${car.rank || '—'} · ${Number(car.totalWins || 0).toLocaleString()} wins · overall best ${esc(noteBest)}.</p>` : `<p class="bv-profile-data-empty">No ${mode === 'wins' ? 'wins' : 'recorded times'} for this car yet.</p>`;
+          body.innerHTML = rows.length ? `<div class="bv-profile-data-table-wrap"><table><thead><tr><th>#</th><th class="bv-profile-nick-th">DRIVER</th><th>${mode === 'wins' ? 'WINS' : 'BEST TIME'}</th><th>${mode === 'wins' ? 'BEST TIME' : 'COUNTRY'}</th></tr></thead><tbody>${rows.map((row,index)=>`<tr><td><span class="bv-pnum bv-pnum-pos">${index+1}</span></td><td class="bv-profile-nick-cell">${carFlagHtml(row)}<button type="button" class="bv-profile-ranking-player" data-player-profile="${esc(row.nickname || row.winner || '')}">${esc(row.nickname || row.winner || '')}</button>${row.excommunicadoReset ? ' <span class="bv-excom-race-tag">BANNED · ANNULLED</span>' : ''}</td><td><span class="bv-pnum ${mode === 'wins' ? 'bv-pnum-wins' : 'bv-pnum-time'}">${mode === 'wins' ? Number(row.wins || 0).toLocaleString() : esc(row.time)}</span></td><td>${mode === 'wins' ? `<span class="bv-pnum bv-pnum-time">${esc(row.bestTime || row.time || '—')}</span>` : esc(row.country || '—')}</td></tr>`).join('')}</tbody></table></div><p class="bv-profile-data-note">Car rank #${car.rank || '—'} · ${Number(car.totalWins || 0).toLocaleString()} wins · overall best ${esc(noteBest)}.</p>` : `<p class="bv-profile-data-empty">No ${mode === 'wins' ? 'wins' : 'recorded times'} for this car yet.</p>`;
         };
         renderCarRows('wins');
         modal.querySelectorAll('[data-car-ranking]').forEach(button => button.addEventListener('click', () => { modal.querySelectorAll('[data-car-ranking]').forEach(tab => tab.classList.toggle('active', tab === button)); renderCarRows(button.dataset.carRanking); }));
@@ -5733,7 +5672,7 @@
         const header = mode === 'wins' ? 'WINS' : 'BEST TIME';
         const secondary = mode === 'wins' ? 'BEST TIME' : 'BEST CAR';
         const body = modal.querySelector('.bv-profile-data-body');
-        body.innerHTML = rows.length ? `<div class="bv-profile-data-table-wrap"><table><thead><tr><th>#</th><th>DRIVER</th><th>${header}</th><th>${secondary}</th></tr></thead><tbody>${rows.map((row,index)=>`<tr><td>${index+1}</td><td><button type="button" class="bv-profile-ranking-player" data-player-profile="${esc(row.nickname || '')}">${esc(row.nickname || '')}</button>${row.excommunicadoReset ? ' <span class="bv-excom-race-tag">BANNED · ANNULLED</span>' : ''}</td><td>${mode === 'wins' ? Number(row.wins||0).toLocaleString() : esc(row.time || '—')}</td><td>${mode === 'wins' ? esc(row.bestTime || '—') : esc(row.car || '—')}</td></tr>`).join('')}</tbody></table></div><p class="bv-profile-data-note">Country rank #${summary.rank || '—'} · ${Number(summary.totalWins || 0).toLocaleString()} wins · fastest car ${esc(fastestCar)} (${esc(bestCountryTime)}).</p>` : '<p class="bv-profile-data-empty">No ranked drivers found for this nationality.</p>';
+        body.innerHTML = rows.length ? `<div class="bv-profile-data-table-wrap"><table><thead><tr><th>#</th><th class="bv-profile-nick-th">DRIVER</th><th>${header}</th><th>${secondary}</th></tr></thead><tbody>${rows.map((row,index)=>`<tr><td><span class="bv-pnum bv-pnum-pos">${index+1}</span></td><td class="bv-profile-nick-cell"><button type="button" class="bv-profile-ranking-player" data-player-profile="${esc(row.nickname || '')}">${esc(row.nickname || '')}</button>${row.excommunicadoReset ? ' <span class="bv-excom-race-tag">BANNED · ANNULLED</span>' : ''}</td><td><span class="bv-pnum ${mode === 'wins' ? 'bv-pnum-wins' : 'bv-pnum-time'}">${mode === 'wins' ? Number(row.wins||0).toLocaleString() : esc(row.time || '—')}</span></td><td>${mode === 'wins' ? `<span class="bv-pnum bv-pnum-time">${esc(row.bestTime || '—')}</span>` : esc(row.car || '—')}</td></tr>`).join('')}</tbody></table></div><p class="bv-profile-data-note">Country rank #${summary.rank || '—'} · ${Number(summary.totalWins || 0).toLocaleString()} wins · fastest car ${esc(fastestCar)} (${esc(bestCountryTime)}).</p>` : '<p class="bv-profile-data-empty">No ranked drivers found for this nationality.</p>';
       };
       render('wins');
       modal.querySelectorAll('[data-country-sort]').forEach(button => button.addEventListener('click', () => { modal.querySelectorAll('[data-country-sort]').forEach(tab => tab.classList.toggle('active', tab === button)); render(button.dataset.countrySort); }));
@@ -5791,11 +5730,13 @@
        no harvest = 0. Never DOOM season wins. */
     const soulsCollected = collectorHarvestsFor(name).length;
     const count = (cls, title, value) => `<span class="bv-profile-skull-count ${cls}" title="${title}"><span class="bv-profile-skull-emoji" aria-hidden="true">💀</span><b>${Number(value || 0).toLocaleString()}</b></span>`;
+    /* SKULLROW1 (owner 2027-01-01): counter order left to right is
+       GREEN (DOOM/souls) -> GOLD -> SILVER -> BRONZE. */
     return `<div class="bv-profile-skull-row is-below-doom" aria-label="Earned skulls and souls collected">`
-      + count('is-silver', 'Silver skulls earned for racing with an ex-communicado player', profileRecords && profileRecords.silverSkulls)
-      + count('is-gold', 'Gold skulls earned for future wins against an ex-communicado player', profileRecords && profileRecords.goldSkulls)
-      + count('is-bronze', 'Bronze skulls: retroactive anti-cheat award', profileRecords && profileRecords.bronzeSkulls)
       + count('is-doom', 'Souls collected (sacrifices)', soulsCollected)
+      + count('is-gold', 'Gold skulls earned for future wins against an ex-communicado player', profileRecords && profileRecords.goldSkulls)
+      + count('is-silver', 'Silver skulls earned for racing with an ex-communicado player', profileRecords && profileRecords.silverSkulls)
+      + count('is-bronze', 'Bronze skulls: retroactive anti-cheat award', profileRecords && profileRecords.bronzeSkulls)
       + `</div>`;
   }
   function renderReactionInline(name) {
@@ -6264,7 +6205,7 @@
     function extractBannerNodes(rootEl) {
       if (!rootEl) return [];
       const identity = rootEl.querySelector('.bv-profile-identity');
-      const doomBar = rootEl.querySelector('.bv-profile-doom-slider-frame, .bv-excom-banner');
+      const doomBar = rootEl.querySelector('.bv-doom-skull-line, .bv-profile-doom-slider-frame, .bv-excom-banner');
       return [identity, doomBar].filter(Boolean);
     }
     function setPersistentBanner(nodes) {

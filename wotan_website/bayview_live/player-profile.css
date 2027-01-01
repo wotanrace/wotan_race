@@ -2326,3 +2326,47 @@ a.bv-featured-car-slot.is-target:hover,button.bv-featured-car-slot.is-target:hov
 .bv-doom-slider-track{min-width:0}
 .bv-doom-inbar-content>*{flex:none}
 .bv-doom-inbar-center{position:static;transform:none}
+
+/* CENTER2 (owner 2027-01-01): profile popup tables follow the same rule
+   as every table: ALL content centered, sole exception the DRIVER
+   nickname column (margin-left). Numbers: centered block, digits
+   right-aligned inside a fixed ch width, tabular. */
+.bv-profile-data-table-wrap th,.bv-profile-data-table-wrap td{text-align:center;font-variant-numeric:tabular-nums}
+.bv-profile-data-table-wrap th.bv-profile-nick-th,.bv-profile-data-table-wrap td.bv-profile-nick-cell{text-align:left}
+.bv-stats-table th,.bv-stats-table td{text-align:center;font-variant-numeric:tabular-nums}
+.bv-stats-table th:first-child{text-align:center}
+.bv-stats-table td.bv-stats-car{text-align:center}
+.bv-pnum{display:inline-block;text-align:right;font-variant-numeric:tabular-nums;font-feature-settings:"tnum" 1}
+.bv-pnum-pos{min-width:3ch}
+.bv-pnum-wins{min-width:6ch}
+.bv-pnum-time{min-width:7.6ch}
+.bv-pnum-count{min-width:6ch}
+.bv-pnum-pct{min-width:6ch}
+.bv-pnum-avgpos{min-width:4.5ch}
+.bv-pnum-gap{min-width:6.6ch}
+
+/* SKULLROW1 (owner 2027-01-01): DOOM/INFERNAL bar starts at the left,
+   skull counter frames (green -> gold -> silver -> bronze) follow it
+   in the SAME row, same height, center-aligned. */
+.bv-doom-skull-line{display:flex;align-items:center;gap:7px;flex-wrap:nowrap;margin:8px 0 8px}
+.bv-doom-skull-line>.bv-profile-doom-slider-frame{flex:1 1 auto;min-width:0;margin:0}
+.bv-doom-skull-line>.bv-profile-skull-row.is-below-doom{flex:0 0 auto;flex-wrap:nowrap;justify-content:flex-start;margin:0}
+.bv-doom-skull-line>.bv-profile-skull-row.is-below-doom .bv-profile-skull-count{height:24px}
+.bv-profile-persistent-banner .bv-doom-skull-line{margin:8px 0 6px}
+@media(max-width:760px){.bv-doom-skull-line{flex-wrap:wrap}.bv-doom-skull-line>.bv-profile-doom-slider-frame{flex:1 1 100%}}
+
+/* DOOMEND1 (owner 2027-01-01 04:07): the DOOM bar must end BEHIND
+   the skull at its tip - no piece of bar/track/fill/pill may stick
+   out to the right of the skull. The skull asset (58px box) has
+   ~10px of transparent padding right of the glyph, so a track
+   ending at the frame edge leaked an 11px pill tip past the skull.
+   The track now ends 32px short of the frame edge, i.e. just left
+   of the skull center, fully hidden behind the glyph at any fill
+   % (100% fill and the empty track of a partial bar alike). The
+   in-bar right padding shrinks by the same 32px so the label /
+   souls / wins / FROZEN text keeps its exact position. Skull size,
+   position and paint untouched. */
+.bv-profile-doom-slider-frame{--doom-end-inset:32px}
+.bv-doom-slider-track{margin-right:var(--doom-end-inset)}
+.bv-doom-inbar-content{padding-right:calc(var(--doom-sk-right,69px) + 34px - var(--doom-end-inset))}
+@media(max-width:640px){.bv-doom-inbar-content{padding-right:calc(var(--doom-sk-right,69px) + 27px - var(--doom-end-inset))}}
