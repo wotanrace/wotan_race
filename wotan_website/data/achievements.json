@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T04:53:04.555270+00:00",
+  "updatedAt": "2027-01-01T05:03:18.459357+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -15486,6 +15486,60 @@
         },
         "tomba_5": {
           "nickname": "Tomba_5"
+        },
+        "acebmwnut": {
+          "nickname": "Acebmwnut"
+        },
+        "btr_a-76_ytb": {
+          "nickname": "BTR_A-76_YTB"
+        },
+        "ctzen": {
+          "nickname": "CTZen"
+        },
+        "er21": {
+          "nickname": "ER21"
+        },
+        "escobardo": {
+          "nickname": "ESCOBARDO"
+        },
+        "gooch293": {
+          "nickname": "Gooch293"
+        },
+        "kaikontuay": {
+          "nickname": "KAIKONTUAY"
+        },
+        "koook1": {
+          "nickname": "KOOOK1"
+        },
+        "mirai_13": {
+          "nickname": "mirai_13"
+        },
+        "mirazzy": {
+          "nickname": "MiRAZZY"
+        },
+        "mogart": {
+          "nickname": "mogart"
+        },
+        "nfs2315": {
+          "nickname": "NFS2315"
+        },
+        "redstonerap": {
+          "nickname": "RedstoneRap"
+        },
+        "rjvgames": {
+          "nickname": "RJVGAMES"
+        },
+        "rompemuelas": {
+          "nickname": "Rompemuelas"
+        },
+        "shyzer": {
+          "nickname": "Shyzer"
+        },
+        "trashgoblin": {
+          "nickname": "TrashGoblin"
+        },
+        "tui_dui_i_kuy": {
+          "nickname": "Tui_Dui_i_Kuy"
         }
       }
     },
@@ -15574,10 +15628,18 @@
         },
         "driffer": {
           "nickname": "DRIFFER",
-          "dynastyStreakLevel": 3
+          "dynastyStreakLevel": 4
         },
         "zelidor": {
           "nickname": "Zelidor",
+          "dynastyStreakLevel": 1
+        },
+        "ken1886": {
+          "nickname": "Ken1886",
+          "dynastyStreakLevel": 1
+        },
+        "prayer": {
+          "nickname": "PRAYER",
           "dynastyStreakLevel": 1
         }
       }
