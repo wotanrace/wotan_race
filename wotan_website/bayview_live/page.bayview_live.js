@@ -179,7 +179,10 @@
     const totalSec = Math.max(0, floor ? Math.floor(ms / 1000) : Math.ceil(ms / 1000));
     return String(Math.floor(totalSec / 60)).padStart(2, '0') + ':' + String(totalSec % 60).padStart(2, '0');
   }
-  // Hero slots for a phase. ctx: {winnerName, lastFinMs, partialFinishEndsAt}.
+  // Hero slots for a phase. ctx: {winnerDeclared, lastFinMs, partialFinishEndsAt}.
+  // Owner spec 2026-12-31: right slot is TIME ONLY (never a player nick,
+  // track name or racer count); status is WAITING/RACING/FINISHED/
+  // WINNER DECLARED (ABOUT TO START kept for phase 3, owner did not cite it).
   function raceHeroState(timer, nowMs, ctx) {
     const c = ctx || {};
     const t = Object.assign({}, timer || {});
@@ -193,40 +196,38 @@
     if (!timer && raceNum(c.lastFinMs) && nowMs - Number(c.lastFinMs) < 60000) {
       d = Object.assign({}, d, { phase: 'cooldown', cooldownEndsAt: Number(c.lastFinMs) + 60000 });
     }
-    const track = typeof t.track === 'string' && t.track.trim() ? t.track.trim().toUpperCase() : '';
     const total = raceCount(t.totalRacers);
     if (d.phase === 'waiting' || d.phase === 'about') {
       return { phase: d.phase, leftClass: 'is-countdown',
         leftValue: d.phase === 'about' ? PHASE_CODE_LABELS[3] : PHASE_CODE_LABELS[1],
-        rightClass: 'is-idle', rightLabel: d.startsAt && d.startsAt > nowMs ? 'STARTS IN' : (track || 'LINEUP'),
-        rightValue: d.startsAt && d.startsAt > nowMs ? formatRaceClock(d.startsAt - nowMs)
-          : (total ? total + ' RACERS' : '--:--'),
+        rightClass: 'is-idle', rightLabel: '',
+        rightValue: d.startsAt && d.startsAt > nowMs ? formatRaceClock(d.startsAt - nowMs) : '--:--',
         finishedCount: d.finishedCount, totalRacers: total };
     }
     if (d.phase === 'racing') {
       const base = d.startedAt || d.startsAt;
       return { phase: d.phase, leftClass: 'is-racing', leftValue: 'RACING',
-        rightClass: 'is-running', rightLabel: track || 'ELAPSED',
+        rightClass: 'is-running', rightLabel: '',
         rightValue: base ? '+' + formatRaceClock(nowMs - base, true) : '+00:00',
         finishedCount: d.finishedCount, totalRacers: total };
     }
     if (d.phase === 'finished') {
       const leftMs = d.finishEndsAt ? d.finishEndsAt - nowMs
         : (d.secondsLeft !== null ? d.secondsLeft * 1000 : 60000);
-      const winnerName = typeof c.winnerName === 'string' ? c.winnerName.trim() : '';
-      // finishedCount is NOT live (owner cut 2026-12-29 20:58: emitter
-      // POSTs only the 2->4 transition, winner and table close), so never
-      // show it as a counter here; label is the winner or WINNER loading,
-      // countdown is a pure function of finishEndsAt.
-      return { phase: d.phase, leftClass: 'is-finishing', leftValue: 'FINISHED',
-        rightClass: 'is-finishing',
-        rightLabel: winnerName || 'WINNER',
+      // WINNER DECLARED only on a real trigger: caller confirms the board
+      // already holds this race final with a winner. Countdown is a pure
+      // function of finishEndsAt; no nick ever enters this pill.
+      return { phase: d.phase, leftClass: 'is-finishing',
+        leftValue: c.winnerDeclared ? 'WINNER DECLARED' : 'FINISHED',
+        rightClass: 'is-finishing', rightLabel: '',
         rightValue: formatRaceClock(leftMs) + ' LEFT',
         finishedCount: d.finishedCount, totalRacers: total };
     }
     const cdTarget = d.cooldownEndsAt || d.startsAt;
-    return { phase: 'cooldown', leftClass: 'is-done', leftValue: 'COOLDOWN',
-      rightClass: 'is-idle', rightLabel: 'NEXT RACE',
+    // Cooldown is the post-countdown slot (finished -> finishEndsAt passed):
+    // that transition is the WINNER DECLARED trigger, right slot stays time.
+    return { phase: 'cooldown', leftClass: 'is-done', leftValue: 'WINNER DECLARED',
+      rightClass: 'is-idle', rightLabel: '',
       rightValue: cdTarget && cdTarget > nowMs ? formatRaceClock(cdTarget - nowMs) : '--:--',
       finishedCount: d.finishedCount, totalRacers: total };
   }
@@ -3700,12 +3701,14 @@
       const d = state.data || {};
       const lastRace = d.lastRace || (d.races && d.races[0]) || null;
       const lastFinMs = toEpochMs(lastRace && (lastRace.finishedAt || lastRace.updatedAt)) || 0;
-      // Winner from the worker is the last known one: only a NEW winner
-      // (race not counted by the board yet) is named in the hero, and never
-      // a banned/excommunicado name.
-      const winnerIsNew = Boolean(tm && tm.source === 'live-quick' &&
-        isLiveQuickWinnerNew(tm, Number(d.totalRaces || 0), tm.winnerRaceIdChanged));
-      const winnerName = winnerIsNew && !isBannedDriverName(tm.winner) ? String(tm.winner).trim() : '';
+      // WINNER DECLARED trigger: board already holds THIS race (same
+      // raceNumber or raceId as the live timer) final with a winner.
+      // The worker winner field is last-known/stale-prone and a nick never
+      // enters the pill, so it is not used here at all.
+      const winnerDeclared = Boolean(tm && lastRace && lastRace.winner &&
+        lastRace.final !== false &&
+        ((Number(tm.raceNumber) > 0 && Number(lastRace.raceNumber) === Number(tm.raceNumber)) ||
+         (tm.raceId && lastRace.id && String(lastRace.id) === String(tm.raceId))));
       // GitHub fallback: partial board race (winner in, others still racing)
       // is the FINISHED 60s window even without popup data.
       const startAt = tm ? (Number(tm.startsAt) || Number(tm.endsAt) || 0) : 0;
@@ -3714,7 +3717,7 @@
         (!startAt || lastFinMs >= (startAt - 3000)))
         ? (lastFinMs + 60000) : 0;
       const hero = raceHeroState(tm, nowMs, {
-        winnerName,
+        winnerDeclared,
         lastFinMs: tm ? 0 : lastFinMs,
         partialFinishEndsAt,
       });
@@ -3723,11 +3726,7 @@
       raceRunningPill.className = 'bv-hero-timer-slot ' + hero.rightClass;
       if (raceRunningLabel) raceRunningLabel.textContent = hero.rightLabel;
       raceRunningVal.textContent = hero.rightValue;
-      const bits = [];
-      // No 'N finished' bit: finishedCount only arrives on the 2->4
-      // transition / winner / table-close POSTs, it is not a live counter.
-      if (hero.totalRacers) bits.push(hero.totalRacers + ' racers');
-      raceRunningPill.title = bits.join(' · ');
+      raceRunningPill.title = '';
     }
     function ensureStatTooltip() {
       let el = document.getElementById('bvStatTooltip');
@@ -5911,8 +5910,8 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
               <strong id="bvNextRaceVal" class="bv-hero-timer-val">WAITING</strong>
             </span>
             <span class="bv-hero-timer-sep" aria-hidden="true">|</span>
-            <span id="bvRaceRunningPill" class="bv-hero-timer-slot is-idle" title="WAITING lineup, RACING elapsed, FINISHED 60s countdown, COOLDOWN to next race">
-              <span id="bvRaceRunningLabel" class="bv-hero-timer-lbl">STARTS IN</span>
+            <span id="bvRaceRunningPill" class="bv-hero-timer-slot is-idle" title="WAITING, RACING elapsed, FINISHED countdown, WINNER DECLARED">
+              <span id="bvRaceRunningLabel" class="bv-hero-timer-lbl"></span>
               <strong id="bvRaceRunningVal" class="bv-hero-timer-val">--:--</strong>
             </span>
           </div>
@@ -5956,7 +5955,7 @@ ${!streaksMode ? `                  <td class="bv-mono bv-time-cell bv-td-bestti
                   </span>
                   <span class="bv-hero-timer-sep" aria-hidden="true">|</span>
                   <span id="bvRaceRunningPill" class="bv-hero-timer-slot is-idle">
-                    <span id="bvRaceRunningLabel" class="bv-hero-timer-lbl">STARTS IN</span>
+                    <span id="bvRaceRunningLabel" class="bv-hero-timer-lbl"></span>
                     <strong id="bvRaceRunningVal" class="bv-hero-timer-val">--:--</strong>
                   </span>
                 </div>
