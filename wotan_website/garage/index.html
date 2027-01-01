@@ -2507,7 +2507,7 @@ void main(){
      are RHD in the stock assets and keep the wheel on the right.
      Miata/350Z/short cabins omit the rear bench (DR-89 fit rule). */
   const COCKPIT_DR89_URL = '../assets/cockpit-ps5.v20270101ps55.glb.b64.txt';
-  const INTERIOR_VARIANTS_URL = '../assets/interior-variants.v20270101ps61.glb.b64.txt'; /* cockpitps58 original-base seats visible dark palette */
+  const INTERIOR_VARIANTS_URL = '../assets/interior-variants.v20270101ps65.glb.b64.txt' /* cockpitps65 dash-route graft, URL fixed */; /* cockpitps58 original-base seats visible dark palette */
   const COCKPIT_SRC = { mn: [-0.2608, -0.28955, -0.48959], mx: [0.26096, 0.06310, 0.48981] };
   const cockpitStats = { state: 'idle', applied: 0, queued: 0, bytes: 0, loadMs: 0,
     tris: 0, draws: 0, error: null, url: COCKPIT_DR89_URL };
@@ -2621,10 +2621,10 @@ void main(){
     seat_recaro:{tint:'seat',rough:0.72,spec:0.30,grain:0.00008,grainScale:520,sheen:0.05,texMode:2,band:5,bright:0.78,sheen:0.05 /* interiorfix4 ps54 leather */},
     seat_recaroRear:{tint:'seat',rough:0.72,spec:0.30,grain:0.00008,grainScale:520,sheen:0.05,texMode:2,band:5,bright:0.78,sheen:0.05 /* interiorfix4 ps54 leather */},
     wheel_stock:{tint:0x2a2c30,rough:0.66,spec:0.50,grain:0.00006,grainScale:560,sheen:0.06,texMode:3,repeat:4},
-    wheel_momo:{tint:0x232529,rough:0.58,spec:0.65,grain:0.00006,grainScale:560,sheen:0.08,texMode:3,repeat:4},
+    wheel_momo:{tint:0x3a3e45,bright:1.18,rough:0.50,spec:0.85, /* cockpitps65 spokes/hub read */grain:0.00006,grainScale:560,sheen:0.08,texMode:3,repeat:4},
     wheel_sparco:{tint:0x1e2024,rough:0.52,spec:0.75,grain:0.00006,grainScale:560,sheen:0.08,texMode:3,repeat:4},
     wheel_flash:{tint:0x191b1f,rough:0.48,spec:0.85,grain:0.00006,grainScale:560,sheen:0.08,texMode:3,repeat:4},
-    gauge_stock:{tint:0x343942,bright:1.12, /* cockpitzoom5 housing */rough:0.46,spec:0.80,grain:0.00004,grainScale:600,sheen:0.02},
+    gauge_stock:{tint:0x23262c,bright:1.05, /* cockpitps65 dark housing/ticks vs white face */ /* cockpitzoom5 housing */rough:0.46,spec:0.80,grain:0.00004,grainScale:600,sheen:0.02},
     gauge_stockFace:{tint:0xe8edf2,bright:1.20, /* cockpitzoom5 */ /* cockpitps59 white gauge face */ /* cockpitps58 face readable */rough:0.38,spec:0.70,grain:0.00002,grainScale:600,sheen:0.0,texMode:4},
     gauge_stockGlow:{tint:0xff6a00,rough:0.40,spec:0.40,grain:0.00002,grainScale:600,sheen:0.0,glow:1,texMode:4},
     gauge_pod:{tint:0x343942,bright:1.12, /* cockpitzoom5 housing */rough:0.46,spec:0.80,grain:0.00004,grainScale:600,sheen:0.02},
@@ -2634,17 +2634,17 @@ void main(){
     gauge_pillarFace:{tint:0xe8edf2,bright:1.20, /* cockpitzoom5 */ /* cockpitps59 */ /* cockpitps58 face readable */rough:0.38,spec:0.70,grain:0.00002,grainScale:600,sheen:0.0,texMode:4},
     gauge_pillarGlow:{tint:0xff6a00,rough:0.40,spec:0.40,grain:0.00002,grainScale:600,sheen:0.0,glow:1,texMode:4},
     audio_stock:{tint:0x454b55,bright:1.10, /* cockpitzoom5 */rough:0.60,spec:0.45,grain:0.00004,grainScale:600,sheen:0.02},
-    audio_1din:{tint:0x14161c,rough:0.38,spec:0.95,grain:0.00004,grainScale:600,sheen:0.02},
+    audio_1din:{tint:0x3d434d,bright:1.12, /* cockpitps65 surround reads */rough:0.38,spec:0.95,grain:0.00004,grainScale:600,sheen:0.02},
     audio_1dinFace:{tint:0x57a8c0,bright:1.15,rough:0.40,spec:0.40,grain:0.00002,grainScale:600,sheen:0.0,glow:0.9,texMode:4} /* cockpitzoom5 */ /* cockpitps59 radio screen */,
-    audio_2din:{tint:0x12141a,rough:0.34,spec:1.05,grain:0.00004,grainScale:600,sheen:0.02},
-    audio_2dinFace:{tint:0x57a8c0,bright:1.15,rough:0.40,spec:0.40,grain:0.00002,grainScale:600,sheen:0.0,glow:0.9,texMode:4} /* cockpitzoom5 */ /* cockpitps59 radio screen */,
+    audio_2din:{tint:0x3d434d,bright:1.12, /* cockpitps65 surround reads */rough:0.34,spec:1.05,grain:0.00004,grainScale:600,sheen:0.02},
+    audio_2dinFace:{tint:0x2e7d99,bright:1.10, /* cockpitps65 deeper screen */rough:0.40,spec:0.40,grain:0.00002,grainScale:600,sheen:0.0,glow:0.9,texMode:4} /* cockpitzoom5 */ /* cockpitps59 radio screen */,
     nos_stock:{tint:0x2a2c30,rough:0.60,spec:0.45,grain:0.00004,grainScale:600,sheen:0.02},
     nos_button:{tint:0x6e1a12,rough:0.36,spec:0.90,grain:0.00003,grainScale:600,sheen:0.04,glow:0.0,texMode:4} /* cockpitps58 */,
     orn_none:{tint:0x1b1c20,rough:0.60,spec:0.40,grain:0.00004,grainScale:600,sheen:0.02},
     orn_tree:{tint:0x1d7a3a,rough:0.82,spec:0.28,grain:0.00010,grainScale:560,sheen:0.08},
     shifter:{tint:0x2e3238,rough:0.60,spec:0.45,grain:0.00005,grainScale:560,sheen:0.06,texMode:3,repeat:3,bright:0.90} /* cockpitzoom2 dark boot */ /* cockpitps59 lever+boot */, /* cockpitps58 */
     shifterKnob:{tint:0x241d18,rough:0.55,spec:0.55,grain:0.00004,grainScale:600,sheen:0.05,texMode:4,bright:0.90} /* cockpitps59 dark round knob, no orange cube */,
-    mirror:{tint:0x14161a,rough:0.30,spec:1.10,grain:0.00003,grainScale:600,sheen:0.04},
+    mirror:{tint:0x2a2723,bright:1.05, /* cockpitps65 warm dark */rough:0.30,spec:1.10,grain:0.00003,grainScale:600,sheen:0.04},
   }; /* cockpitps56 interiorfix1 interiorfix2 interiorfix3 interiorfix4 interiorfix5 interiorfix6 interiorfix7 */
   const COCKPIT_REAR_GROUPS = new Set(['seatsRear', 'doorsRear', 'beltsRear', 'detailsRear']); /* cockpitgreen1: rearTrim stays on roadsters, closes the gap behind the seats */
   const cockpitMatCache = new Map();
@@ -5440,8 +5440,8 @@ import * as THREE from 'three';
   const PRESETS = {
     /* pos/target in cockpit-local units, fov deg */
     wheel:    { pos: [0.015, 0.095, 0.035], tgt: [0.060, -0.010, 0.360], fov: 52 } /* cockpitzoom5 mod photo oblique */ /* cockpitzoom3 fwd-high crop-proved */ /* cockpitzoom2 between seats, mod photo */,
-    gauges:   { pos: [0.060, 0.085, 0.090], tgt: [0.107, -0.002, 0.343], fov: 40 } /* cockpitzoom5 fwd of seatback */ /* cockpitzoom2 */,
-    audio:    { pos: [-0.040, 0.030, 0.140], tgt: [0.000, -0.055, 0.395], fov: 38 } /* cockpitzoom5 fwd of seatback */ /* cockpitzoom2 */,
+    gauges:   { pos: [0.060, 0.085, 0.090], tgt: [0.107, -0.012, 0.343], fov: 40 } /* cockpitps65 */ /* cockpitzoom5 fwd of seatback */ /* cockpitzoom2 */,
+    audio:    { pos: [-0.085, 0.045, 0.200], tgt: [-0.010, -0.060, 0.400], fov: 42 } /* cockpitps65 audio off knob axis */ /* cockpitzoom5 fwd of seatback */ /* cockpitzoom2 */,
     nos:      { pos: [0.000, 0.060, 0.100], tgt: [0.028, -0.098, 0.285], fov: 42 } /* cockpitzoom5 */,
     ornament: { pos: [-0.060, 0.045, 0.120], tgt: [0.000,  0.045, 0.430], fov: 48 },
     seats:    { pos: [-0.270, 0.110, 0.430], tgt: [0.030, -0.020, 0.080], fov: 56 },
