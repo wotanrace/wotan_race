@@ -201,6 +201,12 @@
 .bv-profile-skull-emoji{position:relative;z-index:0;display:inline-grid;width:15px;height:17px;flex:0 0 15px;place-items:center;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif;font-size:14px;line-height:1;filter:drop-shadow(0 0 2px currentColor)}
 .bv-profile-skull-emoji::before{position:absolute;z-index:-1;inset:3px 1px 2px;border-radius:50%;background:currentColor;content:"";filter:blur(5px);opacity:.7}
 .bv-profile-skull-count.is-silver .bv-profile-skull-emoji{color:#d9e2ef}
+.bv-profile-skull-row.is-below-doom{display:flex;align-items:center;justify-content:flex-end;gap:7px;margin:2px 0 8px;flex-wrap:wrap}
+.bv-profile-skull-row.is-below-doom .bv-profile-skull-count{box-sizing:border-box;display:inline-flex;width:auto;min-width:52px;height:30px;align-items:center;justify-content:center;gap:5px;padding:0 9px;white-space:nowrap;filter:none}
+.bv-profile-skull-count.is-bronze{color:#e09a52}
+.bv-profile-skull-count.is-bronze .bv-profile-skull-emoji{color:#cd7f32}
+.bv-profile-skull-count.is-doom{color:#39ff14;border-color:rgba(57,255,20,.45);background:rgba(57,255,20,.07)}
+.bv-profile-skull-count.is-doom .bv-profile-skull-emoji{color:#39ff14}
 .bv-profile-skull-count.is-gold .bv-profile-skull-emoji{color:#ffd34e}
 @media(max-width:640px){.bv-profile-identity>.bv-profile-reaction-buttons{flex:1 0 100%;align-items:flex-end;margin-left:0}}
 
@@ -463,13 +469,13 @@
 @media(max-width:640px){.bv-profile-identity .bv-profile-photo{width:70px;height:70px;flex-basis:70px;border-radius:12px}}
 
 /* DOOM Season (10k cycle -> 777 wins) compact inline bar + skull centered below upper reaction/skull buttons */
-.bv-profile-doom-slider-frame{--doom-prox:0;--doom-sk-right:69px;--doom-prob-glow:.3;position:relative;z-index:25;display:flex;align-items:center;overflow:visible;margin:10px 0 8px;padding:0;border:0;background:none;box-shadow:none}
+.bv-profile-doom-slider-frame{--doom-prox:0;--doom-sk-right:69px;--doom-prob-glow:.3;position:relative;z-index:25;display:flex;align-items:center;overflow:visible;margin:8px 0 6px;padding:0;border:0;background:none;box-shadow:none}
 .bv-doom-sf-dot{width:7px;height:7px;flex:0 0 7px;border-radius:50%;background:#39ff14;box-shadow:0 0 calc(5px + var(--doom-prox) * 10px) #39ff14;animation:bvDoomSkullPulse 1.6s ease-in-out infinite}
-.bv-doom-slider-track{position:relative;flex:1 1 auto;width:100%;height:32px;border-radius:999px;border:1px solid rgba(57,255,20,calc(.24 + var(--doom-prox) * .54));background:linear-gradient(90deg,#161920 0%,#111714 66%,#08170c 100%);box-shadow:inset 0 2px 7px rgba(0,0,0,.88),0 0 calc(6px + var(--doom-prox) * 16px) rgba(57,255,20,calc(.08 + var(--doom-prox) * .26));overflow:visible}
+.bv-doom-slider-track{position:relative;flex:1 1 auto;width:100%;height:24px;border-radius:999px;border:1px solid rgba(57,255,20,calc(.24 + var(--doom-prox) * .54));background:linear-gradient(90deg,#161920 0%,#111714 66%,#08170c 100%);box-shadow:inset 0 2px 7px rgba(0,0,0,.88),0 0 calc(6px + var(--doom-prox) * 16px) rgba(57,255,20,calc(.08 + var(--doom-prox) * .26));overflow:visible}
 .bv-doom-slider-fill-clip{position:absolute;inset:0;border-radius:999px;overflow:hidden;z-index:1;pointer-events:none}
 .bv-doom-slider-fill{position:relative;height:100%;border-radius:999px 0 0 999px;background:linear-gradient(90deg,#4b5563 0%,#3d6348 35%,#16a34a 72%,#39ff14 100%);box-shadow:0 0 calc(6px + var(--doom-prox) * 18px) rgba(57,255,20,calc(.25 + var(--doom-prox) * .6));overflow:hidden;transition:width .35s ease}
 .bv-doom-slider-mist{position:absolute;inset:0;background:linear-gradient(90deg,transparent 0%,rgba(190,255,195,.34) 55%,rgba(255,255,255,.45) 100%);mix-blend-mode:normal;animation:bvDoomSmokeDrift 2.2s linear infinite;opacity:calc(.25 + var(--doom-prox) * .65)}
-.bv-doom-slider-thumb{position:absolute;top:50%;width:14px;height:26px;transform:translate(-50%,-50%);border-radius:999px;border:1.5px solid rgba(215,255,208,.92);background:radial-gradient(circle at 50% 45%,#e9ffe4 0%,#39ff14 58%,#14532d 100%);box-shadow:0 0 calc(8px + var(--doom-prox) * 20px) #39ff14,0 0 calc(4px + var(--doom-prox) * 10px) rgba(57,255,20,.9);z-index:4;opacity:.9;pointer-events:none}
+.bv-doom-slider-thumb{position:absolute;top:50%;width:12px;height:20px;transform:translate(-50%,-50%);border-radius:999px;border:1.5px solid rgba(215,255,208,.92);background:radial-gradient(circle at 50% 45%,#e9ffe4 0%,#39ff14 58%,#14532d 100%);box-shadow:0 0 calc(8px + var(--doom-prox) * 20px) #39ff14,0 0 calc(4px + var(--doom-prox) * 10px) rgba(57,255,20,.9);z-index:4;opacity:.9;pointer-events:none}
 .bv-doom-slider-particles{position:absolute;inset:-14px 16px -4px 0;pointer-events:none;overflow:visible;z-index:3}
 .bv-doom-sp{position:absolute;left:var(--px);bottom:14px;width:var(--ps);height:var(--ps);border-radius:50%;background:radial-gradient(circle,#caffbe 0%,#39ff14 55%,rgba(22,163,74,0) 100%);box-shadow:0 0 6px #39ff14,0 0 12px rgba(22,163,74,.85);opacity:0;animation:bvDoomSparkRise var(--pd) ease-in infinite;animation-delay:var(--dl)}
 .bv-doom-sp.is-hot{background:radial-gradient(circle,#ffffff 0%,#5cff3a 50%,#15803d 100%);box-shadow:0 0 9px #5cff3a,0 0 16px rgba(57,255,20,.95)}
@@ -479,7 +485,7 @@
 .bv-doom-inbar-right{display:inline-flex;align-items:baseline;gap:4px;min-width:0}
 .bv-doom-inbar-right>strong:first-child{color:#ffffff;font:900 11.5px Orbitron,sans-serif;letter-spacing:.04em;font-variant-numeric:tabular-nums;text-shadow:0 1px 2px #000,0 0 7px rgba(0,0,0,.98)}
 .bv-doom-inbar-right>span{color:#cffad6;font:800 9px Orbitron,sans-serif;letter-spacing:.04em;text-shadow:0 1px 2px #000,0 0 7px rgba(0,0,0,.98)}
-.bv-doom-inbar-prob{margin-left:7px;font:900 16px/1 Orbitron,sans-serif;letter-spacing:.03em;font-variant-numeric:tabular-nums;color:#8dff7b;text-shadow:0 1px 2px #000,0 0 8px rgba(0,0,0,.98),0 0 12px rgba(57,255,20,calc(.25 + var(--doom-prob-glow,.3) * .55))}
+.bv-doom-inbar-prob{margin-left:7px;font:900 14px/1 Orbitron,sans-serif;letter-spacing:.03em;font-variant-numeric:tabular-nums;color:#8dff7b;text-shadow:0 1px 2px #000,0 0 8px rgba(0,0,0,.98),0 0 12px rgba(57,255,20,calc(.25 + var(--doom-prob-glow,.3) * .55))}
 .bv-doom-inbar-prob.is-prob-high{color:#b6ff9c;text-shadow:0 1px 2px #000,0 0 9px rgba(0,0,0,.98),0 0 14px rgba(57,255,20,.9)}
 .bv-doom-inbar-prob.is-prob-mid{color:#6dff5c}
 .bv-doom-inbar-prob.is-prob-low{color:#b4d2b9}
@@ -502,7 +508,7 @@
 .bv-doom-eye-smoke.is-right .bv-doom-smoke-plume.p1{animation-delay:-.35s}
 .bv-doom-eye-smoke.is-right .bv-doom-smoke-plume.p2{animation-delay:-1.07s}
 .bv-doom-eye-smoke.is-right .bv-doom-smoke-plume.p3{animation-delay:-1.79s}
-.bv-doom-slider-skull{--sk-sz:64px;position:absolute;z-index:30;top:-28px;right:calc(var(--doom-sk-right,69px) - var(--sk-sz) * .5);margin:0;background:none}
+.bv-doom-slider-skull{--sk-sz:52px;position:absolute;z-index:30;top:-22px;right:calc(var(--doom-sk-right,69px) - var(--sk-sz) * .5);margin:0;background:none}
 .bv-doom-vault-hero.has-skull-crest{grid-template-columns:238px minmax(0,1fr) 138px}
 .bv-doom-vault-crest{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:8px 6px;border:1px solid rgba(57,255,20,.26);border-radius:10px;background:radial-gradient(circle at 50% 45%,rgba(22,163,74,.2),rgba(2,7,3,.92) 74%);overflow:visible}
 .bv-doom-vault-crest span{color:#8dff7b;font:900 8.5px Orbitron,sans-serif;letter-spacing:.14em;text-shadow:0 0 8px rgba(57,255,20,.55)}
@@ -513,7 +519,7 @@
 @keyframes bvDoomEyeSmokeL{0%{transform:translate3d(0,calc(var(--sk-sz) * .03),0) scale(.38,.32) rotate(0deg);opacity:0}18%{transform:translate3d(calc(var(--sk-sz) * -.04),calc(var(--sk-sz) * -.13),0) scale(.78,.88) skewX(6deg);opacity:calc(.62 + var(--doom-prox,0) * .35)}55%{transform:translate3d(calc(var(--sk-sz) * -.13),calc(var(--sk-sz) * -.35),0) scale(1.14,1.34) skewX(-8deg);opacity:calc(.44 + var(--doom-prox,0) * .38)}100%{transform:translate3d(calc(var(--sk-sz) * -.21),calc(var(--sk-sz) * -.6),0) scale(1.45,1.65) skewX(9deg);opacity:0}}
 @keyframes bvDoomEyeSmokeR{0%{transform:translate3d(0,calc(var(--sk-sz) * .03),0) scale(.38,.32) rotate(0deg);opacity:0}18%{transform:translate3d(calc(var(--sk-sz) * .04),calc(var(--sk-sz) * -.13),0) scale(.78,.88) skewX(-6deg);opacity:calc(.62 + var(--doom-prox,0) * .35)}55%{transform:translate3d(calc(var(--sk-sz) * .13),calc(var(--sk-sz) * -.35),0) scale(1.14,1.34) skewX(8deg);opacity:calc(.44 + var(--doom-prox,0) * .38)}100%{transform:translate3d(calc(var(--sk-sz) * .21),calc(var(--sk-sz) * -.6),0) scale(1.45,1.65) skewX(-9deg);opacity:0}}
 @media(max-width:980px){.bv-doom-vault-hero.has-skull-crest{grid-template-columns:238px minmax(0,1fr)}.bv-doom-vault-crest{display:none}}
-@media(max-width:640px){.bv-doom-slider-track{height:27px}.bv-doom-inbar-content{padding:0 calc(var(--doom-sk-right,69px) + 27px) 0 9px;gap:5px}.bv-doom-inbar-left strong{font-size:8px;letter-spacing:.05em}.bv-doom-inbar-right>strong:first-child{font-size:10px}.bv-doom-inbar-right>span{font-size:8px}.bv-doom-inbar-prob{font-size:13.5px;margin-left:5px}.bv-doom-slider-skull{--sk-sz:52px;top:-23px}}
+@media(max-width:640px){.bv-doom-slider-track{height:22px}.bv-doom-inbar-content{padding:0 calc(var(--doom-sk-right,69px) + 27px) 0 9px;gap:5px}.bv-doom-inbar-left strong{font-size:8px;letter-spacing:.05em}.bv-doom-inbar-right>strong:first-child{font-size:10px}.bv-doom-inbar-right>span{font-size:8px}.bv-doom-inbar-prob{font-size:13.5px;margin-left:5px}.bv-doom-slider-skull{--sk-sz:44px;top:-19px}}
 
 /* Credentials row: STATUS (Driver License) left + ACHIEVEMENTS deck right */
 .bv-profile-credentials-row{display:grid;grid-template-columns:156px minmax(0,1fr);gap:10px;margin:10px 0 8px;align-items:stretch}
@@ -1522,7 +1528,7 @@ button.bv-featured-car-slot:hover .bv-featured-car-plus{color:#ff4b53}
    in the right column. The banner is never stretched full-width. */
 .bv-profile-persistent-banner:empty{display:none}
 .bv-profile-persistent-banner .bv-profile-identity{width:100%;box-sizing:border-box}
-.bv-profile-persistent-banner .bv-profile-doom-slider-frame{margin:10px 0 8px}
+.bv-profile-persistent-banner .bv-profile-doom-slider-frame{margin:8px 0 6px}
 .bv-profile-persistent-banner .bv-excom-banner{margin:10px 0 8px}
 .bv-profile-tab-columns{align-items:start}
 .bv-profile-tab-columns>.bv-profile-banner-column{position:sticky;top:0;height:auto;min-width:0}
@@ -2253,3 +2259,31 @@ a.bv-featured-car-slot.is-target:hover,button.bv-featured-car-slot.is-target:hov
 .bv-ach-card.is-tier-carbon .bv-ach-pill{border-color:#fff;background:rgba(0,0,0,.78);color:#fff}
 .bv-ach-card.is-carbon-5[class*="is-tier-"] .bv-ach-pill{background:#fff;color:#111;border-color:#fff}
 .bv-ach-card.is-money[class*="is-tier-"] .bv-ach-rarity{position:relative;z-index:4}
+
+/* TARGET5 empty radar: NEXT TARGET / IN ANALYSIS, no target marked yet */
+.bv-featured-car-slot.is-empty-target{border-color:rgba(57,255,20,.35)}
+.bv-target-radar.is-empty-target{box-shadow:inset 0 0 0 1px rgba(57,255,20,.55),inset 0 0 24px rgba(57,255,20,.22),0 0 14px rgba(57,255,20,.14)}
+.bv-target-owner.is-empty-target{border-color:rgba(57,255,20,.4)}
+.bv-target-nick.is-in-analysis{color:#8b93a5}
+.bv-target-empty-hint{font:800 8px Orbitron,sans-serif;letter-spacing:.18em;color:#39ff14;text-shadow:0 0 8px rgba(57,255,20,.5)}
+
+/* TAGTOP1 (owner 2027-01-01 03:10): rarity tag is the TOPMOST element
+   of the card header, exclusively the rarity; nothing above it.
+   Title/kicker below it as plain text, never in a tag/pill: the
+   badgeLabel pill and the 3D-back chips lose pill chrome (text only).
+   DOM order swapped in buildAchCardMarkup / ny26FaceMarkup /
+   buildAchCardBackMarkup / catalog cardHtml + detail meta. */
+.bv-ach-card.is-ny26 .bv-ach-rarity{margin-top:0}
+.bv-ach-card .bv-ach-pill,.bv-ach-card.is-money[class*="is-tier-"] .bv-ach-pill,.bv-ach-card.is-tier-carbon .bv-ach-pill,.bv-ach-card.is-carbon-5[class*="is-tier-"] .bv-ach-pill,.bv-ach-card.is-damned-soul .bv-ach-pill{padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+.bv-ach3d-back-rarity{display:flex;justify-content:center}
+.bv-ach3d-back-rarity .bv-ach-rarity-chip{padding:5px 12px;border:1px solid var(--ach-accent,#60a5fa);border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font:900 10px Orbitron,sans-serif;letter-spacing:.14em}
+.bv-ach3d-back-rarity .bv-ach-rarity-chip.is-common{border-color:#9aa3ad;color:#c7ced6}
+.bv-ach3d-back-rarity .bv-ach-rarity-chip.is-uncommon{border-color:#22c55e;color:#4ade80}
+.bv-ach3d-back-rarity .bv-ach-rarity-chip.is-rare{border-color:#3b82f6;color:#60a5fa}
+.bv-ach3d-back-rarity .bv-ach-rarity-chip.is-carbon{border-color:#fff;color:#fff;background:repeating-linear-gradient(45deg,#17171c 0 3px,#0a0a0c 3px 6px)}
+.bv-ach3d-back-rarity .bv-ach-rarity-chip.is-epic{border-color:#e879f9;color:#f0abfc}
+.bv-ach3d-back-rarity .bv-ach-rarity-chip.is-valhalla{border-color:#d4af37;color:#ffd34d}
+.bv-ach3d-back-rarity .bv-ach-rarity-chip.is-infernal{border-color:#ff2b3d;color:#fff;background:linear-gradient(90deg,#000,#5c0a0a 55%,#000)}
+.bv-ach3d-back-rarity .bv-ach-rarity-chip.is-unique{border-color:#111;background:#fff;color:#111}
+.bv-ach3d-back-chips span,.bv-ach3d-back.is-damned-soul .bv-ach3d-back-chips span{padding:0;border:0;border-radius:0;background:none}
+.achc-meta-text{align-self:center;color:#9fb0c3;font:800 10px Orbitron,sans-serif;letter-spacing:.12em;text-transform:uppercase}

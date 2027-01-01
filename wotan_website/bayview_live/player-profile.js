@@ -1225,10 +1225,6 @@
      getSoulCollectorState; the localStorage seed is only instant paint
      and a partial/empty payload never erases a known target. */
   let soulTargets = [];
-  try {
-    const seedTargets = JSON.parse(localStorage.getItem('bv-soul-targets-v1') || 'null');
-    if (Array.isArray(seedTargets)) soulTargets = seedTargets;
-  } catch (_) {}
   function normalizeSoulTargets(list) {
     const out = [];
     (Array.isArray(list) ? list : []).forEach(t => {
@@ -1257,7 +1253,6 @@
         !(Array.isArray(state.harvests) && state.harvests.length)) return false;
     const changed = JSON.stringify(next) !== JSON.stringify(soulTargets);
     soulTargets = next;
-    try { localStorage.setItem('bv-soul-targets-v1', JSON.stringify(next)); } catch (_) {}
     return changed;
   }
   function targetsForCollector(name) {
@@ -1287,8 +1282,32 @@
     const wins = t.targetWins > 0
       ? `<span class="bv-target-wins">${t.targetWins.toLocaleString('en-US')} WINS</span>` : '';
     return `<span class="bv-target-radar" aria-hidden="true"><span class="bv-target-sweep"></span><span class="bv-target-blip"></span></span>`
-      + `<span class="bv-target-label">TARGET</span>`
+      + `<span class="bv-target-label">NEXT TARGET</span>`
       + `<span class="bv-target-owner">${flag}<strong class="bv-target-nick">${esc(t.target)}</strong>${wins}</span>`;
+  }
+  /* TARGET5 restore (owner reproval 2027-01-01 03:06): achblack2 grafted a
+     pre-target3 JS and killed the radar; doomskull2 only reached bayview_live.
+     The collector's side slots are ALWAYS the animated NEXT TARGET radar,
+     marked or empty IN ANALYSIS, backend or not. Featured cars never occupy
+     a collector's side slot again. */
+  function isTargetCollector(name, profile) {
+    const key = String(name || '').trim().toLowerCase();
+    if (!key) return false;
+    try {
+      if (collectorSoulState(name)) return true;
+      if (isSoulInfernal(name)) return true;
+    } catch (_) {}
+    if (doomData && doomData.players && Object.prototype.hasOwnProperty.call(doomData.players, key)) return true;
+    if (doomData && doomData.infernals && Object.prototype.hasOwnProperty.call(doomData.infernals, key)) return true;
+    if (profile && (profile.doom === true || profile.infernal === true)) return true;
+    if (social && (social.doom === true || social.infernal === true)) return true;
+    return targetsForCollector(name).some(Boolean);
+  }
+  function emptyTargetRadarHtml(canMark) {
+    return `<span class="bv-target-radar is-empty-target" aria-hidden="true"><span class="bv-target-sweep"></span></span>`
+      + `<span class="bv-target-label">NEXT TARGET</span>`
+      + `<span class="bv-target-owner is-empty-target"><strong class="bv-target-nick is-in-analysis">IN ANALYSIS</strong></span>`
+      + (canMark ? `<span class="bv-target-empty-hint">CLICK TO MARK NEXT TARGET</span>` : '');
   }
   /* Chip on the marked player's profile: TARGETED BY {collector}. */
   function renderTargetChipHtml(name) {
@@ -1347,11 +1366,19 @@
   /* Main path: owner clicks a side slot in their own profile. */
   async function openTargetManager(slot) {
     const sideLabel = slot === 0 ? 'LEFT' : 'RIGHT';
-    const modal = targetModalShell('TARGET // ' + sideLabel + ' SLOT',
+    const modal = targetModalShell('NEXT TARGET // ' + sideLabel + ' SLOT',
       `<p class="bv-target-note" role="status">Checking your worthiness…</p>`
       + `<div class="bv-target-manager-actions"><button type="button" class="bv-target-btn is-ghost" data-target-featured>FEATURED CARS</button></div>`);
     modal.querySelector('[data-target-featured]').addEventListener('click', () => { modal.remove(); openFeaturedPicker('cars'); });
     const body = modal.querySelector('.bv-profile-data-body');
+    /* Only the collector in their own profile marks here. A logged-in
+       visitor clicking someone else's radar is not worthy of that slot,
+       answered locally so it holds even while the backend is undeployed. */
+    const selfKey = friendSelfKey();
+    if (selfKey && currentName && selfKey !== String(currentName).trim().toLowerCase()) {
+      body.querySelector('.bv-target-note').outerHTML = notWorthyHtml(null);
+      return;
+    }
     const hs = await targetApi({ action: 'targetHandshake', slot });
     if (!document.body.contains(modal)) return;
     if (!hs || !hs.ok) {
@@ -2087,8 +2114,8 @@
     return `<article class="bv-ach-card is-ny26${winner ? ' is-winner' : ''} is-tier-${achievementRarityOf(b).toLowerCase()}${seasonalClass(b)}" title="${esc(b.title + (b.subtitle ? ' \u2014 ' + b.subtitle : ''))}">
       ${deco}
       <div class="bv-ny26-inner">
-        <div class="bv-ny26-kicker">WOTAN RACE <b>//</b> ACHIEVEMENT</div>
         ${rarityChipHtml(b)}
+        <div class="bv-ny26-kicker">WOTAN RACE <b>//</b> ACHIEVEMENT</div>
         <div class="bv-ny26-emblem">${emblem}</div>
         <div class="bv-ny26-year">2026</div>
         <div class="bv-ny26-title">${esc(b.title)}</div>
@@ -2134,8 +2161,8 @@
       <div class="bv-ach-inner">
         ${bgHtml}
         ${watermark}
-        <div class="bv-ach-title">${esc(b.title)}</div>
         ${rarityChipHtml(b)}
+        <div class="bv-ach-title">${esc(b.title)}</div>
         <div class="bv-ach-emblem">${emblem}${b.id === 'damned-soul' ? damnedCageParticlesHtml() : ''}</div>
         <div class="bv-ach-name">${esc(b.displayName || fallbackName)}</div>
         ${pillHtml}
@@ -2163,13 +2190,13 @@
     }
     const chips = [];
     const rarityTier = isSeasonalUnique(b) ? 'UNIQUE' : achievementRarityOf(b);
-    chips.push(`<span class="bv-ach-rarity-chip is-${rarityTier.toLowerCase()}">${rarityTier}</span>`);
     if (b.id !== 'trickster' && b.id !== 'damned-soul') chips.push('<span>EARNED</span>');
     if (isDamned && b.damnedCycle) chips.push(`<span>CYCLE #${esc(b.damnedCycle)}</span>`);
     if (b.badgeLabel) chips.push(`<span>${esc(b.badgeLabel)}</span>`);
     if (b.metricValue || b.metricLabel) chips.push(`<span>${esc(b.metricValue || b.metricLabel)}</span>`);
     const cssVars = `--ach-bg:${esc(b.color)};--ach-accent:${esc(b.accent)};--ach-frame:${esc(b.frameColor)};`;
     return `<div class="bv-ach3d-back is-${esc(b.style)} is-tier-${achievementRarityOf(b).toLowerCase()}${seasonalClass(b)}" style="${cssVars}">
+      <div class="bv-ach3d-back-rarity"><span class="bv-ach-rarity-chip is-${rarityTier.toLowerCase()}">${rarityTier}</span></div>
       <span class="bv-ach3d-back-mark" aria-hidden="true">${achievementIconSvg(b.icon)}</span>
       <div class="bv-ach3d-back-kicker">WOTAN RACE // ACHIEVEMENT</div>
       <div class="bv-ach3d-back-title">${esc(b.title)}</div>
@@ -2484,24 +2511,44 @@
   function renderFeaturedCars(name, profile, carSummary) {
     const chosen = (social && Array.isArray(social.featuredCars)) ? social.featuredCars.slice(0, 3) : [];
     const showcase = (social && Array.isArray(social.carShowcase)) ? social.carShowcase : [];
-    const isOwner = Boolean(social && social.isOwner);
+    const selfKeyForCars = friendSelfKey();
+    const nameKeyForCars = window.WotanNickAlias ? window.WotanNickAlias.canonicalKey(name) : String(name || '').trim().toLowerCase();
+    const isOwner = Boolean(social && social.isOwner) && Boolean(authState() && authState().sessionToken) && (!selfKeyForCars || selfKeyForCars === nameKeyForCars);
     const collected = collectedCarsFor(name).slice(0, 3);
     const collectedLabels = new Set(collected.map(c => c.carLabel.toLowerCase()));
     const featured = chosen.map((car, i) => ({ car: String(car || '').trim(), key: showcase[i] || '' }))
       .filter(f => f.car && !collectedLabels.has(f.car.toLowerCase()));
-    /* TARGET side slots (slot 0 = left, 1 = right) win over featured;
-       featured stays as fallback and keeps its side (consumed below
-       even when a target covers it, so the other side never shifts). */
+    /* TARGET5: a DOOM/INFERNAL collector's side slots (0 = left,
+       1 = right) are ALWAYS the animated NEXT TARGET radar - marked
+       target or empty IN ANALYSIS, with or without backend. Featured
+       never occupies them. Non-collectors keep the featured fallback. */
     const targetSlots = targetsForCollector(name);
-    const filled = Math.min(3, collected.length +
-      [0, 1].filter(slot => targetSlots[slot] || featured[slot]).length +
-      Math.max(0, featured.length - 2));
+    const isCollector = isTargetCollector(name, profile) || collected.length > 0;
+    const filled = isCollector
+      ? Math.min(3, (collected.length ? 1 : (featured.length ? 1 : 0)) +
+          [0, 1].filter(slot => targetSlots[slot]).length)
+      : Math.min(3, collected.length +
+          [0, 1].filter(slot => targetSlots[slot] || featured[slot]).length +
+          Math.max(0, featured.length - 2));
     /* Centered section: 1st harvest -> center slot, 2nd -> left, 3rd ->
        right, so the first collected car never leaves the middle. */
     const collectedBySlot = [null, null, null];
     [1, 0, 2].forEach((slot, i) => { if (collected[i]) collectedBySlot[slot] = collected[i]; });
     let featuredIdx = 0;
     const slots = [0, 1, 2].map(i => {
+      if (isCollector && i !== 1) {
+        const slotNo = i === 0 ? 0 : 1;
+        const rec = targetSlots[slotNo];
+        const inner = rec ? targetRadarHtml(rec) : emptyTargetRadarHtml(isOwner);
+        const cls = `bv-featured-car-slot is-filled is-target${rec ? '' : ' is-empty-target'}`;
+        if (isOwner) {
+          return `<button type="button" class="${cls}" data-target-manage="${slotNo}" title="${rec ? 'Change next target' : 'Mark a next target'}">${inner}</button>`;
+        }
+        if (friendSelfKey()) {
+          return `<button type="button" class="${cls}" data-target-manage="${slotNo}" title="Next target slot">${inner}</button>`;
+        }
+        return `<div class="${cls}" title="Next target slot">${inner}</div>`;
+      }
       const got = collectedBySlot[i];
       if (got) {
         const flag = got.countryCode
@@ -2529,7 +2576,7 @@
       if (targetRec) {
         const inner = targetRadarHtml(targetRec);
         if (isOwner) {
-          return `<button type="button" class="bv-featured-car-slot is-filled is-target" data-target-manage="${i === 0 ? 0 : 1}" title="Change target">${inner}</button>`;
+          return `<button type="button" class="bv-featured-car-slot is-filled is-target" data-target-manage="${i === 0 ? 0 : 1}" title="Change next target">${inner}</button>`;
         }
         return `<a class="bv-featured-car-slot is-filled is-target" href="${esc(damnedCollectorHref(targetRec.target))}" title="Target: ${esc(targetRec.target)}. Open profile">${inner}</a>`;
       }
@@ -2539,9 +2586,15 @@
       const inner = car
         ? `${src || key ? `<img class="bv-featured-car-img"${src ? ` src="${esc(src)}"` : ' style="display:none"'}${key ? ` data-featured-car-key="${esc(key)}"` : ''} alt="${esc(car)}">` : ''}<span class="bv-featured-car-name">${esc(car)}</span>`
         : `<span class="bv-featured-car-plus" aria-hidden="true">+</span><span class="bv-featured-car-empty">${isOwner ? 'SELECT CAR' : 'EMPTY SLOT'}</span>`;
-      return isOwner
-        ? `<button type="button" class="bv-featured-car-slot${car ? ' is-filled' : ' is-empty'}" data-target-manage="${i === 0 ? 0 : 1}" title="Mark a target">${inner}</button>`
-        : `<div class="bv-featured-car-slot${car ? ' is-filled' : ' is-empty'}">${inner}</div>`;
+      if (!isOwner) {
+        return `<div class="bv-featured-car-slot${car ? ' is-filled' : ' is-empty'}">${inner}</div>`;
+      }
+      /* Center slot is never a TARGET slot: owner click keeps the
+         featured-cars picker. Only the side slots open the manager. */
+      if (i === 1) {
+        return `<button type="button" class="bv-featured-car-slot${car ? ' is-filled' : ' is-empty'}" data-featured-cars title="Choose your 3 collected cars">${inner}</button>`;
+      }
+      return `<button type="button" class="bv-featured-car-slot${car ? ' is-filled' : ' is-empty'}" data-target-manage="${i === 0 ? 0 : 1}" title="Mark a next target">${inner}</button>`;
     }).join('');
     return `<section class="bv-featured-cars"><header class="bv-featured-cars-head"><h3>COLLECTED CARS</h3><span>${filled}/3</span></header><div class="bv-featured-cars-row">${slots}</div></section>`;
   }
@@ -4149,6 +4202,7 @@
     const headerInfernal = Boolean(!exDrv && !isTrickster && headerLic.infernal && !headerLic.valhalla && !headerDoom);
     return `<div class="bv-profile-content-columns"><section class="bv-profile-left-column"><div class="bv-profile-identity${flagCode ? ' has-flag-bg' : ''}">${flagBg}${profilePhoto}<div class="bv-profile-identity-main"><div class="bv-profile-title-line"><h2${exDrv ? ' class="bv-excom-name"' : (isTrickster ? ' class="bv-trickster-name"' : '')}>${esc(name)}${exDrv ? ' <span class="bv-excom-chip-inline">EXCOMMUNICADO</span>' : (isTrickster ? ' <span class="bv-trickster-chip-inline">TRICKSTER</span>' : (damnedHarvestFor(name) ? ' <span class="bv-damned-chip-inline">DAMNED SOUL</span>' : ''))}${headerDoom ? ' <span class="bv-doom-chip-inline">DOOM</span>' : (headerInfernal ? ' <span class="bv-infernal-chip-inline">INFERNAL</span>' : '')}</h2>${window.WotanBadges ? window.WotanBadges.htmlFor(name, { verified: (window.WotanExcommGuard && window.WotanExcommGuard.isExcommunicado(name)) ? false : (liveVerifiedSet ? liveVerifiedSet.has(String(name).trim().toLowerCase()) : undefined) }) : ''}<i class="bv-profile-status-dot" aria-hidden="true"></i>${(()=>{const _imm=Boolean(headerLic.valhalla||headerLic.infernal);if(!exDrv&&!isTrickster&&headerLic.collectedCollector)return collectedStatusHtml(name);return `<span class="bv-mortal-chip ${_imm?'is-immortal':'is-mortal'}${headerInfernal?' is-infernal-immortal':''}">${_imm?'IMMORTAL':'MORTAL'}</span>`;})()}<strong class="bv-profile-top-wins${exDrv ? ' is-excommunicado' : ''}">${(isTrickster ? 0 : shownWins).toLocaleString()} ${exDrv ? 'HISTORICAL WINS' : 'WINS'}</strong><strong class="bv-profile-rank${exDrv ? ' is-excommunicado' : ''}">${esc(rankBadgeText)}</strong>${exDrv ? `<strong class="bv-profile-best is-excommunicado" title="Last time this driver played — no last wins or times are shown">LAST PLAYED ${esc(exDrv.stats && exDrv.stats.last ? new Date(Number(exDrv.stats.last)).toLocaleDateString('en-GB') + ' ' + new Date(Number(exDrv.stats.last)).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '—')}</strong>` : (isTrickster ? `<strong class="bv-profile-best is-trickster" title="All wins reset to 0">ALL WINS RESET TO 0</strong>` : `<strong class="bv-profile-best" title="Personal Best">BEST ${esc(bestTime)}</strong><strong class="bv-profile-avg" title="Avg. Race Time / Active Day">AVG ${esc(avgDay)}</strong>`)}${renderFriendActionHtml(name)}${renderTargetChipHtml(name)}${renderTargetActionHtml(name)}</div><div class="bv-profile-car-line"><p><button type="button" class="bv-profile-car-link bv-profile-identity-country" data-profile-country="${esc(profile.nationality || social && social.nationality || '')}" ${profile.nationality || social && social.nationality ? '' : 'disabled'}>${esc(profile.nationality || social && social.nationality || 'Nationality not set')}</button><span>//</span> <button type="button" class="bv-profile-car-link" data-profile-car="${esc(activeHeaderCar)}" ${activeHeaderCar ? '' : 'disabled'}>${esc(carLabel)}</button></p>${reportControl}</div></div>${renderReactionInline(name)}</div>
       ${exDrv ? `<section class="bv-excom-banner" role="note"><strong>💀 EXCOMMUNICADO</strong><span>Banned under Continental Rules. Wins stay redistributed to legitimate drivers — no competitive position, no last wins and no times are shown for this driver.</span></section>` : (isTrickster ? `<section class="bv-excom-banner is-trickster" role="note"><strong>⚠ TRICKSTER</strong><span>Yellow card. Big fault. All wins reset to 0. Badges off. License: ATTENTION. One chance: join the Wotan Race Discord, accept the rules, say you will not do it again. Do it again = excommunicado forever.</span></section>` : renderDoomSeasonSliderFrame(name, profile, ranking, totalWins))}
+      ${renderSkullCountersRow(name, profile, ranking, totalWins)}
       <div class="bv-profile-credentials-row">${renderStatusLicenseCard(name, profile)}${renderAchievementsSection(name, totalWins)}</div>
       ${social && social.reflection ? `<section class="bv-profile-reflection"><span>PERSONAL REFLECTION</span><p>${esc(social.reflection)}</p></section>` : ''}
       ${renderFeaturedCars(name, profile, carSummary)}
@@ -5669,8 +5723,18 @@
   function renderCommentsLoading() {
     return `<div class="bv-profile-comment-loading" role="status" aria-live="polite"><i></i><span>Loading mural messages…</span><i></i></div>`;
   }
+  function renderSkullCountersRow(name, profile, ranking, totalWins) {
+    const doomWins = resolveDoomSeasonInfo(name, profile, ranking, totalWins).seasonWins;
+    const count = (cls, title, value) => `<span class="bv-profile-skull-count ${cls}" title="${title}"><span class="bv-profile-skull-emoji" aria-hidden="true">💀</span><b>${Number(value || 0).toLocaleString()}</b></span>`;
+    return `<div class="bv-profile-skull-row is-below-doom" aria-label="Earned skulls and DOOM wins">`
+      + count('is-silver', 'Silver skulls earned for racing with an ex-communicado player', profileRecords && profileRecords.silverSkulls)
+      + count('is-gold', 'Gold skulls earned for future wins against an ex-communicado player', profileRecords && profileRecords.goldSkulls)
+      + count('is-bronze', 'Bronze skulls: retroactive anti-cheat award', profileRecords && profileRecords.bronzeSkulls)
+      + count('is-doom', 'DOOM season wins', doomWins)
+      + `</div>`;
+  }
   function renderReactionInline(name) {
-    return `<div class="bv-profile-reaction-buttons" aria-label="Likes, dislikes, and earned skulls"><div class="bv-profile-vote-row"><button type="button" data-profile-reaction="like" aria-label="Like profile" class="is-like ${social && social.userReaction==='like'?'active':''}"><svg class="bv-vote-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg><b>${Number(social && social.likes || 0)}</b></button><button type="button" data-profile-reaction="dislike" aria-label="Dislike profile" class="is-dislike ${social && social.userReaction==='dislike'?'active':''}"><svg class="bv-vote-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-6-6 6 6 6-6"/></svg><b>${Number(social && social.dislikes || 0)}</b></button></div><div class="bv-profile-skull-row"><span class="bv-profile-skull-count is-silver" title="Silver skulls earned for racing with an ex-communicado player"><span class="bv-profile-skull-emoji" aria-hidden="true">💀</span><b>${Number(profileRecords && profileRecords.silverSkulls || 0)}</b></span><span class="bv-profile-skull-count is-gold" title="Gold skulls earned for future wins against an ex-communicado player"><span class="bv-profile-skull-emoji" aria-hidden="true">💀</span><b>${Number(profileRecords && profileRecords.goldSkulls || 0)}</b></span></div></div>`;
+    return `<div class="bv-profile-reaction-buttons" aria-label="Likes and dislikes"><div class="bv-profile-vote-row"><button type="button" data-profile-reaction="like" aria-label="Like profile" class="is-like ${social && social.userReaction==='like'?'active':''}"><svg class="bv-vote-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg><b>${Number(social && social.likes || 0)}</b></button><button type="button" data-profile-reaction="dislike" aria-label="Dislike profile" class="is-dislike ${social && social.userReaction==='dislike'?'active':''}"><svg class="bv-vote-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14m-6-6 6 6 6-6"/></svg><b>${Number(social && social.dislikes || 0)}</b></button></div></div>`;
   }
   function skullIcon(type, label) {
     return `<svg class="bv-skull-icon is-${type}" viewBox="0 0 24 24" role="img" aria-label="${esc(label)}"><path d="M12 2.5a8 8 0 0 0-5 14.25V20a1.5 1.5 0 0 0 1.5 1.5h7A1.5 1.5 0 0 0 17 20v-3.25A8 8 0 0 0 12 2.5Zm-2.6 7.2a1.55 1.55 0 1 1 0 3.1 1.55 1.55 0 0 1 0-3.1Zm5.2 0a1.55 1.55 0 1 1 0 3.1 1.55 1.55 0 0 1 0-3.1ZM10 15.2h4v2h-4zM9.5 19h5v1h-5z"/></svg>`;

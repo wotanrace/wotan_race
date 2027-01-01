@@ -331,8 +331,8 @@
     return `<article class="bv-ach-card is-ny26${winner ? ' is-winner' : ''} is-tier-${achievementRarityOf(b).toLowerCase()}${seasonalClass(b)}" title="${esc(b.title + (b.subtitle ? ' \u2014 ' + b.subtitle : ''))}">
       ${deco}
       <div class="bv-ny26-inner">
-        <div class="bv-ny26-kicker">WOTAN RACE <b>//</b> ACHIEVEMENT</div>
         ${rarityChipHtml(b)}
+        <div class="bv-ny26-kicker">WOTAN RACE <b>//</b> ACHIEVEMENT</div>
         <div class="bv-ny26-emblem">${emblem}</div>
         <div class="bv-ny26-year">2026</div>
         <div class="bv-ny26-title">${esc(b.title)}</div>
@@ -359,8 +359,8 @@
       <span class="bv-ach-slot" aria-hidden="true"></span>
       <div class="bv-ach-inner">
         ${bgHtml}${wmHtml}
-        <div class="bv-ach-title">${esc(def.title || 'ACHIEVEMENT')}</div>
         ${rarityChipHtml(def)}
+        <div class="bv-ach-title">${esc(def.title || 'ACHIEVEMENT')}</div>
         <div class="bv-ach-emblem">${emHtml}</div>
         <div class="bv-ach-name">RACER</div>
         ${def.badgeLabel ? `<div class="bv-ach-pill">${esc(def.badgeLabel)}</div>` : ''}
@@ -518,8 +518,8 @@
       <div class="achc-meta">
         <div class="achc-badges">
           <span class="achc-tag achc-rarity is-${tier.toLowerCase()}">${tier}</span>
-          <span class="achc-tag ${isMs ? 'is-milestone' : 'is-event'}">${isMs ? 'WIN MILESTONE' : 'EVENT HONOR'}</span>
-          <span class="achc-tag">${esc(def.badgeLabel || def.id.toUpperCase())}</span>
+          <span class="achc-meta-text">${isMs ? 'WIN MILESTONE' : 'EVENT HONOR'}</span>
+          <span class="achc-meta-text">${esc(def.badgeLabel || def.id.toUpperCase())}</span>
         </div>
         <h2>${esc(def.title)}</h2>
         <p>${desc}</p>

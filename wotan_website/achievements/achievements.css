@@ -533,3 +533,24 @@ body.ach-codex-page {
 .achc-row.is-carbon{--tier:#ffffff}
 .achc-tag.achc-rarity.is-carbon{border-color:#fff;color:#fff}
 .achc-tile:has(.is-tier-carbon){border:2px solid rgba(255,255,255,.75);background:#070708;box-shadow:0 0 12px rgba(255,255,255,.30)}
+
+/* TAGTOP1 (owner 2027-01-01 03:10): rarity tag is the TOPMOST element
+   of the card header, exclusively the rarity; nothing above it.
+   Title/kicker below it as plain text, never in a tag/pill: the
+   badgeLabel pill and the 3D-back chips lose pill chrome (text only).
+   DOM order swapped in buildAchCardMarkup / ny26FaceMarkup /
+   buildAchCardBackMarkup / catalog cardHtml + detail meta. */
+.bv-ach-card.is-ny26 .bv-ach-rarity{margin-top:0}
+.bv-ach-card .bv-ach-pill,.bv-ach-card.is-money[class*="is-tier-"] .bv-ach-pill,.bv-ach-card.is-tier-carbon .bv-ach-pill,.bv-ach-card.is-carbon-5[class*="is-tier-"] .bv-ach-pill,.bv-ach-card.is-damned-soul .bv-ach-pill{padding:0;border:0;border-radius:0;background:none;box-shadow:none}
+.bv-ach3d-back-rarity{display:flex;justify-content:center}
+.bv-ach3d-back-rarity .bv-ach-rarity-chip{padding:5px 12px;border:1px solid var(--ach-accent,#60a5fa);border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font:900 10px Orbitron,sans-serif;letter-spacing:.14em}
+.bv-ach3d-back-rarity .bv-ach-rarity-chip.is-common{border-color:#9aa3ad;color:#c7ced6}
+.bv-ach3d-back-rarity .bv-ach-rarity-chip.is-uncommon{border-color:#22c55e;color:#4ade80}
+.bv-ach3d-back-rarity .bv-ach-rarity-chip.is-rare{border-color:#3b82f6;color:#60a5fa}
+.bv-ach3d-back-rarity .bv-ach-rarity-chip.is-carbon{border-color:#fff;color:#fff;background:repeating-linear-gradient(45deg,#17171c 0 3px,#0a0a0c 3px 6px)}
+.bv-ach3d-back-rarity .bv-ach-rarity-chip.is-epic{border-color:#e879f9;color:#f0abfc}
+.bv-ach3d-back-rarity .bv-ach-rarity-chip.is-valhalla{border-color:#d4af37;color:#ffd34d}
+.bv-ach3d-back-rarity .bv-ach-rarity-chip.is-infernal{border-color:#ff2b3d;color:#fff;background:linear-gradient(90deg,#000,#5c0a0a 55%,#000)}
+.bv-ach3d-back-rarity .bv-ach-rarity-chip.is-unique{border-color:#111;background:#fff;color:#111}
+.bv-ach3d-back-chips span,.bv-ach3d-back.is-damned-soul .bv-ach3d-back-chips span{padding:0;border:0;border-radius:0;background:none}
+.achc-meta-text{align-self:center;color:#9fb0c3;font:800 10px Orbitron,sans-serif;letter-spacing:.12em;text-transform:uppercase}
