@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T04:42:42.206557+00:00",
+  "updatedAt": "2027-01-01T04:53:04.555270+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -15450,6 +15450,42 @@
         },
         "zaikeban": {
           "nickname": "zaikeban"
+        },
+        "bolotovisck": {
+          "nickname": "Bolotovisck"
+        },
+        "chrisstassy": {
+          "nickname": "Chrisstassy"
+        },
+        "chriz7583": {
+          "nickname": "Chriz7583"
+        },
+        "clairehollyday": {
+          "nickname": "Clairehollyday"
+        },
+        "crazydog16": {
+          "nickname": "Crazydog16"
+        },
+        "gonzalo_25": {
+          "nickname": "Gonzalo_25"
+        },
+        "hamzadon": {
+          "nickname": "HamzaDon"
+        },
+        "hansi42": {
+          "nickname": "Hansi42"
+        },
+        "king_boo_tea": {
+          "nickname": "King_Boo_Tea"
+        },
+        "nsf_og5212": {
+          "nickname": "NSF_OG5212"
+        },
+        "plopstuff": {
+          "nickname": "plopstuff"
+        },
+        "tomba_5": {
+          "nickname": "Tomba_5"
         }
       }
     },
@@ -15522,7 +15558,7 @@
         },
         "alireigns": {
           "nickname": "AliReigns",
-          "dynastyStreakLevel": 1
+          "dynastyStreakLevel": 2
         },
         "guribo": {
           "nickname": "Guribo",
@@ -15538,7 +15574,7 @@
         },
         "driffer": {
           "nickname": "DRIFFER",
-          "dynastyStreakLevel": 1
+          "dynastyStreakLevel": 3
         },
         "zelidor": {
           "nickname": "Zelidor",
