@@ -4340,6 +4340,18 @@ const PLATE_TYPES = [
     band: null, flag: flagAE, flagPos: 'header-left', sample: '12345', header: 'DUBAI', accent: '#c8102e' },
   { id: 'ca-ontario', name: 'Canada · Ontario', aspect: 305 / 152, bg: '#f4f6f8', fg: '#1b3a6b',
     band: null, flag: flagCA, flagPos: 'header-left', sample: 'ABCD-123', header: 'ONTARIO', footer: 'YOURS TO DISCOVER' },
+  { id: 'nfs-bayview', name: 'NFSU2 · Bayview', aspect: 305 / 152, bg: '#f4f6f8', fg: '#14181f',
+    band: null, flag: null, flagPos: 'header-left', sample: 'WOTAN', header: 'BAYVIEW', accent: '#1b3a6b' },
+  { id: 'nfs-blackout', name: 'NFSU2 · Blackout', aspect: 305 / 152, bg: '#0a0a0c', fg: '#f4f6f8',
+    band: null, flag: null, flagPos: 'header-left', sample: 'WOTAN', header: '' },
+  { id: 'nfs-euro', name: 'NFSU2 · Euro', aspect: 520 / 110, bg: '#f5f6f7', fg: '#101216',
+    band: null, flag: null, flagPos: 'eu-band', euLetter: 'EU', sample: 'WOTAN', header: '' },
+  { id: 'nfs-jdm', name: 'NFSU2 · JDM', aspect: 330 / 165, bg: '#f6f7f5', fg: '#0a6b34',
+    band: null, flag: null, flagPos: 'header-left', sample: 'WOTAN', header: 'JDM' },
+  { id: 'nfs-gold', name: 'NFSU2 · Gold', aspect: 305 / 152, bg: '#d4af37', fg: '#14181f',
+    band: null, flag: null, flagPos: 'header-left', sample: 'WOTAN', header: '' },
+  { id: 'nfs-custom', name: 'NFSU2 · Custom', aspect: 305 / 152, bg: '#101216', fg: '#f4f6f8',
+    band: null, flag: null, flagPos: 'header-left', sample: 'WOTAN', header: '' },
 ];
 
 function plateTypeById(id) {
@@ -4352,7 +4364,10 @@ function drawPlateFace(type, opts, createCanvas) {
   const W = 1024, H = Math.round(W / type.aspect);
   const canvas = createCanvas(W, H);
   const g = canvas.getContext('2d');
-  const bg = (opts.side === 'rear' && type.bgRear) ? type.bgRear : type.bg;
+  let bg = (opts.side === 'rear' && type.bgRear) ? type.bgRear : type.bg;
+  let fgOverride = null;
+  if (type.id === 'nfs-custom') { try { const ex = JSON.parse(localStorage.getItem('wotanExtraV1') || '{}');
+    if (ex.plateBg) bg = ex.plateBg; if (ex.plateFg) fgOverride = ex.plateFg; } catch (e) {} }
   /* aluminium base with soft vertical sheen */
   const grad = g.createLinearGradient(0, 0, 0, H);
   grad.addColorStop(0, shade(bg, 14)); grad.addColorStop(0.5, bg); grad.addColorStop(1, shade(bg, -16));
@@ -4394,7 +4409,7 @@ function drawPlateFace(type, opts, createCanvas) {
     textX0 = bw + W * 0.02;
   }
   if (type.header) {
-    g.fillStyle = type.accent || type.fg;
+    g.fillStyle = type.accent || (fgOverride || type.fg);
     g.font = type.headerScript
       ? `italic 700 ${headerH * 0.95}px Georgia, serif`
       : `700 ${headerH * 0.72}px Arial, sans-serif`;
@@ -4408,7 +4423,7 @@ function drawPlateFace(type, opts, createCanvas) {
     textY0 = headerH + H * 0.02;
   }
   if (type.footer) {
-    g.fillStyle = type.fg; g.font = `700 ${H * 0.085}px Arial, sans-serif`;
+    g.fillStyle = (fgOverride || type.fg); g.font = `700 ${H * 0.085}px Arial, sans-serif`;
     g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(type.footer, W / 2, H * 0.93);
     textY1 = H * 0.86;
@@ -4427,7 +4442,7 @@ function drawPlateFace(type, opts, createCanvas) {
   const tx = (textX0 + textX1) / 2, ty = (textY0 + textY1) / 2 + size * 0.03;
   g.fillStyle = 'rgba(255,255,255,0.55)'; g.fillText(label, tx, ty + size * 0.022);
   g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillText(label, tx, ty - size * 0.018);
-  g.fillStyle = type.fg; g.fillText(label, tx, ty);
+  g.fillStyle = (fgOverride || type.fg); g.fillText(label, tx, ty);
 
   /* raised border */
   const bw2 = Math.max(5, H * 0.035);
@@ -5626,7 +5641,225 @@ import * as THREE from 'three';
   syncBtn();
 })();
 </script>
-<script type="module" src="core.v20261231roguard2.min.js?v=20261231plateslocal1glassgrad1exhaustmetal4glasstab2glassalpha1cockpit1glassangle2glassangle3dr89cockpit1doompull2portalguard2customguard1roguard2loadingguard1loadgate1flicker3flicker4climateisolate1cockpityfix1cockpitlightfix1cockpitparts1cockpitgreen1doompull4interiorfix1interiorfix2interiorfix3interiorfix4interiorfix5cockpitzoom1"></script>
+<script type="module">/* extra1: nfsu2.xyz Extra customization (settings.ini custom_extra) -
+   cabin neon CABIN_NEON_STYLE00..03 (GLOBALB), custom purge colour,
+   racing door numbers, Chrome finish (USER_RIMS_CHROME), Spinner Shine,
+   paintable stock rims. All default OFF; existing effects untouched.
+   Loaded BEFORE core; same importmap 'three' instance. */
+import * as THREE from 'three';
+const KEY = 'wotanExtraV1';
+let cfg = { cabinStyle: -1, cabinColor: '#39ff14', purgeColor: '', doorNumber: '',
+            chrome: false, spinnerShine: false, rimPaint: '', plateBg: '#101216', plateFg: '#f4f6f8' };
+try { Object.assign(cfg, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
+function save() { try { localStorage.setItem(KEY, JSON.stringify(cfg)); } catch (e) {} }
+
+const scenes = new Set();
+const prevAdd = THREE.Object3D.prototype.add;
+if (typeof prevAdd === 'function') {
+  THREE.Object3D.prototype.add = function (...objects) {
+    const r = prevAdd.apply(this, objects);
+    try {
+      if (this.isScene) scenes.add(this);
+      for (const o of objects) if (o && o.isScene) scenes.add(o);
+    } catch (e) {}
+    return r;
+  };
+}
+
+const rimOrig = new WeakMap();
+let cabinLight = null, cabinStrip = null, doorPlanes = [];
+function carBBox(scene) {
+  let box = null;
+  scene.traverse(o => {
+    if (o.isMesh && o.name === 'body_paint' && o.geometry) {
+      o.geometry.computeBoundingBox();
+      const b = o.geometry.boundingBox.clone().applyMatrix4(o.matrixWorld);
+      box = box ? box.union(b) : b;
+    }
+  });
+  return box;
+}
+function applyScene(scene) {
+  /* rim finish: chrome / spinner shine / paintable stock */
+  scene.traverse(o => {
+    if (!o.isMesh || !o.material) return;
+    const nm = (o.name || '').toLowerCase();
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    for (const m of mats) {
+      const mn = (m.name || '').toLowerCase();
+      if (!/rim|spinner|wheel/.test(nm) && !/rim|spinner/.test(mn)) continue;
+      if (!rimOrig.has(m)) rimOrig.set(m, {
+        color: m.color ? m.color.getHex() : null,
+        metalness: m.metalness, roughness: m.roughness,
+        envMapIntensity: m.envMapIntensity });
+      const orig = rimOrig.get(m);
+      if (cfg.chrome) {
+        if (m.color) m.color.setHex(0xffffff);
+        if ('metalness' in m) m.metalness = 1.0;
+        if ('roughness' in m) m.roughness = 0.05;
+        m.envMapIntensity = 2.2;
+      } else if (cfg.rimPaint) {
+        if (m.color) m.color.set(cfg.rimPaint);
+        if ('metalness' in m) m.metalness = orig.metalness;
+        if ('roughness' in m) m.roughness = orig.roughness;
+        m.envMapIntensity = orig.envMapIntensity;
+      } else {
+        if (m.color && orig.color != null) m.color.setHex(orig.color);
+        if ('metalness' in m) m.metalness = orig.metalness;
+        if ('roughness' in m) m.roughness = orig.roughness;
+        m.envMapIntensity = orig.envMapIntensity;
+      }
+      if (cfg.spinnerShine && /spinner/.test(nm + mn)) {
+        m.envMapIntensity = 3.0;
+        if ('roughness' in m) m.roughness = Math.min(m.roughness ?? 0.3, 0.08);
+      }
+      m.needsUpdate = true;
+    }
+    /* purge colour: only purge/nos particle systems, never rain */
+    if (cfg.purgeColor && o.isPoints && /purge|nos|nitro/i.test(o.name || '')) {
+      const pm = Array.isArray(o.material) ? o.material : [o.material];
+      for (const m of pm) if (m.color) m.color.set(cfg.purgeColor);
+    }
+  });
+  const box = carBBox(scene);
+  if (!box) return;
+  const c = box.getCenter(new THREE.Vector3());
+  const size = box.getSize(new THREE.Vector3());
+  /* cabin neon */
+  if (cfg.cabinStyle >= 0) {
+    if (!cabinLight) {
+      cabinLight = new THREE.PointLight(0x39ff14, 0, 3.2, 1.6);
+      cabinLight.name = 'wotanCabinNeon';
+      scene.add(cabinLight);
+      const g = new THREE.BoxGeometry(1.1, 0.02, 0.05);
+      const mm = new THREE.MeshBasicMaterial({ color: 0x39ff14 });
+      cabinStrip = new THREE.Mesh(g, mm);
+      cabinStrip.name = 'wotanCabinNeonStrip';
+      scene.add(cabinStrip);
+    }
+    cabinLight.position.set(c.x, box.min.y + size.y * 0.62, c.z - size.z * 0.08);
+    cabinStrip.position.set(c.x, box.min.y + size.y * 0.58, c.z - size.z * 0.16);
+    cabinLight.visible = cabinStrip.visible = true;
+  } else if (cabinLight) {
+    cabinLight.visible = cabinStrip.visible = false;
+  }
+  /* racing door numbers */
+  const want = String(cfg.doorNumber || '').trim().slice(0, 3);
+  if (want) {
+    if (!doorPlanes.length) {
+      for (const sgn of [1, -1]) {
+        const cv = document.createElement('canvas'); cv.width = cv.height = 256;
+        const tex = new THREE.CanvasTexture(cv);
+        const pl = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.52, 0.52),
+          new THREE.MeshBasicMaterial({ map: tex, transparent: true, depthWrite: false }));
+        pl.name = 'wotanDoorNumber';
+        pl.userData = { sgn, cv, tex, drawn: '' };
+        scene.add(pl); doorPlanes.push(pl);
+      }
+    }
+    for (const pl of doorPlanes) {
+      const { sgn, cv, tex } = pl.userData;
+      if (pl.userData.drawn !== want) {
+        const g = cv.getContext('2d');
+        g.clearRect(0, 0, 256, 256);
+        g.fillStyle = 'rgba(245,245,245,0.95)';
+        g.beginPath(); g.arc(128, 128, 118, 0, Math.PI * 2); g.fill();
+        g.lineWidth = 10; g.strokeStyle = '#111318'; g.stroke();
+        g.fillStyle = '#111318'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        g.font = '800 130px Arial, sans-serif';
+        g.fillText(want, 128, 134);
+        tex.needsUpdate = true; pl.userData.drawn = want;
+      }
+      pl.position.set(c.x + sgn * (size.x / 2 + 0.012),
+                      box.min.y + size.y * 0.52, c.z + size.z * 0.02);
+      pl.rotation.y = sgn > 0 ? Math.PI / 2 : -Math.PI / 2;
+      pl.visible = true;
+    }
+  } else {
+    for (const pl of doorPlanes) pl.visible = false;
+  }
+}
+function applyAll() { for (const s of scenes) { try { applyScene(s); } catch (e) {} } }
+setInterval(applyAll, 900);
+(function tick(now) {
+  requestAnimationFrame(tick);
+  if (!cabinLight || cfg.cabinStyle < 0 || document.hidden) return;
+  const t = (now || 0) / 1000;
+  const col = new THREE.Color(cfg.cabinColor || '#39ff14');
+  let k = 1;
+  if (cfg.cabinStyle === 1) k = 0.45 + 0.55 * (0.5 + 0.5 * Math.sin(t * 3.2));       /* pulse */
+  else if (cfg.cabinStyle === 2) col.offsetHSL((t * 0.08) % 1, 0, 0);                /* chase hue */
+  else if (cfg.cabinStyle === 3) k = (Math.sin(t * 9) > 0.2) ? 1 : 0.12;             /* strobe */
+  cabinLight.color.copy(col); cabinLight.intensity = 2.4 * k;
+  if (cabinStrip) cabinStrip.material.color.copy(col).multiplyScalar(0.35 + 0.65 * k);
+})(0);
+
+/* ---------- EXTRA tab in the direct right-rail bar ---------- */
+function row(label, control) {
+  return `<label style="display:flex;align-items:center;justify-content:space-between;gap:8px;font:600 11px Arial">${label}${control}</label>`;
+}
+function renderExtraPanel(body) {
+  const sel = (id, opts, val) =>
+    `<select id="${id}" style="background:#0b0f14;color:#e8f2ff;border:1px solid #2b3a4a;border-radius:6px;padding:5px">` +
+    opts.map(([v, l]) => `<option value="${v}"${String(v) === String(val) ? ' selected' : ''}>${l}</option>`).join('') + '</select>';
+  const color = (id, val) => `<input type="color" id="${id}" value="${val || '#39ff14'}" style="width:44px;height:26px;background:none;border:none;padding:0">`;
+  const check = (id, val) => `<input type="checkbox" id="${id}"${val ? ' checked' : ''}>`;
+  body.innerHTML = `<div id="grExtraPanel" style="display:grid;gap:9px;padding:4px 2px">
+    <div style="font:700 12px Arial;letter-spacing:.08em">EXTRA CUSTOMIZATION</div>
+    <div style="font:400 10px Arial;opacity:.65">nfsu2.xyz custom_extra · default off</div>
+    ${row('CABIN NEON', sel('grExCabin', [[-1,'OFF'],[0,'STYLE00'],[1,'STYLE01 PULSE'],[2,'STYLE02 CHASE'],[3,'STYLE03 STROBE']], cfg.cabinStyle))}
+    ${row('CABIN COLOUR', color('grExCabinColor', cfg.cabinColor))}
+    ${row('PURGE COLOUR', color('grExPurgeColor', cfg.purgeColor || '#39ff14'))}
+    ${row('DOOR NUMBER', `<input id="grExDoor" maxlength="3" value="${(cfg.doorNumber || '').replace(/"/g, '&quot;')}" placeholder="OFF" style="width:64px;background:#0b0f14;color:#e8f2ff;border:1px solid #2b3a4a;border-radius:6px;padding:5px;text-align:center;font:700 13px Arial">`)}
+    ${row('CHROME FINISH', check('grExChrome', cfg.chrome))}
+    ${row('SPINNER SHINE', check('grExShine', cfg.spinnerShine))}
+    ${row('PAINTABLE STOCK RIMS', color('grExRimPaint', cfg.rimPaint || '#888888'))}
+    ${row('PLATE CUSTOM BG', color('grExPlateBg', cfg.plateBg))}
+    ${row('PLATE CUSTOM TEXT', color('grExPlateFg', cfg.plateFg))}
+    <button type="button" id="grExReset" class="gr-mini-btn">RESET EXTRA</button>
+  </div>`;
+  const on = (id, ev, fn) => { const el = body.querySelector('#' + id); if (el) el.addEventListener(ev, () => fn(el)); };
+  on('grExCabin', 'change', el => { cfg.cabinStyle = Number(el.value); save(); applyAll(); });
+  on('grExCabinColor', 'input', el => { cfg.cabinColor = el.value; save(); });
+  on('grExPurgeColor', 'input', el => { cfg.purgeColor = el.value; save(); applyAll(); });
+  on('grExDoor', 'input', el => { cfg.doorNumber = el.value.trim(); save(); applyAll(); });
+  on('grExChrome', 'change', el => { cfg.chrome = el.checked; save(); applyAll(); });
+  on('grExShine', 'change', el => { cfg.spinnerShine = el.checked; save(); applyAll(); });
+  on('grExRimPaint', 'input', el => { cfg.rimPaint = el.value; cfg.chrome = false; save(); applyAll(); });
+  on('grExPlateBg', 'input', el => { cfg.plateBg = el.value; save(); });
+  on('grExPlateFg', 'input', el => { cfg.plateFg = el.value; save(); });
+  on('grExReset', 'click', () => {
+    cfg = { cabinStyle: -1, cabinColor: '#39ff14', purgeColor: '', doorNumber: '',
+            chrome: false, spinnerShine: false, rimPaint: '', plateBg: '#101216', plateFg: '#f4f6f8' };
+    save(); applyAll(); renderExtraPanel(body);
+  });
+}
+function buildExtraTab() {
+  const tabs = document.getElementById('grDirectTabs');
+  const body = document.getElementById('grDirectTabBody');
+  if (!tabs || !body || document.getElementById('grExtraTabBtn')) return;
+  const btn = document.createElement('button');
+  btn.type = 'button'; btn.className = 'gr-tab-btn'; btn.id = 'grExtraTabBtn';
+  btn.textContent = 'EXTRA';
+  btn.addEventListener('click', () => {
+    tabs.querySelectorAll('.gr-tab-btn').forEach(b => b.classList.toggle('is-active', b === btn));
+    body.hidden = false;
+    renderExtraPanel(body);
+  });
+  tabs.appendChild(btn);
+  tabs.style.gridTemplateColumns = '1fr 1fr 1fr';
+  new MutationObserver(() => {
+    if (btn.classList.contains('is-active') && !body.querySelector('#grExtraPanel'))
+      renderExtraPanel(body);
+  }).observe(body, { childList: true });
+}
+if (document.readyState === 'loading')
+  document.addEventListener('DOMContentLoaded', () => setTimeout(buildExtraTab, 600));
+else setTimeout(buildExtraTab, 600);
+window.__wotanExtra = { cfg: () => ({ ...cfg }), apply: applyAll, scenes: () => scenes.size };
+</script>
+<script type="module" src="core.v20261231roguard2.min.js?v=20261231plateslocal1glassgrad1exhaustmetal4glasstab2glassalpha1cockpit1glassangle2glassangle3dr89cockpit1doompull2portalguard2customguard1roguard2loadingguard1loadgate1flicker3flicker4climateisolate1cockpityfix1cockpitlightfix1cockpitparts1cockpitgreen1doompull4interiorfix1interiorfix2interiorfix3interiorfix4interiorfix5cockpitzoom1extra1"></script>
 
 <!-- tachhud1: literal TACH_FILL_CUSTOM_00..16 HUD faces from GLOBAL_HUD_CUSTOMTEXTURES_ALL.BIN (nfsu2mod.xyz OPFS). Needle is minimal CSS (no needle texture exists in the package). -->
 <style>
@@ -5687,4 +5920,4 @@ import * as THREE from 'three';
   requestAnimationFrame(tick);
 })();
 </script>
-<script src="extra-cars.v20270101extra1.js" defer></script></body></html>
+</body></html>
