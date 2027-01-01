@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T14:58:46.455114+00:00",
+  "updatedAt": "2027-01-01T15:09:55.212797+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -17742,6 +17742,57 @@
         },
         "yassine_gaming": {
           "nickname": "YASSINE_GAMING"
+        },
+        "agraban": {
+          "nickname": "Agraban"
+        },
+        "aslan1997": {
+          "nickname": "Aslan1997"
+        },
+        "biawak27": {
+          "nickname": "Biawak27"
+        },
+        "dinam1k": {
+          "nickname": "DiNaM1k"
+        },
+        "falcultra07": {
+          "nickname": "Falcultra07"
+        },
+        "hunkprod2k": {
+          "nickname": "HUNKPROD2K"
+        },
+        "kaptanpanaka": {
+          "nickname": "KaptanPanaka"
+        },
+        "laadkalus": {
+          "nickname": "LaadKalus"
+        },
+        "michael78": {
+          "nickname": "Michael78"
+        },
+        "miss_vivian": {
+          "nickname": "Miss_ViviaN"
+        },
+        "realevil": {
+          "nickname": "RealEvil"
+        },
+        "serega_sys": {
+          "nickname": "serega_sys"
+        },
+        "si_kancil": {
+          "nickname": "Si_KanciL"
+        },
+        "stavor": {
+          "nickname": "STAVOR"
+        },
+        "sungo": {
+          "nickname": "sungo"
+        },
+        "vladislav2171": {
+          "nickname": "Vladislav2171"
+        },
+        "zorka": {
+          "nickname": "Zorka"
         }
       }
     },
