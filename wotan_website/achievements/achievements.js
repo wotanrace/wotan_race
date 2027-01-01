@@ -323,7 +323,7 @@
      half of the 264x372 open card, so scale(2) in bv-ach3d matches it. */
   function ny26FaceMarkup(b, fallbackName) {
     const winner = String(b.id || '').toLowerCase() === 'final_winner_2026';
-    const emblem = `<img class="bv-ny26-png" src="https://wotan-ach-assets.samuraioliveira22.workers.dev/achievements/${winner ? 'final_winner_2026' : 'last_ride_2026'}.v20270101achpng3.png" alt="${esc(b.title)}">`;
+    const emblem = `<img class="bv-ny26-png" src="https://wotan-ach-assets.samuraioliveira22.workers.dev/achievements/${winner ? 'final_winner_2026.v20270101achpng3.png' : 'last_ride_2026.v20270101achpng4.png'}" alt="${esc(b.title)}">`;
     const deco = winner ? '<span class="bv-ny26-rays" aria-hidden="true"></span>'
       : '<span class="bv-ny26-road" aria-hidden="true"></span><span class="bv-ny26-checker" aria-hidden="true"></span>';
     const sub = winner ? 'THE LAST CHECKERED FLAG OF THE YEAR<br>31 . 12 . 2026'
@@ -432,7 +432,7 @@
 
   function ny26ArtMarkup(b) {
     const winner = String(b.id || '').toLowerCase() === 'final_winner_2026';
-    const emblem = `<img class="bv-ny26-png" src="https://wotan-ach-assets.samuraioliveira22.workers.dev/achievements/${winner ? 'final_winner_2026' : 'last_ride_2026'}.v20270101achpng3.png" alt="${esc(b.title)}">`;
+    const emblem = `<img class="bv-ny26-png" src="https://wotan-ach-assets.samuraioliveira22.workers.dev/achievements/${winner ? 'final_winner_2026.v20270101achpng3.png' : 'last_ride_2026.v20270101achpng4.png'}" alt="${esc(b.title)}">`;
     const deco = winner ? '<span class="bv-ny26-rays" aria-hidden="true"></span>'
       : '<span class="bv-ny26-road" aria-hidden="true"></span><span class="bv-ny26-checker" aria-hidden="true"></span>';
     const sub = winner ? 'THE LAST CHECKERED FLAG OF THE YEAR<br>31 . 12 . 2026'
