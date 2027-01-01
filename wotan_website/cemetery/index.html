@@ -338,7 +338,7 @@
           excommunicado: Boolean(window.WotanExcommGuard && window.WotanExcommGuard.isExcommunicado(name)) };
       }).filter(function (r) { return r.name; });
       var eligible = Boolean(me.eligible || me.canCollect);
-      state.worthy = Boolean(!harvest && (me.canCollect || (eligible && st.eventOpen !== false)) && !me.isInfernal && !me.isValhalla);
+      state.worthy = Boolean(!harvest && st.eventOpen === true && (me.canCollect || eligible) /* altar777guard1 fail-closed */ && !me.isInfernal && !me.isValhalla);
       state.canCollect = state.worthy && !fx.settled;
       state.statusOpen = state.worthy;
       var missing = me.winsToTrigger != null ? Math.max(0, Number(me.winsToTrigger) || 0) : Math.max(0, 777 - (Number(me.doomSeasonWins) || 0));

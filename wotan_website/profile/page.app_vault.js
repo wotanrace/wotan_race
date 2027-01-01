@@ -2798,7 +2798,7 @@
         if (opts && opts.excommunicated) return { enter: true, worthy: false, message: 'YOU ARE NOT WORTHY. EXCOMMUNICATED DRIVERS CAN NEVER SACRIFICE. ONLY THE DOOM MAY SACRIFICE.' };
         if (harvest) return { enter: true, worthy: false, message: 'YOU ARE NOT WORTHY. THE SOUL WAS ALREADY COLLECTED THIS CYCLE. THE ALTAR REOPENS AT RACE ' + soulFmt(cycleEndRace + 1) + '.' };
         if (me.isInfernal || me.isValhalla) return { enter: true, worthy: false, message: 'YOU ARE NOT WORTHY. YOU ARE IMMORTAL (' + (me.isValhalla ? 'VALHALLA' : 'INFERNAL') + '). ONLY THE DOOM MAY SACRIFICE.' };
-        if (me.canCollect || (me.eligible && state.eventOpen !== false)) return { enter: true, worthy: true, message: 'YOU ARE THE DOOM. CHOOSE YOUR VICTIM.' };
+        if ((me.canCollect || me.eligible) && state.eventOpen === true && !harvest) /* altar777guard1: fail-closed, partial payload never worthy */ return { enter: true, worthy: true, message: 'YOU ARE THE DOOM. CHOOSE YOUR VICTIM.' };
         if (me.eligible) return { enter: true, worthy: false, message: 'YOU ARE NOT WORTHY. THE EVENT IS CLOSED. ONLY THE DOOM MAY SACRIFICE.' };
         const missing = me.winsToTrigger != null
           ? Math.max(0, soulNum(me.winsToTrigger, 0))
