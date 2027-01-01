@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T15:09:55.212797+00:00",
+  "updatedAt": "2027-01-01T15:20:16.379347+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -17793,6 +17793,33 @@
         },
         "zorka": {
           "nickname": "Zorka"
+        },
+        "dankiller": {
+          "nickname": "DanKiller"
+        },
+        "dejvepv": {
+          "nickname": "DejvEPV"
+        },
+        "gece": {
+          "nickname": "gece"
+        },
+        "luxaeterna": {
+          "nickname": "LuxAeterna"
+        },
+        "makjevkatr": {
+          "nickname": "makjevkaTR"
+        },
+        "omer5848": {
+          "nickname": "omer5848"
+        },
+        "qclean": {
+          "nickname": "qclean"
+        },
+        "shon666": {
+          "nickname": "shon666"
+        },
+        "tam4667": {
+          "nickname": "Tam4667"
         }
       }
     },
