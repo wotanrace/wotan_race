@@ -3115,6 +3115,83 @@ function cockpitPruneGeometry(group, geo) {
   window.__wotanInterior = { cats: INTERIOR_CATS, config: () => interiorConfigFor(interiorCurrentKey || ''),
     set: setInteriorPart, key: () => interiorCurrentKey };
 
+
+  /* cockpitps78: literal FRS Mods Cockpit interiors from nfsu2.xyz
+     (MODPACKS_COCKPIT_<car>.BIN/.DAT extracted 2027-01-01, OPFS diff).
+     Cars without a literal interior keep the previous cabin. */
+  const COCKPIT_LITERAL = {
+    SKYLINE: '../assets/cockpit-skyline.v20270101ps78.glb.b64.txt',
+    TIBURON: '../assets/cockpit-tiburon.v20270101ps78.glb.b64.txt',
+    IMPREZAWRX: '../assets/cockpit-imprezawrx.v20270101ps78.glb.b64.txt',
+    TT: '../assets/cockpit-tt.v20270101ps78.glb.b64.txt',
+    '350Z': '../assets/cockpit-350z.v20270101ps78.glb.b64.txt'
+  };
+  const cockpitLiteralCache = {};
+  async function cockpitLiteralLoad(key) {
+    if (cockpitLiteralCache[key]) return cockpitLiteralCache[key];
+    const [{ GLTFLoader }] = await Promise.all([
+      import('three/addons/loaders/GLTFLoader.js')]);
+    const res = await fetch(new URL(COCKPIT_LITERAL[key], document.baseURI).href);
+    if (!res.ok) throw new Error('literal cockpit fetch ' + res.status);
+    const b64 = (await res.text()).trim();
+    const bin = atob(b64);
+    const buf = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+    const gltf = await new GLTFLoader().parseAsync(buf.buffer, '');
+    cockpitLiteralCache[key] = gltf.scene;
+    return gltf.scene;
+  }
+  function cockpitLiteralApply(entry) {
+    const rawKey = String((entry.opts && entry.opts.carId) || '').toUpperCase().replace(/_TUNED$/, '');
+    const hostKey = String((entry.opts && entry.opts.hostName) || '').toUpperCase();
+    const key = COCKPIT_LITERAL[rawKey] ? rawKey
+      : (Object.keys(COCKPIT_LITERAL).find(k => hostKey.startsWith(k + '_') || hostKey === k) || '');
+    if (!COCKPIT_LITERAL[key] || entry.literalDone) return false;
+    entry.literalDone = true;
+    cockpitLiteralLoad(key).then((scene) => {
+      const inner = scene.clone(true);
+      inner.name = 'wotanCockpitLiteral';
+      let draws = 0, tris = 0;
+      inner.traverse((o) => {
+        if (!o.isMesh) return;
+        o.frustumCulled = false;
+        const mats = Array.isArray(o.material) ? o.material : [o.material];
+        for (const m of mats) {
+          if (!m) continue;
+          m.side = THREE.DoubleSide;
+          if (m.map && !m.emissiveMap) {
+            m.emissiveMap = m.map;
+            m.emissive = new THREE.Color(0x555555);
+          }
+        }
+        draws += mats.length;
+        tris += Math.round((o.geometry.index ? o.geometry.index.count
+          : o.geometry.attributes.position.count) / 3);
+      });
+      const bb = entry.bb || { mn: [-1.03, 0.27, -1.23], mx: [1.17, 1.63, 2.31] };
+      const W = bb.mx[0] - bb.mn[0], L = bb.mx[2] - bb.mn[2];
+      const s = Math.min(W / 1.92, L / 3.12);
+      inner.scale.setScalar(s);
+      inner.position.set((bb.mn[0] + bb.mx[0]) / 2,
+        bb.mn[1] - 0.19 * s,
+        (bb.mn[2] + bb.mx[2]) / 2 - 0.35 * s);
+      entry.group.add(inner);
+      if (entry.fallback) {
+        entry.group.remove(entry.fallback);
+        entry.fallback = null;
+      }
+      entry.group.userData.wotanCockpitLiteral = { car: key, draws, tris, scale: s };
+      cockpitStats.literal = key;
+      cockpitStats.draws = draws;
+      cockpitStats.tris = tris;
+      cockpitStats.state = 'ready';
+    }).catch((e) => {
+      cockpitStats.literalError = String(e && e.message || e);
+      entry.literalDone = false;
+      if (cockpitTemplate) cockpitApply(entry);
+    });
+    return true;
+  }
   function cockpitApply(entry) {
     if (!cockpitTemplate || entry.done) return;
     entry.done = true;
@@ -3240,9 +3317,10 @@ function cockpitPruneGeometry(group, geo) {
       fallback.position.y = bb.mn[1] * 0.12;
     }
     g.add(fallback);
-    const entry = { group: g, fallback, fit: cockpitFit(bb, opts || {}), done: false };
+    const entry = { group: g, fallback, bb, fit: cockpitFit(bb, opts || {}), opts: opts || {}, done: false }; /* cockpitps78 */
     g.userData.wotanCockpitFit = entry.fit;
-    if (cockpitTemplate) cockpitApply(entry);
+    if (cockpitLiteralApply(entry)) { /* cockpitps78 literal interior */ }
+    else if (cockpitTemplate) cockpitApply(entry);
     else {
       cockpitPending.add(entry);
       cockpitStats.queued = cockpitPending.size;
