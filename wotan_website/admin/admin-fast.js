@@ -199,6 +199,7 @@
   let bvlActive = window.location.hash === '#bvl';
   let liveAchActive = window.location.hash === '#live_ach';
   let trackPayload = null;
+  let trackPayloadAt = 0;
   let trackLoading = false;
   let trackTimer = 0;
   const trackSort = { bvl: 'views', live_ach: 'views' };
@@ -894,7 +895,15 @@
   }
 
 
-  // --- bvl / live_ach tabs (bvl1 2027-01-01; bvl2 fix same day) ---
+  // --- bvl / live_ach tabs (bvl1 2027-01-01; bvl2/bvl3 fixes same day) ---
+  // bvl3: the read timed out at 20s in the owner's browser because admin
+  // verification in the worker called the heavy Apps Script
+  // getPageAnalytics (12s timeout + retry = up to 24s) and cached timeouts
+  // as "not admin". Worker now verifies once, single-flight, caches the
+  // verdict 60min, never caches unknown; this front prewarms the read in
+  // the background on admin load so the click is served from that cache,
+  // and no longer retries the same read 3x (stampede). Table shows the
+  // numeric user ID and the SOURCE (where the popup was opened).
   // Bayview Live driver-popup opens (bvl) and achievement-card opens
   // (live_ach) with visible screen time. Data lives in the dedicated
   // counter worker, never in PageAnalytics, so STATUS & ACESSOS and
@@ -916,7 +925,7 @@
     bvl: {
       panelId: 'adminEmbeddedBvlPanel', btnId: 'admBvlTabBtn', hash: '#bvl',
       title: 'BVL // DRIVER POPUP ACCESSES (BAYVIEW LIVE)',
-      sub: 'Abertura do popup de perfil de cada driver na Bayview Live (cada abertura = +1) e tempo visível com o popup aberto. Conta admin excluída no client e no servidor. Não entra no STATUS & ACESSOS.',
+      sub: 'Abertura do popup de perfil de cada driver na Bayview Live (cada abertura = +1 no contador daquele driver, ID numérico estável) e tempo visível com o popup aberto. SOURCE = de onde a popup abriu. Conta admin excluída no client e no servidor. Não entra no STATUS & ACESSOS.',
       col: 'DRIVER', trackedLabel: 'DRIVERS TRACKED', empty: 'Nenhuma abertura de popup registrada ainda.',
       data: () => (trackPayload && trackPayload.bvl) || null
     },
@@ -957,22 +966,28 @@
       const rows = sortedTrackRows(kind, data.rows);
       const totalOpens = Number(totals.opens || 0);
       const rowsHtml = !hasData && trackError && !trackLoading
-        ? `<tr><td colspan="6" class="st-empty">Leitura falhou — sem dado para mostrar (isto não é zero). ${esc(trackError)}</td></tr>`
+        ? `<tr><td colspan="8" class="st-empty">Leitura falhou — sem dado para mostrar (isto não é zero). ${esc(trackError)}</td></tr>`
         : rows.length ? rows.map(row => {
         const share = totalOpens > 0 ? ((Number(row.opens || 0) / totalOpens) * 100) : 0;
         const name = kind === 'live_ach' && row.label && row.label !== row.key
           ? `<strong>${esc(row.label)}</strong> <span style="opacity:.55;">${esc(row.key)}</span>`
           : `<strong>${esc(row.label || row.key)}</strong>`;
+        const srcList = Array.isArray(row.sources) && row.sources.length ? row.sources : [{ source: row.source || 'bayview_live', opens: row.opens || 0 }];
+        const srcLabel = srcList[0].source === 'bayview_live' ? 'Bayview Live' : srcList[0].source;
+        const srcTitle = srcList.map(x => `${x.source}: ${Number(x.opens || 0)}`).join(' · ');
+        const srcCell = `${esc(srcLabel)}${srcList.length > 1 ? ` <span style="opacity:.55;">+${srcList.length - 1}</span>` : ''}`;
         return `
           <tr>
+            <td class="num">${row.id == null ? '—' : Number(row.id)}</td>
             <td>${name}</td>
+            <td title="${esc(srcTitle)}">${srcCell}</td>
             <td class="num"><strong>${Number(row.opens || 0).toLocaleString()}</strong></td>
             <td class="num">${esc(formatDuration(row.totalTimeMs))}</td>
             <td class="num">${esc(formatDuration(row.avgTimeMs))}</td>
             <td><span class="st-bar"><i style="width:${Math.min(100, share).toFixed(1)}%"></i></span><span>${share.toFixed(1)}%</span></td>
             <td>${esc(formatDate(row.lastOpenAt))}</td>
           </tr>`;
-      }).join('') : `<tr><td colspan="6" class="st-empty">${trackLoading ? 'Carregando estatísticas…' : esc(cfg.empty)}</td></tr>`;
+      }).join('') : `<tr><td colspan="8" class="st-empty">${trackLoading ? 'Carregando estatísticas…' : esc(cfg.empty)}</td></tr>`;
       const sortBtn = (key, label) => `<button type="button" class="st-sort-btn ${trackSort[kind] === key ? 'active' : ''}" data-track-sort="${key}">${label}</button>`;
       panel.innerHTML = `
         <div class="hud-card-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
@@ -998,7 +1013,7 @@
             <div class="st-table-wrap">
               <table class="st-table">
                 <thead>
-                  <tr><th>${esc(cfg.col)}</th><th class="num">OPENS</th><th class="num">SCREEN TIME</th><th class="num">AVG / OPEN</th><th>SHARE</th><th>LAST OPEN</th></tr>
+                  <tr><th class="num">ID</th><th>${esc(cfg.col)}</th><th>SOURCE</th><th class="num">OPENS</th><th class="num">SCREEN TIME</th><th class="num">AVG / OPEN</th><th>SHARE</th><th>LAST OPEN</th></tr>
                 </thead>
                 <tbody>${rowsHtml}</tbody>
               </table>
@@ -1036,7 +1051,7 @@
     // status at all (client-side block, DNS, CORS, reset) move on to the
     // next endpoint. trackPayload is only replaced by a good payload, so
     // a later failure keeps showing the last good data.
-    const attempts = [TRACK_REPORT_URLS[0], TRACK_REPORT_URLS[0], TRACK_REPORT_URLS[1]];
+    const attempts = [TRACK_REPORT_URLS[0], TRACK_REPORT_URLS[1]];
     let lastNetErr = null;
     for (let i = 0; i < attempts.length; i++) {
       try {
@@ -1057,6 +1072,7 @@
           throw Object.assign(new Error((data && data.error) || ('HTTP ' + res.status)), { httpStatus: res.status });
         }
         trackPayload = data;
+        trackPayloadAt = Date.now();
         trackError = '';
         trackLoading = false;
         renderTrackTab(kind, '', false);
@@ -1064,7 +1080,9 @@
       } catch (err) {
         if (err && err.httpStatus) {
           trackLoading = false;
-          trackError = err.httpStatus === 403
+          trackError = err.httpStatus === 503
+            ? 'Verificação admin indisponível no momento (Apps Script demorou) — não é dado zerado, clica REFRESH de novo.'
+            : err.httpStatus === 403
             ? 'Servidor recusou a leitura (HTTP 403: sessão não reconhecida como admin).'
             : 'Servidor respondeu HTTP ' + err.httpStatus + ' (' + (err.message || 'erro') + ').';
           renderTrackTab(kind, 'Erro: ' + trackError, true);
@@ -1080,6 +1098,33 @@
       : 'Rede/bloqueio no navegador: nenhum endpoint respondeu (Failed to fetch). Extensão de bloqueio, DNS ou CORS — não é dado zerado.';
     renderTrackTab(kind, 'Erro: ' + trackError, true);
   }
+
+  // bvl3 prewarm: warm the worker's admin-verdict cache + payload in the
+  // background shortly after the admin page loads, so opening the BVL /
+  // LIVE_ACH tab is a fast cached read instead of paying the slow Apps
+  // Script verification on the click. Silent: no render, no error surface;
+  // a failed prewarm changes nothing (last-good payload rules still apply).
+  let trackPrewarmed = false;
+  let trackPrewarmTries = 0;
+  function prewarmTrack() {
+    if (trackPrewarmed || trackPayload) return;
+    if (trackLoading) { if (++trackPrewarmTries < 10) setTimeout(prewarmTrack, 3000); return; }
+    const token = getSessionToken();
+    if (!token) { if (++trackPrewarmTries < 10) setTimeout(prewarmTrack, 3000); return; }
+    trackPrewarmed = true;
+    const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+    const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 20000) : 0;
+    origFetch(TRACK_REPORT_URLS[0], {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ sessionToken: token }),
+      cache: 'no-store',
+      signal: ctrl ? ctrl.signal : undefined
+    }).then(res => res.json().catch(() => null)).then(data => {
+      if (data && data.ok) { trackPayload = data; trackPayloadAt = Date.now(); trackError = ''; }
+    }).catch(() => {}).finally(() => { if (timer) clearTimeout(timer); });
+  }
+  setTimeout(prewarmTrack, 1500);
 
   function activateTrackTab(kind, forceReload) {
     const cfg = TRACK_TABS[kind];
@@ -1105,7 +1150,12 @@
       hideOtherPanels(wsRoot, true);
       if (tabs && btn) tabs.querySelectorAll('.admin-tab-btn').forEach(b => b.classList.toggle('active', b === btn));
     });
-    if (forceReload || !trackPayload) loadTrack(kind, true);
+    // bvl3: a fresh prewarmed payload renders instantly on the click and
+    // refreshes behind it; only a cold/stale payload blocks on the read.
+    if (trackPayload && (Date.now() - trackPayloadAt) < 60000) {
+      renderTrackTab(kind, '', false);
+      if (forceReload) loadTrack(kind, false);
+    } else if (forceReload || !trackPayload) loadTrack(kind, true);
     else renderTrackTab(kind, '', false);
   }
 

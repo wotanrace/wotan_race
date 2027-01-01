@@ -1,4 +1,7 @@
-/* bvl1 (2027-01-01) + bvl2 fix (same day): Bayview Live popup/achievement
+/* bvl1 (2027-01-01) + bvl2/bvl3 fixes (same day):
+   bvl3: each open sends tracked:true + source:'bayview_live' (where the
+   popup was opened); the store gives every driver a stable numeric user
+   id and counts opens per user and per source. Simple on purpose. Bayview Live popup/achievement
    access counting. Owner order: count driver-profile popup opens (admin
    tab "bvl") and achievement card opens (admin tab "live_ach") with
    visible screen time, WITHOUT contaminating STATUS & ACESSOS. Events go
@@ -56,6 +59,8 @@
       kind: sess.kind,
       key: sess.key,
       label: sess.label,
+      tracked: true,
+      source: 'bayview_live',
       deltaMs: Math.max(0, Math.min(MAX_DELTA_MS, Math.round(deltaMs || 0))),
       eventId: sess.eventId,
       sessionToken: (auth && auth.sessionToken) || ''
