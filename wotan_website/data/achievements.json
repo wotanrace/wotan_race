@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T21:49:16.755672+00:00",
+  "updatedAt": "2027-01-01T22:00:09.446427+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -18792,6 +18792,21 @@
         },
         "vesely": {
           "nickname": "Vesely"
+        },
+        "audacus": {
+          "nickname": "audacus"
+        },
+        "domeasy": {
+          "nickname": "Domeasy"
+        },
+        "manfel123": {
+          "nickname": "Manfel123"
+        },
+        "matheustio94": {
+          "nickname": "MatheusTIo94"
+        },
+        "mn399": {
+          "nickname": "Mn399"
         }
       }
     },
@@ -18993,6 +19008,10 @@
         "finail": {
           "nickname": "FinaIL",
           "dynastyStreakLevel": 2
+        },
+        "paqz": {
+          "nickname": "Paqz",
+          "dynastyStreakLevel": 1
         }
       }
     },
