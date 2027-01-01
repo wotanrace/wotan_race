@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T01:20:41.348386+00:00",
+  "updatedAt": "2027-01-01T01:31:14.673025+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -14538,6 +14538,75 @@
         },
         "zlotybyczek": {
           "nickname": "ZlotyByczek"
+        },
+        "aersch": {
+          "nickname": "Aersch"
+        },
+        "alexegg": {
+          "nickname": "Alexegg"
+        },
+        "alperenn": {
+          "nickname": "ALPERENN"
+        },
+        "bkdknsns": {
+          "nickname": "bkdknsns"
+        },
+        "brendon07": {
+          "nickname": "Brendon07"
+        },
+        "classicfade": {
+          "nickname": "ClassicFade"
+        },
+        "cr0ss1": {
+          "nickname": "CR0SS1"
+        },
+        "jkoshii123": {
+          "nickname": "jkoshii123"
+        },
+        "kanj0": {
+          "nickname": "KANJ0"
+        },
+        "luzid": {
+          "nickname": "LUZID"
+        },
+        "mee0": {
+          "nickname": "Mee0"
+        },
+        "mexitacoz": {
+          "nickname": "MexiTacoz"
+        },
+        "mickow": {
+          "nickname": "Mickow"
+        },
+        "orignalwillz": {
+          "nickname": "OrigNalWillz"
+        },
+        "ozzymdf1": {
+          "nickname": "OzzYmdf1"
+        },
+        "pozorsr27": {
+          "nickname": "PozorSR27"
+        },
+        "seiginarra": {
+          "nickname": "seigiNarra"
+        },
+        "smnessia": {
+          "nickname": "smnessia"
+        },
+        "timmy86": {
+          "nickname": "timmy86"
+        },
+        "ungabunga": {
+          "nickname": "ungabunga"
+        },
+        "visorl4": {
+          "nickname": "visorL4"
+        },
+        "vixus": {
+          "nickname": "Vixus"
+        },
+        "zelim_phill9428": {
+          "nickname": "Zelim_Phill9428"
         }
       }
     },
@@ -14583,6 +14652,14 @@
         "strycandrew": {
           "nickname": "StrycAndrew",
           "dynastyStreakLevel": 2
+        },
+        "dzajs": {
+          "nickname": "Dzajs",
+          "dynastyStreakLevel": 1
+        },
+        "mee0": {
+          "nickname": "Mee0",
+          "dynastyStreakLevel": 1
         }
       }
     },
