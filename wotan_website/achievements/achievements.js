@@ -56,12 +56,12 @@
     return out;
   }
   /* RARITY TIERS (owner order 2026-12-31): COMMON < UNCOMMON < RARE
-     < EPIC < CARBON < INFERNAL < VALHALLA (owner 2026-12-31 04:10, VALHALLA last:
+     < EPIC < CARBON < INFERNAL < VALHALLA (owner 2026-12-31 04:10, VALHALLA last, 888/999 INFERNAL per owner 2026-12-31 05:36:
      old tier folded into EPIC, CARBON inserted, ladder stays 7). Explicit map = single source for the tier shown on the
      card; unknown badge = COMMON. Mirror of the player-profile.js map (catalog renders its own cards). */
   const ACHIEVEMENT_RARITY = {
-    'goat_winners': 'VALHALLA', 'wins_999': 'VALHALLA', 'wins_888': 'VALHALLA',
-    'columns-of-hell': 'INFERNAL', 'altar-of-sacrifice': 'INFERNAL', 'damned-soul': 'INFERNAL',
+    'goat_winners': 'VALHALLA',
+    'columns-of-hell': 'INFERNAL', 'altar-of-sacrifice': 'INFERNAL', 'damned-soul': 'INFERNAL', 'wins_999': 'INFERNAL', 'wins_888': 'INFERNAL',
     'wins_111': 'CARBON', 'wins_333': 'CARBON', 'wins_666': 'CARBON', 'bug_bounty': 'CARBON',
     'final_winner_2026': 'EPIC', 'battle_world_conqueror': 'EPIC', 'xmas_winner': 'EPIC',
     'cards_5v5_10': 'EPIC', 'survivor_9x': 'EPIC', 'cards_3v3_10': 'EPIC', 'cards_1v1_10': 'EPIC',
@@ -371,6 +371,50 @@
      name/tier/rule/holders. Data, holders and the rarity map are
      untouched. */
   const TIER_ORDER = ['VALHALLA', 'INFERNAL', 'CARBON', 'EPIC', 'RARE', 'UNCOMMON', 'COMMON'];
+  /* SUB-TABS (owner 2026-12-31 04:52): BAYVIEW | CAR'ds — card
+     achievements never mix with Bayview ones. CAR'ds = exactly the
+     12 cards_* ids; SURVIVOR (Dead Invite) stays in BAYVIEW. */
+  const CARD_ACH_IDS = new Set([
+    'cards_5v5_10', 'cards_3v3_10', 'cards_1v1_10',
+    'cards_5v5_5', 'cards_3v3_5', 'cards_1v1_5', 'cards_forge_5',
+    'cards_5v5_1',
+    'cards_3v3_1', 'cards_1v1_1', 'cards_forge_3', 'cards_forge_1'
+  ]);
+  /* 4 sub-tabs (owner 2026-12-31 04:54): BAYVIEW | CAR'ds |
+     DEAD INVITE | KHANDESTINE — nothing mixed, each badge in
+     exactly one tab. Correction 05:34: INQUISITOR OF THE NEW
+     DYNASTY and NEW ERA RACER 2027 are NOT Khandestine, they
+     belong to BAYVIEW; KHANDESTINE tab stays, empty for now. */
+  const DEAD_ACH_IDS = new Set(['survivor_9x', 'survivor_7x', 'survivor_5x', 'survivor_3x', 'survivor_1x']);
+  const KHAN_ACH_IDS = new Set([]);
+  const TAB_HASH = { bayview: '', cards: '#cards', dead: '#dead-invite', khan: '#khandestine' };
+  function tabFromHash() {
+    const h = window.location.hash;
+    return h === '#cards' ? 'cards' : h === '#dead-invite' ? 'dead' : h === '#khandestine' ? 'khan' : 'bayview';
+  }
+  function tabOfDef(def) {
+    const id = String((def && def.id) || '').toLowerCase();
+    return CARD_ACH_IDS.has(id) ? 'cards' : DEAD_ACH_IDS.has(id) ? 'dead' : KHAN_ACH_IDS.has(id) ? 'khan' : 'bayview';
+  }
+  let activeTab = tabFromHash();
+  function syncSubtabs() {
+    document.querySelectorAll('[data-ach-tab]').forEach(btn => {
+      const on = btn.getAttribute('data-ach-tab') === activeTab;
+      btn.classList.toggle('is-active', on);
+      btn.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+  }
+  function setTab(tab, pushHash) {
+    const next = TAB_HASH.hasOwnProperty(tab) ? tab : 'bayview';
+    if (next === activeTab) { syncSubtabs(); return; }
+    activeTab = next;
+    closeDetail();
+    syncSubtabs();
+    if (pushHash) {
+      try { history.replaceState(null, '', TAB_HASH[next] || (window.location.pathname + window.location.search)); } catch (_) {}
+    }
+    render();
+  }
   let lastBoardHtml = '';
   let openDetailId = '';
   let lastTileEl = null;
@@ -385,12 +429,13 @@
       : '<span class="bv-ny26-road" aria-hidden="true"></span><span class="bv-ny26-checker" aria-hidden="true"></span>';
     return `<article class="bv-ach-card is-ny26${winner ? ' is-winner' : ''} is-tier-${achievementRarityOf(b).toLowerCase()}" aria-hidden="true">
       ${deco}
-      <div class="bv-ny26-inner"><div class="bv-ny26-emblem">${emblem}</div></div>
+      <div class="bv-ny26-inner">${rarityChipHtml(b)}<div class="bv-ny26-emblem">${emblem}</div></div>
     </article>`;
   }
 
-  // Art-only listing card: same card shell/emblem/bg/frame as cardHtml,
-  // zero text nodes (title/name/pill/metric/footer/chip live in details).
+  // Listing card: same card shell/emblem/bg/frame as cardHtml; the
+  // only text is the tier tag in the header (owner 2027-01-01:
+  // tag always in the header, every surface). Rest lives in details.
   function artCardHtml(def) {
     if (['last_ride_2026', 'final_winner_2026'].includes(String(def.id || '').toLowerCase())) return ny26ArtMarkup(def);
     const bgSrc = (def.bgImageKey && mediaCache[def.bgImageKey]) || def.bgImage || '';
@@ -405,7 +450,7 @@
     const vars = `--ach-bg:${esc(def.color || '#142a46')};--ach-accent:${esc(def.accent || '#60a5fa')};--ach-frame:${esc(def.frameColor || '#95aac0')};`;
     return `<article class="bv-ach-card is-${esc(def.style || 'steel-blue')} is-tier-${achievementRarityOf(def).toLowerCase()}" style="${vars}" aria-hidden="true">
       <span class="bv-ach-slot" aria-hidden="true"></span>
-      <div class="bv-ach-inner">${bgHtml}${wmHtml}<div class="bv-ach-emblem">${emHtml}</div></div>
+      <div class="bv-ach-inner">${bgHtml}${wmHtml}${rarityChipHtml(def)}<div class="bv-ach-emblem">${emHtml}</div></div>
       ${frHtml}
     </article>`;
   }
@@ -505,8 +550,11 @@
     if (!listEl || !defs.length) return;
     const byTier = {};
     TIER_ORDER.forEach(t => { byTier[t] = []; });
-    defs.forEach(def => { byTier[achievementRarityOf(def)].push(def); });
-    const html = TIER_ORDER.map(tier => {
+    defs.forEach(def => {
+      if (tabOfDef(def) !== activeTab) return;
+      byTier[achievementRarityOf(def)].push(def);
+    });
+    const html = TIER_ORDER.filter(tier => byTier[tier].length).map(tier => {
       const tiles = byTier[tier].map(def =>
         `<button type="button" class="achc-tile" data-ach-id="${esc(def.id)}" aria-label="${esc(def.title)} — ${tier}. Open details">${artCardHtml(def)}</button>`
       ).join('');
@@ -550,6 +598,13 @@
   }
 
   async function init() {
+    syncSubtabs();
+    document.querySelectorAll('[data-ach-tab]').forEach(btn => {
+      btn.addEventListener('click', () => setTab(btn.getAttribute('data-ach-tab'), true));
+    });
+    window.addEventListener('hashchange', () => {
+      setTab(tabFromHash(), false);
+    });
     const boardEl = document.getElementById('achcList');
     if (boardEl) {
       boardEl.addEventListener('click', ev => {

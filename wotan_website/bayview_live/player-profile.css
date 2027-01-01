@@ -2062,3 +2062,48 @@ a.bv-featured-car-slot.is-target:hover,button.bv-featured-car-slot.is-target:hov
 .bv-target-notworthy p{margin:0;color:#cbd5e1;font:700 11px Orbitron,sans-serif;letter-spacing:.08em}
 @media(max-width:900px){.bv-target-radar{width:76px;height:76px}}
 @media(prefers-reduced-motion:reduce){.bv-target-sweep,.bv-target-blip,.bv-target-chip-dot{animation:none}}
+
+/* TARGET4 empty radar: NEXT TARGET / IN ANALYSIS, no target marked yet */
+.bv-featured-car-slot.is-empty-target{border-color:rgba(57,255,20,.35)}
+.bv-target-radar.is-empty-target{box-shadow:inset 0 0 0 1px rgba(57,255,20,.55),inset 0 0 24px rgba(57,255,20,.22),0 0 14px rgba(57,255,20,.14)}
+.bv-target-owner.is-empty-target{border-color:rgba(57,255,20,.4)}
+.bv-target-nick.is-in-analysis{color:#8b93a5}
+.bv-target-empty-hint{font:800 8px Orbitron,sans-serif;letter-spacing:.18em;color:#39ff14;text-shadow:0 0 8px rgba(57,255,20,.5)}
+
+/* ACHBLACK1 (owner order 2027-01-01 02:20): tier colours were right,
+   but the cards themselves go BLACK. Outer body/frame = black carbon
+   on every tier (no solid tier-coloured frame dominating); the tier
+   colour moves INSIDE as a neon blur/glow evidencing the tier; the
+   tier tag always sits in the card header, bigger and standardised
+   (title 7.5px -> 9px, tag 6.5px -> 8.5px). Tier colour map itself
+   unchanged. Each card's own accent stays at the centre of the inner
+   panel (e.g. 666 WINS keeps its red core inside the silver CARBON
+   blur). DAMNED SOUL keeps its bone-white inner face (collected-soul
+   identity) on the same black frame. This block is copied verbatim
+   into the catalog stylesheet; keep both in sync. */
+.bv-ach-card[class*="is-tier-"]{background-color:#070708;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.045) 0 2px,transparent 2px 5px),repeating-linear-gradient(-45deg,rgba(255,255,255,.045) 0 2px,transparent 2px 5px),linear-gradient(160deg,#17171c 0%,#0a0a0c 55%,#050506 100%);border:1px solid color-mix(in srgb,var(--tier) 72%,#000 28%);box-shadow:0 6px 20px rgba(0,0,0,.7),0 0 12px color-mix(in srgb,var(--tier) 32%,transparent),inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(0,0,0,.6)}
+.bv-ach-card[class*="is-tier-"] .bv-ach-inner{border:1px solid color-mix(in srgb,var(--tier) 68%,transparent);box-shadow:inset 0 0 18px color-mix(in srgb,var(--tier) 34%,transparent),inset 0 0 42px color-mix(in srgb,var(--tier) 18%,transparent)}
+.bv-ach-card[class*="is-tier-"] .bv-ach-inner::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;border-radius:inherit;background:radial-gradient(120% 58% at 50% -8%,color-mix(in srgb,var(--tier) 34%,transparent) 0%,transparent 60%),radial-gradient(115% 50% at 50% 112%,color-mix(in srgb,var(--tier) 24%,transparent) 0%,transparent 62%);box-shadow:inset 0 0 22px color-mix(in srgb,var(--tier) 30%,transparent)}
+.bv-ach-card[class*="is-tier-"] .bv-ach-title{font-size:9px;letter-spacing:.05em;text-shadow:0 0 9px color-mix(in srgb,var(--tier) 65%,transparent),0 1px 4px rgba(0,0,0,.8)}
+.bv-ach-card[class*="is-tier-"] .bv-ach-rarity{font-size:8.5px;padding:2px 9px;letter-spacing:.12em;background:rgba(0,0,0,.78);box-shadow:0 0 10px color-mix(in srgb,var(--tier,#9aa3ad) 55%,transparent),inset 0 0 8px color-mix(in srgb,var(--tier,#9aa3ad) 30%,transparent)}
+.bv-ach-card.is-tier-common .bv-ach-rarity{--tier:#9aa3ad}
+.bv-ach-card.is-tier-uncommon .bv-ach-rarity{--tier:#22c55e}
+.bv-ach-card.is-tier-rare .bv-ach-rarity{--tier:#3b82f6}
+.bv-ach-card.is-tier-epic .bv-ach-rarity{--tier:#e879f9}
+.bv-ach-card.is-tier-carbon .bv-ach-rarity{--tier:#d7dde6}
+.bv-ach-card.is-tier-valhalla .bv-ach-rarity{--tier:#d4af37}
+.bv-ach-card.is-tier-infernal .bv-ach-rarity{--tier:#ff2b3d}
+.bv-ach-card[class*="is-tier-"] .bv-ach-footer{color:rgba(235,238,244,.82);text-shadow:0 0 8px color-mix(in srgb,var(--tier) 55%,transparent),0 1px 3px #000}
+/* 2026 face: same black frame, its cyan/gold stays as the inner neon. */
+.bv-ach-card.is-ny26[class*="is-tier-"]{background-color:#070708;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.045) 0 2px,transparent 2px 5px),repeating-linear-gradient(-45deg,rgba(255,255,255,.045) 0 2px,transparent 2px 5px),linear-gradient(160deg,#17171c 0%,#0a0a0c 55%,#050506 100%);box-shadow:0 6px 20px rgba(0,0,0,.7),0 0 12px color-mix(in srgb,var(--ny-a) 34%,transparent),inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(0,0,0,.6)}
+.bv-ach-card.is-ny26 .bv-ny26-inner{box-shadow:inset 0 0 20px color-mix(in srgb,var(--ny-a) 40%,transparent),inset 0 0 46px color-mix(in srgb,var(--ny-c) 30%,transparent)}
+.bv-ach-card.is-ny26 .bv-ny26-title{font-size:10.5px}
+.bv-ach-card.is-ny26 .bv-ny26-footer{color:rgba(235,238,244,.82);text-shadow:0 0 8px color-mix(in srgb,var(--ny-a) 55%,transparent),0 1px 3px #000}
+/* DAMNED SOUL: black frame like every card, bone inner face kept. */
+.bv-ach-card.is-damned-soul[class*="is-tier-"] .bv-ach-inner{border:1px solid #9db98f;box-shadow:inset 0 0 18px rgba(57,255,20,.18),inset 0 0 4px rgba(29,122,53,.25)}
+.bv-ach-card.is-damned-soul[class*="is-tier-"] .bv-ach-inner::before{background:radial-gradient(120% 62% at 50% -8%,rgba(255,43,61,.20) 0%,transparent 62%);box-shadow:none}
+.bv-ach-card.is-damned-soul[class*="is-tier-"] .bv-ach-title{color:#123d1e;text-shadow:none}
+/* 3D card back: black body, tier neon blur inside, bigger tag chip. */
+.bv-ach3d-back[class*="is-tier-"]{background:radial-gradient(120% 60% at 50% -6%,color-mix(in srgb,var(--tier) 42%,transparent) 0%,transparent 60%),radial-gradient(circle at 50% 34%,color-mix(in srgb,var(--ach-accent,#60a5fa) 22%,transparent),transparent 62%),linear-gradient(160deg,#141419 0%,#0a0a0c 55%,#050506 100%);border:2px solid color-mix(in srgb,var(--tier) 78%,#000 22%);box-shadow:inset 0 0 34px color-mix(in srgb,var(--tier) 38%,transparent),inset 0 0 0 3px rgba(0,0,0,.45),0 0 18px color-mix(in srgb,var(--tier) 40%,transparent)}
+.bv-ach3d-back.is-damned-soul[class*="is-tier-"]{color:#26281f;background:radial-gradient(circle at 50% 28%,#ffffff 0%,#f4f1e6 58%,#d8d2bf 100%);border-color:#5c0a0a;box-shadow:inset 0 0 30px rgba(255,43,61,.22),inset 0 0 0 3px rgba(0,0,0,.18)}
+.bv-ach3d-back-chips span.bv-ach-rarity-chip{font-size:10px;padding:3px 10px;background:rgba(0,0,0,.78)}
