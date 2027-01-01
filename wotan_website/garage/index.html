@@ -3199,6 +3199,7 @@ function cockpitPruneGeometry(group, geo) {
         bb.mn[1] - 0.90 * s, /* ps82 ghost fix: dash plane at sill, floor below */
         (bb.mn[2] + bb.mx[2]) / 2 - 0.55 * s);
       entry.group.add(inner);
+      try{ if(window.__wotanAccApply) window.__wotanAccApply(inner,key,THREE); }catch(e){} /* ps82 acc */
       if (entry.fallback) {
         entry.group.remove(entry.fallback);
         entry.fallback = null;
@@ -6412,4 +6413,5 @@ window.__wotanExtra = { cfg: () => ({ ...cfg }), apply: applyAll, scenes: () => 
 })();
 
 </script>
+<script src="acc-interior.v20270101ps82.js" defer></script>
 </body></html>
