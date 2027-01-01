@@ -1,0 +1,437 @@
+/* WOTAN RACE // Achievements catalog — vertical tier ranking
+   (owner correction 2026-12-31 02:58): 7 horizontal rows stacked
+   one over another, VALHALLA on top down to COMMON. Cards of the
+   tier sit side by side inside their row, art only (only listing
+   text = tier name labelling the row), hover scales the tile,
+   click opens details. */
+:root {
+  --ach-bg: #080a0f;
+  --ach-border: #282f3e;
+  --ach-text: #eef2f8;
+  --ach-muted: #a6b0c3;
+  --ach-cyan: #38bdf8;
+}
+* { box-sizing: border-box; }
+html, body { overflow-x: clip; }
+body.ach-codex-page {
+  margin: 0;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background:
+    radial-gradient(920px 420px at 14% 0%, rgba(250,204,21,.08), transparent 62%),
+    radial-gradient(900px 420px at 88% 4%, rgba(56,189,248,.10), transparent 62%),
+    var(--ach-bg);
+  color: var(--ach-text);
+  font-family: 'Exo 2', 'Inter', sans-serif;
+  line-height: 1.5;
+}
+.achc-shell {
+  flex: 1 1 auto;
+  display: flex;
+  /* EXACTLY the header/nav width (site-nav .top-nav:
+     min(1260px, calc(100% - 20px)), owner 2026-12-31 04:52 —
+     frames must never leak past the header edges) */
+  width: min(1260px, calc(100% - 20px));
+  margin: 0 auto;
+  padding: 10px 0 14px;
+  flex-direction: column;
+}
+
+/* ---------- sub-tabs: BAYVIEW | CAR'ds (owner 2026-12-31 04:52:
+   card achievements never mix with Bayview ones) ---------- */
+.achc-subtabs {
+  display: flex;
+  gap: 8px;
+  width: 100%;
+  margin-bottom: 10px;
+  /* mobile: 4 tabs scroll sideways inside the bar (owner fix
+     2026-12-31: KHANDESTINE was born off-screen at 390px) */
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+}
+.achc-subtabs::-webkit-scrollbar { display: none; }
+.achc-subtab {
+  flex: 0 0 auto;
+  padding: 8px 22px;
+  border: 1px solid var(--ach-border);
+  border-radius: 10px;
+  background: rgba(14, 15, 22, .72);
+  color: var(--ach-muted);
+  font: 900 13px Orbitron, sans-serif;
+  letter-spacing: .14em;
+  cursor: pointer;
+  transition: color .15s, border-color .15s, background .15s, box-shadow .15s;
+}
+.achc-subtab:hover { color: #fff; border-color: #3d465c; }
+.achc-subtab.is-active {
+  color: #fff;
+  border-color: rgba(225, 6, 0, .75);
+  background: linear-gradient(180deg, rgba(225, 6, 0, .22), rgba(225, 6, 0, .08));
+  box-shadow: 0 0 14px rgba(225, 6, 0, .28), inset 0 0 10px rgba(225, 6, 0, .14);
+}
+.achc-board { width: 100%; }
+
+/* ---------- ranking: 7 tier rows stacked, VALHALLA first ---------- */
+.achc-board {
+  /* Tile height derives from viewport height so the 7 rows fit a
+     desktop screen without vertical scroll; capped so a wide/tall
+     screen never makes giant tiles, floored so short screens keep
+     readable cards and scroll naturally instead. */
+  --achc-tile-h: clamp(76px, calc((100dvh - 332px) / 7), 150px);
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.achc-loading {
+  place-self: center;
+  margin: auto;
+  width: 42px; height: 42px;
+  border-radius: 50%;
+  border: 3px solid #262e3e;
+  border-top-color: var(--ach-cyan);
+  animation: achc-spin .8s linear infinite;
+}
+@keyframes achc-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .achc-loading { animation: none; } }
+
+.achc-row {
+  --tier: #9aa3ad;
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  padding: 8px 12px;
+  border: 1px solid color-mix(in srgb, var(--tier) 38%, transparent);
+  border-radius: 14px;
+  background: linear-gradient(90deg, color-mix(in srgb, var(--tier) 9%, transparent), transparent 42%);
+}
+.achc-row.is-common    { --tier: #9aa3ad; }
+.achc-row.is-uncommon  { --tier: #22c55e; }
+.achc-row.is-rare      { --tier: #3b82f6; }
+.achc-row.is-carbon    { --tier: #d7dde6; }
+.achc-row.is-epic      { --tier: #e879f9; }
+.achc-row.is-valhalla  { --tier: #d4af37; }
+.achc-row.is-infernal  { --tier: #ff2b3d; }
+.achc-row-head {
+  flex: 0 0 148px;
+  display: flex;
+  align-items: center;
+  margin: 0;
+  padding-right: 14px;
+  border-right: 2px solid var(--tier);
+  color: var(--tier);
+  font: 900 14px Orbitron, sans-serif;
+  letter-spacing: .14em;
+  white-space: nowrap;
+}
+.achc-row.is-infernal .achc-row-head { color: #fff; text-shadow: 0 0 10px rgba(255,43,61,.85); }
+.achc-row-cards {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  /* grouped right after the tier label, fixed small gap (owner
+     2026-12-31: never spread cards across the row width) */
+  justify-content: flex-start;
+  gap: 12px;
+  padding-left: 14px;
+}
+
+/* ---------- tile: art only, hover grows, click = details ---------- */
+.achc-tile {
+  position: relative;
+  flex: 0 0 auto;
+  height: var(--achc-tile-h);
+  aspect-ratio: 132 / 186;
+  padding: 0;
+  border: 2px solid var(--tier);
+  border-radius: 12px;
+  background: transparent;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-select: none;
+  transition: transform .18s ease, box-shadow .18s ease;
+}
+.achc-row:first-child .achc-tile { transform-origin: center top; }
+.achc-row:last-child .achc-tile { transform-origin: center bottom; }
+.achc-tile:first-child { transform-origin: left center; }
+.achc-tile:last-child { transform-origin: right center; }
+.achc-row:first-child .achc-tile:first-child { transform-origin: left top; }
+.achc-row:first-child .achc-tile:last-child { transform-origin: right top; }
+.achc-row:last-child .achc-tile:first-child { transform-origin: left bottom; }
+.achc-row:last-child .achc-tile:last-child { transform-origin: right bottom; }
+@media (hover: hover) and (pointer: fine) {
+  .achc-tile:hover {
+    transform: scale(1.4);
+    z-index: 30;
+    box-shadow: 0 18px 42px rgba(0,0,0,.72), 0 0 18px color-mix(in srgb, var(--tier) 55%, transparent);
+  }
+}
+.achc-tile:focus-visible {
+  transform: scale(1.4);
+  z-index: 30;
+  outline: 2px solid #42dafa;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) { .achc-tile { transition: none; } }
+
+/* card shell fills the tile; emblem is the whole show (no text) */
+.achc-tile .bv-ach-card {
+  width: 100%;
+  height: 100%;
+  flex: none;
+  padding: 7% 4.5% 9%;
+  border-radius: 10px;
+  pointer-events: none;
+}
+.achc-tile .bv-ach-inner { justify-content: center; padding: 4%; }
+.achc-tile .bv-ach-emblem {
+  width: 84%;
+  height: auto;
+  aspect-ratio: 1;
+  margin: 0;
+}
+.achc-tile .bv-ach-card.is-money .bv-ach-emblem,
+.achc-tile .bv-ach-card.is-damned-soul .bv-ach-emblem { width: 92%; height: auto; }
+.achc-tile .bv-ach-png { max-width: 100%; max-height: 100%; width: auto; height: auto; }
+.achc-tile .bv-ach-card.is-money .bv-ach-png { max-width: 100%; max-height: 100%; }
+.achc-tile .bv-ach-svg,
+.achc-tile .bv-ach-card.is-damned-soul .bv-ach-svg { width: 100%; height: 100%; }
+.achc-tile .bv-ach-svg svg,
+.achc-tile .bv-ach-card.is-damned-soul .bv-ach-svg svg { width: 100%; height: 100%; }
+.achc-tile .bv-ach-watermark svg { width: 72%; height: auto; aspect-ratio: 1; }
+.achc-tile .bv-ny26-inner { justify-content: center; padding: 6%; }
+.achc-tile .bv-ny26-emblem,
+.achc-tile .bv-ach-card.is-ny26.is-winner .bv-ny26-emblem {
+  width: 72%;
+  height: auto;
+  aspect-ratio: 1;
+  margin: 0;
+}
+
+
+/* mobile: rows stay stacked, cards wrap inside the row */
+@media (max-width: 700px) {
+  .achc-subtab { padding: 8px 14px; font-size: 11px; letter-spacing: .1em; }
+  .achc-row { padding: 8px; }
+  .achc-row-head { flex-basis: 92px; padding-right: 10px; font-size: 10px; letter-spacing: .08em; }
+  .achc-row-cards { padding-left: 10px; gap: 8px; }
+}
+
+/* ---------- details modal (click) ---------- */
+.achc-detail[hidden] { display: none; }
+.achc-detail { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; }
+.achc-detail-backdrop { position: absolute; inset: 0; background: rgba(3,5,9,.82); }
+.achc-detail-panel {
+  position: relative;
+  width: min(780px, 94vw);
+  max-height: 92dvh;
+  overflow-y: auto;
+  padding: 26px 28px;
+  border: 1px solid var(--ach-border);
+  border-radius: 14px;
+  background: linear-gradient(150deg, #131722 0%, #0d1018 100%);
+  box-shadow: 0 24px 70px rgba(0,0,0,.7);
+}
+.achc-detail-close {
+  position: absolute;
+  top: 10px; right: 12px;
+  width: 36px; height: 36px;
+  border: 1px solid #4b5568;
+  border-radius: 50%;
+  background: #141722;
+  color: #fff;
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+  z-index: 2;
+}
+.achc-detail-close:hover { border-color: var(--ach-cyan); color: #a5f3fc; }
+.achc-detail-body {
+  display: grid;
+  grid-template-columns: 210px minmax(0, 1fr);
+  gap: 24px;
+  align-items: center;
+}
+.achc-stage { display: grid; place-items: center; width: 198px; height: 279px; margin: 0 auto; }
+.achc-scale { transform: scale(1.5); transform-origin: center; }
+.achc-meta { min-width: 0; }
+.achc-badges { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 8px; }
+.achc-tag {
+  padding: 3px 8px; border: 1px solid #3b4559; border-radius: 5px; background: #1a202d;
+  color: #b8c2d4; font: 800 9px Orbitron, sans-serif; letter-spacing: .08em;
+}
+.achc-tag.is-milestone { border-color: #266c80; background: #0e2530; color: #7dd3fc; }
+.achc-tag.is-event { border-color: #8c6a1e; background: #261e0c; color: #fde68a; }
+.achc-tag.achc-rarity.is-common{border-color:#9aa3ad;background:#171a1f;color:#c7ced6}
+.achc-tag.achc-rarity.is-uncommon{border-color:#22c55e;background:#0a2415;color:#4ade80}
+.achc-tag.achc-rarity.is-rare{border-color:#3b82f6;background:#0a1a33;color:#60a5fa}
+.achc-tag.achc-rarity.is-carbon{border-color:#d7dde6;background:repeating-linear-gradient(45deg,#17171c 0 3px,#0a0a0c 3px 6px);color:#fff}
+.achc-tag.achc-rarity.is-epic{border-color:#e879f9;background:#2b0a33;color:#f0abfc}
+.achc-tag.achc-rarity.is-valhalla{border-color:#d4af37;background:#2b2103;color:#ffd34d}
+.achc-tag.achc-rarity.is-infernal{border-color:#ff2b3d;background:linear-gradient(90deg,#000,#5c0a0a);color:#fff}
+.achc-meta h2 { margin: 0 0 6px; font: 900 22px Orbitron, sans-serif; letter-spacing: .05em; color: #fff; }
+.achc-meta > p { margin: 0 0 12px; color: #c3ccdc; font-size: 14px; }
+.achc-chip-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; margin-bottom: 12px; }
+.achc-chip {
+  padding: 9px 11px; border: 1px solid #2b3344; border-left: 3px solid var(--chip-accent, #38bdf8);
+  border-radius: 7px; background: rgba(10,12,18,.72);
+}
+.achc-chip span { display: block; color: var(--chip-accent, #38bdf8); font: 800 8px Orbitron, sans-serif; letter-spacing: .09em; }
+.achc-chip strong { display: block; margin-top: 2px; color: #fff; font: 800 12.5px 'Exo 2', sans-serif; }
+.achc-holders { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 12px; color: #9ea9bd; }
+.achc-holder-pill {
+  padding: 3px 8px; border: 1px solid #30394b; border-radius: 999px; background: #161b26;
+  color: #e4eaf4; font: 700 11px 'Exo 2', sans-serif;
+}
+@media (max-width: 640px) {
+  .achc-detail-body { grid-template-columns: 1fr; }
+  .achc-chip-grid { grid-template-columns: 1fr; }
+  .achc-stage { width: 152px; height: 214px; }
+  .achc-scale { transform: scale(1.15); }
+}
+
+/* CARBON and above: black carbon weave band, tier-colored edge/glow */
+.achc-row.is-carbon,.achc-row.is-infernal,.achc-row.is-valhalla{
+  background:
+    repeating-linear-gradient(45deg,rgba(255,255,255,.035) 0 2px,transparent 2px 5px),
+    repeating-linear-gradient(-45deg,rgba(255,255,255,.035) 0 2px,transparent 2px 5px),
+    linear-gradient(90deg,color-mix(in srgb,var(--tier) 10%,#0a0a0c),#0a0a0c 46%);
+}
+.achc-row.is-carbon .achc-row-head{color:#fff;text-shadow:0 0 10px rgba(215,221,230,.8)}
+.achc-row.is-valhalla .achc-row-head{text-shadow:0 0 10px rgba(212,175,55,.75)}
+.achc-tile{box-shadow:0 0 12px color-mix(in srgb,var(--tier) 38%,transparent)}
+.achc-row.is-valhalla .achc-row-head{color:#fff;text-shadow:0 0 10px rgba(212,175,55,.9)}
+
+/* Catalog copy of FRAME=GRADE so the board does not depend on player-profile.css cache. Keep in sync. */
+/* FRAME = GRADE (owner 2026-12-31 04:07-04:09): the card's outer
+   frame matches its rarity tier, readable from afar. EPIC and below:
+   outer frame in the tier color. CARBON and above (CARBON silver,
+   INFERNAL red, VALHALLA gold/white): black carbon weave frame with
+   tier-colored border/glow. Inner art/emblem untouched. Tier class
+   comes from ACHIEVEMENT_RARITY in both renderers (profile+catalog). */
+.bv-ach-card[class*="is-tier-"]{--tier:#9aa3ad;border:1px solid var(--tier);background:linear-gradient(160deg,color-mix(in srgb,var(--tier) 86%,#fff 14%) 0%,var(--tier) 45%,color-mix(in srgb,var(--tier) 60%,#10131a 40%) 100%);box-shadow:0 6px 18px rgba(0,0,0,.55),0 0 14px color-mix(in srgb,var(--tier) 45%,transparent),inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(0,0,0,.35)}
+.bv-ach-card.is-tier-common{--tier:#9aa3ad}
+.bv-ach-card.is-tier-uncommon{--tier:#22c55e}
+.bv-ach-card.is-tier-rare{--tier:#3b82f6}
+.bv-ach-card.is-tier-epic{--tier:#e879f9}
+.bv-ach-card.is-tier-carbon{--tier:#d7dde6}
+.bv-ach-card.is-tier-valhalla{--tier:#d4af37}
+.bv-ach-card.is-tier-infernal{--tier:#ff2b3d}
+.bv-ach-card.is-tier-carbon,.bv-ach-card.is-tier-valhalla,.bv-ach-card.is-tier-infernal{background-color:#0a0a0c;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.05) 0 2px,transparent 2px 5px),repeating-linear-gradient(-45deg,rgba(255,255,255,.05) 0 2px,transparent 2px 5px),linear-gradient(160deg,#17171c 0%,#0a0a0c 55%,#050506 100%);box-shadow:0 6px 20px rgba(0,0,0,.7),0 0 16px color-mix(in srgb,var(--tier) 55%,transparent),inset 0 1px 0 rgba(255,255,255,.28),inset 0 -1px 0 rgba(0,0,0,.6)}
+.bv-ach3d-back[class*="is-tier-"]{--tier:#9aa3ad;border:2px solid var(--tier);box-shadow:inset 0 0 0 3px rgba(0,0,0,.45),0 0 18px color-mix(in srgb,var(--tier) 45%,transparent)}
+.bv-ach3d-back.is-tier-common{--tier:#9aa3ad}
+.bv-ach3d-back.is-tier-uncommon{--tier:#22c55e}
+.bv-ach3d-back.is-tier-rare{--tier:#3b82f6}
+.bv-ach3d-back.is-tier-epic{--tier:#e879f9}
+.bv-ach3d-back.is-tier-carbon{--tier:#d7dde6}
+.bv-ach3d-back.is-tier-valhalla{--tier:#d4af37}
+.bv-ach3d-back.is-tier-infernal{--tier:#ff2b3d}
+
+/* ACHBLACK1 (owner order 2027-01-01 02:20): tier colours were right,
+   but the cards themselves go BLACK. Outer body/frame = black carbon
+   on every tier (no solid tier-coloured frame dominating); the tier
+   colour moves INSIDE as a neon blur/glow evidencing the tier; the
+   tier tag always sits in the card header, bigger and standardised
+   (title 7.5px -> 9px, tag 6.5px -> 8.5px). Tier colour map itself
+   unchanged. Each card's own accent stays at the centre of the inner
+   panel (e.g. 666 WINS keeps its red core inside the silver CARBON
+   blur). DAMNED SOUL keeps its bone-white inner face (collected-soul
+   identity) on the same black frame. This block is copied verbatim
+   into the catalog stylesheet; keep both in sync. */
+.bv-ach-card[class*="is-tier-"]{background-color:#070708;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.045) 0 2px,transparent 2px 5px),repeating-linear-gradient(-45deg,rgba(255,255,255,.045) 0 2px,transparent 2px 5px),linear-gradient(160deg,#17171c 0%,#0a0a0c 55%,#050506 100%);border:1px solid color-mix(in srgb,var(--tier) 72%,#000 28%);box-shadow:0 6px 20px rgba(0,0,0,.7),0 0 12px color-mix(in srgb,var(--tier) 32%,transparent),inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(0,0,0,.6)}
+.bv-ach-card[class*="is-tier-"] .bv-ach-inner{border:1px solid color-mix(in srgb,var(--tier) 68%,transparent);box-shadow:inset 0 0 18px color-mix(in srgb,var(--tier) 34%,transparent),inset 0 0 42px color-mix(in srgb,var(--tier) 18%,transparent)}
+.bv-ach-card[class*="is-tier-"] .bv-ach-inner::before{content:"";position:absolute;inset:0;z-index:1;pointer-events:none;border-radius:inherit;background:radial-gradient(120% 58% at 50% -8%,color-mix(in srgb,var(--tier) 34%,transparent) 0%,transparent 60%),radial-gradient(115% 50% at 50% 112%,color-mix(in srgb,var(--tier) 24%,transparent) 0%,transparent 62%);box-shadow:inset 0 0 22px color-mix(in srgb,var(--tier) 30%,transparent)}
+.bv-ach-card[class*="is-tier-"] .bv-ach-title{font-size:9px;letter-spacing:.05em;text-shadow:0 0 9px color-mix(in srgb,var(--tier) 65%,transparent),0 1px 4px rgba(0,0,0,.8)}
+.bv-ach-card[class*="is-tier-"] .bv-ach-rarity{font-size:8.5px;padding:2px 9px;letter-spacing:.12em;background:rgba(0,0,0,.78);box-shadow:0 0 10px color-mix(in srgb,var(--tier,#9aa3ad) 55%,transparent),inset 0 0 8px color-mix(in srgb,var(--tier,#9aa3ad) 30%,transparent)}
+.bv-ach-card.is-tier-common .bv-ach-rarity{--tier:#9aa3ad}
+.bv-ach-card.is-tier-uncommon .bv-ach-rarity{--tier:#22c55e}
+.bv-ach-card.is-tier-rare .bv-ach-rarity{--tier:#3b82f6}
+.bv-ach-card.is-tier-epic .bv-ach-rarity{--tier:#e879f9}
+.bv-ach-card.is-tier-carbon .bv-ach-rarity{--tier:#d7dde6}
+.bv-ach-card.is-tier-valhalla .bv-ach-rarity{--tier:#d4af37}
+.bv-ach-card.is-tier-infernal .bv-ach-rarity{--tier:#ff2b3d}
+.bv-ach-card[class*="is-tier-"] .bv-ach-footer{color:rgba(235,238,244,.82);text-shadow:0 0 8px color-mix(in srgb,var(--tier) 55%,transparent),0 1px 3px #000}
+/* 2026 face: same black frame, its cyan/gold stays as the inner neon. */
+.bv-ach-card.is-ny26[class*="is-tier-"]{background-color:#070708;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.045) 0 2px,transparent 2px 5px),repeating-linear-gradient(-45deg,rgba(255,255,255,.045) 0 2px,transparent 2px 5px),linear-gradient(160deg,#17171c 0%,#0a0a0c 55%,#050506 100%);box-shadow:0 6px 20px rgba(0,0,0,.7),0 0 12px color-mix(in srgb,var(--ny-a) 34%,transparent),inset 0 1px 0 rgba(255,255,255,.22),inset 0 -1px 0 rgba(0,0,0,.6)}
+.bv-ach-card.is-ny26 .bv-ny26-inner{box-shadow:inset 0 0 20px color-mix(in srgb,var(--ny-a) 40%,transparent),inset 0 0 46px color-mix(in srgb,var(--ny-c) 30%,transparent)}
+.bv-ach-card.is-ny26 .bv-ny26-title{font-size:10.5px}
+.bv-ach-card.is-ny26 .bv-ny26-footer{color:rgba(235,238,244,.82);text-shadow:0 0 8px color-mix(in srgb,var(--ny-a) 55%,transparent),0 1px 3px #000}
+/* DAMNED SOUL: black frame like every card, bone inner face kept. */
+.bv-ach-card.is-damned-soul[class*="is-tier-"] .bv-ach-inner{border:1px solid #9db98f;box-shadow:inset 0 0 18px rgba(57,255,20,.18),inset 0 0 4px rgba(29,122,53,.25)}
+.bv-ach-card.is-damned-soul[class*="is-tier-"] .bv-ach-inner::before{background:radial-gradient(120% 62% at 50% -8%,rgba(255,43,61,.20) 0%,transparent 62%);box-shadow:none}
+.bv-ach-card.is-damned-soul[class*="is-tier-"] .bv-ach-title{color:#123d1e;text-shadow:none}
+/* 3D card back: black body, tier neon blur inside, bigger tag chip. */
+.bv-ach3d-back[class*="is-tier-"]{background:radial-gradient(120% 60% at 50% -6%,color-mix(in srgb,var(--tier) 42%,transparent) 0%,transparent 60%),radial-gradient(circle at 50% 34%,color-mix(in srgb,var(--ach-accent,#60a5fa) 22%,transparent),transparent 62%),linear-gradient(160deg,#141419 0%,#0a0a0c 55%,#050506 100%);border:2px solid color-mix(in srgb,var(--tier) 78%,#000 22%);box-shadow:inset 0 0 34px color-mix(in srgb,var(--tier) 38%,transparent),inset 0 0 0 3px rgba(0,0,0,.45),0 0 18px color-mix(in srgb,var(--tier) 40%,transparent)}
+.bv-ach3d-back.is-damned-soul[class*="is-tier-"]{color:#26281f;background:radial-gradient(circle at 50% 28%,#ffffff 0%,#f4f1e6 58%,#d8d2bf 100%);border-color:#5c0a0a;box-shadow:inset 0 0 30px rgba(255,43,61,.22),inset 0 0 0 3px rgba(0,0,0,.18)}
+.bv-ach3d-back-chips span.bv-ach-rarity-chip{font-size:10px;padding:3px 10px;background:rgba(0,0,0,.78)}
+
+/* ACHBLACK1 catalog: tier tag in the header of every tile too
+   (was art-only), sized to the tile; detail tag bigger (9px -> 11px). */
+.achc-tile .bv-ach-card[class*="is-tier-"] .bv-ach-rarity{position:absolute;top:3px;left:50%;transform:translateX(-50%);z-index:5;font-size:clamp(5px,calc(var(--achc-tile-h) * .057),8.5px);padding:1px 6px;letter-spacing:.1em}
+.achc-tag{font-size:11px;padding:4px 10px}
+
+/* ACHBLACK2 (owner order 2027-01-01 02:20, correction): ACHBLACK1
+   blackened the frame but the inner panel stayed saturated tier/accent
+   colour (only ~23-27% near-black pixels). Now the inner body itself
+   is black / near-black on EVERY card: --ach-bg no longer paints the
+   panel, the tier colour survives only as a low-alpha neon blur
+   inside (top/bottom radial + inset glow), and each card's own accent
+   stays as a faint core behind the emblem (666/999 keep their red
+   core, DAMNED SOUL turns black + green/red neon, no bone-white
+   face). Art/emblem/text/order untouched. Copied verbatim into the
+   catalog stylesheet; keep both in sync. */
+.bv-ach-card[class*="is-tier-"] .bv-ach-inner{background:radial-gradient(62% 42% at 50% 36%,color-mix(in srgb,var(--ach-accent,#60a5fa) 11%,transparent) 0%,transparent 72%),linear-gradient(165deg,#0b0b0e 0%,#060607 58%,#030304 100%);border:1px solid color-mix(in srgb,var(--tier) 45%,#000 55%);box-shadow:inset 0 0 16px color-mix(in srgb,var(--tier) 15%,transparent),inset 0 0 38px color-mix(in srgb,var(--tier) 7%,transparent)}
+.bv-ach-card[class*="is-tier-"] .bv-ach-inner::before{background:radial-gradient(120% 52% at 50% -8%,color-mix(in srgb,var(--tier) 13%,transparent) 0%,transparent 60%),radial-gradient(115% 46% at 50% 112%,color-mix(in srgb,var(--tier) 9%,transparent) 0%,transparent 62%);box-shadow:inset 0 0 20px color-mix(in srgb,var(--tier) 13%,transparent)}
+.bv-ach-card[class*="is-tier-"] .bv-ach-bg-img{opacity:.42}
+.bv-ach-card[class*="is-tier-"] .bv-ach-frame-img{filter:brightness(.55) saturate(.9)}
+.bv-ach-card[class*="is-tier-"] .bv-ach-pill{background:rgba(0,0,0,.74)}
+/* Crimson Carbon series: black panel, red core kept behind emblem. */
+.bv-ach-card[class*="is-carbon-"][class*="is-tier-"] .bv-ach-inner{background:radial-gradient(58% 40% at 50% 36%,rgba(255,43,61,.30) 0%,rgba(255,43,61,.11) 52%,transparent 76%),linear-gradient(165deg,#0c0507 0%,#060304 58%,#030202 100%)}
+.bv-ach-card.is-carbon-5[class*="is-tier-"] .bv-ach-watermark{opacity:.10}
+.bv-ach-card.is-carbon-5[class*="is-tier-"] .bv-ach-inner::after{background:linear-gradient(90deg,transparent 0%,rgba(255,235,238,.12) 50%,transparent 100%)}
+.bv-ach-card.is-carbon-5[class*="is-tier-"] .bv-ach-pill{background:rgba(40,4,8,.78)}
+/* Altar / Columns: black panel, infernal red blur only. */
+.bv-ach-card.is-altar-of-sacrifice[class*="is-tier-"] .bv-ach-inner,.bv-ach-card.is-columns-of-hell[class*="is-tier-"] .bv-ach-inner{background:radial-gradient(58% 40% at 50% 36%,rgba(255,43,61,.26) 0%,rgba(255,43,61,.09) 54%,transparent 78%),linear-gradient(165deg,#0b0506 0%,#050304 58%,#030202 100%)}
+/* DAMNED SOUL: black + neon like every card, art preserved. */
+.bv-ach-card.is-damned-soul[class*="is-tier-"] .bv-ach-inner{background:radial-gradient(62% 42% at 50% 38%,rgba(57,255,20,.10) 0%,transparent 72%),linear-gradient(165deg,#0a0c09 0%,#060706 58%,#030403 100%);border:1px solid color-mix(in srgb,#ff2b3d 45%,#000 55%);box-shadow:inset 0 0 16px rgba(255,43,61,.14),inset 0 0 38px rgba(57,255,20,.07)}
+.bv-ach-card.is-damned-soul[class*="is-tier-"] .bv-ach-inner::before{background:radial-gradient(120% 56% at 50% -8%,rgba(255,43,61,.13) 0%,transparent 62%);box-shadow:inset 0 0 20px rgba(255,43,61,.12)}
+.bv-ach-card.is-damned-soul[class*="is-tier-"] .bv-ach-title{color:#f2fff0;text-shadow:0 0 9px rgba(57,255,20,.55),0 1px 4px rgba(0,0,0,.85)}
+.bv-ach-card.is-damned-soul[class*="is-tier-"] .bv-ach-name{color:#fff;text-shadow:0 1px 4px rgba(0,0,0,.85)}
+.bv-ach-card.is-damned-soul[class*="is-tier-"] .bv-ach-pill{border-color:#39ff14;background:rgba(0,0,0,.74);color:#c9ffc4}
+.bv-ach-card.is-damned-soul[class*="is-tier-"] .bv-ach-metric{color:rgba(220,255,220,.82)}
+.bv-ach-card.is-damned-soul[class*="is-tier-"] .bv-ach-svg{color:#39ff14;filter:drop-shadow(0 3px 7px rgba(0,0,0,.6)) drop-shadow(0 0 10px rgba(57,255,20,.45))}
+/* 2026 face: black inner, cyan/gold neon blur, tag in the header
+   (markup moved under the kicker in both renderers). Compact the
+   non-header rows so title/tag/name never clip at deck size. */
+.bv-ach-card.is-ny26[class*="is-tier-"] .bv-ny26-inner{background:radial-gradient(125% 62% at 50% -10%,color-mix(in srgb,var(--ny-c) 17%,transparent) 0%,transparent 60%),radial-gradient(70% 42% at 50% 40%,color-mix(in srgb,var(--ny-a) 10%,transparent) 0%,transparent 74%),linear-gradient(165deg,#08090d 0%,#050608 58%,#030304 100%);border:1px solid color-mix(in srgb,var(--ny-a) 42%,#000 58%);box-shadow:inset 0 0 18px color-mix(in srgb,var(--ny-a) 16%,transparent),inset 0 0 40px color-mix(in srgb,var(--ny-c) 9%,transparent);padding:6px 6px 7px}
+.bv-ach-card.is-ny26.is-winner[class*="is-tier-"] .bv-ny26-inner{background:radial-gradient(125% 62% at 50% -10%,color-mix(in srgb,var(--ny-a) 15%,transparent) 0%,transparent 60%),radial-gradient(70% 42% at 50% 40%,color-mix(in srgb,var(--ny-a) 10%,transparent) 0%,transparent 74%),linear-gradient(165deg,#0b0905 0%,#060503 58%,#030202 100%)}
+.bv-ach-card.is-ny26 .bv-ny26-inner>*{flex:none}
+.bv-ach-card.is-ny26 .bv-ach-rarity{margin-top:3px}
+.bv-ach-card.is-ny26 .bv-ny26-emblem{width:16px;height:16px;margin-top:3px}
+.bv-ach-card.is-ny26.is-winner .bv-ny26-emblem{width:18px;height:18px}
+.bv-ach-card.is-ny26 .bv-ny26-year{font-size:26px;margin-top:0}
+.bv-ach-card.is-ny26 .bv-ny26-title{margin-top:1px}
+.bv-ach-card.is-ny26 .bv-ny26-rule{margin-top:3px}
+.bv-ach-card.is-ny26 .bv-ny26-sub{margin-top:3px;line-height:1.5}
+.bv-ach-card.is-ny26 .bv-ny26-name{margin-top:auto;padding-top:2px}
+.bv-ach-card.is-ny26 .bv-ny26-rays{background:repeating-conic-gradient(from 0deg,rgba(255,211,77,.10) 0deg 5deg,transparent 5deg 14deg)}
+/* 3D card back: black body, tier neon blur inside, DAMNED black too. */
+.bv-ach3d-back[class*="is-tier-"]{background:radial-gradient(120% 55% at 50% -6%,color-mix(in srgb,var(--tier) 16%,transparent) 0%,transparent 60%),radial-gradient(65% 42% at 50% 34%,color-mix(in srgb,var(--ach-accent,#60a5fa) 10%,transparent),transparent 68%),linear-gradient(160deg,#0c0c10 0%,#070708 55%,#040405 100%);border:2px solid color-mix(in srgb,var(--tier) 52%,#000 48%);box-shadow:inset 0 0 30px color-mix(in srgb,var(--tier) 15%,transparent),inset 0 0 0 3px rgba(0,0,0,.45),0 0 16px color-mix(in srgb,var(--tier) 28%,transparent)}
+.bv-ach3d-back.is-altar-of-sacrifice[class*="is-tier-"],.bv-ach3d-back.is-columns-of-hell[class*="is-tier-"]{background:radial-gradient(65% 42% at 50% 28%,rgba(255,43,61,.18) 0%,transparent 66%),linear-gradient(160deg,#0c0506 0%,#060304 55%,#030202 100%)}
+.bv-ach3d-back.is-damned-soul[class*="is-tier-"]{color:#e8ecf4;background:radial-gradient(120% 55% at 50% -6%,rgba(255,43,61,.16) 0%,transparent 60%),radial-gradient(65% 42% at 50% 30%,rgba(57,255,20,.09),transparent 68%),linear-gradient(160deg,#0a0c09 0%,#060706 55%,#030403 100%);border-color:color-mix(in srgb,#ff2b3d 52%,#000 48%);box-shadow:inset 0 0 30px rgba(255,43,61,.14),inset 0 0 0 3px rgba(0,0,0,.45)}
+.bv-ach3d-back.is-damned-soul[class*="is-tier-"] .bv-ach3d-back-mark{color:#39ff14;opacity:.22}
+.bv-ach3d-back.is-damned-soul[class*="is-tier-"] .bv-ach3d-back-kicker{color:#a9b8a4}
+.bv-ach3d-back.is-damned-soul[class*="is-tier-"] .bv-ach3d-back-title{color:#fff}
+.bv-ach3d-back.is-damned-soul[class*="is-tier-"] .bv-ach3d-back-chips span{border-color:#3f5a3a;background:rgba(0,0,0,.6);color:#d8ffd2}
+.bv-ach3d-back.is-damned-soul[class*="is-tier-"] .bv-ach3d-back-name{color:#fff}
+.bv-ach3d-back.is-damned-soul[class*="is-tier-"] .bv-ach3d-back-footer{color:#a9b8a4}
+
+/* ACHBLACK2 catalog: tile frame black / tier darkened like the card
+   (was 2px solid var(--tier) full-strength); tag stays header-top. */
+.achc-tile{border:2px solid color-mix(in srgb,var(--tier) 45%,#000 55%);background:#070708;box-shadow:0 0 12px color-mix(in srgb,var(--tier) 24%,transparent)}
+.achc-tile:hover{box-shadow:0 18px 42px rgba(0,0,0,.72),0 0 18px color-mix(in srgb,var(--tier) 40%,transparent)}

@@ -2078,12 +2078,12 @@
       ${deco}
       <div class="bv-ny26-inner">
         <div class="bv-ny26-kicker">WOTAN RACE <b>//</b> ACHIEVEMENT</div>
+        ${rarityChipHtml(b)}
         <div class="bv-ny26-emblem">${emblem}</div>
         <div class="bv-ny26-year">2026</div>
         <div class="bv-ny26-title">${esc(b.title)}</div>
         <div class="bv-ny26-rule"></div>
         <div class="bv-ny26-sub">${sub}</div>
-        ${rarityChipHtml(b)}
         <div class="bv-ny26-name">${esc(b.displayName || fallbackName || '')}</div>
         <div class="bv-ny26-footer">WOTAN RACE</div>
       </div>
