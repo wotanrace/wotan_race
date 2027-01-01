@@ -2258,7 +2258,7 @@ void main(){
        brow shadow under the cluster hood, stitched seam line across
        the face, centre-stack sides darker */
     float topPad=smoothstep(0.35,0.85,normalize(vN).y);
-    albedo*=0.78+0.55*topPad;
+    albedo*=0.98+0.42*topPad; /* cockpitzoom5 dash face cream, not black */
     albedo*=1.0-0.34*exp(-pow((vObjY-0.66)/0.05,2.0))*(1.0-topPad);
     float seamD=exp(-pow((vObjY-0.52)/0.010,2.0))*(1.0-topPad);
     albedo*=1.0-0.30*seamD; /* interiorfix7 smooth dash seam, no dentada stitch band */
@@ -2273,14 +2273,14 @@ void main(){
     float face=smoothstep(0.15,0.45,-normalize(vObjN).z)*(1.0-topPad);
     float stack=(1.0-smoothstep(0.075,0.105,abs(vObjPos.x-0.5)))
                *smoothstep(0.24,0.32,vObjY)*(1.0-smoothstep(0.58,0.66,vObjY));
-    albedo=mix(albedo,vec3(0.042,0.047,0.056),stack*face*0.88); /* interiorfix5 stack material opaque */
+    albedo=mix(albedo,vec3(0.105,0.100,0.095),stack*face*0.72); /* cockpitzoom5 stack reads */ /* interiorfix5 stack material opaque */
     float screen=(1.0-smoothstep(0.055,0.075,abs(vObjPos.x-0.5)))
                 *smoothstep(0.455,0.50,vObjY)*(1.0-smoothstep(0.565,0.60,vObjY));
     /* interiorfix5 screen glass: dark base, muted UI rows + status
        bar + diagonal sheen, glossy spec; not a flat blue slab */
-    vec3 scr=vec3(0.016,0.026,0.042);
+    vec3 scr=vec3(0.05,0.10,0.14); /* cockpitzoom5 radio screen glow */
     scr+=vec3(0.05,0.10,0.13)*smoothstep(0.565,0.585,vObjY); // status bar
-    scr+=vec3(0.035,0.060,0.080)*smoothstep(0.47,0.565,vObjY); /* interiorfix7 smooth UI gradient, no checker rows */
+    scr+=vec3(0.08,0.14,0.17)*smoothstep(0.47,0.565,vObjY); /* cockpitzoom5 */ /* interiorfix7 smooth UI gradient, no checker rows */
     scr+=vec3(0.10,0.08,0.04)*exp(-pow((vObjPos.x-0.472)/0.010,2.0))*exp(-pow((vObjY-0.52)/0.024,2.0)); // amber tile
     scr+=vec3(0.10)*exp(-pow(((vObjPos.x-0.5)+(vObjY-0.53)*0.7)/0.020,2.0)); // glass sheen
     albedo=mix(albedo,scr,screen*face*0.94); specMul*=1.0+0.7*screen*face;
@@ -2291,7 +2291,7 @@ void main(){
     albedo+=vec3(0.35,0.30,0.22)*exp(-pow((vObjPos.x-0.548)/0.004,2.0))*exp(-pow((vObjY-0.386)/0.010,2.0))*face; // knob markers
     vec2 gb=vec2(smoothstep(0.075,0.105,vObjPos.x)*(1.0-smoothstep(0.355,0.385,vObjPos.x)),
                  smoothstep(0.285,0.325,vObjY)*(1.0-smoothstep(0.495,0.535,vObjY)));
-    albedo=mix(albedo,vec3(0.075,0.082,0.095),gb.x*gb.y*face*0.72); /* interiorfix5 glovebox panel opaque */
+    albedo=mix(albedo,vec3(0.16,0.15,0.13),gb.x*gb.y*face*0.45); /* cockpitzoom5 glovebox cream */ /* interiorfix5 glovebox panel opaque */
     float gbEdge=(exp(-pow((vObjPos.x-0.09)/0.007,2.0))+exp(-pow((vObjPos.x-0.37)/0.007,2.0))
                  +exp(-pow((vObjY-0.305)/0.009,2.0))+exp(-pow((vObjY-0.515)/0.009,2.0)));
     albedo*=1.0-0.50*clamp(gbEdge,0.0,1.0)*face*smoothstep(0.06,0.09,vObjPos.x)
@@ -2299,7 +2299,7 @@ void main(){
                  *smoothstep(0.27,0.31,vObjY)*(1.0-smoothstep(0.51,0.55,vObjY));
     float brow=(1.0-smoothstep(0.14,0.20,abs(vObjPos.x-0.71)))
               *exp(-pow((vObjY-0.615)/0.040,2.0));
-    albedo*=1.0-0.55*brow*face;                         // cluster hood brow shadow
+    albedo*=1.0-0.28*brow*face; /* cockpitzoom5 cluster brow lighter */                         // cluster hood brow shadow
     float vents=(exp(-pow((vObjY-0.56)/0.035,2.0))
                *(exp(-pow((vObjPos.x-0.12)/0.045,2.0))+exp(-pow((vObjPos.x-0.88)/0.045,2.0)))
                +exp(-pow((vObjY-0.615)/0.035,2.0))
@@ -2507,7 +2507,7 @@ void main(){
      are RHD in the stock assets and keep the wheel on the right.
      Miata/350Z/short cabins omit the rear bench (DR-89 fit rule). */
   const COCKPIT_DR89_URL = '../assets/cockpit-ps5.v20270101ps55.glb.b64.txt';
-  const INTERIOR_VARIANTS_URL = '../assets/interior-variants.v20270101ps60.glb.b64.txt'; /* cockpitps58 original-base seats visible dark palette */
+  const INTERIOR_VARIANTS_URL = '../assets/interior-variants.v20270101ps61.glb.b64.txt'; /* cockpitps58 original-base seats visible dark palette */
   const COCKPIT_SRC = { mn: [-0.2608, -0.28955, -0.48959], mx: [0.26096, 0.06310, 0.48981] };
   const cockpitStats = { state: 'idle', applied: 0, queued: 0, bytes: 0, loadMs: 0,
     tris: 0, draws: 0, error: null, url: COCKPIT_DR89_URL };
@@ -2595,7 +2595,7 @@ void main(){
     seatsFront: { tint: 'seat', rough: 0.46, spec: 1.05, grain: 0.00008, grainScale: 520, sheen: 0.05, texMode: 2 }, /* interiorfix3 ps54 leather */
     seatsRear:  { tint: 'seat', rough: 0.46, spec: 1.05, grain: 0.00008, grainScale: 520, sheen: 0.05, texMode: 2 },
     wheel:      { tint: 0x232529, rough: 0.62, spec: 0.55, grain: 0.00008, grainScale: 520, sheen: 0.08, texMode: 3, repeat: 3 },
-    dash:       { tint: 0x8d8271, /* cockpitps59 cream dash mod photo */ /* interiorfix7: formed front, no teeth */ rough: 0.78, spec: 0.42, grain: 0.00008, grainScale: 520, sheen: 0.04, band: 1 , texMode: 3, repeat: 8 },
+    dash:       { tint: 0xb3a284, bright: 1.18, /* cockpitzoom5 cream dash face */ /* cockpitps59 cream dash mod photo */ /* interiorfix7: formed front, no teeth */ rough: 0.78, spec: 0.42, grain: 0.00008, grainScale: 520, sheen: 0.04, band: 1 , texMode: 3, repeat: 8 },
     console:    { tint: 0x6e6455, /* cockpitps59 interiorfix7 flat plastic no checker */ rough: 0.74, spec: 0.42, grain: 0.00008, grainScale: 520, sheen: 0.04 , texMode: 4 },
     doorsFront: { tint: 0x2e323a, /* interiorfix3: zoned card */ rough: 0.74, spec: 0.42, grain: 0.00008, grainScale: 520, sheen: 0.05, band: 2 , texMode: 3, repeat: 1 },
     doorsRear:  { tint: 0x2e323a, rough: 0.74, spec: 0.42, grain: 0.00008, grainScale: 520, sheen: 0.05, band: 2 , texMode: 3, repeat: 1 },
@@ -2603,7 +2603,7 @@ void main(){
     details:    { tint: 0x565d66, /* interiorfix7 dark steel, no light slab/checker */ rough: 0.42, spec: 0.65, grain: 0.00004, grainScale: 600, sheen: 0.02, texMode: 3, repeat: 6 },
     detailsRear:{ tint: 0x565d66, /* interiorfix7 */ rough: 0.42, spec: 0.65, grain: 0.00004, grainScale: 600, sheen: 0.02, texMode: 3, repeat: 6 }, /* interiorfix7 */
     gauges:     { tint: 0x1b1c20, /* interiorfix7 */ rough: 0.46, spec: 0.80, grain: 0.00004, grainScale: 600, sheen: 0.02, texMode: 3, repeat: 6 },
-    gaugeFace:  { tint: 0x23262d, /* interiorfix2: dark dial, no cream blowout */ rough: 0.34, spec: 0.85, grain: 0.00002, grainScale: 600, sheen: 0.0, texMode: 4 },
+    gaugeFace:  { tint: 0xdfe3e8, bright: 1.15, /* cockpitzoom5 white cluster */ /* interiorfix2: dark dial, no cream blowout */ rough: 0.34, spec: 0.85, grain: 0.00002, grainScale: 600, sheen: 0.0, texMode: 4 },
     gaugeGlow:  { tint: 0xff6a00, rough: 0.40, spec: 0.40, grain: 0.00002, grainScale: 600, sheen: 0.0, glow: 1, texMode: 4 },
     audio:      { tint: 0x12141a, /* interiorfix7 */ rough: 0.34, spec: 1.05, grain: 0.00004, grainScale: 600, sheen: 0.02, texMode: 3, repeat: 6 },
     belts:      { tint: 0x3a3f47, /* cockpitps58 red cube out */ rough: 0.88, spec: 0.22, grain: 0.00010, grainScale: 520, sheen: 0.08, band: 4, texMode: 3, repeat: 2 }, /* interiorfix3 webbing */
@@ -2624,20 +2624,20 @@ void main(){
     wheel_momo:{tint:0x232529,rough:0.58,spec:0.65,grain:0.00006,grainScale:560,sheen:0.08,texMode:3,repeat:4},
     wheel_sparco:{tint:0x1e2024,rough:0.52,spec:0.75,grain:0.00006,grainScale:560,sheen:0.08,texMode:3,repeat:4},
     wheel_flash:{tint:0x191b1f,rough:0.48,spec:0.85,grain:0.00006,grainScale:560,sheen:0.08,texMode:3,repeat:4},
-    gauge_stock:{tint:0x1b1c20,rough:0.46,spec:0.80,grain:0.00004,grainScale:600,sheen:0.02},
-    gauge_stockFace:{tint:0xdfe3e8, /* cockpitps59 white gauge face */ /* cockpitps58 face readable */rough:0.38,spec:0.70,grain:0.00002,grainScale:600,sheen:0.0,texMode:4},
+    gauge_stock:{tint:0x343942,bright:1.12, /* cockpitzoom5 housing */rough:0.46,spec:0.80,grain:0.00004,grainScale:600,sheen:0.02},
+    gauge_stockFace:{tint:0xe8edf2,bright:1.20, /* cockpitzoom5 */ /* cockpitps59 white gauge face */ /* cockpitps58 face readable */rough:0.38,spec:0.70,grain:0.00002,grainScale:600,sheen:0.0,texMode:4},
     gauge_stockGlow:{tint:0xff6a00,rough:0.40,spec:0.40,grain:0.00002,grainScale:600,sheen:0.0,glow:1,texMode:4},
-    gauge_pod:{tint:0x1b1c20,rough:0.46,spec:0.80,grain:0.00004,grainScale:600,sheen:0.02},
-    gauge_podFace:{tint:0xdfe3e8, /* cockpitps59 */ /* cockpitps58 face readable */rough:0.38,spec:0.70,grain:0.00002,grainScale:600,sheen:0.0,texMode:4},
+    gauge_pod:{tint:0x343942,bright:1.12, /* cockpitzoom5 housing */rough:0.46,spec:0.80,grain:0.00004,grainScale:600,sheen:0.02},
+    gauge_podFace:{tint:0xe8edf2,bright:1.20, /* cockpitzoom5 */ /* cockpitps59 */ /* cockpitps58 face readable */rough:0.38,spec:0.70,grain:0.00002,grainScale:600,sheen:0.0,texMode:4},
     gauge_podGlow:{tint:0xff6a00,rough:0.40,spec:0.40,grain:0.00002,grainScale:600,sheen:0.0,glow:1,texMode:4},
-    gauge_pillar:{tint:0x1b1c20,rough:0.46,spec:0.80,grain:0.00004,grainScale:600,sheen:0.02},
-    gauge_pillarFace:{tint:0xdfe3e8, /* cockpitps59 */ /* cockpitps58 face readable */rough:0.38,spec:0.70,grain:0.00002,grainScale:600,sheen:0.0,texMode:4},
+    gauge_pillar:{tint:0x343942,bright:1.12, /* cockpitzoom5 housing */rough:0.46,spec:0.80,grain:0.00004,grainScale:600,sheen:0.02},
+    gauge_pillarFace:{tint:0xe8edf2,bright:1.20, /* cockpitzoom5 */ /* cockpitps59 */ /* cockpitps58 face readable */rough:0.38,spec:0.70,grain:0.00002,grainScale:600,sheen:0.0,texMode:4},
     gauge_pillarGlow:{tint:0xff6a00,rough:0.40,spec:0.40,grain:0.00002,grainScale:600,sheen:0.0,glow:1,texMode:4},
-    audio_stock:{tint:0x24262b,rough:0.60,spec:0.45,grain:0.00004,grainScale:600,sheen:0.02},
+    audio_stock:{tint:0x454b55,bright:1.10, /* cockpitzoom5 */rough:0.60,spec:0.45,grain:0.00004,grainScale:600,sheen:0.02},
     audio_1din:{tint:0x14161c,rough:0.38,spec:0.95,grain:0.00004,grainScale:600,sheen:0.02},
-    audio_1dinFace:{tint:0x3a6a7a,rough:0.40,spec:0.40,grain:0.00002,grainScale:600,sheen:0.0,glow:0.35,texMode:4} /* cockpitps59 radio screen */,
+    audio_1dinFace:{tint:0x57a8c0,bright:1.15,rough:0.40,spec:0.40,grain:0.00002,grainScale:600,sheen:0.0,glow:0.9,texMode:4} /* cockpitzoom5 */ /* cockpitps59 radio screen */,
     audio_2din:{tint:0x12141a,rough:0.34,spec:1.05,grain:0.00004,grainScale:600,sheen:0.02},
-    audio_2dinFace:{tint:0x3a6a7a,rough:0.40,spec:0.40,grain:0.00002,grainScale:600,sheen:0.0,glow:0.35,texMode:4} /* cockpitps59 radio screen */,
+    audio_2dinFace:{tint:0x57a8c0,bright:1.15,rough:0.40,spec:0.40,grain:0.00002,grainScale:600,sheen:0.0,glow:0.9,texMode:4} /* cockpitzoom5 */ /* cockpitps59 radio screen */,
     nos_stock:{tint:0x2a2c30,rough:0.60,spec:0.45,grain:0.00004,grainScale:600,sheen:0.02},
     nos_button:{tint:0x6e1a12,rough:0.36,spec:0.90,grain:0.00003,grainScale:600,sheen:0.04,glow:0.0,texMode:4} /* cockpitps58 */,
     orn_none:{tint:0x1b1c20,rough:0.60,spec:0.40,grain:0.00004,grainScale:600,sheen:0.02},
@@ -5439,10 +5439,10 @@ import * as THREE from 'three';
 (() => {
   const PRESETS = {
     /* pos/target in cockpit-local units, fov deg */
-    wheel:    { pos: [0.040, 0.105, 0.060], tgt: [0.055, -0.005, 0.360], fov: 54 } /* cockpitzoom3 fwd-high crop-proved */ /* cockpitzoom2 between seats, mod photo */,
-    gauges:   { pos: [0.045, 0.055, 0.010], tgt: [0.100, -0.010, 0.350], fov: 48 } /* cockpitzoom2 */,
-    audio:    { pos: [-0.020, 0.060, -0.010], tgt: [0.000, -0.050, 0.395], fov: 50 } /* cockpitzoom2 */,
-    nos:      { pos: [-0.115, 0.075, 0.020], tgt: [0.015, -0.095, 0.285], fov: 50 },
+    wheel:    { pos: [0.015, 0.095, 0.035], tgt: [0.060, -0.010, 0.360], fov: 52 } /* cockpitzoom5 mod photo oblique */ /* cockpitzoom3 fwd-high crop-proved */ /* cockpitzoom2 between seats, mod photo */,
+    gauges:   { pos: [0.060, 0.085, 0.090], tgt: [0.107, -0.002, 0.343], fov: 40 } /* cockpitzoom5 fwd of seatback */ /* cockpitzoom2 */,
+    audio:    { pos: [-0.040, 0.030, 0.140], tgt: [0.000, -0.055, 0.395], fov: 38 } /* cockpitzoom5 fwd of seatback */ /* cockpitzoom2 */,
+    nos:      { pos: [0.000, 0.060, 0.100], tgt: [0.028, -0.098, 0.285], fov: 42 } /* cockpitzoom5 */,
     ornament: { pos: [-0.060, 0.045, 0.120], tgt: [0.000,  0.045, 0.430], fov: 48 },
     seats:    { pos: [-0.270, 0.110, 0.430], tgt: [0.030, -0.020, 0.080], fov: 56 },
   };
@@ -5621,7 +5621,7 @@ import * as THREE from 'three';
       tgt: cur ? cur.tgt.toArray().map((v) => +v.toFixed(3)) : null,
       fov: cur ? +cur.fov.toFixed(1) : null }),
     set: (v, name) => setOn(!!v, name),
-    version: 'cockpitzoom1',
+    version: 'cockpitzoom5',
   };
   syncBtn();
 })();
