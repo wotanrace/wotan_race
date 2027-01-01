@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T00:05:28.457380+00:00",
+  "updatedAt": "2027-01-01T00:16:25.635156+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -14166,6 +14166,69 @@
         },
         "wotan_lineup": {
           "nickname": "Wotan_LineUp"
+        },
+        "aca2645": {
+          "nickname": "Aca2645"
+        },
+        "al3x92": {
+          "nickname": "Al3X92"
+        },
+        "alexdriver": {
+          "nickname": "AlexDriver"
+        },
+        "colas6501": {
+          "nickname": "Colas6501"
+        },
+        "dominictorr2307": {
+          "nickname": "DominicTorr2307"
+        },
+        "f458gt33111": {
+          "nickname": "F458GT33111"
+        },
+        "goldcobra": {
+          "nickname": "goldcobra"
+        },
+        "gross_": {
+          "nickname": "Gross_"
+        },
+        "hornyhorse": {
+          "nickname": "hornyhorse"
+        },
+        "karamanli1k": {
+          "nickname": "karamanli1k"
+        },
+        "krajziss": {
+          "nickname": "Krajziss"
+        },
+        "mack221": {
+          "nickname": "Mack221"
+        },
+        "markrox11": {
+          "nickname": "Markrox11"
+        },
+        "miross_x": {
+          "nickname": "miross_x"
+        },
+        "monkey28": {
+          "nickname": "Monkey28"
+        },
+        "player88": {
+          "nickname": "Player88"
+        },
+        "redemption_7": {
+          "nickname": "Redemption_7"
+        },
+        "rhopex": {
+          "nickname": "Rhopex"
+        },
+        "sote777": {
+          "nickname": "sote777"
+        },
+        "sypher666": {
+          "nickname": "sypher666"
+        },
+        "wolf90": {
+          "nickname": "Wolf90"
         }
       }
     },
