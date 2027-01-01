@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T17:52:33.190554+00:00",
+  "updatedAt": "2027-01-01T18:03:20.623504+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -18210,6 +18210,30 @@
         },
         "yt_yuv0": {
           "nickname": "YT_YuV0"
+        },
+        "arnuh": {
+          "nickname": "Arnuh"
+        },
+        "blockmonsta": {
+          "nickname": "Blockmonsta"
+        },
+        "elitestef": {
+          "nickname": "Elitestef"
+        },
+        "ken29k": {
+          "nickname": "Ken29K"
+        },
+        "l3m0n95": {
+          "nickname": "L3M0N95"
+        },
+        "mawikv": {
+          "nickname": "Mawikv"
+        },
+        "mr_bones-r": {
+          "nickname": "Mr_Bones-R"
+        },
+        "puvel": {
+          "nickname": "Puvel"
         }
       }
     },
@@ -18390,6 +18414,10 @@
         },
         "tenssi": {
           "nickname": "tenssi",
+          "dynastyStreakLevel": 2
+        },
+        "yt_yuv0": {
+          "nickname": "YT_YuV0",
           "dynastyStreakLevel": 2
         }
       }
