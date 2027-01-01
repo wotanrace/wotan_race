@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T09:44:13.290854+00:00",
+  "updatedAt": "2027-01-01T09:54:37.181450+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -16530,6 +16530,75 @@
         },
         "peach_girl1013": {
           "nickname": "peach_girl1013"
+        },
+        "badflip72": {
+          "nickname": "Badflip72"
+        },
+        "gaboczi89": {
+          "nickname": "GABOCZI89"
+        },
+        "gendoot": {
+          "nickname": "GENDOOT"
+        },
+        "ghost4995": {
+          "nickname": "GHOST4995"
+        },
+        "javier6017": {
+          "nickname": "Javier6017"
+        },
+        "kaan22": {
+          "nickname": "kaan22"
+        },
+        "kiollyua": {
+          "nickname": "Kiollyua"
+        },
+        "kurt9756": {
+          "nickname": "kurt9756"
+        },
+        "mr_mole_ph_d": {
+          "nickname": "Mr_Mole_Ph_D"
+        },
+        "mr_wlt": {
+          "nickname": "Mr_Wlt"
+        },
+        "nfsu2_drevi": {
+          "nickname": "NFSU2_Drevi"
+        },
+        "paul_waulkin": {
+          "nickname": "PAUL_WAULKIN"
+        },
+        "petrikor": {
+          "nickname": "Petrikor"
+        },
+        "petrofff": {
+          "nickname": "petrofff"
+        },
+        "rambo2123": {
+          "nickname": "Rambo2123"
+        },
+        "ryuga": {
+          "nickname": "RYUGA"
+        },
+        "salenino": {
+          "nickname": "salenino"
+        },
+        "samuel112": {
+          "nickname": "SAMUEL112"
+        },
+        "silentcircle": {
+          "nickname": "SilentCircle"
+        },
+        "space7": {
+          "nickname": "Space7"
+        },
+        "tsubakii": {
+          "nickname": "Tsubakii"
+        },
+        "wary-": {
+          "nickname": "Wary-"
+        },
+        "y2k1": {
+          "nickname": "Y2K1"
         }
       }
     },
@@ -16647,6 +16716,14 @@
         "itzlordbull": {
           "nickname": "iTzLordBull",
           "dynastyStreakLevel": 1
+        },
+        "outlawshaw": {
+          "nickname": "OutlawShaw",
+          "dynastyStreakLevel": 1
+        },
+        "ryuga": {
+          "nickname": "RYUGA",
+          "dynastyStreakLevel": 2
         }
       }
     },
