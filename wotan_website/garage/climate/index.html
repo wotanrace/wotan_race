@@ -255,7 +255,7 @@ if(soulSlug)selectSoul(soulSlug);else if(p.has('car'))select(p.get('car'));
    in the same place/order as before. */
 (function(){try{var p=new URLSearchParams(location.search);
 if(p.get('embed')==='1'&&p.get('clean')==='1'&&p.has('car'))return;}catch(e){}
-document.write('<link rel="stylesheet" href="../bayview_live/page.style.v20261209textconfig1.css?v=20261222codeauth3"><link rel="stylesheet" href="../bayview_live/page.auth_reg_complete.css?v=20261217pages1">');})();</script><link rel="stylesheet" href="garage.min.css?v=20261228gr35"><script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script><link rel="modulepreload" href="core.v20261231roguard2.min.js?v=20261231plateslocal1glassgrad1exhaustmetal4glasstab2glassalpha1cockpit1glassangle2glassangle3dr89cockpit1doompull2portalguard2customguard1roguard2loadingguard1loadgate1flicker3flicker4climateisolate1waterps55cockpityfix1cockpitlightfix1"><link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><style>/* loadgate1 */html{scrollbar-gutter:stable}#grLoadGate{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,#0d1a12 0%,#050608 68%);transition:opacity .45s ease;font-family:Orbitron,Exo\ 2,sans-serif}#grLoadGate.is-done{opacity:0}#grLoadGate .gr-lg-ring{width:54px;height:54px;border-radius:50%;border:3px solid rgba(57,255,20,.18);border-top-color:#39ff14;animation:grLgSpin .9s linear infinite}#grLoadGate .gr-lg-txt{color:#39ff14;font-size:13px;font-weight:700;letter-spacing:.35em;text-indent:.35em;text-shadow:0 0 12px rgba(57,255,20,.55)}#grLoadGate .gr-lg-bar{width:min(280px,60%);height:3px;background:rgba(57,255,20,.15);overflow:hidden}#grLoadGate .gr-lg-bar i{display:block;height:100%;width:40%;background:#39ff14;animation:grLgSlide 1.2s ease-in-out infinite alternate}@keyframes grLgSpin{to{transform:rotate(360deg)}}@keyframes grLgSlide{from{transform:translateX(-60%)}to{transform:translateX(210%)}}</style></head><body class="garage-page" data-page="garage" data-depth="1"><div id="garageNavMount"></div><main class="gr-shell"><header class="gr-topbar"><div class="gr-title-wrap"><div class="gr-owner-heading"><img id="grTitleSkull" class="gr-title-skull" src="../assets/licenses/doom_skull_sm.webp" alt="DOOM" width="28" height="28"><h1 id="grCarTitle">CturiX</h1><img id="grTitleFlag" class="gr-title-flag" src="" alt="" hidden></div><small id="grCarSubtitle">NISSAN SKYLINE GT-R (R34) · CTX008</small></div><div class="gr-topbar-actions"><div id="grSlotPicker" class="gr-slot-picker" hidden><button type="button" class="gr-slot-btn is-active" data-upload-slot="principal">PRINCIPAL</button><button type="button" class="gr-slot-btn" data-upload-slot="garage">GARAGE</button></div><button type="button" class="gr-btn is-primary" id="grImportBtn" hidden>LOGIN TO UPLOAD</button><button type="button" class="gr-btn" id="grPickFolderBtn" hidden>NFSU2 FOLDER</button><button type="button" class="gr-btn" id="grPickGlbTopBtn" hidden>.GLB</button><button type="button" class="gr-btn" id="grLoadDemoBtn" hidden>WOTAN</button><a class="gr-btn is-accent" href="../bayview_live/">BAYVIEW →</a></div><input type="file" id="grBuildFile" accept=".json,.nfsbuild" hidden><input type="file" id="grGlbFile" accept=".glb,.gltf" hidden><input type="file" id="grGlobalFile" accept=".bun,.lzc" hidden><input type="file" id="grGeomFile" accept=".bin,.lzc" hidden><input type="file" id="grTexFile" accept=".bin,.lzc" hidden><input type="file" id="grVinylBinFile" accept=".bin,.lzc" hidden><input type="file" id="grCustomVinylFile" accept="image/png,image/webp,image/jpeg,image/svg+xml" hidden><input type="file" id="grFolderInput" webkitdirectory multiple hidden></header><div id="grStatusLine" class="gr-status-line" role="status" hidden></div><div class="gr-grid"><div><section id="grStageCard" class="gr-stage-card" aria-label="3D Car Showroom"><div class="gr-hud-tl"><span id="grOwnerPill" class="gr-pill is-captured"><img class="gr-pill-skull" src="../assets/licenses/doom_skull_sm.webp" alt="" width="14" height="14">DOOM COLLECTION</span><span id="grPlatePill" class="gr-pill is-plate">CTX008</span><span id="grModePill" class="gr-pill" hidden></span><span id="grCarPill" class="gr-pill" hidden></span><span id="grModeMetaPill" class="gr-pill" hidden></span></div><div id="grViewport" class="gr-viewport"><div id="grLoadGate" role="status" aria-label="Loading car"><div class="gr-lg-ring"></div><div class="gr-lg-txt" id="grLoadGateTxt">LOADING</div><div class="gr-lg-bar"><i></i></div></div></div><script>/* loadgate1: never show mute black stage while core/three load */(function(){try{var gate=document.getElementById("grLoadGate");if(!gate)return;try{if(new URLSearchParams(location.search).get("embed")==="1"){gate.remove();return;}}catch(e){}try{var card0=document.getElementById("grStageCard");if(card0&&gate.parentNode!==card0){card0.appendChild(gate);gate.style.position="absolute";gate.style.zIndex="5";}}catch(e){}var t0=Date.now(),done=false;function finish(){if(done)return;done=true;gate.classList.add("is-done");setTimeout(function(){gate.remove();},500);}var iv=setInterval(function(){try{var vp=document.getElementById("grViewport");if(vp&&gate.parentNode&&gate.parentNode.id==="grStageCard"){gate.style.left=vp.offsetLeft+"px";gate.style.top=vp.offsetTop+"px";gate.style.width=vp.offsetWidth+"px";gate.style.height=vp.offsetHeight+"px";}var cv=vp?vp.querySelector("canvas"):null;var g=window.__wotanGlass&&window.__wotanGlass.stats?window.__wotanGlass.stats():null;if(cv&&g&&g.groups>0){if(!window.__grGateRaf){window.__grGateRaf=1;requestAnimationFrame(function(){requestAnimationFrame(function(){clearInterval(iv);finish();});});}return;}var age=Date.now()-t0;if(age>25000){if(cv){clearInterval(iv);finish();}else{var t=document.getElementById("grLoadGateTxt");if(t)t.textContent="STILL LOADING - CHECK CONNECTION";}}}catch(e){}},250);window.__wotanLoadGate={state:function(){return{done:done,age:Date.now()-t0};}};}catch(e){}})();</script><div class="gr-drop-overlay">DROP .NFSBUILD.JSON (MEMBERS ONLY · PRINCIPAL / GARAGE)</div><div class="gr-hud-bottom"><div class="gr-cam-row" aria-label="Camera Presets"><button type="button" class="gr-mini-btn" data-cam="hero">3/4</button><button type="button" class="gr-mini-btn" data-cam="front">FRONT</button><button type="button" class="gr-mini-btn" data-cam="side">SIDE</button><button type="button" class="gr-mini-btn" data-cam="rear">REAR</button><button type="button" class="gr-mini-btn" data-cam="top">TOP</button></div><div class="gr-fx-row" aria-label="Showroom Effects"><button type="button" class="gr-mini-btn is-on" data-fx="rotate">ROTATE</button><button type="button" class="gr-mini-btn is-on" data-fx="carefx">CAR.EFX</button><button type="button" class="gr-mini-btn is-on" data-fx="lights">LIGHTS</button><button type="button" class="gr-mini-btn is-on" data-fx="neon">NEON</button><button type="button" class="gr-mini-btn is-on" data-fx="bloom">BLOOM</button><button type="button" class="gr-mini-btn" data-fx="purge">PURGE</button><button type="button" class="gr-mini-btn" data-fx="hydraulics">HYDR</button><button type="button" class="gr-mini-btn is-on" data-fx="abduct" id="grAbductBtn" hidden>PORTAL</button><button type="button" class="gr-mini-btn is-on" id="grDoomPullBtn" aria-pressed="true" title="DOOM pull effect: ON">DOOM</button><button type="button" class="gr-mini-btn" data-fx="wireframe">WIRE</button></div></div></section></div><div class="gr-right-rail"><section id="grSoulsPanel" class="gr-souls-panel" aria-label="DOOM Collection"><div class="gr-panel-tabs" role="tablist" aria-label="Garage cars"><button type="button" class="gr-panel-tab is-active" data-gr-panel-tab="collection" role="tab" aria-selected="true">DOOM COLLECTION <span id="grSoulsCountBadge" class="gr-souls-badge">3</span></button><button type="button" class="gr-panel-tab" data-gr-panel-tab="defaults" role="tab" aria-selected="false">DEFAULTS <span class="gr-souls-badge">32</span></button></div><div id="grSoulsList" class="gr-souls-list"></div><div id="grDefaultsList" class="gr-defaults-list" hidden></div><div id="grMyCarsWrap" class="gr-my-cars" hidden></div><nav class="gr-souls-links" aria-label="DOOM Ascension Tiers"><a class="gr-soul-link is-doom" href="../doom/">DOOM</a><a class="gr-soul-link is-cemetery" href="../cemetery/">CEMETERY</a><a class="gr-soul-link is-infernal" href="../infernal/">INFERNAL</a><a class="gr-soul-link is-valhalla" href="../valhalla/">VALHALLA</a></nav></section><section aria-label="Glass and climate" style="background:rgba(7,11,16,.92);border:1px solid #1c2733;border-radius:12px;padding:6px 8px"><nav id="grDirectTabs" role="tablist" aria-label="Glass and climate" style="display:grid;grid-template-columns:1fr 1fr;min-height:29px"></nav><div id="grDirectTabBody" hidden style="padding:6px 4px 4px;max-height:46vh;overflow-y:auto;overscroll-behavior:contain"></div></section><details id="grStatsDrawer" class="gr-stats-drawer"><summary class="gr-stats-summary"><span>STATS</span><em id="grStatsQuick">27/27 · $58,600</em></summary><section class="gr-kpi-strip" aria-label="Blueprint Telemetry"><div class="gr-kpi"><small>RATING</small><strong id="grKpiPerf">27/27 (100%)</strong></div><div class="gr-kpi is-cyan"><small>PARTS</small><strong id="grKpiParts">36</strong></div><div class="gr-kpi is-gold"><small>VISUAL</small><strong id="grKpiVisual">16</strong></div><div class="gr-kpi is-red"><small>VALUE</small><strong id="grKpiSpend">$58,600</strong></div></section><aside class="gr-inspector" aria-label="Car Build Inspector"><nav class="gr-tabs" role="tablist"><button type="button" class="gr-tab-btn is-active" data-gr-tab="perf">ENGINE</button><button type="button" class="gr-tab-btn" data-gr-tab="vinyls">VINYLS</button><button type="button" class="gr-tab-btn" data-gr-tab="paints">PAINTS</button><button type="button" class="gr-tab-btn" data-gr-tab="visual">VISUAL</button><button type="button" class="gr-tab-btn" data-gr-tab="byoc">BYOC</button><button type="button" class="gr-tab-btn" data-gr-tab="json">JSON</button></nav><div id="grTabBody" class="gr-tab-body"></div></aside></details></div></div></main><script>/* F2 embed cut: site-nav.js (31645B) renders the hidden nav and runs the page
+document.write('<link rel="stylesheet" href="../bayview_live/page.style.v20261209textconfig1.css?v=20261222codeauth3"><link rel="stylesheet" href="../bayview_live/page.auth_reg_complete.css?v=20261217pages1">');})();</script><link rel="stylesheet" href="garage.min.css?v=20261228gr35"><script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script><link rel="modulepreload" href="core.v20261231roguard2.min.js?v=20261231plateslocal1glassgrad1exhaustmetal4glasstab2glassalpha1cockpit1glassangle2glassangle3dr89cockpit1doompull2portalguard2customguard1roguard2loadingguard1loadgate1flicker3flicker4climateisolate1waterps55cockpityfix1cockpitlightfix1cockpitparts1"><link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><style>/* loadgate1 */html{scrollbar-gutter:stable}#grLoadGate{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,#0d1a12 0%,#050608 68%);transition:opacity .45s ease;font-family:Orbitron,Exo\ 2,sans-serif}#grLoadGate.is-done{opacity:0}#grLoadGate .gr-lg-ring{width:54px;height:54px;border-radius:50%;border:3px solid rgba(57,255,20,.18);border-top-color:#39ff14;animation:grLgSpin .9s linear infinite}#grLoadGate .gr-lg-txt{color:#39ff14;font-size:13px;font-weight:700;letter-spacing:.35em;text-indent:.35em;text-shadow:0 0 12px rgba(57,255,20,.55)}#grLoadGate .gr-lg-bar{width:min(280px,60%);height:3px;background:rgba(57,255,20,.15);overflow:hidden}#grLoadGate .gr-lg-bar i{display:block;height:100%;width:40%;background:#39ff14;animation:grLgSlide 1.2s ease-in-out infinite alternate}@keyframes grLgSpin{to{transform:rotate(360deg)}}@keyframes grLgSlide{from{transform:translateX(-60%)}to{transform:translateX(210%)}}</style></head><body class="garage-page" data-page="garage" data-depth="1"><div id="garageNavMount"></div><main class="gr-shell"><header class="gr-topbar"><div class="gr-title-wrap"><div class="gr-owner-heading"><img id="grTitleSkull" class="gr-title-skull" src="../assets/licenses/doom_skull_sm.webp" alt="DOOM" width="28" height="28"><h1 id="grCarTitle">CturiX</h1><img id="grTitleFlag" class="gr-title-flag" src="" alt="" hidden></div><small id="grCarSubtitle">NISSAN SKYLINE GT-R (R34) · CTX008</small></div><div class="gr-topbar-actions"><div id="grSlotPicker" class="gr-slot-picker" hidden><button type="button" class="gr-slot-btn is-active" data-upload-slot="principal">PRINCIPAL</button><button type="button" class="gr-slot-btn" data-upload-slot="garage">GARAGE</button></div><button type="button" class="gr-btn is-primary" id="grImportBtn" hidden>LOGIN TO UPLOAD</button><button type="button" class="gr-btn" id="grPickFolderBtn" hidden>NFSU2 FOLDER</button><button type="button" class="gr-btn" id="grPickGlbTopBtn" hidden>.GLB</button><button type="button" class="gr-btn" id="grLoadDemoBtn" hidden>WOTAN</button><a class="gr-btn is-accent" href="../bayview_live/">BAYVIEW →</a></div><input type="file" id="grBuildFile" accept=".json,.nfsbuild" hidden><input type="file" id="grGlbFile" accept=".glb,.gltf" hidden><input type="file" id="grGlobalFile" accept=".bun,.lzc" hidden><input type="file" id="grGeomFile" accept=".bin,.lzc" hidden><input type="file" id="grTexFile" accept=".bin,.lzc" hidden><input type="file" id="grVinylBinFile" accept=".bin,.lzc" hidden><input type="file" id="grCustomVinylFile" accept="image/png,image/webp,image/jpeg,image/svg+xml" hidden><input type="file" id="grFolderInput" webkitdirectory multiple hidden></header><div id="grStatusLine" class="gr-status-line" role="status" hidden></div><div class="gr-grid"><div><section id="grStageCard" class="gr-stage-card" aria-label="3D Car Showroom"><div class="gr-hud-tl"><span id="grOwnerPill" class="gr-pill is-captured"><img class="gr-pill-skull" src="../assets/licenses/doom_skull_sm.webp" alt="" width="14" height="14">DOOM COLLECTION</span><span id="grPlatePill" class="gr-pill is-plate">CTX008</span><span id="grModePill" class="gr-pill" hidden></span><span id="grCarPill" class="gr-pill" hidden></span><span id="grModeMetaPill" class="gr-pill" hidden></span></div><div id="grViewport" class="gr-viewport"><div id="grLoadGate" role="status" aria-label="Loading car"><div class="gr-lg-ring"></div><div class="gr-lg-txt" id="grLoadGateTxt">LOADING</div><div class="gr-lg-bar"><i></i></div></div></div><script>/* loadgate1: never show mute black stage while core/three load */(function(){try{var gate=document.getElementById("grLoadGate");if(!gate)return;try{if(new URLSearchParams(location.search).get("embed")==="1"){gate.remove();return;}}catch(e){}try{var card0=document.getElementById("grStageCard");if(card0&&gate.parentNode!==card0){card0.appendChild(gate);gate.style.position="absolute";gate.style.zIndex="5";}}catch(e){}var t0=Date.now(),done=false;function finish(){if(done)return;done=true;gate.classList.add("is-done");setTimeout(function(){gate.remove();},500);}var iv=setInterval(function(){try{var vp=document.getElementById("grViewport");if(vp&&gate.parentNode&&gate.parentNode.id==="grStageCard"){gate.style.left=vp.offsetLeft+"px";gate.style.top=vp.offsetTop+"px";gate.style.width=vp.offsetWidth+"px";gate.style.height=vp.offsetHeight+"px";}var cv=vp?vp.querySelector("canvas"):null;var g=window.__wotanGlass&&window.__wotanGlass.stats?window.__wotanGlass.stats():null;if(cv&&g&&g.groups>0){if(!window.__grGateRaf){window.__grGateRaf=1;requestAnimationFrame(function(){requestAnimationFrame(function(){clearInterval(iv);finish();});});}return;}var age=Date.now()-t0;if(age>25000){if(cv){clearInterval(iv);finish();}else{var t=document.getElementById("grLoadGateTxt");if(t)t.textContent="STILL LOADING - CHECK CONNECTION";}}}catch(e){}},250);window.__wotanLoadGate={state:function(){return{done:done,age:Date.now()-t0};}};}catch(e){}})();</script><div class="gr-drop-overlay">DROP .NFSBUILD.JSON (MEMBERS ONLY · PRINCIPAL / GARAGE)</div><div class="gr-hud-bottom"><div class="gr-cam-row" aria-label="Camera Presets"><button type="button" class="gr-mini-btn" data-cam="hero">3/4</button><button type="button" class="gr-mini-btn" data-cam="front">FRONT</button><button type="button" class="gr-mini-btn" data-cam="side">SIDE</button><button type="button" class="gr-mini-btn" data-cam="rear">REAR</button><button type="button" class="gr-mini-btn" data-cam="top">TOP</button></div><div class="gr-fx-row" aria-label="Showroom Effects"><button type="button" class="gr-mini-btn is-on" data-fx="rotate">ROTATE</button><button type="button" class="gr-mini-btn is-on" data-fx="carefx">CAR.EFX</button><button type="button" class="gr-mini-btn is-on" data-fx="lights">LIGHTS</button><button type="button" class="gr-mini-btn is-on" data-fx="neon">NEON</button><button type="button" class="gr-mini-btn is-on" data-fx="bloom">BLOOM</button><button type="button" class="gr-mini-btn" data-fx="purge">PURGE</button><button type="button" class="gr-mini-btn" data-fx="hydraulics">HYDR</button><button type="button" class="gr-mini-btn is-on" data-fx="abduct" id="grAbductBtn" hidden>PORTAL</button><button type="button" class="gr-mini-btn is-on" id="grDoomPullBtn" aria-pressed="true" title="DOOM pull effect: ON">DOOM</button><button type="button" class="gr-mini-btn" data-fx="wireframe">WIRE</button></div></div></section></div><div class="gr-right-rail"><section id="grSoulsPanel" class="gr-souls-panel" aria-label="DOOM Collection"><div class="gr-panel-tabs" role="tablist" aria-label="Garage cars"><button type="button" class="gr-panel-tab is-active" data-gr-panel-tab="collection" role="tab" aria-selected="true">DOOM COLLECTION <span id="grSoulsCountBadge" class="gr-souls-badge">3</span></button><button type="button" class="gr-panel-tab" data-gr-panel-tab="defaults" role="tab" aria-selected="false">DEFAULTS <span class="gr-souls-badge">32</span></button></div><div id="grSoulsList" class="gr-souls-list"></div><div id="grDefaultsList" class="gr-defaults-list" hidden></div><div id="grMyCarsWrap" class="gr-my-cars" hidden></div><nav class="gr-souls-links" aria-label="DOOM Ascension Tiers"><a class="gr-soul-link is-doom" href="../doom/">DOOM</a><a class="gr-soul-link is-cemetery" href="../cemetery/">CEMETERY</a><a class="gr-soul-link is-infernal" href="../infernal/">INFERNAL</a><a class="gr-soul-link is-valhalla" href="../valhalla/">VALHALLA</a></nav></section><section aria-label="Glass and climate" style="background:rgba(7,11,16,.92);border:1px solid #1c2733;border-radius:12px;padding:6px 8px"><nav id="grDirectTabs" role="tablist" aria-label="Glass and climate" style="display:grid;grid-template-columns:1fr 1fr;min-height:29px"></nav><div id="grDirectTabBody" hidden style="padding:6px 4px 4px;max-height:46vh;overflow-y:auto;overscroll-behavior:contain"></div></section><details id="grStatsDrawer" class="gr-stats-drawer"><summary class="gr-stats-summary"><span>STATS</span><em id="grStatsQuick">27/27 · $58,600</em></summary><section class="gr-kpi-strip" aria-label="Blueprint Telemetry"><div class="gr-kpi"><small>RATING</small><strong id="grKpiPerf">27/27 (100%)</strong></div><div class="gr-kpi is-cyan"><small>PARTS</small><strong id="grKpiParts">36</strong></div><div class="gr-kpi is-gold"><small>VISUAL</small><strong id="grKpiVisual">16</strong></div><div class="gr-kpi is-red"><small>VALUE</small><strong id="grKpiSpend">$58,600</strong></div></section><aside class="gr-inspector" aria-label="Car Build Inspector"><nav class="gr-tabs" role="tablist"><button type="button" class="gr-tab-btn is-active" data-gr-tab="perf">ENGINE</button><button type="button" class="gr-tab-btn" data-gr-tab="vinyls">VINYLS</button><button type="button" class="gr-tab-btn" data-gr-tab="paints">PAINTS</button><button type="button" class="gr-tab-btn" data-gr-tab="visual">VISUAL</button><button type="button" class="gr-tab-btn" data-gr-tab="byoc">BYOC</button><button type="button" class="gr-tab-btn" data-gr-tab="json">JSON</button></nav><div id="grTabBody" class="gr-tab-body"></div></aside></details></div></div></main><script>/* F2 embed cut: site-nav.js (31645B) renders the hidden nav and runs the page
    tracker (Apps Script join/heartbeat + api.country.is); the parent page
    already tracks the visit. Load it everywhere except embed/clean/car. */
 (function(){try{var p=new URLSearchParams(location.search);
@@ -2169,7 +2169,7 @@ function makeWotanGlass(THREE, ensureEnv) {
      x right, y up, z rear, so LHD mirrors x and flips z; Skyline/A3
      are RHD in the stock assets and keep the wheel on the right.
      Miata/350Z/short cabins omit the rear bench (DR-89 fit rule). */
-  const COCKPIT_DR89_URL = '../assets/cockpit-dr89.v20261231dr891.glb.b64.txt';
+  const COCKPIT_DR89_URL = '../assets/cockpit-parts.v20261231parts1.glb.b64.txt';
   const COCKPIT_SRC = { mn: [-0.2608, -0.28955, -0.48959], mx: [0.26096, 0.06310, 0.48981] };
   const cockpitStats = { state: 'idle', applied: 0, queued: 0, bytes: 0, loadMs: 0,
     tris: 0, draws: 0, error: null, url: COCKPIT_DR89_URL };
@@ -2228,27 +2228,112 @@ function makeWotanGlass(THREE, ensureEnv) {
     return { key, rhd, noRear, sx, sy, sz,
       pos: [cx, sill + 0.03 - sy * -0.01, frontZ + sz * COCKPIT_SRC.mx[2]] };
   }
+  /* cockpitparts1 (owner 2026-12-31 22:32: textures washed out, split
+     the meshes incl. seats so seat/wheel colours differ like the mods):
+     the cabin asset is now 10 named part groups (carpet, rearTrim,
+     seatsFront, seatsRear, wheel, dash, console, doorsFront, doorsRear,
+     details), each own mesh+material over one 4096 atlas (native-res
+     tiles; seat/door tiles are luminance leather detail). Colour comes
+     from a deterministic per-car palette tinting each part; same car =
+     same interior, never random per load. Anti-neon without washing
+     colour out: diffuse (the part scene light can stain) is scaled to
+     0.30 and the part colour rides mainly on emissiveMap, plus a chroma
+     ceiling in shader - the underglow point light can no longer paint
+     the cabin, and seat colour survives (cockpitlightfix1 desaturated
+     85% globally, which greyed everything). */
+  const COCKPIT_PALETTES = [
+    { seat: 0x2456c8, door: 0x2c3e5e }, /* cobalt blue fabric */
+    { seat: 0x7a1f2b, door: 0x4a2028 }, /* burgundy leather */
+    { seat: 0xa06a35, door: 0x5e4630 }, /* cognac tan */
+    { seat: 0x33363c, door: 0x2c2e33 }, /* charcoal */
+    { seat: 0xd8c9a8, door: 0x8a7c62 }, /* cream */
+    { seat: 0xb02318, door: 0x5e2620 }, /* racing red */
+    { seat: 0x14665e, door: 0x27473f }, /* teal */
+    { seat: 0x9aa0a6, door: 0x565b61 }, /* light grey */
+  ];
+  const COCKPIT_GROUP_STYLE = {
+    carpet:     { tint: 0x3a3d42, emissive: 0.50 },
+    rearTrim:   { tint: 0x3a3d42, emissive: 0.50 },
+    seatsFront: { tint: 'seat',   emissive: 1.18 },
+    seatsRear:  { tint: 'seat',   emissive: 1.18 },
+    wheel:      { tint: 0x1c1d20, emissive: 0.85 },
+    dash:       { tint: 0x4a4d52, emissive: 0.62 },
+    console:    { tint: 0x35373c, emissive: 0.70 },
+    doorsFront: { tint: 'door',   emissive: 0.95 },
+    doorsRear:  { tint: 'door',   emissive: 0.95 },
+    details:    { tint: 0x8a8f96, emissive: 0.80 },
+  };
+  const COCKPIT_REAR_GROUPS = new Set(['rearTrim', 'seatsRear', 'doorsRear']);
+  const cockpitMatCache = new Map();
+  function cockpitPaletteFor(key) {
+    let h = 2166136261;
+    const str = String(key || 'WOTAN');
+    for (let i = 0; i < str.length; i++) { h ^= str.charCodeAt(i); h = Math.imul(h, 16777619); }
+    return COCKPIT_PALETTES[(h >>> 0) % COCKPIT_PALETTES.length];
+  }
+  function cockpitGroupMaterial(group, baseMat, palette) {
+    const style = COCKPIT_GROUP_STYLE[group] || { tint: 0x55585e, emissive: 0.7 };
+    const tintHex = style.tint === 'seat' ? palette.seat
+      : style.tint === 'door' ? palette.door : style.tint;
+    const cacheKey = group + ':' + tintHex;
+    if (cockpitMatCache.has(cacheKey)) return cockpitMatCache.get(cacheKey);
+    const mat = baseMat.clone();
+    mat.side = THREE.DoubleSide;
+    mat.metalness = 0;
+    mat.envMap = null;
+    mat.envMapIntensity = 0;
+    const tint = new THREE.Color(tintHex);
+    /* diffuse scaled down: scene/neon light gets only 30% grip */
+    mat.color.copy(tint).multiplyScalar(0.30);
+    if (mat.map) {
+      mat.map.anisotropy = 8;
+      mat.emissive.copy(tint);
+      mat.emissiveMap = mat.map;
+      mat.emissiveIntensity = style.emissive;
+    }
+    mat.onBeforeCompile = (shader) => {
+      shader.fragmentShader = shader.fragmentShader.replace(
+        '#include <opaque_fragment>',
+        `#include <opaque_fragment>
+         {
+           float ckLuma = dot(gl_FragColor.rgb, vec3(0.299, 0.587, 0.114));
+           vec3 ckChroma = gl_FragColor.rgb - vec3(ckLuma);
+           float ckMax = 0.10 + 0.85 * ckLuma;
+           float ckScale = min(1.0, ckMax / max(max(abs(ckChroma.r),
+             max(abs(ckChroma.g), abs(ckChroma.b))), 0.0001));
+           gl_FragColor.rgb = vec3(ckLuma) + ckChroma * ckScale;
+         }`);
+    };
+    mat.customProgramCacheKey = () => 'wotan-cockpit-parts1';
+    cockpitMatCache.set(cacheKey, mat);
+    return mat;
+  }
   function cockpitApply(entry) {
     if (!cockpitTemplate || entry.done) return;
     entry.done = true;
     const fit = entry.fit;
+    let paletteKey = fit.key;
+    if (!paletteKey) {
+      try {
+        const sub = document.getElementById('grCarSubtitle');
+        paletteKey = sub ? String(sub.textContent || '') : '';
+      } catch (e) { paletteKey = ''; }
+    }
+    const palette = cockpitPaletteFor(paletteKey);
     const inner = new THREE.Group();
     inner.name = 'wotanCockpitDR89';
-    const front = new THREE.Mesh(cockpitTemplate.front.geometry, cockpitTemplate.material);
-    front.name = 'cockpitDR89Front';
-    front.position.copy(cockpitTemplate.front.position);
-    front.scale.copy(cockpitTemplate.front.scale);
-    front.frustumCulled = false;
-    inner.add(front);
-    let draws = 1, tris = cockpitTemplate.frontTris;
-    if (!fit.noRear) {
-      const rear = new THREE.Mesh(cockpitTemplate.rear.geometry, cockpitTemplate.material);
-      rear.name = 'cockpitDR89Rear';
-      rear.position.copy(cockpitTemplate.rear.position);
-      rear.scale.copy(cockpitTemplate.rear.scale);
-      rear.frustumCulled = false;
-      inner.add(rear);
-      draws = 2; tris += cockpitTemplate.rearTris;
+    let draws = 0, tris = 0;
+    const groups = [];
+    for (const part of cockpitTemplate.parts) {
+      if (fit.noRear && COCKPIT_REAR_GROUPS.has(part.group)) continue;
+      const mesh = new THREE.Mesh(part.geometry,
+        cockpitGroupMaterial(part.group, part.material, palette));
+      mesh.name = 'cockpit_' + part.group;
+      mesh.position.copy(part.position);
+      mesh.scale.copy(part.scale);
+      mesh.frustumCulled = false;
+      inner.add(mesh);
+      draws++; tris += part.tris; groups.push(part.group);
     }
     inner.scale.set(fit.rhd ? fit.sx : -fit.sx, fit.sy, -fit.sz);
     inner.position.set(fit.pos[0], fit.pos[1], fit.pos[2]);
@@ -2261,10 +2346,14 @@ function makeWotanGlass(THREE, ensureEnv) {
       });
       entry.fallback = null;
     }
-    entry.group.userData.wotanCockpitDR89 = { car: fit.key, rhd: fit.rhd, noRear: fit.noRear, draws, tris };
+    entry.group.userData.wotanCockpitDR89 = { car: fit.key, rhd: fit.rhd,
+      noRear: fit.noRear, draws, tris, groups,
+      seat: '#' + palette.seat.toString(16).padStart(6, '0') };
     cockpitStats.applied++;
     cockpitStats.draws = draws;
     cockpitStats.tris = tris;
+    cockpitStats.groups = groups;
+    cockpitStats.seat = entry.group.userData.wotanCockpitDR89.seat;
   }
   function cockpitLoad() {
     if (cockpitPromise) return cockpitPromise;
@@ -2286,54 +2375,18 @@ function makeWotanGlass(THREE, ensureEnv) {
       const loader = new GLTFLoader();
       loader.setMeshoptDecoder(MeshoptDecoder);
       const gltf = await loader.parseAsync(buf.buffer, '');
-      let front = null, rear = null;
-      gltf.scene.traverse((o) => {
-        if (!o.isMesh) return;
-        if (o.name === 'cockpitDR89Rear') rear = o; else front = o;
-      });
-      if (!front || !rear) throw new Error('cockpit meshes missing');
-      const mat = front.material;
-      mat.side = THREE.DoubleSide;
-      mat.roughness = 0.92;
-      mat.metalness = 0;
-      if (mat.map) {
-        mat.map.anisotropy = 4;
-        mat.emissive = new THREE.Color(0xffffff);
-        mat.emissiveMap = mat.map;
-        mat.emissiveIntensity = 0.34;
-      }
-      /* cockpitlightfix1 (owner prints 2026-12-31 22:06: green/orange
-         stains on dash/wheel/seats, every model): the atlas has zero
-         green/orange - the colour is scene light. Measured live: a
-         neon underglow PointLight (39ff14, intensity ~2.26) sits at
-         y=0.25 inside the car footprint plus a green rim directional,
-         and nothing casts shadow into the cabin, so the standard
-         cockpit material (DoubleSide backfaces lit from below, colour
-         gain 1.28, env 0.25) soaked the neon up as mottled stains;
-         orange cars are the same light in their neon colour. Isolate
-         the cabin material: no env, no colour gain, and desaturate
-         the lit result toward neutral (atlas blue keeps a hint) so
-         no neon/underglow/glass tint can stain the interior again,
-         while emissiveMap keeps it readable behind the insulfilm. */
-      if (mat.color) mat.color.setRGB(1.02, 1.02, 1.02);
-      mat.envMap = null;
-      mat.envMapIntensity = 0;
-      mat.onBeforeCompile = (shader) => {
-        shader.fragmentShader = shader.fragmentShader.replace(
-          '#include <opaque_fragment>',
-          `#include <opaque_fragment>
-           {
-             float ckLuma = dot(gl_FragColor.rgb,
-               vec3(0.299, 0.587, 0.114));
-             gl_FragColor.rgb = mix(gl_FragColor.rgb,
-               vec3(ckLuma) * vec3(0.97, 0.99, 1.04), 0.85) * 0.86;
-           }`);
-      };
-      mat.customProgramCacheKey = () => 'wotan-cockpit-lightfix1';
       const triCount = (m) => Math.round((m.geometry.index ? m.geometry.index.count
         : m.geometry.attributes.position.count) / 3);
-      cockpitTemplate = { front, rear, material: mat,
-        frontTris: triCount(front), rearTris: triCount(rear) };
+      const parts = [];
+      gltf.scene.traverse((o) => {
+        if (!o.isMesh) return;
+        const group = String(o.name || '').replace(/^cockpit_/, '');
+        if (!COCKPIT_GROUP_STYLE[group]) return;
+        parts.push({ group, geometry: o.geometry, material: o.material,
+          position: o.position, scale: o.scale, tris: triCount(o) });
+      });
+      if (parts.length < 8) throw new Error('cockpit part meshes missing: ' + parts.length);
+      cockpitTemplate = { parts };
       cockpitStats.loadMs = Date.now() - t0;
       cockpitStats.state = 'ready';
       for (const entry of [...cockpitPending]) cockpitApply(entry);
@@ -5628,4 +5681,4 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
     }
   }catch(e){}
 })();
-</script><script type="module" src="core.v20261231roguard2.min.js?v=20261231plateslocal1glassgrad1exhaustmetal4glasstab2glassalpha1cockpit1glassangle2glassangle3dr89cockpit1doompull2portalguard2customguard1roguard2loadingguard1loadgate1flicker3flicker4climateisolate1waterps55cockpityfix1cockpitlightfix1"></script></body></html>
+</script><script type="module" src="core.v20261231roguard2.min.js?v=20261231plateslocal1glassgrad1exhaustmetal4glasstab2glassalpha1cockpit1glassangle2glassangle3dr89cockpit1doompull2portalguard2customguard1roguard2loadingguard1loadgate1flicker3flicker4climateisolate1waterps55cockpityfix1cockpitlightfix1cockpitparts1"></script></body></html>
