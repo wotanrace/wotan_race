@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T09:33:17.632104+00:00",
+  "updatedAt": "2027-01-01T09:44:13.290854+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -16521,6 +16521,15 @@
         },
         "tsanev": {
           "nickname": "Tsanev"
+        },
+        "hulus": {
+          "nickname": "HULUS"
+        },
+        "notniel": {
+          "nickname": "Notniel"
+        },
+        "peach_girl1013": {
+          "nickname": "peach_girl1013"
         }
       }
     },
@@ -16605,7 +16614,7 @@
         },
         "fsavage972": {
           "nickname": "FSavage972",
-          "dynastyStreakLevel": 25
+          "dynastyStreakLevel": 26
         },
         "driffer": {
           "nickname": "DRIFFER",
