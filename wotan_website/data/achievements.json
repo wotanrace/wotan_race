@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T04:32:28.995547+00:00",
+  "updatedAt": "2027-01-01T04:42:42.206557+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -15405,6 +15405,51 @@
         },
         "zxz123": {
           "nickname": "ZxZ123"
+        },
+        "44-44": {
+          "nickname": "44-44"
+        },
+        "andre1952": {
+          "nickname": "Andre1952"
+        },
+        "casperxyz": {
+          "nickname": "Casperxyz"
+        },
+        "dryvyx": {
+          "nickname": "DryvyX"
+        },
+        "erfes": {
+          "nickname": "erfes"
+        },
+        "fishman22222": {
+          "nickname": "fishman22222"
+        },
+        "hunganez": {
+          "nickname": "Hunganez"
+        },
+        "kamet": {
+          "nickname": "Kamet"
+        },
+        "kkkroger": {
+          "nickname": "KKKroger"
+        },
+        "largui": {
+          "nickname": "Largui"
+        },
+        "lockdown19": {
+          "nickname": "Lockdown19"
+        },
+        "nulll_4": {
+          "nickname": "nulll_4"
+        },
+        "xaderon": {
+          "nickname": "Xaderon"
+        },
+        "zaderonin": {
+          "nickname": "Zaderonin"
+        },
+        "zaikeban": {
+          "nickname": "zaikeban"
         }
       }
     },
@@ -15489,6 +15534,14 @@
         },
         "fsavage972": {
           "nickname": "FSavage972",
+          "dynastyStreakLevel": 1
+        },
+        "driffer": {
+          "nickname": "DRIFFER",
+          "dynastyStreakLevel": 1
+        },
+        "zelidor": {
+          "nickname": "Zelidor",
           "dynastyStreakLevel": 1
         }
       }
