@@ -1402,9 +1402,18 @@ button.bv-featured-car-slot:hover .bv-featured-car-plus{color:#ff4b53}
 .bv-profile-status-box.is-clickable:focus-visible{outline:2px solid #e3212a;outline-offset:2px}
 .bv-mortal-chip{padding:3px 8px;border-radius:999px;font:800 9px Orbitron,sans-serif;letter-spacing:.08em;border:1px solid #3a4256;color:#aeb6c8}
 .bv-mortal-chip.is-immortal{border-color:#d4af37;color:#ffd95e;background:rgba(212,175,55,.12);box-shadow:0 0 12px rgba(212,175,55,.25)}
-.bv-ach-mode{padding:3px 8px;border-radius:999px;font:800 8.5px Orbitron,sans-serif;letter-spacing:.1em;border:1px solid #3a4256;color:#8b93a5}
-.bv-ach-mode.is-featured{border-color:#1ed760;color:#1ed760}
-.bv-ach-mode.is-random{border-color:#22d3ee;color:#22d3ee}
+/* Header cluster (owner order 2026-12-31 21:57): ACHIEVEMENTS (N) +
+   mode icon (shuffle/verified), click explains. Count larger than the
+   title text; no pill, no right-side BADGES count. */
+.bv-ach-head .bv-status-title-wrap{position:relative}
+.bv-ach-head h3 .bv-ach-count{padding:0;border:0;background:none;color:#fff;font:900 17px Orbitron,sans-serif;letter-spacing:.02em;vertical-align:-2px}
+.bv-ach-mode-icon{display:inline-grid;place-items:center;width:22px;height:22px;padding:0;border:0;border-radius:50%;background:none;cursor:pointer}
+.bv-ach-mode-icon svg{width:17px;height:17px;display:block}
+.bv-ach-mode-icon.is-random{color:#22d3ee}
+.bv-ach-mode-icon.is-featured{color:#1ed760}
+.bv-ach-mode-icon:hover,.bv-ach-mode-icon:focus-visible{filter:brightness(1.35);outline:none}
+.bv-ach-mode-pop{position:absolute;left:50%;top:calc(100% + 8px);transform:translateX(-50%);z-index:40;width:min(280px,78vw);padding:10px 12px;border:1px solid #3a4256;border-radius:9px;background:#10131c;color:#e8ecf4;font:600 12px/1.45 'Exo 2',sans-serif;letter-spacing:0;text-align:left;box-shadow:0 14px 34px rgba(0,0,0,.65)}
+.bv-ach-mode-pop[hidden]{display:none}
 .bv-featured-choose{padding:4px 9px;border:1px solid #3a4256;border-radius:999px;background:#141926;color:#e8ecf4;font:800 8.5px Orbitron,sans-serif;letter-spacing:.08em;cursor:pointer}
 .bv-featured-choose:hover{border-color:#e3212a;color:#fff}
 .bv-featured-picker-note{margin:0 0 10px;color:#aeb6c8;font:600 12px 'Exo 2',sans-serif}
@@ -1570,7 +1579,6 @@ button.bv-featured-car-slot:hover .bv-featured-car-plus{color:#ff4b53}
    card, without pushing the title off center. */
 .bv-profile-achievements:not(.is-damned-only) .bv-ach-head{width:min(416px,100%);margin-inline:auto;display:grid;grid-template-columns:1fr auto 1fr;align-items:center}
 .bv-profile-achievements:not(.is-damned-only) .bv-ach-head .bv-status-title-wrap{grid-column:2;justify-self:center}
-.bv-profile-achievements:not(.is-damned-only) .bv-ach-head>span{grid-column:3;justify-self:end;white-space:nowrap}
 .bv-profile-achievements:not(.is-damned-only) .bv-ach-deck .bv-ach-card:first-child{margin-left:auto}
 .bv-profile-achievements:not(.is-damned-only) .bv-ach-deck .bv-ach-card:last-child{margin-right:auto}
 @media(max-width:900px){
