@@ -255,7 +255,7 @@ if(soulSlug)selectSoul(soulSlug);else if(p.has('car'))select(p.get('car'));
    in the same place/order as before. */
 (function(){try{var p=new URLSearchParams(location.search);
 if(p.get('embed')==='1'&&p.get('clean')==='1'&&p.has('car'))return;}catch(e){}
-document.write('<link rel="stylesheet" href="../bayview_live/page.style.v20261209textconfig1.css?v=20261222codeauth3"><link rel="stylesheet" href="../bayview_live/page.auth_reg_complete.css?v=20261217pages1">');})();</script><link rel="stylesheet" href="garage.min.css?v=20261228gr35"><script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script><link rel="modulepreload" href="core.v20261231roguard2.min.js?v=20261231plateslocal1glassgrad1exhaustmetal4glasstab2glassalpha1cockpit1glassangle2glassangle3dr89cockpit1doompull2portalguard2customguard1roguard2loadingguard1loadgate1flicker3flicker4climateisolate1cockpityfix1cockpitlightfix1cockpitparts1cockpitgreen1doompull4interiorfix1interiorfix2"><link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><style>/* loadgate1 */html{scrollbar-gutter:stable}#grLoadGate{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,#0d1a12 0%,#050608 68%);transition:opacity .45s ease;font-family:Orbitron,Exo\ 2,sans-serif}#grLoadGate.is-done{opacity:0}#grLoadGate .gr-lg-ring{width:54px;height:54px;border-radius:50%;border:3px solid rgba(57,255,20,.18);border-top-color:#39ff14;animation:grLgSpin .9s linear infinite}#grLoadGate .gr-lg-txt{color:#39ff14;font-size:13px;font-weight:700;letter-spacing:.35em;text-indent:.35em;text-shadow:0 0 12px rgba(57,255,20,.55)}#grLoadGate .gr-lg-bar{width:min(280px,60%);height:3px;background:rgba(57,255,20,.15);overflow:hidden}#grLoadGate .gr-lg-bar i{display:block;height:100%;width:40%;background:#39ff14;animation:grLgSlide 1.2s ease-in-out infinite alternate}@keyframes grLgSpin{to{transform:rotate(360deg)}}@keyframes grLgSlide{from{transform:translateX(-60%)}to{transform:translateX(210%)}}</style></head><body class="garage-page" data-page="garage" data-depth="1"><div id="garageNavMount"></div><main class="gr-shell"><header class="gr-topbar"><div class="gr-title-wrap"><div class="gr-owner-heading"><img id="grTitleSkull" class="gr-title-skull" src="../assets/licenses/doom_skull_sm.webp" alt="DOOM" width="28" height="28"><h1 id="grCarTitle">CturiX</h1><img id="grTitleFlag" class="gr-title-flag" src="" alt="" hidden></div><small id="grCarSubtitle">NISSAN SKYLINE GT-R (R34) · CTX008</small></div><div class="gr-topbar-actions"><div id="grSlotPicker" class="gr-slot-picker" hidden><button type="button" class="gr-slot-btn is-active" data-upload-slot="principal">PRINCIPAL</button><button type="button" class="gr-slot-btn" data-upload-slot="garage">GARAGE</button></div><button type="button" class="gr-btn is-primary" id="grImportBtn" hidden>LOGIN TO UPLOAD</button><button type="button" class="gr-btn" id="grPickFolderBtn" hidden>NFSU2 FOLDER</button><button type="button" class="gr-btn" id="grPickGlbTopBtn" hidden>.GLB</button><button type="button" class="gr-btn" id="grLoadDemoBtn" hidden>WOTAN</button><a class="gr-btn is-accent" href="../bayview_live/">BAYVIEW →</a></div><input type="file" id="grBuildFile" accept=".json,.nfsbuild" hidden><input type="file" id="grGlbFile" accept=".glb,.gltf" hidden><input type="file" id="grGlobalFile" accept=".bun,.lzc" hidden><input type="file" id="grGeomFile" accept=".bin,.lzc" hidden><input type="file" id="grTexFile" accept=".bin,.lzc" hidden><input type="file" id="grVinylBinFile" accept=".bin,.lzc" hidden><input type="file" id="grCustomVinylFile" accept="image/png,image/webp,image/jpeg,image/svg+xml" hidden><input type="file" id="grFolderInput" webkitdirectory multiple hidden></header><div id="grStatusLine" class="gr-status-line" role="status" hidden></div><div class="gr-grid"><div><section id="grStageCard" class="gr-stage-card" aria-label="3D Car Showroom"><div class="gr-hud-tl"><span id="grOwnerPill" class="gr-pill is-captured"><img class="gr-pill-skull" src="../assets/licenses/doom_skull_sm.webp" alt="" width="14" height="14">DOOM COLLECTION</span><span id="grPlatePill" class="gr-pill is-plate">CTX008</span><span id="grModePill" class="gr-pill" hidden></span><span id="grCarPill" class="gr-pill" hidden></span><span id="grModeMetaPill" class="gr-pill" hidden></span></div><div id="grViewport" class="gr-viewport"><div id="grLoadGate" role="status" aria-label="Loading car"><div class="gr-lg-ring"></div><div class="gr-lg-txt" id="grLoadGateTxt">LOADING</div><div class="gr-lg-bar"><i></i></div></div></div><script>/* loadgate1: never show mute black stage while core/three load */(function(){try{var gate=document.getElementById("grLoadGate");if(!gate)return;try{if(new URLSearchParams(location.search).get("embed")==="1"){gate.remove();return;}}catch(e){}try{var card0=document.getElementById("grStageCard");if(card0&&gate.parentNode!==card0){card0.appendChild(gate);gate.style.position="absolute";gate.style.zIndex="5";}}catch(e){}var t0=Date.now(),done=false;function finish(){if(done)return;done=true;gate.classList.add("is-done");setTimeout(function(){gate.remove();},500);}var iv=setInterval(function(){try{var vp=document.getElementById("grViewport");if(vp&&gate.parentNode&&gate.parentNode.id==="grStageCard"){gate.style.left=vp.offsetLeft+"px";gate.style.top=vp.offsetTop+"px";gate.style.width=vp.offsetWidth+"px";gate.style.height=vp.offsetHeight+"px";}var cv=vp?vp.querySelector("canvas"):null;var g=window.__wotanGlass&&window.__wotanGlass.stats?window.__wotanGlass.stats():null;if(cv&&g&&g.groups>0){if(!window.__grGateRaf){window.__grGateRaf=1;requestAnimationFrame(function(){requestAnimationFrame(function(){clearInterval(iv);finish();});});}return;}var age=Date.now()-t0;if(age>25000){if(cv){clearInterval(iv);finish();}else{var t=document.getElementById("grLoadGateTxt");if(t)t.textContent="STILL LOADING - CHECK CONNECTION";}}}catch(e){}},250);window.__wotanLoadGate={state:function(){return{done:done,age:Date.now()-t0};}};}catch(e){}})();</script><div class="gr-drop-overlay">DROP .NFSBUILD.JSON (MEMBERS ONLY · PRINCIPAL / GARAGE)</div><div class="gr-hud-bottom"><div class="gr-cam-row" aria-label="Camera Presets"><button type="button" class="gr-mini-btn" data-cam="hero">3/4</button><button type="button" class="gr-mini-btn" data-cam="front">FRONT</button><button type="button" class="gr-mini-btn" data-cam="side">SIDE</button><button type="button" class="gr-mini-btn" data-cam="rear">REAR</button><button type="button" class="gr-mini-btn" data-cam="top">TOP</button></div><div class="gr-fx-row" aria-label="Showroom Effects"><button type="button" class="gr-mini-btn is-on" data-fx="rotate">ROTATE</button><button type="button" class="gr-mini-btn is-on" data-fx="carefx">CAR.EFX</button><button type="button" class="gr-mini-btn is-on" data-fx="lights">LIGHTS</button><button type="button" class="gr-mini-btn is-on" data-fx="neon">NEON</button><button type="button" class="gr-mini-btn is-on" data-fx="bloom">BLOOM</button><button type="button" class="gr-mini-btn" data-fx="purge">PURGE</button><button type="button" class="gr-mini-btn" data-fx="hydraulics">HYDR</button><button type="button" class="gr-mini-btn is-on" data-fx="abduct" id="grAbductBtn" hidden>PORTAL</button><button type="button" class="gr-mini-btn is-on" id="grDoomPullBtn" aria-pressed="true" title="DOOM pull effect: ON">DOOM</button><button type="button" class="gr-mini-btn" data-fx="wireframe">WIRE</button></div></div></section></div><div class="gr-right-rail"><section id="grSoulsPanel" class="gr-souls-panel" aria-label="DOOM Collection"><div class="gr-panel-tabs" role="tablist" aria-label="Garage cars"><button type="button" class="gr-panel-tab is-active" data-gr-panel-tab="collection" role="tab" aria-selected="true">DOOM COLLECTION <span id="grSoulsCountBadge" class="gr-souls-badge">3</span></button><button type="button" class="gr-panel-tab" data-gr-panel-tab="defaults" role="tab" aria-selected="false">DEFAULTS <span class="gr-souls-badge">32</span></button></div><div id="grSoulsList" class="gr-souls-list"></div><div id="grDefaultsList" class="gr-defaults-list" hidden></div><div id="grMyCarsWrap" class="gr-my-cars" hidden></div><nav class="gr-souls-links" aria-label="DOOM Ascension Tiers"><a class="gr-soul-link is-doom" href="../doom/">DOOM</a><a class="gr-soul-link is-cemetery" href="../cemetery/">CEMETERY</a><a class="gr-soul-link is-infernal" href="../infernal/">INFERNAL</a><a class="gr-soul-link is-valhalla" href="../valhalla/">VALHALLA</a></nav></section><section aria-label="Glass" style="background:rgba(7,11,16,.92);border:1px solid #1c2733;border-radius:12px;padding:6px 8px"><nav id="grDirectTabs" role="tablist" aria-label="Glass" style="display:grid;grid-template-columns:1fr;min-height:29px"></nav><div id="grDirectTabBody" hidden style="padding:6px 4px 4px;max-height:46vh;overflow-y:auto;overscroll-behavior:contain"></div></section><details id="grStatsDrawer" class="gr-stats-drawer"><summary class="gr-stats-summary"><span>STATS</span><em id="grStatsQuick">27/27 · $58,600</em></summary><section class="gr-kpi-strip" aria-label="Blueprint Telemetry"><div class="gr-kpi"><small>RATING</small><strong id="grKpiPerf">27/27 (100%)</strong></div><div class="gr-kpi is-cyan"><small>PARTS</small><strong id="grKpiParts">36</strong></div><div class="gr-kpi is-gold"><small>VISUAL</small><strong id="grKpiVisual">16</strong></div><div class="gr-kpi is-red"><small>VALUE</small><strong id="grKpiSpend">$58,600</strong></div></section><aside class="gr-inspector" aria-label="Car Build Inspector"><nav class="gr-tabs" role="tablist"><button type="button" class="gr-tab-btn is-active" data-gr-tab="perf">ENGINE</button><button type="button" class="gr-tab-btn" data-gr-tab="vinyls">VINYLS</button><button type="button" class="gr-tab-btn" data-gr-tab="paints">PAINTS</button><button type="button" class="gr-tab-btn" data-gr-tab="visual">VISUAL</button><button type="button" class="gr-tab-btn" data-gr-tab="byoc">BYOC</button><button type="button" class="gr-tab-btn" data-gr-tab="json">JSON</button></nav><div id="grTabBody" class="gr-tab-body"></div></aside></details></div></div></main><script>/* F2 embed cut: site-nav.js (31645B) renders the hidden nav and runs the page
+document.write('<link rel="stylesheet" href="../bayview_live/page.style.v20261209textconfig1.css?v=20261222codeauth3"><link rel="stylesheet" href="../bayview_live/page.auth_reg_complete.css?v=20261217pages1">');})();</script><link rel="stylesheet" href="garage.min.css?v=20261228gr35"><script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script><link rel="modulepreload" href="core.v20261231roguard2.min.js?v=20261231plateslocal1glassgrad1exhaustmetal4glasstab2glassalpha1cockpit1glassangle2glassangle3dr89cockpit1doompull2portalguard2customguard1roguard2loadingguard1loadgate1flicker3flicker4climateisolate1cockpityfix1cockpitlightfix1cockpitparts1cockpitgreen1doompull4interiorfix1interiorfix2interiorfix3"><link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><style>/* loadgate1 */html{scrollbar-gutter:stable}#grLoadGate{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,#0d1a12 0%,#050608 68%);transition:opacity .45s ease;font-family:Orbitron,Exo\ 2,sans-serif}#grLoadGate.is-done{opacity:0}#grLoadGate .gr-lg-ring{width:54px;height:54px;border-radius:50%;border:3px solid rgba(57,255,20,.18);border-top-color:#39ff14;animation:grLgSpin .9s linear infinite}#grLoadGate .gr-lg-txt{color:#39ff14;font-size:13px;font-weight:700;letter-spacing:.35em;text-indent:.35em;text-shadow:0 0 12px rgba(57,255,20,.55)}#grLoadGate .gr-lg-bar{width:min(280px,60%);height:3px;background:rgba(57,255,20,.15);overflow:hidden}#grLoadGate .gr-lg-bar i{display:block;height:100%;width:40%;background:#39ff14;animation:grLgSlide 1.2s ease-in-out infinite alternate}@keyframes grLgSpin{to{transform:rotate(360deg)}}@keyframes grLgSlide{from{transform:translateX(-60%)}to{transform:translateX(210%)}}</style></head><body class="garage-page" data-page="garage" data-depth="1"><div id="garageNavMount"></div><main class="gr-shell"><header class="gr-topbar"><div class="gr-title-wrap"><div class="gr-owner-heading"><img id="grTitleSkull" class="gr-title-skull" src="../assets/licenses/doom_skull_sm.webp" alt="DOOM" width="28" height="28"><h1 id="grCarTitle">CturiX</h1><img id="grTitleFlag" class="gr-title-flag" src="" alt="" hidden></div><small id="grCarSubtitle">NISSAN SKYLINE GT-R (R34) · CTX008</small></div><div class="gr-topbar-actions"><div id="grSlotPicker" class="gr-slot-picker" hidden><button type="button" class="gr-slot-btn is-active" data-upload-slot="principal">PRINCIPAL</button><button type="button" class="gr-slot-btn" data-upload-slot="garage">GARAGE</button></div><button type="button" class="gr-btn is-primary" id="grImportBtn" hidden>LOGIN TO UPLOAD</button><button type="button" class="gr-btn" id="grPickFolderBtn" hidden>NFSU2 FOLDER</button><button type="button" class="gr-btn" id="grPickGlbTopBtn" hidden>.GLB</button><button type="button" class="gr-btn" id="grLoadDemoBtn" hidden>WOTAN</button><a class="gr-btn is-accent" href="../bayview_live/">BAYVIEW →</a></div><input type="file" id="grBuildFile" accept=".json,.nfsbuild" hidden><input type="file" id="grGlbFile" accept=".glb,.gltf" hidden><input type="file" id="grGlobalFile" accept=".bun,.lzc" hidden><input type="file" id="grGeomFile" accept=".bin,.lzc" hidden><input type="file" id="grTexFile" accept=".bin,.lzc" hidden><input type="file" id="grVinylBinFile" accept=".bin,.lzc" hidden><input type="file" id="grCustomVinylFile" accept="image/png,image/webp,image/jpeg,image/svg+xml" hidden><input type="file" id="grFolderInput" webkitdirectory multiple hidden></header><div id="grStatusLine" class="gr-status-line" role="status" hidden></div><div class="gr-grid"><div><section id="grStageCard" class="gr-stage-card" aria-label="3D Car Showroom"><div class="gr-hud-tl"><span id="grOwnerPill" class="gr-pill is-captured"><img class="gr-pill-skull" src="../assets/licenses/doom_skull_sm.webp" alt="" width="14" height="14">DOOM COLLECTION</span><span id="grPlatePill" class="gr-pill is-plate">CTX008</span><span id="grModePill" class="gr-pill" hidden></span><span id="grCarPill" class="gr-pill" hidden></span><span id="grModeMetaPill" class="gr-pill" hidden></span></div><div id="grViewport" class="gr-viewport"><div id="grLoadGate" role="status" aria-label="Loading car"><div class="gr-lg-ring"></div><div class="gr-lg-txt" id="grLoadGateTxt">LOADING</div><div class="gr-lg-bar"><i></i></div></div></div><script>/* loadgate1: never show mute black stage while core/three load */(function(){try{var gate=document.getElementById("grLoadGate");if(!gate)return;try{if(new URLSearchParams(location.search).get("embed")==="1"){gate.remove();return;}}catch(e){}try{var card0=document.getElementById("grStageCard");if(card0&&gate.parentNode!==card0){card0.appendChild(gate);gate.style.position="absolute";gate.style.zIndex="5";}}catch(e){}var t0=Date.now(),done=false;function finish(){if(done)return;done=true;gate.classList.add("is-done");setTimeout(function(){gate.remove();},500);}var iv=setInterval(function(){try{var vp=document.getElementById("grViewport");if(vp&&gate.parentNode&&gate.parentNode.id==="grStageCard"){gate.style.left=vp.offsetLeft+"px";gate.style.top=vp.offsetTop+"px";gate.style.width=vp.offsetWidth+"px";gate.style.height=vp.offsetHeight+"px";}var cv=vp?vp.querySelector("canvas"):null;var g=window.__wotanGlass&&window.__wotanGlass.stats?window.__wotanGlass.stats():null;if(cv&&g&&g.groups>0){if(!window.__grGateRaf){window.__grGateRaf=1;requestAnimationFrame(function(){requestAnimationFrame(function(){clearInterval(iv);finish();});});}return;}var age=Date.now()-t0;if(age>25000){if(cv){clearInterval(iv);finish();}else{var t=document.getElementById("grLoadGateTxt");if(t)t.textContent="STILL LOADING - CHECK CONNECTION";}}}catch(e){}},250);window.__wotanLoadGate={state:function(){return{done:done,age:Date.now()-t0};}};}catch(e){}})();</script><div class="gr-drop-overlay">DROP .NFSBUILD.JSON (MEMBERS ONLY · PRINCIPAL / GARAGE)</div><div class="gr-hud-bottom"><div class="gr-cam-row" aria-label="Camera Presets"><button type="button" class="gr-mini-btn" data-cam="hero">3/4</button><button type="button" class="gr-mini-btn" data-cam="front">FRONT</button><button type="button" class="gr-mini-btn" data-cam="side">SIDE</button><button type="button" class="gr-mini-btn" data-cam="rear">REAR</button><button type="button" class="gr-mini-btn" data-cam="top">TOP</button></div><div class="gr-fx-row" aria-label="Showroom Effects"><button type="button" class="gr-mini-btn is-on" data-fx="rotate">ROTATE</button><button type="button" class="gr-mini-btn is-on" data-fx="carefx">CAR.EFX</button><button type="button" class="gr-mini-btn is-on" data-fx="lights">LIGHTS</button><button type="button" class="gr-mini-btn is-on" data-fx="neon">NEON</button><button type="button" class="gr-mini-btn is-on" data-fx="bloom">BLOOM</button><button type="button" class="gr-mini-btn" data-fx="purge">PURGE</button><button type="button" class="gr-mini-btn" data-fx="hydraulics">HYDR</button><button type="button" class="gr-mini-btn is-on" data-fx="abduct" id="grAbductBtn" hidden>PORTAL</button><button type="button" class="gr-mini-btn is-on" id="grDoomPullBtn" aria-pressed="true" title="DOOM pull effect: ON">DOOM</button><button type="button" class="gr-mini-btn" data-fx="wireframe">WIRE</button></div></div></section></div><div class="gr-right-rail"><section id="grSoulsPanel" class="gr-souls-panel" aria-label="DOOM Collection"><div class="gr-panel-tabs" role="tablist" aria-label="Garage cars"><button type="button" class="gr-panel-tab is-active" data-gr-panel-tab="collection" role="tab" aria-selected="true">DOOM COLLECTION <span id="grSoulsCountBadge" class="gr-souls-badge">3</span></button><button type="button" class="gr-panel-tab" data-gr-panel-tab="defaults" role="tab" aria-selected="false">DEFAULTS <span class="gr-souls-badge">32</span></button></div><div id="grSoulsList" class="gr-souls-list"></div><div id="grDefaultsList" class="gr-defaults-list" hidden></div><div id="grMyCarsWrap" class="gr-my-cars" hidden></div><nav class="gr-souls-links" aria-label="DOOM Ascension Tiers"><a class="gr-soul-link is-doom" href="../doom/">DOOM</a><a class="gr-soul-link is-cemetery" href="../cemetery/">CEMETERY</a><a class="gr-soul-link is-infernal" href="../infernal/">INFERNAL</a><a class="gr-soul-link is-valhalla" href="../valhalla/">VALHALLA</a></nav></section><section aria-label="Glass" style="background:rgba(7,11,16,.92);border:1px solid #1c2733;border-radius:12px;padding:6px 8px"><nav id="grDirectTabs" role="tablist" aria-label="Glass" style="display:grid;grid-template-columns:1fr;min-height:29px"></nav><div id="grDirectTabBody" hidden style="padding:6px 4px 4px;max-height:46vh;overflow-y:auto;overscroll-behavior:contain"></div></section><details id="grStatsDrawer" class="gr-stats-drawer"><summary class="gr-stats-summary"><span>STATS</span><em id="grStatsQuick">27/27 · $58,600</em></summary><section class="gr-kpi-strip" aria-label="Blueprint Telemetry"><div class="gr-kpi"><small>RATING</small><strong id="grKpiPerf">27/27 (100%)</strong></div><div class="gr-kpi is-cyan"><small>PARTS</small><strong id="grKpiParts">36</strong></div><div class="gr-kpi is-gold"><small>VISUAL</small><strong id="grKpiVisual">16</strong></div><div class="gr-kpi is-red"><small>VALUE</small><strong id="grKpiSpend">$58,600</strong></div></section><aside class="gr-inspector" aria-label="Car Build Inspector"><nav class="gr-tabs" role="tablist"><button type="button" class="gr-tab-btn is-active" data-gr-tab="perf">ENGINE</button><button type="button" class="gr-tab-btn" data-gr-tab="vinyls">VINYLS</button><button type="button" class="gr-tab-btn" data-gr-tab="paints">PAINTS</button><button type="button" class="gr-tab-btn" data-gr-tab="visual">VISUAL</button><button type="button" class="gr-tab-btn" data-gr-tab="byoc">BYOC</button><button type="button" class="gr-tab-btn" data-gr-tab="json">JSON</button></nav><div id="grTabBody" class="gr-tab-body"></div></aside></details></div></div></main><script>/* F2 embed cut: site-nav.js (31645B) renders the hidden nav and runs the page
    tracker (Apps Script join/heartbeat + api.country.is); the parent page
    already tracks the visit. Load it everywhere except embed/clean/car. */
 (function(){try{var p=new URLSearchParams(location.search);
@@ -2121,36 +2121,24 @@ void main(){
       float v=0.22+1.02*pow(clamp(luma,0.0,1.0),1.02); /* interiorfix1 ps55 bucket texture contrast, tint sem apagar normal/rough */
       v*=1.0-0.42*redMask;
       real=uTint*v;
-      real=mix(real, tex*uTint*2.6, 0.10); // interiorfix2: palette fidelity, no atlas stone
+      real=mix(real, tex*uTint*2.6, 0.16); // interiorfix3: ps54 atlas hue in weave
       real+=uTint*0.04*smoothstep(0.35,0.02,luma); // bolsters lift, same family
-      /* interiorfix2: source bucket atlas is flat red/black panels with
-         no stitching (512 normal too weak) -> procedural quilted leather:
-         diamond grooves with puff shading, cream stitch dashes offset
-         from the groove, perforation dots in the panel centres, and a
-         dark seam where the source atlas panel edge cuts. Object space
-         (normalised) so the pattern follows backrest and cushion. */
-      vec3 oN=normalize(vN);
-      vec2 qp=abs(oN.y)>0.55?vec2(vObjPos.x*4.6,vObjPos.z*4.0)
-                            :vec2(vObjPos.x*4.6,vObjPos.y*4.2);
-      vec2 qd=vec2(qp.x+qp.y,qp.x-qp.y);
-      vec2 qa=abs(fract(qd)-0.5);
-      float qmax=max(qa.x,qa.y);
-      float qmask=0.30+0.70*redMask; /* centre panel quilted, bolsters smooth */
-      float groove=smoothstep(0.40,0.50,qmax)*qmask;
-      float puff=sin((0.5-qmax)*3.14159);
-      float along=qa.x>qa.y?qd.y:qd.x;
-      float dash=smoothstep(0.60,0.48,abs(fract(along*9.0)-0.5)*2.0);
-      float stitch=smoothstep(0.33,0.37,qmax)*(1.0-smoothstep(0.39,0.44,qmax))*dash*qmask;
-      vec2 pp=fract(qp*3.0)-0.5;
-      float perf=smoothstep(0.30,0.12,length(pp))*(1.0-groove);
+      /* interiorfix3: quilt/grain of fix2 regressed vs ps54 leather
+         (diamond pattern + noise). Back to smooth sheen leather; the
+         only added read is the REAL panel boundary from the source
+         atlas: dark seam groove + lighter piping/welt line sampled
+         offset from that edge, following bolster and cushion panels. */
       float ex=abs(texture2D(uMap,ruv+vec2(0.004,0.0)).r-tex.r)
               +abs(texture2D(uMap,ruv+vec2(0.0,0.004)).r-tex.r);
       float seam=smoothstep(0.10,0.30,ex);
-      real*=1.0-(0.16-0.26*puff)*qmask;            // quilt puff light/shade
-      real*=1.0-0.42*groove;           // groove shadow
-      real*=1.0-0.10*perf;             // perforation
-      real*=1.0-0.45*seam;             // source panel seam
-      real=mix(real,uTint*1.7+vec3(0.05,0.045,0.04),stitch*0.22); /* tone-on-tone thread */ // cream thread
+      float exFar=max(
+        abs(texture2D(uMap,ruv+vec2(0.016,0.0)).r-tex.r)
+       +abs(texture2D(uMap,ruv+vec2(0.0,0.016)).r-tex.r),
+        abs(texture2D(uMap,ruv-vec2(0.016,0.0)).r-tex.r)
+       +abs(texture2D(uMap,ruv-vec2(0.0,0.016)).r-tex.r));
+      float piping=smoothstep(0.38,0.65,exFar)*(1.0-seam);
+      real*=1.0-0.24*seam;             // panel seam groove shadow
+      real=mix(real,uTint*1.55+vec3(0.04,0.035,0.03),piping*0.16); /* interiorfix3 welt */
     }
     albedo=real;
   }
@@ -2170,7 +2158,29 @@ void main(){
     /* interiorfix2: outer shell of the door card (backface from the
        street side) is dark trim, never the coloured faixa; the inner
        face keeps the door shade + stitch */
-    if(abs(vObjPos.x-0.5)>0.462){ albedo*=0.06; specMul=0.03; } /* Vinish outer shell dark, insert stays coloured */
+    /* interiorfix3: outer face is NOT blacked out (that read as a
+       slab from the street). Same sculpted card both faces, outer a
+       shade darker: waist rail / padded insert band with stitch
+       borders / armrest ledge shadow+highlight / lower pocket. */
+    float outerFace=smoothstep(0.455,0.475,abs(vObjPos.x-0.5));
+    albedo*=mix(1.0,0.30,outerFace); /* charcoal outer, insert band restores colour */
+    float waist=smoothstep(0.80,0.88,vObjY);
+    albedo*=mix(1.0,0.45,waist);
+    albedo*=1.0+0.20*exp(-pow((vObjY-0.79)/0.018,2.0)); // waist bead highlight
+    float insertBand=smoothstep(0.50,0.56,vObjY)*(1.0-smoothstep(0.72,0.78,vObjY));
+    albedo=mix(albedo,uTint*1.35,insertBand*0.50);      // padded insert, door shade lit
+    float armLedge=smoothstep(0.38,0.44,vObjY)*(1.0-smoothstep(0.47,0.52,vObjY));
+    albedo*=1.0-0.30*armLedge;                          // armrest recess
+    albedo*=1.0+0.28*exp(-pow((vObjY-0.515)/0.014,2.0)); // armrest top edge light
+    albedo*=1.0-0.42*exp(-pow((vObjY-0.375)/0.016,2.0)); // shadow under armrest
+    float pocket=1.0-smoothstep(0.20,0.30,vObjY);
+    albedo*=mix(1.0,0.62,pocket);                       // lower pocket zone
+    albedo*=1.0-0.35*exp(-pow((vObjY-0.30)/0.012,2.0)); // pocket seam
+    float stitchDash=smoothstep(0.62,0.48,abs(fract(vObjPos.z*44.0)-0.5)*2.0);
+    float stitchLine=(exp(-pow((vObjY-0.545)/0.010,2.0))
+                     +exp(-pow((vObjY-0.735)/0.010,2.0)))*stitchDash;
+    albedo=mix(albedo,uTint*1.8+vec3(0.05,0.045,0.04),clamp(stitchLine,0.0,1.0)*0.22); /* interiorfix3 insert stitch */
+
     vec2 r1=vec2(step(0.10,vUv.x)*step(vUv.x,0.90),step(0.47,vUv.y)*step(vUv.y,0.77));
     float e1=min(min(abs(vUv.x-0.10),abs(vUv.x-0.90))*1.6,
                  min(abs(vUv.y-0.47),abs(vUv.y-0.77)));
@@ -2185,11 +2195,15 @@ void main(){
     albedo*=1.0-0.35*smoothstep(0.012,0.0,edge)*outer; // seam shadow
     /* speaker cone pokes through the card recess: dark grille zone
        both sides, never a red disc on the outer card */
-    float spkD=min(length(vec2((vObjY-0.30)*1.4,vObjPos.z-0.845)),
-                   length(vec2((vObjY-0.30)*1.4,vObjPos.z-0.400)));
-    float grille=smoothstep(0.085,0.060,spkD)*outer;
+    float spkD=min(length(vec2((vObjY-0.30)*2.0,(vObjPos.z-0.845)*1.5)),
+                   length(vec2((vObjY-0.30)*2.0,(vObjPos.z-0.400)*1.5))); /* interiorfix3 round speaker */
+    float grille=smoothstep(0.075,0.052,spkD)*outer;
     float holes=0.75+0.25*sin(vObjPos.z*420.0)*sin(vObjY*420.0);
     albedo=mix(albedo,vec3(0.055,0.058,0.065)*holes,grille*0.92);
+    float spkRing=exp(-pow((spkD-0.072)/0.008,2.0))*outer; /* interiorfix3 speaker surround ring */
+    albedo=mix(albedo,vec3(0.30,0.32,0.36),spkRing*0.35);
+    float spkCone=smoothstep(0.026,0.010,spkD)*outer;
+    albedo=mix(albedo,vec3(0.13,0.14,0.16),spkCone*0.6);
     float arm=smoothstep(0.30,0.44,abs(vObjPos.x-0.5))*(1.0-outer);
     albedo*=1.0+0.18*arm*smoothstep(0.0,0.6,normalize(vN).y); // armrest top catches light
   } else if(uBand>1.5){
@@ -2204,7 +2218,12 @@ void main(){
     albedo*=1.0-0.38*exp(-pow((vObjY-0.50)/0.035,2.0));
     albedo*=1.0+0.22*exp(-pow((vObjY-0.80)/0.045,2.0));
     albedo*=1.0-0.30*exp(-pow((vObjY-0.18)/0.10,2.0));
-    if(abs(vObjPos.x-0.5)>0.455){ albedo*=0.10; specMul=0.03; } /* interiorfix2 outer trim dark */
+    /* interiorfix3: backing card keeps zoned relief, outer darker */
+    float outerFace2=smoothstep(0.445,0.465,abs(vObjPos.x-0.5));
+    albedo*=mix(1.0,0.70,outerFace2);
+    float insertBand2=smoothstep(0.52,0.58,vObjY)*(1.0-smoothstep(0.70,0.76,vObjY));
+    albedo*=1.0+0.55*insertBand2;
+    albedo*=1.0-0.40*exp(-pow((vObjY-0.40)/0.018,2.0));
   } else if(uBand>0.5){
     float band=smoothstep(0.55,0.78,vObjY);
     albedo*=mix(1.0,0.62,band);
@@ -2219,6 +2238,34 @@ void main(){
     float dashD=smoothstep(0.66,0.50,abs(fract(vObjPos.x*34.0)-0.5)*2.0);
     albedo=mix(albedo,vec3(0.50,0.47,0.43),seamD*dashD*0.22);
     albedo*=0.86+0.14*smoothstep(0.06,0.30,abs(vObjPos.x-0.5));
+    /* interiorfix3 dash form zones on the cabin face: centre stack
+       recess, glovebox door (passenger), airbag seam, cluster brow
+       shadow (driver), vent slots; engine-side bulkhead gets vent
+       slats + recess so the front is formed, not an amorphous block */
+    float face=smoothstep(0.15,0.45,normalize(vObjN).z)*(1.0-topPad); /* cabin face normal +z source */
+    float stack=(1.0-smoothstep(0.10,0.16,abs(vObjPos.x-0.5)))
+               *smoothstep(0.18,0.30,vObjY)*(1.0-smoothstep(0.62,0.72,vObjY));
+    albedo*=1.0-0.48*stack*face;
+    albedo*=1.0+0.30*exp(-pow((abs(vObjPos.x-0.5)-0.145)/0.012,2.0))*face
+                 *smoothstep(0.20,0.32,vObjY)*(1.0-smoothstep(0.60,0.70,vObjY));
+    vec2 gb=vec2(smoothstep(0.60,0.64,vObjPos.x)*(1.0-smoothstep(0.88,0.92,vObjPos.x)),
+                 smoothstep(0.24,0.30,vObjY)*(1.0-smoothstep(0.48,0.54,vObjY)));
+    albedo*=1.0-0.26*gb.x*gb.y*face;                    // glovebox door panel
+    float gbEdge=(exp(-pow((vObjPos.x-0.62)/0.008,2.0))+exp(-pow((vObjPos.x-0.90)/0.008,2.0))
+                 +exp(-pow((vObjY-0.27)/0.010,2.0))+exp(-pow((vObjY-0.51)/0.010,2.0)));
+    albedo*=1.0-0.45*clamp(gbEdge,0.0,1.0)*face*smoothstep(0.58,0.62,vObjPos.x)
+                 *(1.0-smoothstep(0.90,0.94,vObjPos.x))
+                 *smoothstep(0.20,0.26,vObjY)*(1.0-smoothstep(0.54,0.60,vObjY));
+    float brow=(1.0-smoothstep(0.16,0.24,abs(vObjPos.x-0.28)))
+              *exp(-pow((vObjY-0.74)/0.05,2.0));
+    albedo*=1.0-0.55*brow*face;                         // cluster hood brow shadow
+    float vents=exp(-pow((vObjY-0.60)/0.016,2.0))
+               *(exp(-pow((vObjPos.x-0.16)/0.05,2.0))+exp(-pow((vObjPos.x-0.84)/0.05,2.0)));
+    albedo*=1.0-0.55*clamp(vents,0.0,1.0)*face;         // side vent slots
+    float bulk=smoothstep(0.30,0.10,vObjPos.z)*(1.0-face);
+    float slats=0.72+0.28*sin(vObjY*90.0);
+    albedo*=mix(1.0,0.55*slats,bulk*0.8);               // bulkhead slatted recess
+    albedo*=1.0-0.35*bulk*exp(-pow((abs(vObjPos.x-0.5)-0.30)/0.02,2.0));
   }
   vec3 N=normalize(vN); if(!gl_FrontFacing)N=-N;
   // micro grain: 10x weaker, finer scale -> leather pore, not speckle dirt
@@ -2230,25 +2277,22 @@ void main(){
     vec2 st0=dFdx(ruv), st1=dFdy(ruv);
     vec3 S=normalize(q0*st1.t-q1*st0.t);
     vec3 T=-normalize(cross(N,S));
-    float ns=uTexMode>1.5&&uTexMode<2.5?1.30:0.55; N=normalize(S*nm.x*ns+T*nm.y*ns+N*max(nm.z,0.15)); /* interiorfix2 */
+    float ns=uTexMode>1.5&&uTexMode<2.5?0.90:0.52; N=normalize(S*nm.x*ns+T*nm.y*ns+N*max(nm.z,0.15)); /* interiorfix3 ps54 normal */
   }
-  albedo*=0.986+0.028*grain; /* interiorfix2: leather pore value */
-  /* interiorfix2: second finer leather-cell normal layer */
-  float cell=vnoise(vWP*uGrainScale*2.3+7.7);
-  N=perturb(N,vWP,cell,uGrain*0.55);
+  albedo*=0.992+0.016*grain; /* interiorfix3: ps54 pore value, no cell noise */
   vec3 V=normalize(cameraPosition-vWP);
   float rough=clamp(uRough+(grain-0.5)*0.05,0.08,1.0);
   float ao=(0.74+0.26*smoothstep(0.02,0.55,luma))*(0.90+0.10*smoothstep(0.0,0.5,vObjY));
-  vec3 col=albedo*vec3(0.30,0.32,0.37)*ao; // interiorfix2: ambient down, form reads
+  vec3 col=albedo*vec3(0.40,0.43,0.48)*ao; // interiorfix3: ambient restored toward ps54
   vec3 Ld[3]; vec3 Lc[3];
-  Ld[0]=normalize(vec3(0.45,0.85,0.40)); Lc[0]=vec3(1.42,1.35,1.24); /* interiorfix2 key */
+  Ld[0]=normalize(vec3(0.45,0.85,0.40)); Lc[0]=vec3(1.26,1.20,1.10); /* interiorfix3 key */
   Ld[1]=normalize(vec3(-0.65,0.30,0.55)); Lc[1]=vec3(0.46,0.51,0.62);
   Ld[2]=normalize(vec3(-0.15,0.45,-0.90)); Lc[2]=vec3(0.72,0.76,0.86);
   float alpha=rough*rough; float a2=alpha*alpha;
   for(int i=0;i<3;i++){
     vec3 L=Ld[i];
     float ndl=dot(N,L);
-    float wf=uTexMode>1.5&&uTexMode<2.5?0.06:(uBand>0.5?0.20:0.42); float wrap=clamp((ndl+wf)/(1.0+wf),0.0,1.0); wrap*=wrap; /* interiorfix2: form shading */
+    float wf=uTexMode>1.5&&uTexMode<2.5?0.14:(uBand>0.5?0.22:0.42); float wrap=clamp((ndl+wf)/(1.0+wf),0.0,1.0); wrap*=wrap; /* interiorfix3 bolster shading */
     vec3 H=normalize(L+V);
     float ndh=max(dot(N,H),0.0); float ndv=max(dot(N,V),0.0);
     float denom=ndh*ndh*(a2-1.0)+1.0;
@@ -2476,26 +2520,26 @@ void main(){
     { seat: 0x7d848c, door: 0x4d535a }, /* light grey */
   ];
   const COCKPIT_GROUP_STYLE = {
-    carpet:     { tint: 0x26282e, rough: 0.98, spec: 0.05, grain: 0.0010, grainScale: 420, sheen: 0.02 , texMode: 3, repeat: 10 },
-    rearTrim:   { tint: 0x2b2e34, rough: 0.97, spec: 0.06, grain: 0.0010, grainScale: 420, sheen: 0.02 , texMode: 3, repeat: 10 },
-    seatsFront: { tint: 'seat', rough: 0.54, spec: 0.72, grain: 0.0016, grainScale: 300, sheen: 0.09, texMode: 2 }, /* interiorfix2 */
-    seatsRear:  { tint: 'seat', rough: 0.54, spec: 0.72, grain: 0.0016, grainScale: 300, sheen: 0.09, texMode: 2 },
-    wheel:      { tint: 0x232529, rough: 0.60, spec: 0.55, grain: 0.0012, grainScale: 340, sheen: 0.08, texMode: 3, repeat: 3 },
-    dash:       { tint: 0x3a4049, /* interiorfix2: formed dash, not block */ rough: 0.82, spec: 0.30, grain: 0.0009, grainScale: 380, sheen: 0.05, band: 1 , texMode: 3, repeat: 8 },
-    console:    { tint: 0x333842, rough: 0.76, spec: 0.34, grain: 0.0009, grainScale: 380, sheen: 0.05 , texMode: 3, repeat: 8 },
-    doorsFront: { tint: 0x262a31, /* interiorfix2: dark card, coloured insert */ rough: 0.76, spec: 0.40, grain: 0.0012, grainScale: 340, sheen: 0.06, band: 2 , texMode: 3, repeat: 1 },
-    doorsRear:  { tint: 0x262a31, rough: 0.76, spec: 0.40, grain: 0.0012, grainScale: 340, sheen: 0.06, band: 2 , texMode: 3, repeat: 1 },
-    doorInsert: { tint: 'door', /* interiorfix2: Vinish full card in door shade, not seat slab */ rough: 0.62, spec: 0.50, grain: 0.0014, grainScale: 340, sheen: 0.07, band: 3, texMode: 3, repeat: 1 },
+    carpet:     { tint: 0x26282e, rough: 0.98, spec: 0.05, grain: 0.00012, grainScale: 520, sheen: 0.02 , texMode: 3, repeat: 10 },
+    rearTrim:   { tint: 0x2b2e34, rough: 0.97, spec: 0.06, grain: 0.00012, grainScale: 520, sheen: 0.02 , texMode: 3, repeat: 10 },
+    seatsFront: { tint: 'seat', rough: 0.46, spec: 1.05, grain: 0.00008, grainScale: 520, sheen: 0.05, texMode: 2 }, /* interiorfix3 ps54 leather */
+    seatsRear:  { tint: 'seat', rough: 0.46, spec: 1.05, grain: 0.00008, grainScale: 520, sheen: 0.05, texMode: 2 },
+    wheel:      { tint: 0x232529, rough: 0.62, spec: 0.55, grain: 0.00008, grainScale: 520, sheen: 0.08, texMode: 3, repeat: 3 },
+    dash:       { tint: 0x454b55, /* interiorfix3: formed dash zones */ rough: 0.80, spec: 0.36, grain: 0.00008, grainScale: 520, sheen: 0.04, band: 1 , texMode: 3, repeat: 8 },
+    console:    { tint: 0x3b4049, rough: 0.74, spec: 0.42, grain: 0.00008, grainScale: 520, sheen: 0.04 , texMode: 3, repeat: 8 },
+    doorsFront: { tint: 0x2e323a, /* interiorfix3: zoned card */ rough: 0.74, spec: 0.42, grain: 0.00008, grainScale: 520, sheen: 0.05, band: 2 , texMode: 3, repeat: 1 },
+    doorsRear:  { tint: 0x2e323a, rough: 0.74, spec: 0.42, grain: 0.00008, grainScale: 520, sheen: 0.05, band: 2 , texMode: 3, repeat: 1 },
+    doorInsert: { tint: 'door', /* interiorfix3: sculpted card both faces */ rough: 0.58, spec: 0.58, grain: 0.00008, grainScale: 520, sheen: 0.06, band: 3, texMode: 3, repeat: 1 },
     details:    { tint: 0x848b94, rough: 0.42, spec: 0.65, grain: 0.00004, grainScale: 600, sheen: 0.02 },
     detailsRear:{ tint: 0x848b94, rough: 0.42, spec: 0.65, grain: 0.00004, grainScale: 600, sheen: 0.02 },
     gauges:     { tint: 0x1b1c20, rough: 0.46, spec: 0.80, grain: 0.00004, grainScale: 600, sheen: 0.02 },
     gaugeFace:  { tint: 0x23262d, /* interiorfix2: dark dial, no cream blowout */ rough: 0.34, spec: 0.85, grain: 0.00002, grainScale: 600, sheen: 0.0, texMode: 4 },
     gaugeGlow:  { tint: 0xff6a00, rough: 0.40, spec: 0.40, grain: 0.00002, grainScale: 600, sheen: 0.0, glow: 1, texMode: 4 },
     audio:      { tint: 0x12141a, rough: 0.34, spec: 1.05, grain: 0.00004, grainScale: 600, sheen: 0.02 },
-    belts:      { tint: 0x7a2015, rough: 0.88, spec: 0.22, grain: 0.0012, grainScale: 420, sheen: 0.08, band: 4, texMode: 3, repeat: 2 }, /* interiorfix2 webbing */
-    beltsRear:  { tint: 0x7a2015, rough: 0.88, spec: 0.22, grain: 0.0012, grainScale: 420, sheen: 0.08, band: 4, texMode: 3, repeat: 2 },
+    belts:      { tint: 0x7a2015, rough: 0.88, spec: 0.22, grain: 0.00010, grainScale: 520, sheen: 0.08, band: 4, texMode: 3, repeat: 2 }, /* interiorfix3 webbing */
+    beltsRear:  { tint: 0x7a2015, rough: 0.88, spec: 0.22, grain: 0.00010, grainScale: 520, sheen: 0.08, band: 4, texMode: 3, repeat: 2 },
     ornament:   { tint: 0x1d7a3a, rough: 0.82, spec: 0.28, grain: 0.00010, grainScale: 560, sheen: 0.08 },
-  }; /* cockpitps55 interiorfix1 interiorfix2 */
+  }; /* cockpitps55 interiorfix1 interiorfix2 interiorfix3 */
   const COCKPIT_REAR_GROUPS = new Set(['seatsRear', 'doorsRear', 'beltsRear', 'detailsRear']); /* cockpitgreen1: rearTrim stays on roadsters, closes the gap behind the seats */
   const cockpitMatCache = new Map();
   function cockpitPaletteFor(key) {
@@ -2561,6 +2605,14 @@ void main(){
       if (group === 'audio' && cx > 0.36 && cx < 0.64 && c.mn[1] > 0.80 && c.mn[2] > 0.86) return true; /* ps55 mirror glass in audio */
       if (group === 'gauges' && side && c.mn[1] > 0.68 && zLen > 0.22) return true; /* chrome waist band */
       if (group === 'details' && side && yH < 0.035 && zLen > 0.30) return true; /* chrome side strip */
+      /* interiorfix3: grey bar across the cabin = console full-width
+         top component + dash thin top sheet; loose chrome sill rails
+         on the card flanks. Top pad / cluster / stack stay. */
+      const xLen = c.mx[0] - c.mn[0];
+      if (group === 'console' && xLen > 0.90 && c.mn[1] > 0.78 && c.mx[2] < 0.12) return true;
+      if (group === 'dash' && xLen > 0.90 && yH < 0.035 && c.mn[2] < 0.06) return true;
+      if ((group === 'details' || group === 'gauges') && side && yH < 0.07 && zLen > 0.24) return true;
+      if ((group === 'details' || group === 'gauges') && yH < 0.05 && zLen > 0.30 && xLen < 0.10) return true; /* sill rail */
       if ((group === 'doorsFront' || group === 'doorsRear') && c.mn[1] > 0.60) return true; /* door top rail */
       return false;
     };
@@ -4836,4 +4888,4 @@ try {
     set: setEnabled, toggle: () => setEnabled(!enabled) };
 } catch (e) { /* DOOM toggle never breaks the garage */ }
 </script>
-<script type="module" src="core.v20261231roguard2.min.js?v=20261231plateslocal1glassgrad1exhaustmetal4glasstab2glassalpha1cockpit1glassangle2glassangle3dr89cockpit1doompull2portalguard2customguard1roguard2loadingguard1loadgate1flicker3flicker4climateisolate1cockpityfix1cockpitlightfix1cockpitparts1cockpitgreen1doompull4interiorfix1interiorfix2"></script></body></html>
+<script type="module" src="core.v20261231roguard2.min.js?v=20261231plateslocal1glassgrad1exhaustmetal4glasstab2glassalpha1cockpit1glassangle2glassangle3dr89cockpit1doompull2portalguard2customguard1roguard2loadingguard1loadgate1flicker3flicker4climateisolate1cockpityfix1cockpitlightfix1cockpitparts1cockpitgreen1doompull4interiorfix1interiorfix2interiorfix3"></script></body></html>
