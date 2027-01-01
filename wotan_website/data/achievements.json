@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T11:13:26.887490+00:00",
+  "updatedAt": "2027-01-01T11:24:04.625501+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -16941,6 +16941,69 @@
         },
         "was_about_time": {
           "nickname": "WAS_ABOUT_TIME"
+        },
+        "994996": {
+          "nickname": "994996"
+        },
+        "aeryx": {
+          "nickname": "aeryx"
+        },
+        "bear1337": {
+          "nickname": "Bear1337"
+        },
+        "byeee": {
+          "nickname": "BYEEE"
+        },
+        "cem0": {
+          "nickname": "Cem0"
+        },
+        "dodge_me": {
+          "nickname": "Dodge_Me"
+        },
+        "fallendivine": {
+          "nickname": "FallenDivine"
+        },
+        "fatih123": {
+          "nickname": "Fatih123"
+        },
+        "holyromankhan": {
+          "nickname": "holyromankhan"
+        },
+        "hra_8": {
+          "nickname": "HRA_8"
+        },
+        "ilmanoise": {
+          "nickname": "ilmanoise"
+        },
+        "jesoos": {
+          "nickname": "jesoos"
+        },
+        "korey_1999": {
+          "nickname": "korey_1999"
+        },
+        "mauzer43": {
+          "nickname": "Mauzer43"
+        },
+        "pao9248": {
+          "nickname": "pao9248"
+        },
+        "riedzuan": {
+          "nickname": "Riedzuan"
+        },
+        "ruslan3951": {
+          "nickname": "Ruslan3951"
+        },
+        "shureyy": {
+          "nickname": "shureyy"
+        },
+        "sophiebbk": {
+          "nickname": "SophieBBK"
+        },
+        "speedie12": {
+          "nickname": "speedie12"
+        },
+        "zayzo": {
+          "nickname": "ZayzO"
         }
       }
     },
