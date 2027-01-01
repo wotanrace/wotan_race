@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T17:21:09.877239+00:00",
+  "updatedAt": "2027-01-01T17:31:33.725725+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -18126,6 +18126,48 @@
         },
         "soppa": {
           "nickname": "soppa"
+        },
+        "adler13": {
+          "nickname": "Adler13"
+        },
+        "antonypap": {
+          "nickname": "ANTONYPAP"
+        },
+        "dhecyan": {
+          "nickname": "Dhecyan"
+        },
+        "francis3461": {
+          "nickname": "francis3461"
+        },
+        "gs1995": {
+          "nickname": "GS1995"
+        },
+        "harman361": {
+          "nickname": "HARMAN361"
+        },
+        "iglukasmj": {
+          "nickname": "IGLukasmj"
+        },
+        "jack_": {
+          "nickname": "jack_"
+        },
+        "milad960": {
+          "nickname": "milad960"
+        },
+        "phantomerophm": {
+          "nickname": "PhantomeroPHM"
+        },
+        "ramonguitar": {
+          "nickname": "RamonGuitar"
+        },
+        "saplayici": {
+          "nickname": "Saplayici"
+        },
+        "xxxx68": {
+          "nickname": "XXXX68"
+        },
+        "yunmuse": {
+          "nickname": "yunmuse"
         }
       }
     },
@@ -18302,6 +18344,10 @@
         },
         "mareczz": {
           "nickname": "mareczz",
+          "dynastyStreakLevel": 1
+        },
+        "tenssi": {
+          "nickname": "tenssi",
           "dynastyStreakLevel": 1
         }
       }
