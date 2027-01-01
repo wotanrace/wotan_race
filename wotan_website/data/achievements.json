@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T07:12:15.251577+00:00",
+  "updatedAt": "2027-01-01T07:22:34.588400+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -15999,6 +15999,57 @@
         },
         "smiyeok": {
           "nickname": "Smiyeok"
+        },
+        "apekk_8": {
+          "nickname": "apekk_8"
+        },
+        "bakwan": {
+          "nickname": "Bakwan"
+        },
+        "dart_mul": {
+          "nickname": "DART_MUL"
+        },
+        "ejump999": {
+          "nickname": "EJUMP999"
+        },
+        "hugyno1": {
+          "nickname": "Hugyno1"
+        },
+        "iltd": {
+          "nickname": "ILTD"
+        },
+        "jackmeorclapme": {
+          "nickname": "Jackmeorclapme"
+        },
+        "jimmy_mcqueen": {
+          "nickname": "Jimmy_McQueen"
+        },
+        "kiriyaka": {
+          "nickname": "Kiriyaka"
+        },
+        "mackley": {
+          "nickname": "Mackley"
+        },
+        "mrfrankz651": {
+          "nickname": "MrFrankz651"
+        },
+        "natu1337": {
+          "nickname": "Natu1337"
+        },
+        "razorx4": {
+          "nickname": "razorx4"
+        },
+        "sbig": {
+          "nickname": "SBig"
+        },
+        "sioux": {
+          "nickname": "SiouX"
+        },
+        "vlr4407": {
+          "nickname": "vlr4407"
+        },
+        "whattac": {
+          "nickname": "WhattaC"
         }
       }
     },
@@ -16083,7 +16134,7 @@
         },
         "fsavage972": {
           "nickname": "FSavage972",
-          "dynastyStreakLevel": 7
+          "dynastyStreakLevel": 11
         },
         "driffer": {
           "nickname": "DRIFFER",
