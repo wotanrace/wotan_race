@@ -2374,12 +2374,9 @@
        with N larger, then a mode icon only (shuffle = random, verified
        seal = featured). Clicking the icon explains the mode. No pill,
        no right-side BADGES count. */
-    const modeInfo = isFeatured
-      ? 'FEATURED — These achievements were chosen by the player.'
-      : "RANDOM — This player hasn't chosen their featured achievements yet, so these are shown at random. Featured achievements can be chosen by controlling the profile.";
     /* No badges = nothing shown at random/featured: no mode icon
        (empty/loading body below must not claim a mode). */
-    const modeIcon = badges.length ? `<button type="button" class="bv-ach-mode-icon ${isFeatured ? 'is-featured' : 'is-random'}" data-ach-mode-info aria-expanded="false" aria-label="${isFeatured ? 'Featured achievements. Why?' : 'Random achievements. Why?'}">${isFeatured ? '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.8 14.5 4l3.3-.4 1 3.2 3 1.5-1.3 3.1 1.3 3.1-3 1.5-1 3.2-3.3-.4L12 21.2 9.5 19l-3.3.4-1-3.2-3-1.5L3.5 11.6 2.2 8.5l3-1.5 1-3.2 3.3.4Z"/><path d="m8.6 12.4 2.3 2.3 4.5-4.9" fill="none" stroke="#0b0e14" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></svg>'}</button><span class="bv-ach-mode-pop" role="note" hidden>${modeInfo}</span>` : '';
+    const modeIcon = badges.length ? `<button type="button" class="bv-ach-mode-icon ${isFeatured ? 'is-featured' : 'is-random'}" data-ach-mode-info="${isFeatured ? 'featured' : 'random'}" aria-haspopup="dialog" aria-label="${isFeatured ? 'Featured achievements. Why?' : 'Random achievements. Why?'}">${isFeatured ? '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.8 14.5 4l3.3-.4 1 3.2 3 1.5-1.3 3.1 1.3 3.1-3 1.5-1 3.2-3.3-.4L12 21.2 9.5 19l-3.3.4-1-3.2-3-1.5L3.5 11.6 2.2 8.5l3-1.5 1-3.2 3.3.4Z"/><path d="m8.6 12.4 2.3 2.3 4.5-4.9" fill="none" stroke="#0b0e14" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>' : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></svg>'}</button>` : '';
     const ownerBtn = (social && social.isOwner && !(badges.length === 1 && badges[0].id === 'trickster')) ? `<button type="button" class="bv-featured-choose" data-featured-achievements>CHOOSE 3</button>` : '';
     achDeckBadges = shown;
     achDeckName = name;
@@ -2772,6 +2769,37 @@
         await renderTabRef();
       } catch (error) { status.textContent = error.message || 'Save failed.'; }
     });
+  }
+  /* ACHPOP (owner reproval 2027-01-01 01:47): clicking the mode icon
+     next to ACHIEVEMENTS (N) opens this explanatory POPUP overlay,
+     identical mechanism to the badges/license guides
+     (bv-profile-data-modal + bv-profile-data-dialog, X / outside click /
+     ESC via the layered stack). Never a popover/tooltip/hover. */
+  function openAchievementsModeGuide(isFeatured) {
+    document.getElementById('bvAchModeGuideModal')?.remove();
+    const featuredIcon = '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 1.8 14.5 4l3.3-.4 1 3.2 3 1.5-1.3 3.1 1.3 3.1-3 1.5-1 3.2-3.3-.4L12 21.2 9.5 19l-3.3.4-1-3.2-3-1.5L3.5 11.6 2.2 8.5l3-1.5 1-3.2 3.3.4Z"/><path d="m8.6 12.4 2.3 2.3 4.5-4.9" fill="none" stroke="#0b0e14" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    const randomIcon = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></svg>';
+    const card = (mode, icon, title, text) => `
+      <div class="bv-ach-guide-card bv-ach-mode-card is-${mode}${(mode === 'featured') === !!isFeatured ? ' is-current' : ''}">
+        <div class="bv-lic-guide-card-top">
+          <em>${mode === 'featured' ? 'CHOSEN BY THE PLAYER' : 'NOT CHOSEN YET'}</em>
+          ${(mode === 'featured') === !!isFeatured ? '<i class="bv-lic-guide-now">CURRENT</i>' : ''}
+        </div>
+        <div class="bv-ach-mode-card-icon is-${mode}">${icon}</div>
+        <strong>${title}</strong>
+        <p>${text}</p>
+      </div>`;
+    const gridHtml =
+      card('random', randomIcon, 'RANDOM',
+        "This player hasn't chosen their featured achievements yet, so the ones on the profile are shown at random. Featured achievements can be chosen by controlling the profile.") +
+      card('featured', featuredIcon, 'FEATURED',
+        'These achievements were chosen by the player. The green seal means the player picked which achievements show on their profile.');
+    const modal = document.createElement('div');
+    modal.id = 'bvAchModeGuideModal';
+    modal.className = 'bv-profile-data-modal';
+    modal.innerHTML = `<section class="bv-profile-data-dialog bv-ach-mode-dialog" role="dialog" aria-modal="true" aria-label="Featured and random achievements explained"><header><div><span>WOTAN RACE // ACHIEVEMENTS</span><strong>FEATURED OR RANDOM?</strong></div><button type="button" data-profile-data-close aria-label="Close">×</button></header><div class="bv-profile-data-body"><div class="bv-ach-mode-grid">${gridHtml}</div></div></section>`;
+    document.body.appendChild(modal);
+    modal.addEventListener('click', ev => { if (ev.target === modal || ev.target.closest('[data-profile-data-close]')) modal.remove(); });
   }
   function openAchievementsGuide(name) {
     document.getElementById('bvAchGuideModal')?.remove();
@@ -4961,7 +4989,7 @@
   function raiseCarModal(engine) {
     restoreDemotedModals(engine);
     engine.demoted = [];
-    ['bvDriverProfileModal', 'bvAchCard3dModal', 'bvAchGuideModal',
+    ['bvDriverProfileModal', 'bvAchCard3dModal', 'bvAchGuideModal', 'bvAchModeGuideModal',
       'bvLicenseGuideModal', 'bvCountryRankingModal', 'bvFeaturedPickerModal',
       'bvCompareProfileModal'].forEach(id => {
       const el = document.getElementById(id);
@@ -5211,7 +5239,7 @@
   // and cannot out-z a later modal (all share the max z-index), so a
   // profile/layered/sibling modal after it in DOM order would cover it.
   function carModalCovered(modal) {
-    return ['bvDriverProfileModal', 'bvAchCard3dModal', 'bvAchGuideModal',
+    return ['bvDriverProfileModal', 'bvAchCard3dModal', 'bvAchGuideModal', 'bvAchModeGuideModal',
       'bvLicenseGuideModal', 'bvCountryRankingModal', 'bvFeaturedPickerModal',
       'bvCompareProfileModal'].some(id => {
       const el = document.getElementById(id);
@@ -5253,7 +5281,7 @@
     const byId = id => document.getElementById(id);
     if (byId('bvSpotifyTutorialModal')) return;
     const profile = byId('bvDriverProfileModal');
-    const layered = ['bvAchCard3dModal', 'bvAchGuideModal', 'bvLicenseGuideModal']
+    const layered = ['bvAchCard3dModal', 'bvAchGuideModal', 'bvAchModeGuideModal', 'bvLicenseGuideModal']
       .map(byId).filter(Boolean);
     const siblings = ['bvCountryRankingModal', 'bvFeaturedPickerModal', 'bvCompareProfileModal']
       .map(byId).filter(Boolean);
@@ -6353,10 +6381,6 @@
       }
     });
     modal.addEventListener('keydown', event => {
-      if (event.key === 'Escape') {
-        const openPop = modal.querySelector('.bv-ach-mode-pop:not([hidden])');
-        if (openPop) { openPop.hidden = true; modal.querySelectorAll('[data-ach-mode-info]').forEach(el => el.setAttribute('aria-expanded', 'false')); event.stopPropagation(); return; }
-      }
       const achCard = event.target.closest && event.target.closest('.bv-ach-tab-grid [data-ach-card-index], .bv-ach-deck [data-ach-deck-index]');
       if (achCard && (event.key === 'Enter' || event.key === ' ')) { event.preventDefault(); const isDeck = achCard.dataset.achDeckIndex != null; openAchCard3d(isDeck ? achDeckBadges[Number(achCard.dataset.achDeckIndex)] : achTabBadges[Number(achCard.dataset.achCardIndex)], (isDeck ? achDeckName : achTabName) || currentName, achCard); return; }
       const lic = event.target.closest && event.target.closest('[data-license-guide]');
@@ -6373,18 +6397,7 @@
       if (event.target.closest('[data-target-mark]')) { openTargetMark(currentName); return; }
       if (event.target.closest('[data-featured-cars]')) { openFeaturedPicker('cars'); return; }
       const modeInfoBtn = event.target.closest('[data-ach-mode-info]');
-      if (modeInfoBtn) {
-        const pop = modeInfoBtn.parentElement.querySelector('.bv-ach-mode-pop');
-        const open = pop && pop.hidden;
-        modal.querySelectorAll('.bv-ach-mode-pop').forEach(el => { el.hidden = true; });
-        modal.querySelectorAll('[data-ach-mode-info]').forEach(el => el.setAttribute('aria-expanded', 'false'));
-        if (pop && open) { pop.hidden = false; modeInfoBtn.setAttribute('aria-expanded', 'true'); }
-        return;
-      }
-      if (!event.target.closest('.bv-ach-mode-pop')) {
-        modal.querySelectorAll('.bv-ach-mode-pop').forEach(el => { el.hidden = true; });
-        modal.querySelectorAll('[data-ach-mode-info]').forEach(el => el.setAttribute('aria-expanded', 'false'));
-      }
+      if (modeInfoBtn) { openAchievementsModeGuide(modeInfoBtn.dataset.achModeInfo === 'featured'); return; }
       if (event.target.closest('[data-featured-achievements]')) { openFeaturedPicker('achievements'); return; }
       const licGuideBtn = event.target.closest('[data-license-guide]');
       if (licGuideBtn && !event.target.closest('a')) { openLicenseGuide(licGuideBtn.dataset.licenseGuide || ''); return; }
@@ -6516,6 +6529,7 @@
       if (!document.body.contains(modal)) { document.removeEventListener('keydown', closeOnEscape); return; }
       const layered = document.getElementById('bvAchCard3dModal')
         || document.getElementById('bvAchGuideModal')
+        || document.getElementById('bvAchModeGuideModal')
         || document.getElementById('bvLicenseGuideModal');
       if (layered) { event.preventDefault(); event.stopImmediatePropagation(); layered.remove(); return; }
       modal.remove(); clearInterval(profileRefreshTimer); document.removeEventListener('keydown', closeOnEscape); resumeCarRecords3d();
