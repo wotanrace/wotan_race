@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T03:50:06.122997+00:00",
+  "updatedAt": "2027-01-01T04:00:46.867285+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -15261,6 +15261,33 @@
         },
         "yuurei": {
           "nickname": "Yuurei"
+        },
+        "antoneli69": {
+          "nickname": "Antoneli69"
+        },
+        "avatar21sv": {
+          "nickname": "Avatar21SV"
+        },
+        "gato1": {
+          "nickname": "gato1"
+        },
+        "jacare_": {
+          "nickname": "Jacare_"
+        },
+        "nghtrnr": {
+          "nickname": "NGHTRNR"
+        },
+        "pablop90": {
+          "nickname": "PabloP90"
+        },
+        "shinamond": {
+          "nickname": "shinamond"
+        },
+        "siroy_91": {
+          "nickname": "SIROY_91"
+        },
+        "ulfr_rsx": {
+          "nickname": "ULFR_RSX"
         }
       }
     },
