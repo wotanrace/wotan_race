@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T10:51:21.796600+00:00",
+  "updatedAt": "2027-01-01T11:02:48.251302+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -16854,6 +16854,51 @@
         },
         "timotei2875": {
           "nickname": "TIMOTEI2875"
+        },
+        "amri_15": {
+          "nickname": "Amri_15"
+        },
+        "asdfghj5315": {
+          "nickname": "asdfghj5315"
+        },
+        "bierman": {
+          "nickname": "bierman"
+        },
+        "boumo5": {
+          "nickname": "BOUMO5"
+        },
+        "donnyg": {
+          "nickname": "donnyg"
+        },
+        "iony06": {
+          "nickname": "iony06"
+        },
+        "isii": {
+          "nickname": "isii"
+        },
+        "kane2500": {
+          "nickname": "Kane2500"
+        },
+        "lagbehind": {
+          "nickname": "lagbehind"
+        },
+        "max_korch_": {
+          "nickname": "Max_Korch_"
+        },
+        "mitza8727": {
+          "nickname": "Mitza8727"
+        },
+        "retinal": {
+          "nickname": "Retinal"
+        },
+        "shiv00": {
+          "nickname": "Shiv00"
+        },
+        "sir_axcellord": {
+          "nickname": "Sir_Axcellord"
+        },
+        "turk4985": {
+          "nickname": "TURK4985"
         }
       }
     },
@@ -16958,7 +17003,7 @@
         },
         "vinishko": {
           "nickname": "VINISHKO",
-          "dynastyStreakLevel": 1
+          "dynastyStreakLevel": 2
         },
         "fahad22": {
           "nickname": "Fahad22",
@@ -16982,6 +17027,10 @@
         },
         "starset_974": {
           "nickname": "StarSet_974",
+          "dynastyStreakLevel": 1
+        },
+        "r34ct": {
+          "nickname": "R34CT",
           "dynastyStreakLevel": 1
         }
       }
