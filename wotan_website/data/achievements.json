@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T11:02:48.251302+00:00",
+  "updatedAt": "2027-01-01T11:13:26.887490+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -16899,6 +16899,48 @@
         },
         "turk4985": {
           "nickname": "TURK4985"
+        },
+        "ag_tt": {
+          "nickname": "AG_TT"
+        },
+        "ewerz": {
+          "nickname": "Ewerz"
+        },
+        "freyr5173": {
+          "nickname": "Freyr5173"
+        },
+        "imiles": {
+          "nickname": "iMiles"
+        },
+        "ionutz292": {
+          "nickname": "Ionutz292"
+        },
+        "jakub4999": {
+          "nickname": "Jakub4999"
+        },
+        "kazakh17": {
+          "nickname": "kazakh17"
+        },
+        "lansi": {
+          "nickname": "Lansi"
+        },
+        "moomo": {
+          "nickname": "MOOMo"
+        },
+        "nakaseth": {
+          "nickname": "NAKASETH"
+        },
+        "piupiupupu": {
+          "nickname": "piupiupupu"
+        },
+        "sabolasss": {
+          "nickname": "Sabolasss"
+        },
+        "sleepzzz": {
+          "nickname": "Sleepzzz"
+        },
+        "was_about_time": {
+          "nickname": "WAS_ABOUT_TIME"
         }
       }
     },
@@ -17031,6 +17073,10 @@
         },
         "r34ct": {
           "nickname": "R34CT",
+          "dynastyStreakLevel": 1
+        },
+        "nerv0us": {
+          "nickname": "nerv0us",
           "dynastyStreakLevel": 1
         }
       }
