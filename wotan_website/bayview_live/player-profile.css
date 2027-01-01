@@ -2514,3 +2514,10 @@ a.bv-featured-car-slot.is-target:hover,button.bv-featured-car-slot.is-target:hov
 .bv-profile-wins-trophy{width:140px}
 .bv-profile-wins-trophy svg{width:119px;height:119px;top:-13px;right:-12px;bottom:auto}
 @media(max-width:640px){.bv-profile-identity-side{margin-right:140px}.bv-profile-wins-trophy{width:124px}.bv-profile-wins-trophy svg{width:112px;height:112px;top:-10px;right:-10px;bottom:auto}}
+
+/* WINS TROPHY 6 (owner order 2027-01-01 09:46): the trophy is the LANDING
+   trophy image itself (LW_TROPHY_PNG.gold PNG from the landing spotlight,
+   identical asset, not the drawn SVG). Whole art inside the block, small
+   gap top/base, behind fade (z1) and big glowing number (z2). */
+.bv-profile-wins-trophy img.bv-profile-wins-trophy-img{position:absolute;top:6px;right:10px;bottom:auto;height:84px;width:auto;z-index:0;object-fit:contain;pointer-events:none;user-select:none;filter:drop-shadow(0 4px 14px rgba(255,190,0,.45))}
+@media(max-width:640px){.bv-profile-wins-trophy img.bv-profile-wins-trophy-img{height:78px;top:6px;right:8px}}
