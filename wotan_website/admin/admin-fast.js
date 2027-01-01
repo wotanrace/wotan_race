@@ -196,6 +196,12 @@
   let apisActive = window.location.hash === '#apis';
   let playersActive = window.location.hash === '#players';
   let notifActive = window.location.hash === '#notificacoes';
+  let bvlActive = window.location.hash === '#bvl';
+  let liveAchActive = window.location.hash === '#live_ach';
+  let trackPayload = null;
+  let trackLoading = false;
+  let trackTimer = 0;
+  const trackSort = { bvl: 'views', live_ach: 'views' };
   let playersPayload = null;
   let playersLoading = false;
   let playersFilter = 'all';
@@ -207,7 +213,7 @@
   let statusObserver = null;
   let mutatingDom = false;
 
-  const EMBEDDED_IDS = ['adminEmbeddedStatusPanel', 'adminEmbeddedAchPanel', 'adminEmbeddedApisPanel', 'adminEmbeddedPlayersPanel', 'adminEmbeddedNotifPanel'];
+  const EMBEDDED_IDS = ['adminEmbeddedStatusPanel', 'adminEmbeddedAchPanel', 'adminEmbeddedApisPanel', 'adminEmbeddedPlayersPanel', 'adminEmbeddedNotifPanel', 'adminEmbeddedBvlPanel', 'adminEmbeddedLiveAchPanel'];
 
   const ADMIN_SIDEBAR_GROUPS = [
     {
@@ -245,7 +251,9 @@
         { type: 'adm', key: 'suggestions', num: '14', text: 'SUGGESTIONS' },
         { type: 'status', id: 'admStatusTabBtn', num: '15', text: 'STATUS & ACESSOS' },
         { type: 'players', id: 'admPlayersTabBtn', num: '16', text: 'PLAYERS REGISTRADOS' },
-        { type: 'notif', id: 'admNotifTabBtn', num: '17', text: '🔔 DISPAROS / NOTIFICAÇÕES' }
+        { type: 'notif', id: 'admNotifTabBtn', num: '17', text: '🔔 DISPAROS / NOTIFICAÇÕES' },
+        { type: 'bvl', id: 'admBvlTabBtn', num: '18', text: 'BVL' },
+        { type: 'live_ach', id: 'admLiveAchTabBtn', num: '19', text: 'LIVE_ACH' }
       ]
     }
   ];
@@ -347,6 +355,8 @@
   function ensureApisPanel(wsRoot) { return ensureEmbeddedPanel(wsRoot, 'adminEmbeddedApisPanel', true); }
   function ensurePlayersPanel(wsRoot) { return ensureEmbeddedPanel(wsRoot, 'adminEmbeddedPlayersPanel', true); }
   function ensureNotifPanel(wsRoot) { return ensureEmbeddedPanel(wsRoot, 'adminEmbeddedNotifPanel', true); }
+  function ensureBvlPanel(wsRoot) { return ensureEmbeddedPanel(wsRoot, 'adminEmbeddedBvlPanel', false); }
+  function ensureLiveAchPanel(wsRoot) { return ensureEmbeddedPanel(wsRoot, 'adminEmbeddedLiveAchPanel', false); }
 
   function showOnlyEmbeddedPanel(exceptId) {
     EMBEDDED_IDS.forEach(id => {
@@ -404,6 +414,8 @@
     let apisBtn = document.getElementById('admApisTabBtn');
     let playersBtn = document.getElementById('admPlayersTabBtn');
     let notifBtn = document.getElementById('admNotifTabBtn');
+    let bvlBtn = document.getElementById('admBvlTabBtn');
+    let liveAchBtn = document.getElementById('admLiveAchTabBtn');
 
     ADMIN_SIDEBAR_GROUPS.forEach(group => {
       const grpEl = document.createElement('div');
@@ -430,6 +442,8 @@
           else if (item.type === 'apis') btn = apisBtn;
           else if (item.type === 'players') btn = playersBtn;
           else if (item.type === 'notif') btn = notifBtn;
+          else if (item.type === 'bvl') btn = bvlBtn;
+          else if (item.type === 'live_ach') btn = liveAchBtn;
           if (!btn) {
             btn = document.createElement('button');
             btn.type = 'button';
@@ -442,6 +456,8 @@
           else if (item.type === 'apis') apisBtn = btn;
           else if (item.type === 'players') playersBtn = btn;
           else if (item.type === 'notif') notifBtn = btn;
+          else if (item.type === 'bvl') bvlBtn = btn;
+          else if (item.type === 'live_ach') liveAchBtn = btn;
         }
         grpEl.appendChild(btn);
       });
@@ -582,6 +598,10 @@
     apisActive = false;
     playersActive = false;
     notifActive = false;
+    bvlActive = false;
+    liveAchActive = false;
+    clearInterval(trackTimer);
+    trackTimer = 0;
     if (window.location.hash !== '#status') {
       try { window.history.replaceState(null, '', '#status'); } catch (_) {}
     }
@@ -608,6 +628,10 @@
     apisActive = false;
     playersActive = false;
     notifActive = false;
+    bvlActive = false;
+    liveAchActive = false;
+    clearInterval(trackTimer);
+    trackTimer = 0;
     clearInterval(statusTimer);
     statusTimer = 0;
     if (window.location.hash !== '#achievements') {
@@ -639,6 +663,10 @@
     achActive = false;
     playersActive = false;
     notifActive = false;
+    bvlActive = false;
+    liveAchActive = false;
+    clearInterval(trackTimer);
+    trackTimer = 0;
     clearInterval(statusTimer);
     statusTimer = 0;
     if (window.location.hash !== '#apis') {
@@ -755,6 +783,10 @@
     statusActive = false;
     achActive = false;
     apisActive = false;
+    bvlActive = false;
+    liveAchActive = false;
+    clearInterval(trackTimer);
+    trackTimer = 0;
     clearInterval(statusTimer);
     statusTimer = 0;
     if (window.location.hash !== '#players') {
@@ -839,6 +871,10 @@
     statusActive = false;
     achActive = false;
     apisActive = false;
+    bvlActive = false;
+    liveAchActive = false;
+    clearInterval(trackTimer);
+    trackTimer = 0;
     clearInterval(statusTimer);
     statusTimer = 0;
     if (window.location.hash !== '#notificacoes') {
@@ -857,6 +893,172 @@
     renderNotif('', false);
   }
 
+
+  // --- bvl / live_ach tabs (bvl1, 2027-01-01) ---
+  // Bayview Live driver-popup opens (bvl) and achievement-card opens
+  // (live_ach) with visible screen time. Data lives in the dedicated
+  // wotan-bvl-analytics worker, never in PageAnalytics, so STATUS &
+  // ACESSOS and /status/ are not contaminated. Read is admin-gated in
+  // the worker via the existing Apps Script admin check.
+  const TRACK_REPORT_URL = 'https://wotan-bvl-analytics.elementalmovlabel.workers.dev/report';
+  const TRACK_TABS = {
+    bvl: {
+      panelId: 'adminEmbeddedBvlPanel', btnId: 'admBvlTabBtn', hash: '#bvl',
+      title: 'BVL // DRIVER POPUP ACCESSES (BAYVIEW LIVE)',
+      sub: 'Abertura do popup de perfil de cada driver na Bayview Live (cada abertura = +1) e tempo visível com o popup aberto. Conta admin excluída no client e no servidor. Não entra no STATUS & ACESSOS.',
+      col: 'DRIVER', trackedLabel: 'DRIVERS TRACKED', empty: 'Nenhuma abertura de popup registrada ainda.',
+      data: () => (trackPayload && trackPayload.bvl) || null
+    },
+    live_ach: {
+      panelId: 'adminEmbeddedLiveAchPanel', btnId: 'admLiveAchTabBtn', hash: '#live_ach',
+      title: 'LIVE_ACH // ACHIEVEMENT READS (BAYVIEW LIVE)',
+      sub: 'Achievement mais aberto/lido dentro da Bayview Live (cada abertura do card = +1; girar o card não reconta) e tempo visível com o card aberto. Conta admin excluída no client e no servidor. Não entra no STATUS & ACESSOS.',
+      col: 'ACHIEVEMENT', trackedLabel: 'ACHIEVEMENTS TRACKED', empty: 'Nenhuma abertura de achievement registrada ainda.',
+      data: () => (trackPayload && trackPayload.liveAch) || null
+    }
+  };
+
+  function sortedTrackRows(kind, rows) {
+    const list = (Array.isArray(rows) ? rows : []).slice();
+    const sort = trackSort[kind];
+    if (sort === 'time') list.sort((a, b) => (b.totalTimeMs - a.totalTimeMs) || (b.opens - a.opens));
+    else if (sort === 'avg') list.sort((a, b) => (b.avgTimeMs - a.avgTimeMs) || (b.opens - a.opens));
+    else if (sort === 'last') list.sort((a, b) => (Date.parse(b.lastOpenAt || '') || 0) - (Date.parse(a.lastOpenAt || '') || 0));
+    else list.sort((a, b) => (b.opens - a.opens) || (b.totalTimeMs - a.totalTimeMs));
+    return list;
+  }
+
+  function renderTrackTab(kind, msg, isError) {
+    if (kind === 'bvl' ? !bvlActive : !liveAchActive) return;
+    const cfg = TRACK_TABS[kind];
+    withObserverPaused(() => {
+      const wsRoot = document.getElementById('adminWorkspaceRoot');
+      if (!wsRoot) return;
+      const panel = kind === 'bvl' ? ensureBvlPanel(wsRoot) : ensureLiveAchPanel(wsRoot);
+      panel.style.display = '';
+      hideOtherPanels(wsRoot, true);
+      const data = cfg.data() || { rows: [], totals: { tracked: 0, opens: 0, totalTimeMs: 0, avgTimeMs: 0 } };
+      const totals = data.totals || {};
+      const rows = sortedTrackRows(kind, data.rows);
+      const totalOpens = Number(totals.opens || 0);
+      const rowsHtml = rows.length ? rows.map(row => {
+        const share = totalOpens > 0 ? ((Number(row.opens || 0) / totalOpens) * 100) : 0;
+        const name = kind === 'live_ach' && row.label && row.label !== row.key
+          ? `<strong>${esc(row.label)}</strong> <span style="opacity:.55;">${esc(row.key)}</span>`
+          : `<strong>${esc(row.label || row.key)}</strong>`;
+        return `
+          <tr>
+            <td>${name}</td>
+            <td class="num"><strong>${Number(row.opens || 0).toLocaleString()}</strong></td>
+            <td class="num">${esc(formatDuration(row.totalTimeMs))}</td>
+            <td class="num">${esc(formatDuration(row.avgTimeMs))}</td>
+            <td><span class="st-bar"><i style="width:${Math.min(100, share).toFixed(1)}%"></i></span><span>${share.toFixed(1)}%</span></td>
+            <td>${esc(formatDate(row.lastOpenAt))}</td>
+          </tr>`;
+      }).join('') : `<tr><td colspan="6" class="st-empty">${trackLoading ? 'Carregando estatísticas…' : esc(cfg.empty)}</td></tr>`;
+      const sortBtn = (key, label) => `<button type="button" class="st-sort-btn ${trackSort[kind] === key ? 'active' : ''}" data-track-sort="${key}">${label}</button>`;
+      panel.innerHTML = `
+        <div class="hud-card-header" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;">
+          <span><span class="hud-header-accent">ANALYTICS //</span> ${esc(cfg.title)}</span>
+          <div class="st-actions">
+            <label class="st-toggle"><input type="checkbox" data-track-auto ${trackTimer ? 'checked' : ''}> Auto 30s</label>
+            <button type="button" class="st-btn is-primary" data-track-refresh ${trackLoading ? 'disabled' : ''}>${trackLoading ? 'CARREGANDO…' : 'REFRESH'}</button>
+          </div>
+        </div>
+        <div class="hud-card-body">
+          <p class="st-sub" style="margin:0 0 14px;">${esc(cfg.sub)}</p>
+          <div class="st-kpis">
+            <div class="st-kpi"><span>TOTAL OPENS</span><strong>${Number(totals.opens || 0).toLocaleString()}</strong></div>
+            <div class="st-kpi"><span>TOTAL SCREEN TIME</span><strong>${esc(formatDuration(totals.totalTimeMs))}</strong></div>
+            <div class="st-kpi"><span>AVG. TIME / OPEN</span><strong>${esc(formatDuration(totals.avgTimeMs))}</strong></div>
+            <div class="st-kpi"><span>${esc(cfg.trackedLabel)}</span><strong>${Number(totals.tracked || 0).toLocaleString()}</strong></div>
+          </div>
+          <div class="st-panel">
+            <div class="st-panel-head">
+              <span>Atualizado: ${esc(trackPayload && trackPayload.generatedAt ? formatDate(trackPayload.generatedAt) : '—')}</span>
+              <div class="st-sort-group">${sortBtn('views', 'VIEWS')}${sortBtn('time', 'TIME')}${sortBtn('avg', 'AVG')}${sortBtn('last', 'LATEST')}</div>
+            </div>
+            <div class="st-table-wrap">
+              <table class="st-table">
+                <thead>
+                  <tr><th>${esc(cfg.col)}</th><th class="num">OPENS</th><th class="num">SCREEN TIME</th><th class="num">AVG / OPEN</th><th>SHARE</th><th>LAST OPEN</th></tr>
+                </thead>
+                <tbody>${rowsHtml}</tbody>
+              </table>
+            </div>
+          </div>
+          <div class="st-status ${isError ? 'is-error' : ''}">${esc(msg || '')}</div>
+        </div>
+      `;
+      panel.querySelector('[data-track-refresh]')?.addEventListener('click', () => loadTrack(kind, true));
+      panel.querySelector('[data-track-auto]')?.addEventListener('change', ev => {
+        clearInterval(trackTimer);
+        trackTimer = ev.target.checked
+          ? window.setInterval(() => { if (bvlActive) loadTrack('bvl', false); else if (liveAchActive) loadTrack('live_ach', false); }, 30000)
+          : 0;
+        renderTrackTab(kind, '', false);
+      });
+      panel.querySelectorAll('[data-track-sort]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          trackSort[kind] = btn.dataset.trackSort || 'views';
+          renderTrackTab(kind, '', false);
+        });
+      });
+    });
+  }
+
+  async function loadTrack(kind, showBusy) {
+    const token = getSessionToken();
+    if (!token) { renderTrackTab(kind, 'Faça login com a conta admin.', true); return; }
+    if (trackLoading) return;
+    trackLoading = true;
+    if (showBusy) renderTrackTab(kind, 'Carregando estatísticas…', false);
+    try {
+      const res = await origFetch(TRACK_REPORT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ sessionToken: token }),
+        cache: 'no-store'
+      });
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data || !data.ok) throw new Error((data && data.error) || ('HTTP ' + res.status));
+      trackPayload = data;
+      trackLoading = false;
+      renderTrackTab(kind, '', false);
+    } catch (err) {
+      trackLoading = false;
+      renderTrackTab(kind, 'Erro: ' + (err.message || err), true);
+    }
+  }
+
+  function activateTrackTab(kind, forceReload) {
+    const cfg = TRACK_TABS[kind];
+    bvlActive = kind === 'bvl';
+    liveAchActive = kind === 'live_ach';
+    statusActive = false;
+    achActive = false;
+    apisActive = false;
+    playersActive = false;
+    notifActive = false;
+    clearInterval(statusTimer);
+    statusTimer = 0;
+    if (window.location.hash !== cfg.hash) {
+      try { window.history.replaceState(null, '', cfg.hash); } catch (_) {}
+    }
+    const wsRoot = document.getElementById('adminWorkspaceRoot');
+    if (!wsRoot) return;
+    const tabs = wsRoot.querySelector('.admin-tabs');
+    const btn = document.getElementById(cfg.btnId);
+    withObserverPaused(() => {
+      if (kind === 'bvl') ensureBvlPanel(wsRoot); else ensureLiveAchPanel(wsRoot);
+      showOnlyEmbeddedPanel(cfg.panelId);
+      hideOtherPanels(wsRoot, true);
+      if (tabs && btn) tabs.querySelectorAll('.admin-tab-btn').forEach(b => b.classList.toggle('active', b === btn));
+    });
+    if (forceReload || !trackPayload) loadTrack(kind, true);
+    else renderTrackTab(kind, '', false);
+  }
+
   function injectStatusTab(fromObserver) {
     const wsRoot = document.getElementById('adminWorkspaceRoot');
     const tabs = wsRoot && wsRoot.querySelector('.admin-tabs');
@@ -868,13 +1070,17 @@
     const existingApisPanel = document.getElementById('adminEmbeddedApisPanel');
     const existingPlayersPanel = document.getElementById('adminEmbeddedPlayersPanel');
     const existingNotifPanel = document.getElementById('adminEmbeddedNotifPanel');
+    const existingBvlPanel = document.getElementById('adminEmbeddedBvlPanel');
+    const existingLiveAchPanel = document.getElementById('adminEmbeddedLiveAchPanel');
     const needsPanel = statusActive && (!existingPanel || !wsRoot.contains(existingPanel));
     const needsAchPanel = achActive && (!existingAchPanel || !wsRoot.contains(existingAchPanel));
     const needsApisPanel = apisActive && (!existingApisPanel || !wsRoot.contains(existingApisPanel));
     const needsPlayersPanel = playersActive && (!existingPlayersPanel || !wsRoot.contains(existingPlayersPanel));
     const needsNotifPanel = notifActive && (!existingNotifPanel || !wsRoot.contains(existingNotifPanel));
+    const needsBvlPanel = bvlActive && (!existingBvlPanel || !wsRoot.contains(existingBvlPanel));
+    const needsLiveAchPanel = liveAchActive && (!existingLiveAchPanel || !wsRoot.contains(existingLiveAchPanel));
 
-    if (fromObserver && !needsSidebar && tabs.dataset.stWired === '1' && !needsPanel && !needsAchPanel && !needsApisPanel && !needsPlayersPanel && !needsNotifPanel) return;
+    if (fromObserver && !needsSidebar && tabs.dataset.stWired === '1' && !needsPanel && !needsAchPanel && !needsApisPanel && !needsPlayersPanel && !needsNotifPanel && !needsBvlPanel && !needsLiveAchPanel) return;
 
     withObserverPaused(() => {
       if (needsSidebar) buildSidebarShell(wsRoot, tabs);
@@ -884,6 +1090,8 @@
       const apisBtn = document.getElementById('admApisTabBtn');
       const playersBtn = document.getElementById('admPlayersTabBtn');
       const notifBtn = document.getElementById('admNotifTabBtn');
+      const bvlBtn = document.getElementById('admBvlTabBtn');
+      const liveAchBtn = document.getElementById('admLiveAchTabBtn');
 
       if (btn && btn.dataset.stBound !== '1') {
         btn.dataset.stBound = '1';
@@ -925,6 +1133,22 @@
           activateNotifTab(false);
         });
       }
+      if (bvlBtn && bvlBtn.dataset.stBound !== '1') {
+        bvlBtn.dataset.stBound = '1';
+        bvlBtn.addEventListener('click', ev => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          activateTrackTab('bvl', true);
+        });
+      }
+      if (liveAchBtn && liveAchBtn.dataset.stBound !== '1') {
+        liveAchBtn.dataset.stBound = '1';
+        liveAchBtn.addEventListener('click', ev => {
+          ev.preventDefault();
+          ev.stopPropagation();
+          activateTrackTab('live_ach', true);
+        });
+      }
       if (tabs.dataset.stWired !== '1') {
         tabs.dataset.stWired = '1';
         tabs.addEventListener('click', ev => {
@@ -935,15 +1159,19 @@
           apisActive = false;
           playersActive = false;
     notifActive = false;
+          bvlActive = false;
+          liveAchActive = false;
           clearInterval(statusTimer);
           statusTimer = 0;
-          if (['#status', '#achievements', '#apis', '#players', '#notificacoes'].includes(window.location.hash)) {
+          clearInterval(trackTimer);
+          trackTimer = 0;
+          if (['#status', '#achievements', '#apis', '#players', '#notificacoes', '#bvl', '#live_ach'].includes(window.location.hash)) {
             try { window.history.replaceState(null, '', window.location.pathname + window.location.search); } catch (_) {}
           }
           withObserverPaused(() => {
             showOnlyEmbeddedPanel(null);
             hideOtherPanels(wsRoot, false);
-            ['admStatusTabBtn', 'admAchTabBtn', 'admApisTabBtn', 'admPlayersTabBtn', 'admNotifTabBtn'].forEach(id => {
+            ['admStatusTabBtn', 'admAchTabBtn', 'admApisTabBtn', 'admPlayersTabBtn', 'admNotifTabBtn', 'admBvlTabBtn', 'admLiveAchTabBtn'].forEach(id => {
               const el = document.getElementById(id);
               if (el) el.classList.remove('active');
             });
@@ -957,6 +1185,8 @@
     else if (apisActive && needsApisPanel) activateApisTab();
     else if (playersActive && needsPlayersPanel) activatePlayersTab(false);
     else if (notifActive && needsNotifPanel) activateNotifTab(false);
+    else if (bvlActive && needsBvlPanel) activateTrackTab('bvl', false);
+    else if (liveAchActive && needsLiveAchPanel) activateTrackTab('live_ach', false);
   }
 
   function startObserver() {
@@ -969,6 +1199,8 @@
       else if (window.location.hash === '#apis') activateApisTab();
       else if (window.location.hash === '#players') activatePlayersTab(false);
       else if (window.location.hash === '#notificacoes') activateNotifTab(false);
+      else if (window.location.hash === '#bvl') activateTrackTab('bvl', true);
+      else if (window.location.hash === '#live_ach') activateTrackTab('live_ach', true);
     });
     window.WotanAdminFast = {
       clearCache: clearCache,
@@ -978,7 +1210,9 @@
       openAchievements: () => activateAchTab(false),
       openApis: () => activateApisTab(),
       openPlayers: () => activatePlayersTab(false),
-      openNotificacoes: () => activateNotifTab(false)
+      openNotificacoes: () => activateNotifTab(false),
+      openBvl: () => activateTrackTab('bvl', true),
+      openLiveAch: () => activateTrackTab('live_ach', true)
     };
   }
 

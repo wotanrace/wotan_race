@@ -1,0 +1,22 @@
+{
+  // bvl1 (2027-01-01): Bayview Live popup/achievement tracking.
+  // Deployed on the Wotan2 account via API (token from the vault connector):
+  // https://wotan-bvl-analytics.elementalmovlabel.workers.dev
+  // POST /track (anonymous, validated) + POST /report (admin-gated via the
+  // existing Apps Script getPageAnalytics check). Separate store on purpose:
+  // never writes PageAnalytics/PageHeatmap/RecentVisits, so STATUS & ACESSOS
+  // and /status/ are not contaminated.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "wotan-bvl-analytics",
+  "account_id": "51bf2f9ecd2c37758a9fdc987f0d6680",
+  "main": "bvl-analytics-worker.js",
+  "compatibility_date": "2025-06-01",
+  "durable_objects": {
+    "bindings": [
+      { "name": "BVL_ANALYTICS", "class_name": "BvlAnalytics" }
+    ]
+  },
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["BvlAnalytics"] }
+  ]
+}

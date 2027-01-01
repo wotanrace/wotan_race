@@ -2230,6 +2230,8 @@
       slot.innerHTML = buildAchCardMarkup(b, fallbackName);
     }
     document.body.appendChild(overlay);
+    /* bvl1: achievement open tracking (admin live_ach), Bayview Live only */
+    try { if (window.WotanBvlTrack) window.WotanBvlTrack.achOpen(b.id, b.title, overlay); } catch (_) {}
     /* achperf1: fullscreen backdrop-filter repaint was the open/drag
        bottleneck; blur is gone (bg darkened .86->.90 to compensate). */
     overlay.classList.add('is-opening');
@@ -6183,6 +6185,8 @@
     };
     modal.innerHTML = `<section class="bv-player-profile-dialog" role="dialog" aria-modal="true" aria-label="${esc(currentName)} profile"><header><div><span>WOTAN RACE // DRIVER PROFILE</span><a class="bv-profile-community-link" href="${esc((window.WotanApp && window.WotanApp.getRootPrefix && window.WotanApp.getRootPrefix()) || '../')}community/">COMMUNITY CHAT</a><button type="button" class="bv-profile-close" aria-label="Close profile">×</button></div><nav role="tablist"><button type="button" data-profile-tab="overview" class="active">${tabIcons.overview}<span>PROFILE</span></button><button type="button" data-profile-tab="statistics">${tabIcons.statistics}<span>STATS</span></button><button type="button" data-profile-tab="doom" class="bv-profile-doom-tab">${tabIcons.doom}<span>DOOM</span></button><button type="button" data-profile-tab="infernal" class="bv-profile-infernal-tab">${tabIcons.infernal}<span>INFERNAL</span></button><button type="button" data-profile-tab="valhalla" class="bv-profile-valhalla-tab">${tabIcons.valhalla}<span>VALHALLA</span></button><button type="button" data-profile-tab="achievements">${tabIcons.achievements}<span>ACHIEVEMENTS</span></button><button type="button" data-profile-tab="mural">${tabIcons.mural}<span>MURAL</span></button><button type="button" data-profile-tab="garage">${tabIcons.garage}<span>GARAGE</span></button></nav></header><div id="bvProfileBanner" class="bv-profile-persistent-banner"></div><div id="bvProfilePanel" class="bv-player-profile-body">${profileSkeletonHtml(currentName)}</div><div id="bvProfileStatus" class="bv-profile-status" role="status" aria-live="polite"></div></section>`;
     document.body.appendChild(modal);
+    /* bvl1: driver popup open tracking (admin bvl), Bayview Live only */
+    try { if (window.WotanBvlTrack) window.WotanBvlTrack.profileOpen(currentName, modal); } catch (_) {}
     // Suspend only once the profile actually exists: a throw above
     // (authState, peekRecords, modal build) must leave the visible
     // car modal's iframe untouched instead of orphaning the stage.
