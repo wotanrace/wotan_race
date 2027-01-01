@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T10:39:07.938963+00:00",
+  "updatedAt": "2027-01-01T10:51:21.796600+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -16833,6 +16833,27 @@
         },
         "zloypanda": {
           "nickname": "ZloyPanda"
+        },
+        "akalepsia": {
+          "nickname": "Akalepsia"
+        },
+        "halo_i": {
+          "nickname": "halo_i"
+        },
+        "narmad": {
+          "nickname": "Narmad"
+        },
+        "ppsecurity": {
+          "nickname": "PPSecurity"
+        },
+        "promo_p": {
+          "nickname": "Promo_P"
+        },
+        "simut25": {
+          "nickname": "Simut25"
+        },
+        "timotei2875": {
+          "nickname": "TIMOTEI2875"
         }
       }
     },
@@ -16957,7 +16978,7 @@
         },
         "ryuga": {
           "nickname": "RYUGA",
-          "dynastyStreakLevel": 3
+          "dynastyStreakLevel": 5
         },
         "starset_974": {
           "nickname": "StarSet_974",
