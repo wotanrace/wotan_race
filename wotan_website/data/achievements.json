@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T01:09:45.091694+00:00",
+  "updatedAt": "2027-01-01T01:20:41.348386+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -14490,6 +14490,54 @@
         },
         "zarsh": {
           "nickname": "Zarsh"
+        },
+        "92ogt": {
+          "nickname": "92ogt"
+        },
+        "buttholesurfer": {
+          "nickname": "buttholesurfer"
+        },
+        "durban": {
+          "nickname": "Durban"
+        },
+        "emiii_r": {
+          "nickname": "emiii_r"
+        },
+        "g57firat": {
+          "nickname": "g57Firat"
+        },
+        "hakopa": {
+          "nickname": "Hakopa"
+        },
+        "maybematt": {
+          "nickname": "maybematt"
+        },
+        "mustafa99": {
+          "nickname": "Mustafa99"
+        },
+        "novaa4444": {
+          "nickname": "Novaa4444"
+        },
+        "paulori": {
+          "nickname": "paulori"
+        },
+        "rashio": {
+          "nickname": "Rashio"
+        },
+        "smileyme": {
+          "nickname": "Smileyme"
+        },
+        "stillsports": {
+          "nickname": "StillSports"
+        },
+        "vl4ck_j": {
+          "nickname": "VL4CK_J"
+        },
+        "xxsmogxx": {
+          "nickname": "xXSMOGXx"
+        },
+        "zlotybyczek": {
+          "nickname": "ZlotyByczek"
         }
       }
     },
@@ -14531,6 +14579,10 @@
         "pukisan": {
           "nickname": "PUKISAN",
           "dynastyStreakLevel": 1
+        },
+        "strycandrew": {
+          "nickname": "StrycAndrew",
+          "dynastyStreakLevel": 2
         }
       }
     },
@@ -21154,6 +21206,9 @@
         },
         "hasanbaba216": {
           "nickname": "HasanBaba216"
+        },
+        "zelidor": {
+          "nickname": "Zelidor"
         }
       }
     },
