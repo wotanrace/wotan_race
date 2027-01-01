@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T08:48:15.449499+00:00",
+  "updatedAt": "2027-01-01T08:59:08.745608+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -16389,6 +16389,60 @@
         },
         "weeding": {
           "nickname": "weeding"
+        },
+        "alkim": {
+          "nickname": "Alkim"
+        },
+        "bence74068": {
+          "nickname": "Bence74068"
+        },
+        "chelovekek1": {
+          "nickname": "chelovekek1"
+        },
+        "fallingod": {
+          "nickname": "fallingod"
+        },
+        "frompetone": {
+          "nickname": "frompetone"
+        },
+        "georgi84": {
+          "nickname": "georgi84"
+        },
+        "haeastz": {
+          "nickname": "HaEastZ"
+        },
+        "hbbtxmscl": {
+          "nickname": "HBBTxMSCL"
+        },
+        "hiroka": {
+          "nickname": "HIROKA"
+        },
+        "ingger698188": {
+          "nickname": "ingger698188"
+        },
+        "meezaza": {
+          "nickname": "Meezaza"
+        },
+        "mercyofchrist": {
+          "nickname": "MercyOfChrist"
+        },
+        "readone": {
+          "nickname": "readone"
+        },
+        "rixind": {
+          "nickname": "RixIND"
+        },
+        "sano_wild": {
+          "nickname": "Sano_Wild"
+        },
+        "sparticus": {
+          "nickname": "Sparticus"
+        },
+        "tenk": {
+          "nickname": "TenK"
+        },
+        "tututuu": {
+          "nickname": "TuTuTuu"
         }
       }
     },
@@ -16421,7 +16475,7 @@
         },
         "hisokarb": {
           "nickname": "Hisokarb",
-          "dynastyStreakLevel": 1
+          "dynastyStreakLevel": 3
         },
         "che7": {
           "nickname": "Che7",
