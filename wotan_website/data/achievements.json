@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T15:31:08.645413+00:00",
+  "updatedAt": "2027-01-01T15:43:10.082244+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -17841,6 +17841,21 @@
         },
         "zaafsiz": {
           "nickname": "ZAAFSIZ"
+        },
+        "chaosch": {
+          "nickname": "ChaosCH"
+        },
+        "kebi": {
+          "nickname": "Kebi"
+        },
+        "monster_tom": {
+          "nickname": "Monster_tom"
+        },
+        "rts-tgr": {
+          "nickname": "RTS-TGR"
+        },
+        "yavuz5033": {
+          "nickname": "yavuz5033"
         }
       }
     },
