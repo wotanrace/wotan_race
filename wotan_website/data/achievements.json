@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T02:34:35.050251+00:00",
+  "updatedAt": "2027-01-01T02:45:28.763471+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -14919,6 +14919,54 @@
         },
         "tuko5": {
           "nickname": "tuko5"
+        },
+        "0c74v10": {
+          "nickname": "0C74V10"
+        },
+        "amistad": {
+          "nickname": "Amistad"
+        },
+        "baltazar5099": {
+          "nickname": "Baltazar5099"
+        },
+        "baltazaurus_rex": {
+          "nickname": "Baltazaurus_Rex"
+        },
+        "champmoto": {
+          "nickname": "ChampMoto"
+        },
+        "ganti_terus": {
+          "nickname": "Ganti_Terus"
+        },
+        "hardwingrj": {
+          "nickname": "HardwingRJ"
+        },
+        "ishowspeed07": {
+          "nickname": "ishowspeed07"
+        },
+        "notelopburi": {
+          "nickname": "Notelopburi"
+        },
+        "padaz": {
+          "nickname": "PADAZ"
+        },
+        "rzzr": {
+          "nickname": "RZZR"
+        },
+        "santoloco": {
+          "nickname": "santoloco"
+        },
+        "skade": {
+          "nickname": "Skade"
+        },
+        "sr_badillo": {
+          "nickname": "Sr_badillo"
+        },
+        "valter2500": {
+          "nickname": "Valter2500"
+        },
+        "zalupavrot": {
+          "nickname": "Zalupavrot"
         }
       }
     },
