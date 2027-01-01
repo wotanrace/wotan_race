@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T16:36:42.217416+00:00",
+  "updatedAt": "2027-01-01T16:47:56.792728+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -18018,6 +18018,45 @@
         },
         "xenn_walker": {
           "nickname": "Xenn_Walker"
+        },
+        "aaaahhh": {
+          "nickname": "AAAAHHH"
+        },
+        "banof": {
+          "nickname": "Banof"
+        },
+        "bega1982": {
+          "nickname": "Bega1982"
+        },
+        "drv3r": {
+          "nickname": "drv3r"
+        },
+        "jed_2001": {
+          "nickname": "JED_2001"
+        },
+        "kchpuk1": {
+          "nickname": "KchpuK1"
+        },
+        "maedotoreto": {
+          "nickname": "maedotoreto"
+        },
+        "marozzz": {
+          "nickname": "MarozZz"
+        },
+        "papua": {
+          "nickname": "PAPUA"
+        },
+        "romanof": {
+          "nickname": "RomanOF"
+        },
+        "runner_x": {
+          "nickname": "Runner_X"
+        },
+        "tmwf_x_mr_w7765": {
+          "nickname": "TMWF_x_Mr_W7765"
+        },
+        "trilogy86": {
+          "nickname": "trilogy86"
         }
       }
     },
@@ -18142,7 +18181,7 @@
         },
         "ryuga": {
           "nickname": "RYUGA",
-          "dynastyStreakLevel": 5
+          "dynastyStreakLevel": 6
         },
         "starset_974": {
           "nickname": "StarSet_974",
