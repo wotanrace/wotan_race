@@ -294,6 +294,7 @@
 
     const itemsAfterPortal = [
       { key: 'bayview-live', navKey: 'bayview-live', label: 'HOME', href: linkBase + 'bayview_live/' },
+      { key: 'loot', label: 'LOOT', href: linkBase + 'loot/' },
       { key: 'events', label: 'EVENTS', href: linkBase + 'events/' },
       { key: 'battle_cards', label: "CAR'ds", href: linkBase + 'battle_cards/' },
       { key: 'dead_invite', label: 'DEAD INVITE', href: linkBase + 'dead_invite/' },
@@ -304,7 +305,6 @@
       { key: 'dvds', label: 'DVD', href: linkBase + 'dvds/' },
       { key: 'magazines', label: 'MAG', href: linkBase + 'magazines/' },
       { key: 'bvtv', label: 'LIVE', href: linkBase + 'bvtv/', live: true },
-      { key: 'loot', label: 'LOOT', href: linkBase + 'loot/' },
       ...((session && session.user) ? [] : [{ key: 'community', label: 'COMMUNITY', href: linkBase + 'community/' }]),
       { key: 'socials', label: 'LINKS', href: linkBase + 'socials/' },
     ];
