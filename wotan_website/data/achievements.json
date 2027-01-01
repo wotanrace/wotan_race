@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T07:33:54.820182+00:00",
+  "updatedAt": "2027-01-01T07:44:21.376553+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -16092,6 +16092,21 @@
         },
         "tortuga_volcada": {
           "nickname": "tortuga_volcada"
+        },
+        "d22s": {
+          "nickname": "D22s"
+        },
+        "itsfilip15": {
+          "nickname": "itsfilip15"
+        },
+        "ka_is_er": {
+          "nickname": "Ka_iS_eR"
+        },
+        "nozdormu": {
+          "nickname": "Nozdormu"
+        },
+        "siapaaa": {
+          "nickname": "Siapaaa"
         }
       }
     },
@@ -16176,7 +16191,7 @@
         },
         "fsavage972": {
           "nickname": "FSavage972",
-          "dynastyStreakLevel": 15
+          "dynastyStreakLevel": 17
         },
         "driffer": {
           "nickname": "DRIFFER",
