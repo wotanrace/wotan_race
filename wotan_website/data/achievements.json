@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T11:24:04.625501+00:00",
+  "updatedAt": "2027-01-01T11:34:27.710790+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -17004,6 +17004,69 @@
         },
         "zayzo": {
           "nickname": "ZayzO"
+        },
+        "absinthe": {
+          "nickname": "Absinthe"
+        },
+        "aziz344": {
+          "nickname": "Aziz344"
+        },
+        "big_puppa_pup": {
+          "nickname": "Big_puppa_pup"
+        },
+        "d_torettoo": {
+          "nickname": "D_Torettoo"
+        },
+        "dominanza": {
+          "nickname": "dominanza"
+        },
+        "dustyhorizongr": {
+          "nickname": "DustyHorizonGR"
+        },
+        "eylul_sfrv": {
+          "nickname": "eylul_sfrv"
+        },
+        "hasanbaba216": {
+          "nickname": "HasanBaba216"
+        },
+        "jc_ratchet": {
+          "nickname": "JC_Ratchet"
+        },
+        "kepalebapakkau": {
+          "nickname": "KepaleBapakKau"
+        },
+        "lamardavis1986": {
+          "nickname": "LamarDavis1986"
+        },
+        "mecazi": {
+          "nickname": "mecazi"
+        },
+        "mejnun": {
+          "nickname": "Mejnun"
+        },
+        "my_udomwun": {
+          "nickname": "My_Udomwun"
+        },
+        "n0x10us": {
+          "nickname": "N0x10us"
+        },
+        "neung_udomwun": {
+          "nickname": "Neung_Udomwun"
+        },
+        "poou": {
+          "nickname": "poou"
+        },
+        "revo20": {
+          "nickname": "revo20"
+        },
+        "samo9213": {
+          "nickname": "samo9213"
+        },
+        "spowerball": {
+          "nickname": "sPowerball"
+        },
+        "zaz968m": {
+          "nickname": "ZAZ968M"
         }
       }
     },
@@ -17140,6 +17203,10 @@
         },
         "nerv0us": {
           "nickname": "nerv0us",
+          "dynastyStreakLevel": 2
+        },
+        "hasanbaba216": {
+          "nickname": "HasanBaba216",
           "dynastyStreakLevel": 1
         }
       }
