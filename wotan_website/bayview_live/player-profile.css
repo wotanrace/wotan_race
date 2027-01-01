@@ -2370,3 +2370,37 @@ a.bv-featured-car-slot.is-target:hover,button.bv-featured-car-slot.is-target:hov
 .bv-doom-slider-track{margin-right:var(--doom-end-inset)}
 .bv-doom-inbar-content{padding-right:calc(var(--doom-sk-right,69px) + 34px - var(--doom-end-inset))}
 @media(max-width:640px){.bv-doom-inbar-content{padding-right:calc(var(--doom-sk-right,69px) + 27px - var(--doom-end-inset))}}
+
+/* PROFHEAD1 (owner order 2027-01-01 04:30): flag banner height ==
+   Spotify frame height (96px both, delta 0); status tags move to the
+   right corner of the banner (votes stay below them, never overlapped);
+   verified badge sits right after the name; friend action is an
+   icon-only person+plus button; Spotify head text removed and the
+   how-to lives inside the empty card. */
+.bv-profile-identity{box-sizing:border-box;height:96px;min-height:96px;padding:10px 14px;gap:12px}
+.bv-profile-identity .bv-profile-photo{width:74px;height:74px;flex:0 0 74px}
+.bv-profile-identity-main{display:flex;flex-direction:column;justify-content:center;gap:5px}
+.bv-profile-title-line{gap:6px}
+.bv-profile-title-line h2{display:inline-flex;align-items:center;gap:6px}
+.bv-profile-title-line h2>*{flex:0 0 auto}
+.bv-profile-identity-side{display:flex;align-self:flex-start;flex:0 0 auto;flex-direction:column;align-items:flex-end;justify-content:flex-start;gap:7px;margin-left:auto}
+.bv-profile-identity-tags{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px}
+.bv-profile-identity-tags .bv-doom-chip-inline,.bv-profile-identity-tags .bv-infernal-chip-inline,.bv-profile-identity-tags .bv-excom-chip-inline,.bv-profile-identity-tags .bv-trickster-chip-inline,.bv-profile-identity-tags .bv-damned-chip-inline{margin-left:0}
+.bv-profile-identity-side .bv-profile-reaction-buttons{margin-left:0}
+.bv-profile-spotify.is-compact{box-sizing:border-box;height:96px;min-height:96px;margin-top:0;gap:0}
+.bv-profile-right-column .bv-profile-spotify.is-compact{margin-top:0}
+.bv-profile-spotify.is-compact iframe{box-sizing:border-box;height:96px;display:block}
+.bv-profile-spotify.is-compact .bv-profile-spotify-empty{box-sizing:border-box;height:96px;min-height:96px;padding:10px 14px}
+.bv-spotify-howto a{color:#1ed760;font-weight:800;text-decoration:underline;text-underline-offset:2px}
+.bv-spotify-howto a:hover{color:#7dffab}
+.bv-friend-btn.is-icon-only,.bv-friend-state.is-icon-only{display:inline-flex;align-items:center;justify-content:center;width:32px;min-width:32px;height:24px;min-height:24px;padding:0;border-radius:5px}
+.bv-friend-state.is-icon-only{border:1px solid rgba(251,191,36,.55);background:rgba(251,191,36,.1)}
+.bv-friend-state.is-friends.is-icon-only{border-color:rgba(57,255,20,.55);background:rgba(57,255,20,.1)}
+.bv-friend-ico{display:block;width:17px;height:17px}
+@media(max-width:900px){
+  .bv-profile-identity{height:auto;min-height:96px}
+}
+@media(max-width:640px){
+  .bv-profile-identity .bv-profile-photo{width:64px;height:64px;flex-basis:64px}
+  .bv-profile-identity-side{flex:1 0 100%}
+}

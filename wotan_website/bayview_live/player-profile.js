@@ -517,6 +517,18 @@
     const nick = String((st && st.user && (st.user.nickname || st.user.displayNick)) || '').trim();
     return nick && nick.indexOf('@') === -1 ? (window.WotanNickAlias ? window.WotanNickAlias.canonicalKey(nick) : nick.toLowerCase()) : '';
   }
+  function friendIconHtml(kind) {
+    const person = '<circle cx="10" cy="8" r="3.4"/><path d="M3.6 20c.7-3.6 3.2-5.4 6.4-5.4 1.5 0 2.9.4 4 1.2"/>';
+    const badge = {
+      add: '<path d="M18.5 14v7M15 17.5h7"/>',
+      sent: '<circle cx="17.5" cy="17.5" r="4.6"/><path d="M17.5 14.8v2.7l1.9 1.2"/>',
+      accept: '<path d="m14.8 17.8 2 2 3.8-4.2"/>',
+      decline: '<path d="m15.2 15.2 5 5m0-5-5 5"/>',
+      friends: '<path d="m14.8 17.8 2 2 3.8-4.2"/>',
+      remove: '<path d="M14.8 17.8h6.4"/>',
+    }[kind] || '';
+    return `<svg class="bv-friend-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${person}${badge}</svg>`;
+  }
   function renderFriendActionHtml(name) {
     const key = String(name || '').trim().toLowerCase();
     if (!key) return '';
@@ -530,17 +542,17 @@
     const dis = busy ? ' disabled' : '';
     let buttons = '';
     if (rel === 'guest') {
-      buttons = `<button type="button" class="bv-friend-btn is-add" data-friend-action="login">+ ADD FRIEND</button>`;
+      buttons = `<button type="button" class="bv-friend-btn is-add is-icon-only" data-friend-action="login" aria-label="Sign in to add friend" title="Sign in to add friend">${friendIconHtml('add')}</button>`;
     } else if (rel === 'loading') {
-      buttons = `<button type="button" class="bv-friend-btn is-add" data-friend-action="send" disabled>+ ADD FRIEND</button>`;
+      buttons = `<button type="button" class="bv-friend-btn is-add is-icon-only" data-friend-action="send" disabled aria-label="Add friend" title="Add friend">${friendIconHtml('add')}</button>`;
     } else if (rel === 'outgoing') {
-      buttons = `<span class="bv-friend-state">REQUEST SENT</span><button type="button" class="bv-friend-btn is-cancel" data-friend-action="cancel"${dis}>CANCEL REQUEST</button>`;
+      buttons = `<span class="bv-friend-state is-icon-only" role="status" aria-label="Friend request sent" title="Friend request sent">${friendIconHtml('sent')}</span><button type="button" class="bv-friend-btn is-cancel is-icon-only" data-friend-action="cancel"${dis} aria-label="Cancel friend request" title="Cancel friend request">${friendIconHtml('decline')}</button>`;
     } else if (rel === 'incoming') {
-      buttons = `<button type="button" class="bv-friend-btn is-accept" data-friend-action="accept"${dis}>ACCEPT REQUEST</button><button type="button" class="bv-friend-btn is-decline" data-friend-action="decline"${dis}>DECLINE</button>`;
+      buttons = `<button type="button" class="bv-friend-btn is-accept is-icon-only" data-friend-action="accept"${dis} aria-label="Accept friend request" title="Accept friend request">${friendIconHtml('accept')}</button><button type="button" class="bv-friend-btn is-decline is-icon-only" data-friend-action="decline"${dis} aria-label="Decline friend request" title="Decline friend request">${friendIconHtml('decline')}</button>`;
     } else if (rel === 'friends') {
-      buttons = `<span class="bv-friend-state is-friends">FRIENDS</span><button type="button" class="bv-friend-btn is-remove" data-friend-action="remove"${dis}>REMOVE</button>`;
+      buttons = `<span class="bv-friend-state is-friends is-icon-only" role="status" aria-label="Friends" title="Friends">${friendIconHtml('friends')}</span><button type="button" class="bv-friend-btn is-remove is-icon-only" data-friend-action="remove"${dis} aria-label="Remove friend" title="Remove friend">${friendIconHtml('remove')}</button>`;
     } else {
-      buttons = `<button type="button" class="bv-friend-btn is-add" data-friend-action="send"${dis}>+ ADD FRIEND</button>`;
+      buttons = `<button type="button" class="bv-friend-btn is-add is-icon-only" data-friend-action="send"${dis} aria-label="Add friend" title="Add friend">${friendIconHtml('add')}</button>`;
     }
     const err = friendState.forName === key && friendState.error
       ? `<span class="bv-friend-error" role="status">${esc(cleanFriendError(friendState.error))}</span>` : '';
@@ -1217,8 +1229,9 @@
   /* TARGET RADAR (owner order 2026-12-31 22:07/22:08): a DOOM/INFERNAL
      collector marks up to 2 future targets; the side slots of
      COLLECTED CARS become an animated radar with the marked nick.
-     Choosing happens in the collector's own profile (click the side
-     slot); the target's profile has a second MARK AS TARGET path.
+     Choosing happens ONLY in the collector's own profile edit manager
+     (click the side slot); the public profile never shows MARK AS
+     TARGET (owner order 2027-01-01 04:30).
      Non-worthy players see YOU ARE NOT WORTHY and the backend refuses
      the write (handshake nonce, server-side worthiness). Visitors see
      the radar normally. Source of truth = backend verified targets in
@@ -1314,16 +1327,6 @@
     return targetMarksFor(name).map(t =>
       `<a class="bv-target-chip" href="${esc(damnedCollectorHref(t.collector))}" title="Marked as a target by ${esc(t.collector)}. Open ${esc(t.collector)} profile"><span class="bv-target-chip-dot" aria-hidden="true"></span>TARGETED BY ${esc(t.collector)}</a>`
     ).join('');
-  }
-  /* Second marking path: button on the target's own profile. */
-  function renderTargetActionHtml(name) {
-    const key = String(name || '').trim().toLowerCase();
-    if (!key || (social && social.isOwner)) return '';
-    if (friendSelfKey() && friendSelfKey() === key) return '';
-    const mine = soulTargets.find(t => t.targetKey === key && t.collectorKey === friendSelfKey());
-    return mine
-      ? `<span class="bv-target-action"><span class="bv-target-state">TARGETED</span><button type="button" class="bv-target-btn is-remove" data-target-mark>REMOVE TARGET</button></span>`
-      : `<span class="bv-target-action"><button type="button" class="bv-target-btn" data-target-mark>MARK AS TARGET</button></span>`;
   }
   function cleanTargetError(msg, fallback) {
     const raw = String(msg || '').trim();
@@ -1454,70 +1457,6 @@
     });
     const clearBtn = body.querySelector('[data-target-clear]');
     if (clearBtn) clearBtn.addEventListener('click', () => finish('', true));
-  }
-  /* Second path: MARK AS TARGET on the target's profile. */
-  async function openTargetMark(name) {
-    const modal = targetModalShell('MARK AS TARGET',
-      `<p class="bv-target-note" role="status">Checking your worthiness…</p>`);
-    const body = modal.querySelector('.bv-profile-data-body');
-    const st = authState();
-    if (!st || !st.sessionToken) {
-      body.innerHTML = notWorthyHtml(null)
-        + `<div class="bv-target-manager-actions"><button type="button" class="bv-target-btn" data-target-signin>SIGN IN</button></div>`;
-      body.querySelector('[data-target-signin]').addEventListener('click', () => {
-        modal.remove();
-        if (window.WotanApp && window.WotanApp.openAuthModal) window.WotanApp.openAuthModal(null, 'Sign in to mark a target.');
-      });
-      return;
-    }
-    const hs = await targetApi({ action: 'targetHandshake', slot: 0 });
-    if (!document.body.contains(modal)) return;
-    if (!hs || !hs.ok) {
-      body.innerHTML = (hs && hs.code === 'NOT_WORTHY')
-        ? notWorthyHtml(hs)
-        : `<p class="bv-target-note">${esc(cleanTargetError(hs && hs.error))}</p>`;
-      return;
-    }
-    if (hs.state) applySoulTargets(hs.state, false);
-    const myTargets = (hs.state && Array.isArray(hs.state.myTargets)) ? hs.state.myTargets : [];
-    const already = myTargets.find(t => String(t.target || '').toLowerCase() === String(name).toLowerCase());
-    const finish = async (slot, clear) => {
-      const status = body.querySelector('.bv-target-status');
-      if (status) status.textContent = clear ? 'Removing…' : 'Marking ' + name + '…';
-      const res = await submitTarget(slot, name, clear);
-      if (!res || !res.ok) {
-        if (status) status.textContent = (res && res.code === 'NOT_WORTHY')
-          ? 'YOU ARE NOT WORTHY. ONLY DOOM / INFERNAL MAY MARK A TARGET.'
-          : cleanTargetError(res && res.error);
-        return;
-      }
-      modal.remove();
-      await renderTabRef();
-    };
-    if (already) {
-      body.innerHTML = `<p class="bv-target-note"><strong>${esc(name)}</strong> is already your target (${Number(already.slot) === 0 ? 'LEFT' : 'RIGHT'} slot).</p>`
-        + `<div class="bv-target-manager-actions"><button type="button" class="bv-target-btn is-remove" data-target-remove>REMOVE TARGET</button><span class="bv-target-status" role="status"></span></div>`;
-      body.querySelector('[data-target-remove]').addEventListener('click', () => finish(Number(already.slot), true));
-      return;
-    }
-    const occupied = new Set(myTargets.map(t => Number(t.slot)));
-    const freeSlot = !occupied.has(0) ? 0 : (!occupied.has(1) ? 1 : -1);
-    if (freeSlot >= 0) {
-      body.innerHTML = `<p class="bv-target-note">MARK <strong>${esc(name)}</strong> AS TARGET (${freeSlot === 0 ? 'LEFT' : 'RIGHT'} slot)?</p>`
-        + `<div class="bv-target-manager-actions"><button type="button" class="bv-target-btn" data-target-confirm>CONFIRM</button><span class="bv-target-status" role="status"></span></div>`;
-      body.querySelector('[data-target-confirm]').addEventListener('click', () => finish(freeSlot, false));
-      return;
-    }
-    const left = myTargets.find(t => Number(t.slot) === 0);
-    const right = myTargets.find(t => Number(t.slot) === 1);
-    body.innerHTML = `<p class="bv-target-note">Both target slots are full. Replace which one with <strong>${esc(name)}</strong>?</p>`
-      + `<div class="bv-target-manager-actions">`
-      + `<button type="button" class="bv-target-btn" data-target-replace="0">REPLACE LEFT (${esc(left ? left.target : '')})</button>`
-      + `<button type="button" class="bv-target-btn" data-target-replace="1">REPLACE RIGHT (${esc(right ? right.target : '')})</button>`
-      + `<span class="bv-target-status" role="status"></span></div>`;
-    body.querySelectorAll('[data-target-replace]').forEach(btn => {
-      btn.addEventListener('click', () => finish(Number(btn.dataset.targetReplace), false));
-    });
   }
   /* Radar sweep pauses off-screen (light CSS animation otherwise). */
   if (typeof window !== 'undefined' && !window.__bvTargetRadarWired) {
@@ -4189,9 +4128,10 @@
     const flagBg = flagCode ? `<img class="bv-profile-flag-bg" src="https://flagcdn.com/w640/${esc(String(flagCode).toLowerCase())}.png" alt="" aria-hidden="true">` : '';
     const profilePhoto = social && social.profilePhotoKey ? `<img class="bv-profile-photo" data-profile-photo-key="${esc(social.profilePhotoKey)}" alt="${esc(name)} profile photo">` : (social && social.avatarUrl ? `<img class="bv-profile-photo" src="${esc(social.avatarUrl)}" alt="${esc(name)} profile photo">` : `<span class="bv-profile-photo bv-profile-photo-placeholder" role="img" aria-label="${esc(name)} profile image not set">${esc(String(name || 'D').trim().slice(0,1).toUpperCase())}</span>`);
     const spotifyMatch = social && String(social.spotifyUrl || '').match(/^https:\/\/open\.spotify\.com\/(?:intl-[a-z]{2}\/)?track\/([A-Za-z0-9]{10,64})(?:\?[^\s]*)?$/i);
+    const spotifyRootPrefix = (window.WotanApp && window.WotanApp.getRootPrefix && window.WotanApp.getRootPrefix()) || '../';
     const spotifySection = spotifyMatch
-      ? `<section class="bv-profile-spotify is-compact"><div class="bv-profile-spotify-head"><span>SPOTIFY PICK // ONE TRACK</span><a href="#spotify-tutorial" class="bv-spotify-tutorial-link" data-spotify-tutorial>Tutorial ↗</a></div><iframe src="https://open.spotify.com/embed/track/${esc(spotifyMatch[1])}" title="${esc(name)} Spotify track" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" height="80"></iframe></section>`
-      : `<section class="bv-profile-spotify is-compact"><div class="bv-profile-spotify-head"><span>SPOTIFY PICK // ONE TRACK</span><a href="#spotify-tutorial" class="bv-spotify-tutorial-link" data-spotify-tutorial>Tutorial ↗</a></div><div class="bv-profile-spotify-empty" role="group" aria-label="Empty Spotify player"><div class="bv-profile-spotify-empty-left"><span class="bv-profile-spotify-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M17.9 10.9C14.7 9 9.35 8.8 6.3 9.75c-.5.15-1-.15-1.15-.6-.15-.5.15-1 .6-1.15 3.55-1.05 9.4-.85 13.1 1.35.45.25.6.85.35 1.3-.25.35-.85.5-1.3.25zm-.1 2.8c-.25.35-.7.5-1.05.25-2.7-1.65-6.8-2.15-9.95-1.15-.4.1-.85-.1-.95-.5-.1-.4.1-.85.5-.95 3.65-1.1 8.15-.55 11.25 1.35.3.15.45.65.2 1zm-1.2 2.75c-.2.3-.55.4-.85.2-2.35-1.45-5.3-1.75-8.8-.95-.35.1-.65-.15-.75-.45-.1-.35.15-.65.45-.75 3.8-.85 7.1-.5 9.7 1.1.35.15.4.55.25.85z"/></svg></span><div class="bv-profile-spotify-empty-copy"><span class="bv-spotify-brand-txt">Spotify</span><strong>No track set yet.</strong><small>Add one Spotify track to this profile.</small></div></div><div class="bv-profile-spotify-empty-right"><small>PLAYER PREVIEW</small><button type="button" aria-label="No track selected" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5-11-6.5z"/></svg></button></div></div></section>`;
+      ? `<section class="bv-profile-spotify is-compact"><iframe src="https://open.spotify.com/embed/track/${esc(spotifyMatch[1])}" title="${esc(name)} Spotify track" loading="lazy" allow="autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture" height="96"></iframe></section>`
+      : `<section class="bv-profile-spotify is-compact"><div class="bv-profile-spotify-empty" role="group" aria-label="Empty Spotify player"><div class="bv-profile-spotify-empty-left"><span class="bv-profile-spotify-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M17.9 10.9C14.7 9 9.35 8.8 6.3 9.75c-.5.15-1-.15-1.15-.6-.15-.5.15-1 .6-1.15 3.55-1.05 9.4-.85 13.1 1.35.45.25.6.85.35 1.3-.25.35-.85.5-1.3.25zm-.1 2.8c-.25.35-.7.5-1.05.25-2.7-1.65-6.8-2.15-9.95-1.15-.4.1-.85-.1-.95-.5-.1-.4.1-.85.5-.95 3.65-1.1 8.15-.55 11.25 1.35.3.15.45.65.2 1zm-1.2 2.75c-.2.3-.55.4-.85.2-2.35-1.45-5.3-1.75-8.8-.95-.35.1-.65-.15-.75-.45-.1-.35.15-.65.45-.75 3.8-.85 7.1-.5 9.7 1.1.35.15.4.55.25.85z"/></svg></span><div class="bv-profile-spotify-empty-copy"><span class="bv-spotify-brand-txt">Spotify</span><strong>No track set yet.</strong><small class="bv-spotify-howto">Add yours: open your <a href="${esc(spotifyRootPrefix)}profile/">Profile page</a>, paste an open.spotify.com/track/… link in the Spotify field and save.</small></div></div><div class="bv-profile-spotify-empty-right"><small>PLAYER PREVIEW</small><button type="button" aria-label="No track selected" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5.5v13l11-6.5-11-6.5z"/></svg></button></div></div></section>`;
     const reportControl = social && !social.isOwner ? `<details class="bv-profile-report"><summary class="bv-profile-report-trigger" aria-label="Report profile" title="Report profile"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 22 20H2L12 3Z"/><path d="M9.5 9a2.6 2.6 0 1 1 3.6 2.4c-.8.4-1.1.8-1.1 1.6"/><circle cx="12" cy="16.5" r=".7" fill="currentColor" stroke="none"/></svg></summary><form class="bv-profile-report-form"><select name="reason" required><option value="">Choose a reason</option><option>Inappropriate photo</option><option>Nudity or sexual content</option><option>Harassment or hate</option><option>Spam or impersonation</option><option>Other</option></select><textarea name="details" maxlength="300" placeholder="Optional details"></textarea><button type="submit">SEND REPORT</button></form></details>` : '';
     const avgDay = avgTimePerDay(name, races);
     const activeHeaderCar = carSummary.latestRaceCar || (profileRecords && profileRecords.lastObservedCar) || profile.car || (profileRecords && profileRecords.car) || '';
@@ -4202,7 +4142,7 @@
     const headerLic = getDriverLicense(name, profile);
     const headerDoom = Boolean(!exDrv && !isTrickster && headerLic.collectorPendingInfernal);
     const headerInfernal = Boolean(!exDrv && !isTrickster && headerLic.infernal && !headerLic.valhalla && !headerDoom);
-    return `<div class="bv-profile-content-columns"><section class="bv-profile-left-column"><div class="bv-profile-identity${flagCode ? ' has-flag-bg' : ''}">${flagBg}${profilePhoto}<div class="bv-profile-identity-main"><div class="bv-profile-title-line"><h2${exDrv ? ' class="bv-excom-name"' : (isTrickster ? ' class="bv-trickster-name"' : '')}>${esc(name)}${exDrv ? ' <span class="bv-excom-chip-inline">EXCOMMUNICADO</span>' : (isTrickster ? ' <span class="bv-trickster-chip-inline">TRICKSTER</span>' : (damnedHarvestFor(name) ? ' <span class="bv-damned-chip-inline">DAMNED SOUL</span>' : ''))}${headerDoom ? ' <span class="bv-doom-chip-inline">DOOM</span>' : (headerInfernal ? ' <span class="bv-infernal-chip-inline">INFERNAL</span>' : '')}</h2>${window.WotanBadges ? window.WotanBadges.htmlFor(name, { verified: (window.WotanExcommGuard && window.WotanExcommGuard.isExcommunicado(name)) ? false : (liveVerifiedSet ? liveVerifiedSet.has(String(name).trim().toLowerCase()) : undefined) }) : ''}<i class="bv-profile-status-dot" aria-hidden="true"></i>${(()=>{const _imm=Boolean(headerLic.valhalla||headerLic.infernal);if(!exDrv&&!isTrickster&&headerLic.collectedCollector)return collectedStatusHtml(name);return `<span class="bv-mortal-chip ${_imm?'is-immortal':'is-mortal'}${headerInfernal?' is-infernal-immortal':''}">${_imm?'IMMORTAL':'MORTAL'}</span>`;})()}<strong class="bv-profile-top-wins${exDrv ? ' is-excommunicado' : ''}">${(isTrickster ? 0 : shownWins).toLocaleString()} ${exDrv ? 'HISTORICAL WINS' : 'WINS'}</strong><strong class="bv-profile-rank${exDrv ? ' is-excommunicado' : ''}">${esc(rankBadgeText)}</strong>${exDrv ? `<strong class="bv-profile-best is-excommunicado" title="Last time this driver played — no last wins or times are shown">LAST PLAYED ${esc(exDrv.stats && exDrv.stats.last ? new Date(Number(exDrv.stats.last)).toLocaleDateString('en-GB') + ' ' + new Date(Number(exDrv.stats.last)).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '—')}</strong>` : (isTrickster ? `<strong class="bv-profile-best is-trickster" title="All wins reset to 0">ALL WINS RESET TO 0</strong>` : `<strong class="bv-profile-best" title="Personal Best">BEST ${esc(bestTime)}</strong><strong class="bv-profile-avg" title="Avg. Race Time / Active Day">AVG ${esc(avgDay)}</strong>`)}${renderFriendActionHtml(name)}${renderTargetChipHtml(name)}${renderTargetActionHtml(name)}</div><div class="bv-profile-car-line"><p><button type="button" class="bv-profile-car-link bv-profile-identity-country" data-profile-country="${esc(profile.nationality || social && social.nationality || '')}" ${profile.nationality || social && social.nationality ? '' : 'disabled'}>${esc(profile.nationality || social && social.nationality || 'Nationality not set')}</button><span>//</span> <button type="button" class="bv-profile-car-link" data-profile-car="${esc(activeHeaderCar)}" ${activeHeaderCar ? '' : 'disabled'}>${esc(carLabel)}</button></p>${reportControl}</div></div>${renderReactionInline(name)}</div>
+    return `<div class="bv-profile-content-columns"><section class="bv-profile-left-column"><div class="bv-profile-identity${flagCode ? ' has-flag-bg' : ''}">${flagBg}${profilePhoto}<div class="bv-profile-identity-main"><div class="bv-profile-title-line"><h2${exDrv ? ' class="bv-excom-name"' : (isTrickster ? ' class="bv-trickster-name"' : '')}>${esc(name)}${window.WotanBadges ? window.WotanBadges.htmlFor(name, { verified: (window.WotanExcommGuard && window.WotanExcommGuard.isExcommunicado(name)) ? false : (liveVerifiedSet ? liveVerifiedSet.has(String(name).trim().toLowerCase()) : undefined) }) : ''}</h2><i class="bv-profile-status-dot" aria-hidden="true"></i><strong class="bv-profile-top-wins${exDrv ? ' is-excommunicado' : ''}">${(isTrickster ? 0 : shownWins).toLocaleString()} ${exDrv ? 'HISTORICAL WINS' : 'WINS'}</strong><strong class="bv-profile-rank${exDrv ? ' is-excommunicado' : ''}">${esc(rankBadgeText)}</strong>${exDrv ? `<strong class="bv-profile-best is-excommunicado" title="Last time this driver played — no last wins or times are shown">LAST PLAYED ${esc(exDrv.stats && exDrv.stats.last ? new Date(Number(exDrv.stats.last)).toLocaleDateString('en-GB') + ' ' + new Date(Number(exDrv.stats.last)).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' }) : '—')}</strong>` : (isTrickster ? `<strong class="bv-profile-best is-trickster" title="All wins reset to 0">ALL WINS RESET TO 0</strong>` : `<strong class="bv-profile-best" title="Personal Best">BEST ${esc(bestTime)}</strong><strong class="bv-profile-avg" title="Avg. Race Time / Active Day">AVG ${esc(avgDay)}</strong>`)}${renderFriendActionHtml(name)}${renderTargetChipHtml(name)}</div><div class="bv-profile-car-line"><p><button type="button" class="bv-profile-car-link bv-profile-identity-country" data-profile-country="${esc(profile.nationality || social && social.nationality || '')}" ${profile.nationality || social && social.nationality ? '' : 'disabled'}>${esc(profile.nationality || social && social.nationality || 'Nationality not set')}</button><span>//</span> <button type="button" class="bv-profile-car-link" data-profile-car="${esc(activeHeaderCar)}" ${activeHeaderCar ? '' : 'disabled'}>${esc(carLabel)}</button></p>${reportControl}</div></div><div class="bv-profile-identity-side"><div class="bv-profile-identity-tags">${exDrv ? '<span class="bv-excom-chip-inline">EXCOMMUNICADO</span>' : (isTrickster ? '<span class="bv-trickster-chip-inline">TRICKSTER</span>' : (damnedHarvestFor(name) ? '<span class="bv-damned-chip-inline">DAMNED SOUL</span>' : ''))}${headerDoom ? '<span class="bv-doom-chip-inline">DOOM</span>' : (headerInfernal ? '<span class="bv-infernal-chip-inline">INFERNAL</span>' : '')}${(()=>{const _imm=Boolean(headerLic.valhalla||headerLic.infernal);if(!exDrv&&!isTrickster&&headerLic.collectedCollector)return collectedStatusHtml(name);return `<span class="bv-mortal-chip ${_imm?'is-immortal':'is-mortal'}${headerInfernal?' is-infernal-immortal':''}">${_imm?'IMMORTAL':'MORTAL'}</span>`;})()}</div>${renderReactionInline(name)}</div></div>
       ${exDrv ? `<section class="bv-excom-banner" role="note"><strong>💀 EXCOMMUNICADO</strong><span>Banned under Continental Rules. Wins stay redistributed to legitimate drivers — no competitive position, no last wins and no times are shown for this driver.</span></section>` + renderSkullCountersRow(name, profile, ranking, totalWins) : (isTrickster ? `<section class="bv-excom-banner is-trickster" role="note"><strong>⚠ TRICKSTER</strong><span>Yellow card. Big fault. All wins reset to 0. Badges off. License: ATTENTION. One chance: join the Wotan Race Discord, accept the rules, say you will not do it again. Do it again = excommunicado forever.</span></section>` + renderSkullCountersRow(name, profile, ranking, totalWins) : `<div class="bv-doom-skull-line">${renderDoomSeasonSliderFrame(name, profile, ranking, totalWins)}${renderSkullCountersRow(name, profile, ranking, totalWins)}</div>`)}
       <div class="bv-profile-credentials-row">${renderStatusLicenseCard(name, profile)}${renderAchievementsSection(name, totalWins)}</div>
       ${social && social.reflection ? `<section class="bv-profile-reflection"><span>PERSONAL REFLECTION</span><p>${esc(social.reflection)}</p></section>` : ''}
@@ -6474,7 +6414,6 @@
       if (tab) { activeTab = tab.dataset.profileTab; renderTab(); return; }
       const targetManageBtn = event.target.closest('[data-target-manage]');
       if (targetManageBtn) { openTargetManager(Number(targetManageBtn.dataset.targetManage)); return; }
-      if (event.target.closest('[data-target-mark]')) { openTargetMark(currentName); return; }
       if (event.target.closest('[data-featured-cars]')) { openFeaturedPicker('cars'); return; }
       const modeInfoBtn = event.target.closest('[data-ach-mode-info]');
       if (modeInfoBtn) { openAchievementsModeGuide(modeInfoBtn.dataset.achModeInfo === 'featured'); return; }
@@ -6857,7 +6796,6 @@
     targetMarksFor: targetMarksFor,
     applySoulTargets: applySoulTargets,
     openTargetManager: openTargetManager,
-    openTargetMark: openTargetMark,
     matchExcommunicado: matchExcommunicado,
   };
 })();
