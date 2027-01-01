@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T02:03:21.329062+00:00",
+  "updatedAt": "2027-01-01T02:13:52.275741+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -14742,6 +14742,72 @@
         },
         "zoes": {
           "nickname": "zoes"
+        },
+        "aconcagua": {
+          "nickname": "ACONCAGUA"
+        },
+        "boostedben": {
+          "nickname": "BoostedBen"
+        },
+        "botas": {
+          "nickname": "BOTAS"
+        },
+        "ed_8364": {
+          "nickname": "ED_8364"
+        },
+        "enakenty": {
+          "nickname": "Enakenty"
+        },
+        "eyesgrasm": {
+          "nickname": "Eyesgrasm"
+        },
+        "fasz9376": {
+          "nickname": "fasz9376"
+        },
+        "hypex": {
+          "nickname": "Hypex"
+        },
+        "krraws": {
+          "nickname": "krraws"
+        },
+        "kunai96": {
+          "nickname": "Kunai96"
+        },
+        "mikleblr": {
+          "nickname": "mikleblr"
+        },
+        "monchoio": {
+          "nickname": "MONCHOIO"
+        },
+        "nelg": {
+          "nickname": "NELG"
+        },
+        "nic000": {
+          "nickname": "nic000"
+        },
+        "nmraised380": {
+          "nickname": "nmraised380"
+        },
+        "orambo": {
+          "nickname": "oRambo"
+        },
+        "pilotto40": {
+          "nickname": "pilotto40"
+        },
+        "qrcode": {
+          "nickname": "qrcode"
+        },
+        "qruis": {
+          "nickname": "Qruis"
+        },
+        "sky9067": {
+          "nickname": "Sky9067"
+        },
+        "tazzos": {
+          "nickname": "Tazzos"
+        },
+        "test5838": {
+          "nickname": "test5838"
         }
       }
     },
@@ -14806,6 +14872,10 @@
         },
         "metekaniko": {
           "nickname": "metekaniko",
+          "dynastyStreakLevel": 1
+        },
+        "wolf90": {
+          "nickname": "Wolf90",
           "dynastyStreakLevel": 1
         }
       }
