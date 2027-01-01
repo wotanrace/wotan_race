@@ -5743,7 +5743,10 @@ input {
 .portal-page-hero:not(.home-hero-card) .hero-badge { position:relative; z-index:5; align-self:center; margin:0 auto; pointer-events:auto; }
 .portal-page-hero:not(.home-hero-card) .portal-page-tagline { position:relative; z-index:5; width:auto; max-width:100%; margin:auto 0 0!important; text-align:center!important; text-align-last:center!important; white-space:normal; pointer-events:auto; }
 .portal-page-hero:not(.home-hero-card) .hero-logo-wrap img { display:block; width:100%; height:100%; object-fit:contain; }
-.portal-page-hero + .checkered-strip + .upcoming-events-heading { margin-top:14px; }
+/* Gap strip->bar = hero->strip: mobile 12px (strip margins 12/12, heading 12, collapsed); desktop compact hero->strip 9px, strip margin-bottom 11 + heading -2 = 9px. */
+.portal-page-hero + .checkered-strip { margin-bottom:12px; }
+.portal-page-hero + .checkered-strip + .upcoming-events-heading { margin-top:12px; }
+@media (min-width:961px){ .page-shell.compact-viewport .portal-page-hero + .checkered-strip + .upcoming-events-heading { margin-top:-2px; } }
 .portal-page-content { margin-top:0!important; }
 .portal-page-tagline-stack { position:relative; z-index:5; display:flex; flex-direction:column; align-items:center; gap:3px; width:100%; margin:auto 0 0!important; color:var(--silver); font-size:.82rem; font-weight:700; line-height:1.2; text-align:center; text-shadow:0 2px 8px rgba(0,0,0,.9); }
 .portal-page-tagline-stack span:first-child { font-family:var(--font-display); font-size:.74rem; font-weight:800; }

@@ -20,7 +20,8 @@
 .bc-shell > .checkered-strip { margin: -12px 0; }
 /* Sub-bar identical to magazines STREET MAGAZINES (.upcoming-events-heading
    from bayview_live CSS); grid gap 24 would double its 12px bottom margin. */
-.bc-shell > .upcoming-events-heading { margin-bottom: -12px; }
+/* Gap strip->bar = hero->strip (12px): grid gap 24 + strip margin -12 + margin-top 0. */
+.bc-shell > .upcoming-events-heading { margin-top: 0; margin-bottom: -12px; }
 
 /* Golden intro copy, below the hero banner */
 .bc-intro {
