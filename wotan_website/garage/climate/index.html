@@ -2041,10 +2041,10 @@ function makeWotanGlass(THREE, ensureEnv) {
      bolsters/headrests/stitching, dash + gauge cluster + centre stack,
      console/shifter, 3-spoke wheel, door panels, rear bench, mirror.
      Lit enough to read through insulfilm, never poking through glass. */
-  /* cockpitgreen1 immunity kept + cockpitps54 advanced material:
+  /* cockpitgreen1 immunity kept + cockpitps55 advanced material:
      neutral studio rig (key/fill/rim/hemi) GGX, real PBR bucket seats
      front+rear same family, era 3-spoke leather wheel (GT3 rejected),
-     sculpted door cards + dash, palette tint dominant (cognac reads
+     REAL Vinish door prims true relief (modelled plate out) + speaker grille on real Speaker prim, gauges face/ticks/needle legible, dark mirror stem to header, bucket stitch front+rear, palette tint dominant (cognac reads
      cognac, zero beige cardboard), grain 10x weaker (speckle out),
      seated gauge pod dark faces orange glow, readable cabin.
      Scene lights (neon/DOOM) never enter. Literal Sparco/MOMO/RECARO
@@ -2100,26 +2100,26 @@ vec3 perturb(vec3 N, vec3 wp, float h, float scale){
 }
 void main(){
   vec2 ruv=uRepeat>0.5?fract(vUv*uRepeat):vUv;
-  vec3 tex=uHasMap>0.5?texture2D(uMap,ruv).rgb:vec3(0.72);
+  vec3 tex=(uHasMap>0.5&&uTexMode<3.5)?texture2D(uMap,ruv).rgb:vec3(0.85); /* ps55 texMode4 flat tint */
   float luma=dot(tex,vec3(0.299,0.587,0.114));
   // detail curve lifted: readable cabin, no crushed black, no blown cream
   float detail=0.55+0.65*pow(clamp(luma,0.0,1.0),0.68);
   vec3 albedo=uTint*detail;
   albedo=mix(albedo, tex*uTint*1.9, 0.14);
-  if(uTexMode>0.5){
+  if(uTexMode>3.5){ albedo=uTint; } else if(uTexMode>0.5){
     vec3 real=tex*1.22;
     if(uTexMode>2.5){
       // leather/plastic/carpet luminance only, NORMALISED around the tint:
       // texture is pore/value detail, colour is the palette (ps52 multiplied
       // tint by up to 1.87 under a hot key -> beige cardboard doors)
-      real=uTint*(0.32+0.98*pow(clamp(luma,0.0,1.0),1.30)); /* interiorfix1 */
+      real=uTint*(0.50+0.82*pow(clamp(luma,0.0,1.0),1.12)); /* interiorfix1 ps55 dash/door readable, no black mass */
     } else if(uTexMode>1.5){
       // bucket seat: palette tint dominant, texture value only (ps52 let the
       // grey seat texture dilute cognac into washed grey). Red/grey/black
       // panels of the source become darker/lighter shades of the SAME tint.
       float redMask=smoothstep(0.08,0.30,tex.r-max(tex.g,tex.b));
-      float v=0.14+1.04*pow(clamp(luma,0.0,1.0),1.20); /* interiorfix1 */
-      v*=1.0-0.34*redMask;
+      float v=0.22+1.02*pow(clamp(luma,0.0,1.0),1.02); /* interiorfix1 ps55 bucket texture contrast, tint sem apagar normal/rough */
+      v*=1.0-0.42*redMask;
       real=uTint*v;
       real=mix(real, tex*uTint*2.6, 0.24); // faint source hue in the weave
       real+=uTint*0.04*smoothstep(0.35,0.02,luma); // bolsters lift, same family
@@ -2130,9 +2130,9 @@ void main(){
   if(uBand>1.5){
     // door card zones (vObjY normalised): dark waist rail, lit mid insert
     // zone, darker lower pocket zone: sculpted read even edge-on
-    float top=smoothstep(0.64,0.74,vObjY);
-    float bot=smoothstep(0.36,0.16,vObjY);
-    albedo*=mix(1.05,0.38,top);
+    float top=smoothstep(0.50,0.62,vObjY);
+    float bot=smoothstep(0.32,0.18,vObjY);
+    albedo*=mix(1.08,0.30,top);
     albedo*=mix(1.0,0.55,bot);
   } else if(uBand>0.5){
     float band=smoothstep(0.55,0.78,vObjY);
@@ -2309,7 +2309,7 @@ void main(){
      x right, y up, z rear, so LHD mirrors x and flips z; Skyline/A3
      are RHD in the stock assets and keep the wheel on the right.
      Miata/350Z/short cabins omit the rear bench (DR-89 fit rule). */
-  const COCKPIT_DR89_URL = '../assets/cockpit-ps5.v20270101ps54.glb.b64.txt';
+  const COCKPIT_DR89_URL = '../assets/cockpit-ps5.v20270101ps55.glb.b64.txt';
   const COCKPIT_SRC = { mn: [-0.2608, -0.28955, -0.48959], mx: [0.26096, 0.06310, 0.48981] };
   const cockpitStats = { state: 'idle', applied: 0, queued: 0, bytes: 0, loadMs: 0,
     tris: 0, draws: 0, error: null, url: COCKPIT_DR89_URL };
@@ -2386,7 +2386,7 @@ void main(){
     { seat: 0x7a1f2b, door: 0x52141d }, /* burgundy leather */
     { seat: 0x8a5f36, door: 0x5f4226 }, /* cognac tan */
     { seat: 0x3a3e45, door: 0x26292f }, /* charcoal */
-    { seat: 0x8a7350, door: 0x5c4a33 }, /* cream tan, cockpitps54 no blowout */
+    { seat: 0x8a7350, door: 0x5c4a33 }, /* cream tan, cockpitps55 no blowout */
     { seat: 0x8f2a20, door: 0x571a12 }, /* racing red */
     { seat: 0x1d554e, door: 0x143c36 }, /* teal */
     { seat: 0x7d848c, door: 0x4d535a }, /* light grey */
@@ -2401,17 +2401,17 @@ void main(){
     console:    { tint: 0x42464e, rough: 0.72, spec: 0.48, grain: 0.00006, grainScale: 560, sheen: 0.03 , texMode: 3, repeat: 8 },
     doorsFront: { tint: 0x2e3036, rough: 0.74, spec: 0.42, grain: 0.00003, grainScale: 700, sheen: 0.06, band: 2 , texMode: 3, repeat: 1 },
     doorsRear:  { tint: 0x2e3036, rough: 0.74, spec: 0.42, grain: 0.00003, grainScale: 700, sheen: 0.06, band: 2 , texMode: 3, repeat: 1 },
-    doorInsert: { tint: 'seat', rough: 0.55, spec: 0.65, grain: 0.00003, grainScale: 700, sheen: 0.05, texMode: 3, repeat: 1 },
+    doorInsert: { tint: 'seat', rough: 0.55, spec: 0.65, grain: 0.00003, grainScale: 700, sheen: 0.05, band: 2, texMode: 3, repeat: 1 },
     details:    { tint: 0x848b94, rough: 0.42, spec: 0.65, grain: 0.00004, grainScale: 600, sheen: 0.02 },
     detailsRear:{ tint: 0x848b94, rough: 0.42, spec: 0.65, grain: 0.00004, grainScale: 600, sheen: 0.02 },
     gauges:     { tint: 0x1b1c20, rough: 0.46, spec: 0.80, grain: 0.00004, grainScale: 600, sheen: 0.02 },
-    gaugeFace:  { tint: 0xe9e5da, rough: 0.38, spec: 0.70, grain: 0.00002, grainScale: 600, sheen: 0.0 },
-    gaugeGlow:  { tint: 0xff6a00, rough: 0.40, spec: 0.40, grain: 0.00002, grainScale: 600, sheen: 0.0, glow: 1 },
+    gaugeFace:  { tint: 0xd9d2c2, rough: 0.38, spec: 0.70, grain: 0.00002, grainScale: 600, sheen: 0.0, texMode: 4 },
+    gaugeGlow:  { tint: 0xff6a00, rough: 0.40, spec: 0.40, grain: 0.00002, grainScale: 600, sheen: 0.0, glow: 1, texMode: 4 },
     audio:      { tint: 0x12141a, rough: 0.34, spec: 1.05, grain: 0.00004, grainScale: 600, sheen: 0.02 },
     belts:      { tint: 0x6e1a12, rough: 0.86, spec: 0.28, grain: 0.00010, grainScale: 560, sheen: 0.10, texMode: 3, repeat: 2 },
     beltsRear:  { tint: 0x6e1a12, rough: 0.86, spec: 0.28, grain: 0.00010, grainScale: 560, sheen: 0.10, texMode: 3, repeat: 2 },
     ornament:   { tint: 0x1d7a3a, rough: 0.82, spec: 0.28, grain: 0.00010, grainScale: 560, sheen: 0.08 },
-  }; /* cockpitps54 interiorfix1 */
+  }; /* cockpitps55 interiorfix1 */
   const COCKPIT_REAR_GROUPS = new Set(['seatsRear', 'doorsRear', 'beltsRear', 'detailsRear']); /* cockpitgreen1: rearTrim stays on roadsters, closes the gap behind the seats */
   const cockpitMatCache = new Map();
   function cockpitPaletteFor(key) {
@@ -2431,7 +2431,7 @@ void main(){
       { rough: style.rough, spec: style.spec, grain: style.grain,
         grainScale: style.grainScale, sheen: style.sheen,
         texMode: style.texMode || 0, band: style.band || 0, glow: style.glow || 0, repeat: style.repeat || 0,
-        normalMap: baseMat && baseMat.normalMap ? baseMat.normalMap : null }); /* cockpitps54 */
+        normalMap: baseMat && baseMat.normalMap ? baseMat.normalMap : null }); /* cockpitps55 */
     cockpitMatCache.set(cacheKey, mat);
     return mat;
   }
