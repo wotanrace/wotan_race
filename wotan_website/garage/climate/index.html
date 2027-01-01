@@ -2041,7 +2041,7 @@ function makeWotanGlass(THREE, ensureEnv) {
      bolsters/headrests/stitching, dash + gauge cluster + centre stack,
      console/shifter, 3-spoke wheel, door panels, rear bench, mirror.
      Lit enough to read through insulfilm, never poking through glass. */
-  /* cockpitgreen1 immunity kept + cockpitps53 advanced material:
+  /* cockpitgreen1 immunity kept + cockpitps54 advanced material:
      neutral studio rig (key/fill/rim/hemi) GGX, real PBR bucket seats
      front+rear same family, era 3-spoke leather wheel (GT3 rejected),
      sculpted door cards + dash, palette tint dominant (cognac reads
@@ -2112,16 +2112,16 @@ void main(){
       // leather/plastic/carpet luminance only, NORMALISED around the tint:
       // texture is pore/value detail, colour is the palette (ps52 multiplied
       // tint by up to 1.87 under a hot key -> beige cardboard doors)
-      real=uTint*(0.32+0.98*pow(clamp(luma,0.0,1.0),1.30)); /* interiorfix1: leather/plastic detail, no flat slab */
+      real=uTint*(0.32+0.98*pow(clamp(luma,0.0,1.0),1.30)); /* interiorfix1 */
     } else if(uTexMode>1.5){
       // bucket seat: palette tint dominant, texture value only (ps52 let the
       // grey seat texture dilute cognac into washed grey). Red/grey/black
       // panels of the source become darker/lighter shades of the SAME tint.
       float redMask=smoothstep(0.08,0.30,tex.r-max(tex.g,tex.b));
-      float v=0.14+1.04*pow(clamp(luma,0.0,1.0),1.20); /* interiorfix1: seat crevice/panel contrast */
+      float v=0.14+1.04*pow(clamp(luma,0.0,1.0),1.20); /* interiorfix1 */
       v*=1.0-0.34*redMask;
       real=uTint*v;
-      real=mix(real, tex*uTint*2.6, 0.24); // interiorfix1: source panels/stitching read
+      real=mix(real, tex*uTint*2.6, 0.24); // faint source hue in the weave
       real+=uTint*0.04*smoothstep(0.35,0.02,luma); // bolsters lift, same family
     }
     albedo=real;
@@ -2132,8 +2132,8 @@ void main(){
     // zone, darker lower pocket zone: sculpted read even edge-on
     float top=smoothstep(0.64,0.74,vObjY);
     float bot=smoothstep(0.36,0.16,vObjY);
-    albedo*=mix(1.20,0.52,top);
-    albedo*=mix(1.0,0.70,bot);
+    albedo*=mix(1.05,0.38,top);
+    albedo*=mix(1.0,0.55,bot);
   } else if(uBand>0.5){
     float band=smoothstep(0.55,0.78,vObjY);
     albedo*=mix(1.0,0.62,band);
@@ -2149,8 +2149,7 @@ void main(){
     vec2 st0=dFdx(ruv), st1=dFdy(ruv);
     vec3 S=normalize(q0*st1.t-q1*st0.t);
     vec3 T=-normalize(cross(N,S));
-    float ns=uTexMode>1.5&&uTexMode<2.5?0.90:0.52; /* interiorfix1 */
-    N=normalize(S*nm.x*ns+T*nm.y*ns+N*max(nm.z,0.15));
+    float ns=uTexMode>1.5&&uTexMode<2.5?0.90:0.52; N=normalize(S*nm.x*ns+T*nm.y*ns+N*max(nm.z,0.15)); /* interiorfix1 */
   }
   albedo*=0.992+0.016*grain;
   vec3 V=normalize(cameraPosition-vWP);
@@ -2165,8 +2164,7 @@ void main(){
   for(int i=0;i<3;i++){
     vec3 L=Ld[i];
     float ndl=dot(N,L);
-    float wf=uTexMode>1.5&&uTexMode<2.5?0.16:0.42; /* interiorfix1: seats shade by form */
-    float wrap=clamp((ndl+wf)/(1.0+wf),0.0,1.0); wrap*=wrap;
+    float wf=uTexMode>1.5&&uTexMode<2.5?0.16:0.42; float wrap=clamp((ndl+wf)/(1.0+wf),0.0,1.0); wrap*=wrap; /* interiorfix1 */
     vec3 H=normalize(L+V);
     float ndh=max(dot(N,H),0.0); float ndv=max(dot(N,V),0.0);
     float denom=ndh*ndh*(a2-1.0)+1.0;
@@ -2311,7 +2309,7 @@ void main(){
      x right, y up, z rear, so LHD mirrors x and flips z; Skyline/A3
      are RHD in the stock assets and keep the wheel on the right.
      Miata/350Z/short cabins omit the rear bench (DR-89 fit rule). */
-  const COCKPIT_DR89_URL = '../assets/cockpit-ps5.v20270101ps53.glb.b64.txt';
+  const COCKPIT_DR89_URL = '../assets/cockpit-ps5.v20270101ps54.glb.b64.txt';
   const COCKPIT_SRC = { mn: [-0.2608, -0.28955, -0.48959], mx: [0.26096, 0.06310, 0.48981] };
   const cockpitStats = { state: 'idle', applied: 0, queued: 0, bytes: 0, loadMs: 0,
     tris: 0, draws: 0, error: null, url: COCKPIT_DR89_URL };
@@ -2388,7 +2386,7 @@ void main(){
     { seat: 0x7a1f2b, door: 0x52141d }, /* burgundy leather */
     { seat: 0x8a5f36, door: 0x5f4226 }, /* cognac tan */
     { seat: 0x3a3e45, door: 0x26292f }, /* charcoal */
-    { seat: 0x8a7350, door: 0x5c4a33 }, /* cream tan, cockpitps53 no blowout */
+    { seat: 0x8a7350, door: 0x5c4a33 }, /* cream tan, cockpitps54 no blowout */
     { seat: 0x8f2a20, door: 0x571a12 }, /* racing red */
     { seat: 0x1d554e, door: 0x143c36 }, /* teal */
     { seat: 0x7d848c, door: 0x4d535a }, /* light grey */
@@ -2396,24 +2394,24 @@ void main(){
   const COCKPIT_GROUP_STYLE = {
     carpet:     { tint: 0x26282e, rough: 0.98, spec: 0.05, grain: 0.00012, grainScale: 520, sheen: 0.02 , texMode: 3, repeat: 10 },
     rearTrim:   { tint: 0x2b2e34, rough: 0.97, spec: 0.06, grain: 0.00012, grainScale: 520, sheen: 0.02 , texMode: 3, repeat: 10 },
-    seatsFront: { tint: 'seat', rough: 0.66, spec: 0.45, grain: 0.00008, grainScale: 520, sheen: 0.05, texMode: 2 },
-    seatsRear:  { tint: 'seat', rough: 0.66, spec: 0.45, grain: 0.00008, grainScale: 520, sheen: 0.05, texMode: 2 },
+    seatsFront: { tint: 'seat', rough: 0.46, spec: 1.05, grain: 0.00008, grainScale: 520, sheen: 0.05, texMode: 2 },
+    seatsRear:  { tint: 'seat', rough: 0.46, spec: 1.05, grain: 0.00008, grainScale: 520, sheen: 0.05, texMode: 2 },
     wheel:      { tint: 0x232529, rough: 0.62, spec: 0.55, grain: 0.00008, grainScale: 520, sheen: 0.08, texMode: 3, repeat: 3 },
-    dash:       { tint: 0x31363f, /* interiorfix1: no grey block */ rough: 0.82, spec: 0.38, grain: 0.00006, grainScale: 560, sheen: 0.03, band: 1 , texMode: 3, repeat: 8 },
-    console:    { tint: 0x2e3239, rough: 0.72, spec: 0.48, grain: 0.00006, grainScale: 560, sheen: 0.03 , texMode: 3, repeat: 8 },
-    doorsFront: { tint: 'door', rough: 0.74, spec: 0.42, grain: 0.00008, grainScale: 520, sheen: 0.06, band: 2 , texMode: 3, repeat: 6 },
-    doorsRear:  { tint: 'door', rough: 0.74, spec: 0.42, grain: 0.00008, grainScale: 520, sheen: 0.06, band: 2 , texMode: 3, repeat: 6 },
-    doorInsert: { tint: 'seat', rough: 0.62, spec: 0.55, grain: 0.00008, grainScale: 520, sheen: 0.05, texMode: 3, repeat: 6 },
-    details:    { tint: 0x848b94, rough: 0.42, spec: 0.65, /* interiorfix1: trim, not chrome bands */ grain: 0.00004, grainScale: 600, sheen: 0.02 },
+    dash:       { tint: 0x565b64, rough: 0.82, spec: 0.38, grain: 0.00006, grainScale: 560, sheen: 0.03, band: 1 , texMode: 3, repeat: 8 },
+    console:    { tint: 0x42464e, rough: 0.72, spec: 0.48, grain: 0.00006, grainScale: 560, sheen: 0.03 , texMode: 3, repeat: 8 },
+    doorsFront: { tint: 0x2e3036, rough: 0.74, spec: 0.42, grain: 0.00003, grainScale: 700, sheen: 0.06, band: 2 , texMode: 3, repeat: 1 },
+    doorsRear:  { tint: 0x2e3036, rough: 0.74, spec: 0.42, grain: 0.00003, grainScale: 700, sheen: 0.06, band: 2 , texMode: 3, repeat: 1 },
+    doorInsert: { tint: 'seat', rough: 0.55, spec: 0.65, grain: 0.00003, grainScale: 700, sheen: 0.05, texMode: 3, repeat: 1 },
+    details:    { tint: 0x848b94, rough: 0.42, spec: 0.65, grain: 0.00004, grainScale: 600, sheen: 0.02 },
     detailsRear:{ tint: 0x848b94, rough: 0.42, spec: 0.65, grain: 0.00004, grainScale: 600, sheen: 0.02 },
     gauges:     { tint: 0x1b1c20, rough: 0.46, spec: 0.80, grain: 0.00004, grainScale: 600, sheen: 0.02 },
-    gaugeFace:  { tint: 0x15171d, rough: 0.32, spec: 0.95, grain: 0.00002, grainScale: 600, sheen: 0.0 },
+    gaugeFace:  { tint: 0xe9e5da, rough: 0.38, spec: 0.70, grain: 0.00002, grainScale: 600, sheen: 0.0 },
     gaugeGlow:  { tint: 0xff6a00, rough: 0.40, spec: 0.40, grain: 0.00002, grainScale: 600, sheen: 0.0, glow: 1 },
     audio:      { tint: 0x12141a, rough: 0.34, spec: 1.05, grain: 0.00004, grainScale: 600, sheen: 0.02 },
-    belts:      { tint: 0x6e1a12, rough: 0.86, spec: 0.28, grain: 0.00010, grainScale: 560, sheen: 0.10, texMode: 3, repeat: 2 }, /* interiorfix1 */
+    belts:      { tint: 0x6e1a12, rough: 0.86, spec: 0.28, grain: 0.00010, grainScale: 560, sheen: 0.10, texMode: 3, repeat: 2 },
     beltsRear:  { tint: 0x6e1a12, rough: 0.86, spec: 0.28, grain: 0.00010, grainScale: 560, sheen: 0.10, texMode: 3, repeat: 2 },
     ornament:   { tint: 0x1d7a3a, rough: 0.82, spec: 0.28, grain: 0.00010, grainScale: 560, sheen: 0.08 },
-  }; /* cockpitps53 interiorfix1 */
+  }; /* cockpitps54 interiorfix1 */
   const COCKPIT_REAR_GROUPS = new Set(['seatsRear', 'doorsRear', 'beltsRear', 'detailsRear']); /* cockpitgreen1: rearTrim stays on roadsters, closes the gap behind the seats */
   const cockpitMatCache = new Map();
   function cockpitPaletteFor(key) {
@@ -2433,7 +2431,7 @@ void main(){
       { rough: style.rough, spec: style.spec, grain: style.grain,
         grainScale: style.grainScale, sheen: style.sheen,
         texMode: style.texMode || 0, band: style.band || 0, glow: style.glow || 0, repeat: style.repeat || 0,
-        normalMap: baseMat && baseMat.normalMap ? baseMat.normalMap : null }); /* cockpitps53 */
+        normalMap: baseMat && baseMat.normalMap ? baseMat.normalMap : null }); /* cockpitps54 */
     cockpitMatCache.set(cacheKey, mat);
     return mat;
   }
