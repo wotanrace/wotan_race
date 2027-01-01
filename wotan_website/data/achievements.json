@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T13:10:29.005309+00:00",
+  "updatedAt": "2027-01-01T13:21:05.507222+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -17346,6 +17346,60 @@
         },
         "yenpneu": {
           "nickname": "Yenpneu"
+        },
+        "all__": {
+          "nickname": "All__"
+        },
+        "dcisadrivinggod": {
+          "nickname": "DCisadrivinggod"
+        },
+        "ddz_007": {
+          "nickname": "DDZ_007"
+        },
+        "deluxassj4": {
+          "nickname": "DeluxaSSJ4"
+        },
+        "gilermo": {
+          "nickname": "GILERMO"
+        },
+        "j-l": {
+          "nickname": "J-L"
+        },
+        "jokowi1": {
+          "nickname": "Jokowi1"
+        },
+        "joooota": {
+          "nickname": "Joooota"
+        },
+        "klix": {
+          "nickname": "KLIX"
+        },
+        "myoda": {
+          "nickname": "myoda"
+        },
+        "ninja_mai": {
+          "nickname": "ninja_mai"
+        },
+        "podza": {
+          "nickname": "Podza"
+        },
+        "project_d-crew": {
+          "nickname": "Project_D-Crew"
+        },
+        "redlinecivic": {
+          "nickname": "RedLIneCivic"
+        },
+        "teemunator": {
+          "nickname": "Teemunator"
+        },
+        "tommycash9943": {
+          "nickname": "TommyCash9943"
+        },
+        "vinfast_vf8": {
+          "nickname": "Vinfast_VF8"
+        },
+        "whoshotyacyka": {
+          "nickname": "WhoshotyaCYKA"
         }
       }
     },
