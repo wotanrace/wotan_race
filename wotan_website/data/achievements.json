@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T21:37:50.765842+00:00",
+  "updatedAt": "2027-01-01T21:49:16.755672+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -18756,6 +18756,42 @@
         },
         "tuanam": {
           "nickname": "tuanam"
+        },
+        "a_guy_from_1990": {
+          "nickname": "A_guy_from_1990"
+        },
+        "b3ik": {
+          "nickname": "B3iK"
+        },
+        "brando_27": {
+          "nickname": "Brando_27"
+        },
+        "chickfila": {
+          "nickname": "ChickFilA"
+        },
+        "idel96": {
+          "nickname": "idel96"
+        },
+        "karakobra4471": {
+          "nickname": "karakobra4471"
+        },
+        "kyureto": {
+          "nickname": "Kyureto"
+        },
+        "morley1620": {
+          "nickname": "Morley1620"
+        },
+        "roker_s_nishavu": {
+          "nickname": "Roker_s_Nishavu"
+        },
+        "rookiemarco": {
+          "nickname": "RookieMarco"
+        },
+        "royyan_es_lilin": {
+          "nickname": "Royyan_Es_Lilin"
+        },
+        "vesely": {
+          "nickname": "Vesely"
         }
       }
     },
@@ -18792,7 +18828,7 @@
         },
         "che7": {
           "nickname": "Che7",
-          "dynastyStreakLevel": 15
+          "dynastyStreakLevel": 17
         },
         "pukisan": {
           "nickname": "PUKISAN",
