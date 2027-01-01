@@ -319,7 +319,6 @@
           <button type="button" id="navMobileClose" class="nav-mobile-close" aria-label="Close menu"><span class="nav-close-icon" aria-hidden="true">×</span></button>
           ${itemsAfterPortal.map(renderItemHtml).join('')}
         </div>
-        ${fkeysIsEmbed() ? '' : '<button type="button" class="wotan-fkeys-hint" aria-label="Keyboard shortcuts">F12 · SHORTCUTS</button>'}
         <div id="navAuthSlot" class="nav-auth-slot"></div>
       </nav>
       <div class="wotan-nav-spacer" aria-hidden="true"></div>
