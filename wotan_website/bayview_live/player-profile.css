@@ -2504,3 +2504,13 @@ a.bv-featured-car-slot.is-target:hover,button.bv-featured-car-slot.is-target:hov
 .bv-profile-wins-trophy{width:196px}
 .bv-profile-wins-trophy svg{width:238px;height:238px;right:-34px;bottom:-68px}
 @media(max-width:640px){.bv-profile-identity-side{margin-right:164px}.bv-profile-wins-trophy{width:150px}.bv-profile-wins-trophy svg{width:190px;height:190px;right:-26px;bottom:-54px}}
+
+/* WINS TROPHY 5 (owner order 2027-01-01 09:41): whole trophy art visible
+   inside the block, small gap at the top AND at the base margin, nothing
+   clipped. Drawing ~84px in the 96px block (was ~169px, cut top+base).
+   Trophy behind (z0) < black/transparent fade (z1) < big glowing number
+   (z2) on top. MORTAL + like/dislike stay far left. No label. */
+.bv-profile-identity>.bv-profile-identity-side{margin-right:156px}
+.bv-profile-wins-trophy{width:140px}
+.bv-profile-wins-trophy svg{width:119px;height:119px;top:-13px;right:-12px;bottom:auto}
+@media(max-width:640px){.bv-profile-identity-side{margin-right:140px}.bv-profile-wins-trophy{width:124px}.bv-profile-wins-trophy svg{width:112px;height:112px;top:-10px;right:-10px;bottom:auto}}
