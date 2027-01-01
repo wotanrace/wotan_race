@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T18:03:20.623504+00:00",
+  "updatedAt": "2027-01-01T18:14:04.623311+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -18234,6 +18234,21 @@
         },
         "puvel": {
           "nickname": "Puvel"
+        },
+        "feest19": {
+          "nickname": "feest19"
+        },
+        "krilog": {
+          "nickname": "Krilog"
+        },
+        "miechvieceacher": {
+          "nickname": "Miechvieceacher"
+        },
+        "nephyr": {
+          "nickname": "Nephyr"
+        },
+        "tachi": {
+          "nickname": "tachi"
         }
       }
     },
@@ -18418,7 +18433,7 @@
         },
         "yt_yuv0": {
           "nickname": "YT_YuV0",
-          "dynastyStreakLevel": 2
+          "dynastyStreakLevel": 3
         }
       }
     },
