@@ -2214,7 +2214,7 @@ a.bv-featured-car-slot.is-target:hover,button.bv-featured-car-slot.is-target:hov
 .bv-ach-card.is-seasonal-unique[class*="is-tier-"] .bv-ach-inner::before{background:radial-gradient(120% 52% at 50% -8%,rgba(0,0,0,.10) 0%,transparent 60%),radial-gradient(115% 46% at 50% 112%,rgba(0,0,0,.07) 0%,transparent 62%);box-shadow:inset 0 0 20px rgba(0,0,0,.10)}
 /* Seasonal background layer is panel/fundo, not the symbol: it sits soft
    over the white panel so the card reads white; emblem art untouched. */
-.bv-ach-card.is-seasonal-unique[class*="is-tier-"] .bv-ach-bg-img{opacity:.08}
+.bv-ach-card.is-seasonal-unique[class*="is-tier-"] .bv-ach-bg-img{opacity:0}
 .bv-ach-card.is-seasonal-unique[class*="is-tier-"] .bv-ach-title{color:#111;text-shadow:none}
 .bv-ach-card.is-seasonal-unique[class*="is-tier-"] .bv-ach-name{color:#111;text-shadow:none}
 .bv-ach-card.is-seasonal-unique[class*="is-tier-"] .bv-ach-metric{color:rgba(0,0,0,.72)}

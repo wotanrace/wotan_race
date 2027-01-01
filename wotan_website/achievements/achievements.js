@@ -566,7 +566,7 @@
     });
     const html = TIER_ORDER.filter(tier => byTier[tier].length).map(tier => {
       const tiles = byTier[tier].map(def =>
-        `<button type="button" class="achc-tile" data-ach-id="${esc(def.id)}" aria-label="${esc(def.title)} — ${tier}. Open details">${artCardHtml(def)}</button>`
+        `<button type="button" class="achc-tile" data-ach-id="${esc(def.id)}" aria-label="${esc(def.title)} — ${isSeasonalUnique(def) ? 'UNIQUE' : tier}. Open details">${artCardHtml(def)}</button>`
       ).join('');
       return `<section class="achc-row is-${tier.toLowerCase()}" aria-label="${tier}">
         <h2 class="achc-row-head">${tier}</h2>
