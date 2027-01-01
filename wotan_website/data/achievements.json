@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T01:52:44.044611+00:00",
+  "updatedAt": "2027-01-01T02:03:21.329062+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -14694,6 +14694,54 @@
         },
         "yubitel": {
           "nickname": "yubitel"
+        },
+        "alaa_1": {
+          "nickname": "alaa_1"
+        },
+        "anti5855": {
+          "nickname": "Anti5855"
+        },
+        "ashes_xv": {
+          "nickname": "ASHES_XV"
+        },
+        "danius22": {
+          "nickname": "danius22"
+        },
+        "gg63": {
+          "nickname": "gg63"
+        },
+        "jehut": {
+          "nickname": "Jehut"
+        },
+        "l-j": {
+          "nickname": "L-J"
+        },
+        "leskel86": {
+          "nickname": "leskel86"
+        },
+        "metekaniko": {
+          "nickname": "metekaniko"
+        },
+        "namebabi": {
+          "nickname": "NAMEbabi"
+        },
+        "thewolverinebub": {
+          "nickname": "TheWolverineBub"
+        },
+        "trifact": {
+          "nickname": "TRIFACT"
+        },
+        "vlados389": {
+          "nickname": "VLADOS389"
+        },
+        "yisusalvador": {
+          "nickname": "Yisusalvador"
+        },
+        "zainuddin_zidan": {
+          "nickname": "Zainuddin_Zidan"
+        },
+        "zoes": {
+          "nickname": "zoes"
         }
       }
     },
@@ -14754,6 +14802,10 @@
         },
         "tachanka": {
           "nickname": "Tachanka",
+          "dynastyStreakLevel": 1
+        },
+        "metekaniko": {
+          "nickname": "metekaniko",
           "dynastyStreakLevel": 1
         }
       }
