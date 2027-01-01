@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T10:05:44.934693+00:00",
+  "updatedAt": "2027-01-01T10:16:13.379094+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -16647,6 +16647,75 @@
         },
         "zentell": {
           "nickname": "ZENTELL"
+        },
+        "camaro90": {
+          "nickname": "CAMARO90"
+        },
+        "chihayakisaragi": {
+          "nickname": "ChihayaKisaragi"
+        },
+        "chris91": {
+          "nickname": "chris91"
+        },
+        "delta1112": {
+          "nickname": "Delta1112"
+        },
+        "dirt_": {
+          "nickname": "Dirt_"
+        },
+        "dony7879": {
+          "nickname": "dony7879"
+        },
+        "fakeeezzz": {
+          "nickname": "FaKeeezzz"
+        },
+        "fotory": {
+          "nickname": "fotory"
+        },
+        "k0rtasion": {
+          "nickname": "K0rtasion"
+        },
+        "kyroncz": {
+          "nickname": "KyronCZ"
+        },
+        "lllkyra": {
+          "nickname": "LLlkyra"
+        },
+        "lukashenko": {
+          "nickname": "lukashenko"
+        },
+        "luvshado_": {
+          "nickname": "LuvShaDo_"
+        },
+        "manupong1052225": {
+          "nickname": "Manupong1052225"
+        },
+        "mathewball": {
+          "nickname": "mathewball"
+        },
+        "nb_420": {
+          "nickname": "NB_420"
+        },
+        "nobu404": {
+          "nickname": "Nobu404"
+        },
+        "og_fighter": {
+          "nickname": "og_fighter"
+        },
+        "omeesidzz": {
+          "nickname": "OmeeSidzz"
+        },
+        "prabodoh": {
+          "nickname": "prabodoh"
+        },
+        "putra6034": {
+          "nickname": "putra6034"
+        },
+        "thatnewguy": {
+          "nickname": "thatnewguy"
+        },
+        "typer": {
+          "nickname": "TypeR"
         }
       }
     },
@@ -16771,7 +16840,7 @@
         },
         "ryuga": {
           "nickname": "RYUGA",
-          "dynastyStreakLevel": 2
+          "dynastyStreakLevel": 3
         }
       }
     },
