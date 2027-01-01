@@ -18,6 +18,9 @@
   box-shadow: 0 18px 48px rgba(0, 0, 0, 0.78), 0 0 28px rgba(212, 175, 55, 0.12);
 }
 .bc-shell > .checkered-strip { margin: -12px 0; }
+/* Sub-bar identical to magazines STREET MAGAZINES (.upcoming-events-heading
+   from bayview_live CSS); grid gap 24 would double its 12px bottom margin. */
+.bc-shell > .upcoming-events-heading { margin-bottom: -12px; }
 
 /* Golden intro copy, below the hero banner */
 .bc-intro {
