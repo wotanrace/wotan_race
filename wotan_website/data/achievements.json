@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T01:41:36.446663+00:00",
+  "updatedAt": "2027-01-01T01:52:44.044611+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -14646,6 +14646,54 @@
         },
         "v1noble": {
           "nickname": "v1noble"
+        },
+        "_sim0n": {
+          "nickname": "_Sim0n"
+        },
+        "akeeka": {
+          "nickname": "AKEEKA"
+        },
+        "codyhaze": {
+          "nickname": "CodyHaze"
+        },
+        "dimasdb": {
+          "nickname": "DimaSDB"
+        },
+        "gammer_desconoc": {
+          "nickname": "gammer_desconoc"
+        },
+        "ibaka": {
+          "nickname": "IBAKA"
+        },
+        "iulius5307": {
+          "nickname": "Iulius5307"
+        },
+        "janch2961": {
+          "nickname": "Janch2961"
+        },
+        "llo_234": {
+          "nickname": "LLo_234"
+        },
+        "malloc": {
+          "nickname": "Malloc"
+        },
+        "paimics": {
+          "nickname": "Paimics"
+        },
+        "pauleno": {
+          "nickname": "Pauleno"
+        },
+        "skyfighterzx": {
+          "nickname": "SkyfighterZX"
+        },
+        "stuart_little": {
+          "nickname": "Stuart_Little"
+        },
+        "trashpanda0": {
+          "nickname": "trashpanda0"
+        },
+        "yubitel": {
+          "nickname": "yubitel"
         }
       }
     },
@@ -14702,6 +14750,10 @@
         },
         "kix_34": {
           "nickname": "Kix_34",
+          "dynastyStreakLevel": 3
+        },
+        "tachanka": {
+          "nickname": "Tachanka",
           "dynastyStreakLevel": 1
         }
       }
