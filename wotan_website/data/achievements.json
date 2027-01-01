@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T17:31:33.725725+00:00",
+  "updatedAt": "2027-01-01T17:41:58.059769+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -18168,6 +18168,24 @@
         },
         "yunmuse": {
           "nickname": "yunmuse"
+        },
+        "beat92": {
+          "nickname": "BEAT92"
+        },
+        "debiloid": {
+          "nickname": "DEBILOID"
+        },
+        "galon_api": {
+          "nickname": "Galon_Api"
+        },
+        "inan": {
+          "nickname": "inan"
+        },
+        "ovvunc35": {
+          "nickname": "ovvunc35"
+        },
+        "skiki": {
+          "nickname": "skiki"
         }
       }
     },
@@ -18348,7 +18366,7 @@
         },
         "tenssi": {
           "nickname": "tenssi",
-          "dynastyStreakLevel": 1
+          "dynastyStreakLevel": 2
         }
       }
     },
