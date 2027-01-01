@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T14:26:52.252703+00:00",
+  "updatedAt": "2027-01-01T14:37:31.926445+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -17622,6 +17622,90 @@
         },
         "tsongrosz": {
           "nickname": "Tsongrosz"
+        },
+        "062732": {
+          "nickname": "062732"
+        },
+        "adasinek": {
+          "nickname": "Adasinek"
+        },
+        "aezakmi8354": {
+          "nickname": "Aezakmi8354"
+        },
+        "arknamvrumos": {
+          "nickname": "ARKNAMVrumos"
+        },
+        "beegb": {
+          "nickname": "BeegB"
+        },
+        "blase_x": {
+          "nickname": "Blase_x"
+        },
+        "caiquevr_rj": {
+          "nickname": "CaiqueVR_RJ"
+        },
+        "dikiialii": {
+          "nickname": "dikiiAlii"
+        },
+        "eummm": {
+          "nickname": "eummm"
+        },
+        "fowwy": {
+          "nickname": "Fowwy"
+        },
+        "gottivq": {
+          "nickname": "GottiVQ"
+        },
+        "marianrabka": {
+          "nickname": "marianrabka"
+        },
+        "megafat": {
+          "nickname": "megafat"
+        },
+        "nippy": {
+          "nickname": "nippy"
+        },
+        "nmd_enmity_eln": {
+          "nickname": "NmD_ENMITY_ELN"
+        },
+        "pepe1": {
+          "nickname": "Pepe1"
+        },
+        "pluwka": {
+          "nickname": "Pluwka"
+        },
+        "radzix_pl2709": {
+          "nickname": "RadziX_PL2709"
+        },
+        "ricsi_1": {
+          "nickname": "ricsi_1"
+        },
+        "samu4128": {
+          "nickname": "Samu4128"
+        },
+        "snook": {
+          "nickname": "Snook"
+        },
+        "speedyzin": {
+          "nickname": "Speedyzin"
+        },
+        "stopwar6688": {
+          "nickname": "STOPWAR6688"
+        },
+        "targoddamnn": {
+          "nickname": "targoddamnn"
+        },
+        "torch_ebaniy": {
+          "nickname": "torch_ebaniy"
+        },
+        "valen25": {
+          "nickname": "Valen25"
+        },
+        "wildlifecroww": {
+          "nickname": "wildlifecroww"
+        },
+        "yy_4033": {
+          "nickname": "YY_4033"
         }
       }
     },
@@ -17662,7 +17746,7 @@
         },
         "pukisan": {
           "nickname": "PUKISAN",
-          "dynastyStreakLevel": 6
+          "dynastyStreakLevel": 9
         },
         "strycandrew": {
           "nickname": "StrycAndrew",
