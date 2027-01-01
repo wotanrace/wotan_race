@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T03:16:57.738130+00:00",
+  "updatedAt": "2027-01-01T03:28:09.678573+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -15108,6 +15108,63 @@
         },
         "zelidor": {
           "nickname": "Zelidor"
+        },
+        "black_moon": {
+          "nickname": "Black_Moon"
+        },
+        "blade28": {
+          "nickname": "Blade28"
+        },
+        "boyarov2": {
+          "nickname": "boyarov2"
+        },
+        "bustados": {
+          "nickname": "Bustados"
+        },
+        "caique7713": {
+          "nickname": "Caique7713"
+        },
+        "emperor_zezin": {
+          "nickname": "EMPEROR_ZEZIN"
+        },
+        "farzam": {
+          "nickname": "Farzam"
+        },
+        "fassboi6": {
+          "nickname": "FassBoi6"
+        },
+        "freedonuts42o": {
+          "nickname": "FreeDonuts42o"
+        },
+        "jay619": {
+          "nickname": "Jay619"
+        },
+        "mah_boi": {
+          "nickname": "mah_boi"
+        },
+        "make54": {
+          "nickname": "Make54"
+        },
+        "mi_0929": {
+          "nickname": "Mi_0929"
+        },
+        "poolboydrip": {
+          "nickname": "PoolBoyDrip"
+        },
+        "pr-otra-cosa": {
+          "nickname": "PR-OTRA-COSA"
+        },
+        "shouko": {
+          "nickname": "Shouko"
+        },
+        "tr1grcn": {
+          "nickname": "TR1GRCN"
+        },
+        "veilside698": {
+          "nickname": "Veilside698"
+        },
+        "yujin_mad": {
+          "nickname": "Yujin_mad"
         }
       }
     },
