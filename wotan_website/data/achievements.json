@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T18:14:04.623311+00:00",
+  "updatedAt": "2027-01-01T18:35:36.623674+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -18249,6 +18249,57 @@
         },
         "tachi": {
           "nickname": "tachi"
+        },
+        "akwoix": {
+          "nickname": "akwoix"
+        },
+        "bori0": {
+          "nickname": "Bori0"
+        },
+        "bxymar": {
+          "nickname": "Bxymar"
+        },
+        "denkata220": {
+          "nickname": "Denkata220"
+        },
+        "fakoss": {
+          "nickname": "fakoss"
+        },
+        "kiko_dimovski": {
+          "nickname": "kiko_dimovski"
+        },
+        "leomord": {
+          "nickname": "Leomord"
+        },
+        "majka99": {
+          "nickname": "Majka99"
+        },
+        "nam8110": {
+          "nickname": "NAM8110"
+        },
+        "rbdpwk": {
+          "nickname": "Rbdpwk"
+        },
+        "s2ci7231": {
+          "nickname": "s2ci7231"
+        },
+        "saraivajin": {
+          "nickname": "SARAIVAJIN"
+        },
+        "schmack": {
+          "nickname": "Schmack"
+        },
+        "tulio1": {
+          "nickname": "Tulio1"
+        },
+        "wspider": {
+          "nickname": "wSpider"
+        },
+        "youngerziggy": {
+          "nickname": "YoungerZiggy"
+        },
+        "zamzimzom": {
+          "nickname": "zamzimzom"
         }
       }
     },
@@ -18433,7 +18484,7 @@
         },
         "yt_yuv0": {
           "nickname": "YT_YuV0",
-          "dynastyStreakLevel": 3
+          "dynastyStreakLevel": 4
         }
       }
     },
