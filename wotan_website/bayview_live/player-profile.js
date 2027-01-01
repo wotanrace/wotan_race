@@ -875,10 +875,10 @@
   // old localStorage cache or fallback definition must never revert
   // these two titles/subtitles to the pre-2027 wording.
   const CANONICAL_NEW_YEAR_2027 = {
-    new_era_racer: { title: 'NEW ERA RACER 2027', subtitle: 'NEW ERA 2027 // 01 JAN LOOP', image: '/assets/achievements/new_era_racer.v20270101achpng1.png' },
-    battle_world_conqueror: { title: 'INQUISITOR OF THE NEW DYNASTY 2027', subtitle: 'NEW DYNASTY 2027 // FIRST WIN OF THE DYNASTY', image: '/assets/achievements/battle_world_conqueror.v20270101achpng1.png' },
-    last_ride_2026: { image: '/assets/achievements/last_ride_2026.v20270101achpng1.png' },
-    final_winner_2026: { image: '/assets/achievements/final_winner_2026.v20270101achpng1.png' },
+    new_era_racer: { title: 'NEW ERA RACER 2027', subtitle: 'NEW ERA 2027 // 01 JAN LOOP', image: '/assets/achievements/new_era_racer.v20270101achpng1.svg' },
+    battle_world_conqueror: { title: 'INQUISITOR OF THE NEW DYNASTY 2027', subtitle: 'NEW DYNASTY 2027 // FIRST WIN OF THE DYNASTY', image: '/assets/achievements/battle_world_conqueror.v20270101achpng1.svg' },
+    last_ride_2026: { image: '/assets/achievements/last_ride_2026.v20270101achpng1.svg' },
+    final_winner_2026: { image: '/assets/achievements/final_winner_2026.v20270101achpng1.svg' },
   };
   function canonicalNewYearDef(def) {
     if (!def || !def.id) return def;
@@ -1881,10 +1881,10 @@
   }
   // [new-era-2027-pure:end]
   const BUILTIN_NEW_ERA_ACHIEVEMENTS = [
-    { id: 'new_era_racer', title: 'NEW ERA RACER 2027', subtitle: 'NEW ERA 2027 // 01 JAN LOOP', badgeLabel: 'NEW ERA 2027', metricLabel: 'EDITION', metricValue: 'UNIQUE 2027', footer: 'WOTAN RACE', order: 5, style: 'custom', color: '#050a0c', accent: '#fde047', frameColor: '#10b981', icon: 'star', image: '/assets/achievements/new_era_racer.v20270101achpng1.png', enabled: true, logicNote: 'Exclusive New Era 2027 badge for every driver who raced the Bayview loop on Jan 1 2027 in his own nationality time zone (UTC date if nationality unknown).', players: {} },
-    { id: 'battle_world_conqueror', title: 'INQUISITOR OF THE NEW DYNASTY 2027', subtitle: 'NEW DYNASTY 2027 // FIRST WIN OF THE DYNASTY', badgeLabel: 'FROM 01 JAN 2027', metricLabel: 'NEW DYNASTY WINS', metricValue: 'INQUISITOR', footer: 'WOTAN RACE', order: 6, style: 'custom', color: '#050a0c', accent: '#fde047', frameColor: '#d4af37', icon: 'trophy', image: '/assets/achievements/battle_world_conqueror.v20270101achpng1.png', enabled: true, logicNote: 'Awarded to every driver who wins at least one Bayview race in the New Dynasty, from Jan 1 2027 in his own nationality time zone (UTC date if nationality unknown).', players: {} },
-    { id: 'last_ride_2026', title: 'LAST RIDE OF 2026', subtitle: 'LAST DAY OF 2026 // 31 DEC LOOP', badgeLabel: '31 DEC 2026', metricLabel: 'EDITION', metricValue: 'UNIQUE 2026', footer: 'WOTAN RACE', order: 7, style: 'custom', color: '#05070f', accent: '#22d3ee', frameColor: '#22d3ee', icon: 'star', image: '/assets/achievements/last_ride_2026.v20270101achpng1.png', enabled: true, logicNote: 'Exclusive badge for every driver who raced the Bayview loop on Dec 31 2026 in his own nationality time zone (UTC date if nationality unknown).', players: {} },
-    { id: 'final_winner_2026', title: 'LAST POLE POSITION 2026', subtitle: 'LAST DAY OF 2026 // 31 DEC WINNER', badgeLabel: '31 DEC 2026', metricLabel: 'LAST WINS', metricValue: 'POLE POSITION', footer: 'WOTAN RACE', order: 7.5, style: 'custom', color: '#0a0601', accent: '#ffd34d', frameColor: '#ffd34d', icon: 'trophy', image: '/assets/achievements/final_winner_2026.v20270101achpng1.png', enabled: true, logicNote: 'Awarded to every driver who won at least one Bayview race on the last day of 2026, Dec 31 2026 in his own nationality time zone (UTC date if nationality unknown).', players: {} }
+    { id: 'new_era_racer', title: 'NEW ERA RACER 2027', subtitle: 'NEW ERA 2027 // 01 JAN LOOP', badgeLabel: 'NEW ERA 2027', metricLabel: 'EDITION', metricValue: 'UNIQUE 2027', footer: 'WOTAN RACE', order: 5, style: 'custom', color: '#050a0c', accent: '#fde047', frameColor: '#10b981', icon: 'star', image: '/assets/achievements/new_era_racer.v20270101achpng1.svg', enabled: true, logicNote: 'Exclusive New Era 2027 badge for every driver who raced the Bayview loop on Jan 1 2027 in his own nationality time zone (UTC date if nationality unknown).', players: {} },
+    { id: 'battle_world_conqueror', title: 'INQUISITOR OF THE NEW DYNASTY 2027', subtitle: 'NEW DYNASTY 2027 // FIRST WIN OF THE DYNASTY', badgeLabel: 'FROM 01 JAN 2027', metricLabel: 'NEW DYNASTY WINS', metricValue: 'INQUISITOR', footer: 'WOTAN RACE', order: 6, style: 'custom', color: '#050a0c', accent: '#fde047', frameColor: '#d4af37', icon: 'trophy', image: '/assets/achievements/battle_world_conqueror.v20270101achpng1.svg', enabled: true, logicNote: 'Awarded to every driver who wins at least one Bayview race in the New Dynasty, from Jan 1 2027 in his own nationality time zone (UTC date if nationality unknown).', players: {} },
+    { id: 'last_ride_2026', title: 'LAST RIDE OF 2026', subtitle: 'LAST DAY OF 2026 // 31 DEC LOOP', badgeLabel: '31 DEC 2026', metricLabel: 'EDITION', metricValue: 'UNIQUE 2026', footer: 'WOTAN RACE', order: 7, style: 'custom', color: '#05070f', accent: '#22d3ee', frameColor: '#22d3ee', icon: 'star', image: '/assets/achievements/last_ride_2026.v20270101achpng1.svg', enabled: true, logicNote: 'Exclusive badge for every driver who raced the Bayview loop on Dec 31 2026 in his own nationality time zone (UTC date if nationality unknown).', players: {} },
+    { id: 'final_winner_2026', title: 'LAST POLE POSITION 2026', subtitle: 'LAST DAY OF 2026 // 31 DEC WINNER', badgeLabel: '31 DEC 2026', metricLabel: 'LAST WINS', metricValue: 'POLE POSITION', footer: 'WOTAN RACE', order: 7.5, style: 'custom', color: '#0a0601', accent: '#ffd34d', frameColor: '#ffd34d', icon: 'trophy', image: '/assets/achievements/final_winner_2026.v20270101achpng1.svg', enabled: true, logicNote: 'Awarded to every driver who won at least one Bayview race on the last day of 2026, Dec 31 2026 in his own nationality time zone (UTC date if nationality unknown).', players: {} }
   ];
   const WIN_MILESTONE_MAP = Object.fromEntries(BUILTIN_WIN_MILESTONES.map(m => [m.id, m.minWins]));
   const WIN_MILESTONE_STAGE_MAP = Object.fromEntries(BUILTIN_WIN_MILESTONES.map((m, idx) => [m.id, idx + 1]));
@@ -2045,7 +2045,7 @@
      half of the 264x372 open card, so scale(2) in bv-ach3d matches it. */
   function ny26FaceMarkup(b, fallbackName) {
     const winner = String(b.id || '').toLowerCase() === 'final_winner_2026';
-    const emblem = `<img class="bv-ny26-png" src="/assets/achievements/${winner ? 'final_winner_2026' : 'last_ride_2026'}.v20270101achpng1.png" alt="${esc(b.title)}">`;
+    const emblem = `<img class="bv-ny26-png" src="/assets/achievements/${winner ? 'final_winner_2026' : 'last_ride_2026'}.v20270101achpng1.svg" alt="${esc(b.title)}">`;
     const deco = winner ? '<span class="bv-ny26-rays" aria-hidden="true"></span>'
       : '<span class="bv-ny26-road" aria-hidden="true"></span><span class="bv-ny26-checker" aria-hidden="true"></span>';
     const sub = winner ? 'THE LAST CHECKERED FLAG OF THE YEAR<br>31 . 12 . 2026'
