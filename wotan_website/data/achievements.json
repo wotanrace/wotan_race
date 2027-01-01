@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T05:57:36.532486+00:00",
+  "updatedAt": "2027-01-01T06:07:58.959858+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -15750,6 +15750,36 @@
         },
         "noobmaster17": {
           "nickname": "Noobmaster17"
+        },
+        "astroboy": {
+          "nickname": "Astroboy"
+        },
+        "enzoo5235": {
+          "nickname": "Enzoo5235"
+        },
+        "leonel1221": {
+          "nickname": "Leonel1221"
+        },
+        "mey_s": {
+          "nickname": "Mey_s"
+        },
+        "mke0": {
+          "nickname": "Mke0"
+        },
+        "port224": {
+          "nickname": "port224"
+        },
+        "scumpy": {
+          "nickname": "Scumpy"
+        },
+        "xakatonix711": {
+          "nickname": "XAKATONIX711"
+        },
+        "xbr": {
+          "nickname": "xbr"
+        },
+        "yakomura": {
+          "nickname": "Yakomura"
         }
       }
     },
