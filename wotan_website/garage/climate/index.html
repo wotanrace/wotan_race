@@ -255,7 +255,7 @@ if(soulSlug)selectSoul(soulSlug);else if(p.has('car'))select(p.get('car'));
    in the same place/order as before. */
 (function(){try{var p=new URLSearchParams(location.search);
 if(p.get('embed')==='1'&&p.get('clean')==='1'&&p.has('car'))return;}catch(e){}
-document.write('<link rel="stylesheet" href="../bayview_live/page.style.v20261209textconfig1.css?v=20261222codeauth3"><link rel="stylesheet" href="../bayview_live/page.auth_reg_complete.css?v=20261217pages1">');})();</script><link rel="stylesheet" href="garage.min.css?v=20261228gr35"><script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script><link rel="modulepreload" href="core.v20261231roguard2.min.js?v=20261231plateslocal1glassgrad1exhaustmetal4glasstab2glassalpha1cockpit1glassangle2glassangle3dr89cockpit1doompull2portalguard2customguard1roguard2loadingguard1loadgate1flicker3flicker4climateisolate1"><link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><style>/* loadgate1 */html{scrollbar-gutter:stable}#grLoadGate{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,#0d1a12 0%,#050608 68%);transition:opacity .45s ease;font-family:Orbitron,Exo\ 2,sans-serif}#grLoadGate.is-done{opacity:0}#grLoadGate .gr-lg-ring{width:54px;height:54px;border-radius:50%;border:3px solid rgba(57,255,20,.18);border-top-color:#39ff14;animation:grLgSpin .9s linear infinite}#grLoadGate .gr-lg-txt{color:#39ff14;font-size:13px;font-weight:700;letter-spacing:.35em;text-indent:.35em;text-shadow:0 0 12px rgba(57,255,20,.55)}#grLoadGate .gr-lg-bar{width:min(280px,60%);height:3px;background:rgba(57,255,20,.15);overflow:hidden}#grLoadGate .gr-lg-bar i{display:block;height:100%;width:40%;background:#39ff14;animation:grLgSlide 1.2s ease-in-out infinite alternate}@keyframes grLgSpin{to{transform:rotate(360deg)}}@keyframes grLgSlide{from{transform:translateX(-60%)}to{transform:translateX(210%)}}</style></head><body class="garage-page" data-page="garage" data-depth="1"><div id="garageNavMount"></div><main class="gr-shell"><header class="gr-topbar"><div class="gr-title-wrap"><div class="gr-owner-heading"><img id="grTitleSkull" class="gr-title-skull" src="../assets/licenses/doom_skull_sm.webp" alt="DOOM" width="28" height="28"><h1 id="grCarTitle">CturiX</h1><img id="grTitleFlag" class="gr-title-flag" src="" alt="" hidden></div><small id="grCarSubtitle">NISSAN SKYLINE GT-R (R34) · CTX008</small></div><div class="gr-topbar-actions"><div id="grSlotPicker" class="gr-slot-picker" hidden><button type="button" class="gr-slot-btn is-active" data-upload-slot="principal">PRINCIPAL</button><button type="button" class="gr-slot-btn" data-upload-slot="garage">GARAGE</button></div><button type="button" class="gr-btn is-primary" id="grImportBtn" hidden>LOGIN TO UPLOAD</button><button type="button" class="gr-btn" id="grPickFolderBtn" hidden>NFSU2 FOLDER</button><button type="button" class="gr-btn" id="grPickGlbTopBtn" hidden>.GLB</button><button type="button" class="gr-btn" id="grLoadDemoBtn" hidden>WOTAN</button><a class="gr-btn is-accent" href="../bayview_live/">BAYVIEW →</a></div><input type="file" id="grBuildFile" accept=".json,.nfsbuild" hidden><input type="file" id="grGlbFile" accept=".glb,.gltf" hidden><input type="file" id="grGlobalFile" accept=".bun,.lzc" hidden><input type="file" id="grGeomFile" accept=".bin,.lzc" hidden><input type="file" id="grTexFile" accept=".bin,.lzc" hidden><input type="file" id="grVinylBinFile" accept=".bin,.lzc" hidden><input type="file" id="grCustomVinylFile" accept="image/png,image/webp,image/jpeg,image/svg+xml" hidden><input type="file" id="grFolderInput" webkitdirectory multiple hidden></header><div id="grStatusLine" class="gr-status-line" role="status" hidden></div><div class="gr-grid"><div><section id="grStageCard" class="gr-stage-card" aria-label="3D Car Showroom"><div class="gr-hud-tl"><span id="grOwnerPill" class="gr-pill is-captured"><img class="gr-pill-skull" src="../assets/licenses/doom_skull_sm.webp" alt="" width="14" height="14">DOOM COLLECTION</span><span id="grPlatePill" class="gr-pill is-plate">CTX008</span><span id="grModePill" class="gr-pill" hidden></span><span id="grCarPill" class="gr-pill" hidden></span><span id="grModeMetaPill" class="gr-pill" hidden></span></div><div id="grViewport" class="gr-viewport"><div id="grLoadGate" role="status" aria-label="Loading car"><div class="gr-lg-ring"></div><div class="gr-lg-txt" id="grLoadGateTxt">LOADING</div><div class="gr-lg-bar"><i></i></div></div></div><script>/* loadgate1: never show mute black stage while core/three load */(function(){try{var gate=document.getElementById("grLoadGate");if(!gate)return;try{if(new URLSearchParams(location.search).get("embed")==="1"){gate.remove();return;}}catch(e){}try{var card0=document.getElementById("grStageCard");if(card0&&gate.parentNode!==card0){card0.appendChild(gate);gate.style.position="absolute";gate.style.zIndex="5";}}catch(e){}var t0=Date.now(),done=false;function finish(){if(done)return;done=true;gate.classList.add("is-done");setTimeout(function(){gate.remove();},500);}var iv=setInterval(function(){try{var vp=document.getElementById("grViewport");if(vp&&gate.parentNode&&gate.parentNode.id==="grStageCard"){gate.style.left=vp.offsetLeft+"px";gate.style.top=vp.offsetTop+"px";gate.style.width=vp.offsetWidth+"px";gate.style.height=vp.offsetHeight+"px";}var cv=vp?vp.querySelector("canvas"):null;var g=window.__wotanGlass&&window.__wotanGlass.stats?window.__wotanGlass.stats():null;if(cv&&g&&g.groups>0){if(!window.__grGateRaf){window.__grGateRaf=1;requestAnimationFrame(function(){requestAnimationFrame(function(){clearInterval(iv);finish();});});}return;}var age=Date.now()-t0;if(age>25000){if(cv){clearInterval(iv);finish();}else{var t=document.getElementById("grLoadGateTxt");if(t)t.textContent="STILL LOADING - CHECK CONNECTION";}}}catch(e){}},250);window.__wotanLoadGate={state:function(){return{done:done,age:Date.now()-t0};}};}catch(e){}})();</script><div class="gr-drop-overlay">DROP .NFSBUILD.JSON (MEMBERS ONLY · PRINCIPAL / GARAGE)</div><div class="gr-hud-bottom"><div class="gr-cam-row" aria-label="Camera Presets"><button type="button" class="gr-mini-btn" data-cam="hero">3/4</button><button type="button" class="gr-mini-btn" data-cam="front">FRONT</button><button type="button" class="gr-mini-btn" data-cam="side">SIDE</button><button type="button" class="gr-mini-btn" data-cam="rear">REAR</button><button type="button" class="gr-mini-btn" data-cam="top">TOP</button></div><div class="gr-fx-row" aria-label="Showroom Effects"><button type="button" class="gr-mini-btn is-on" data-fx="rotate">ROTATE</button><button type="button" class="gr-mini-btn is-on" data-fx="carefx">CAR.EFX</button><button type="button" class="gr-mini-btn is-on" data-fx="lights">LIGHTS</button><button type="button" class="gr-mini-btn is-on" data-fx="neon">NEON</button><button type="button" class="gr-mini-btn is-on" data-fx="bloom">BLOOM</button><button type="button" class="gr-mini-btn" data-fx="purge">PURGE</button><button type="button" class="gr-mini-btn" data-fx="hydraulics">HYDR</button><button type="button" class="gr-mini-btn is-on" data-fx="abduct" id="grAbductBtn" hidden>PORTAL</button><button type="button" class="gr-mini-btn is-on" id="grDoomPullBtn" aria-pressed="true" title="DOOM pull effect: ON">DOOM</button><button type="button" class="gr-mini-btn" data-fx="wireframe">WIRE</button></div></div></section></div><div class="gr-right-rail"><section id="grSoulsPanel" class="gr-souls-panel" aria-label="DOOM Collection"><div class="gr-panel-tabs" role="tablist" aria-label="Garage cars"><button type="button" class="gr-panel-tab is-active" data-gr-panel-tab="collection" role="tab" aria-selected="true">DOOM COLLECTION <span id="grSoulsCountBadge" class="gr-souls-badge">3</span></button><button type="button" class="gr-panel-tab" data-gr-panel-tab="defaults" role="tab" aria-selected="false">DEFAULTS <span class="gr-souls-badge">32</span></button></div><div id="grSoulsList" class="gr-souls-list"></div><div id="grDefaultsList" class="gr-defaults-list" hidden></div><div id="grMyCarsWrap" class="gr-my-cars" hidden></div><nav class="gr-souls-links" aria-label="DOOM Ascension Tiers"><a class="gr-soul-link is-doom" href="../doom/">DOOM</a><a class="gr-soul-link is-cemetery" href="../cemetery/">CEMETERY</a><a class="gr-soul-link is-infernal" href="../infernal/">INFERNAL</a><a class="gr-soul-link is-valhalla" href="../valhalla/">VALHALLA</a></nav></section><section aria-label="Glass and climate" style="background:rgba(7,11,16,.92);border:1px solid #1c2733;border-radius:12px;padding:6px 8px"><nav id="grDirectTabs" role="tablist" aria-label="Glass and climate" style="display:grid;grid-template-columns:1fr 1fr;min-height:29px"></nav><div id="grDirectTabBody" hidden style="padding:6px 4px 4px;max-height:46vh;overflow-y:auto;overscroll-behavior:contain"></div></section><details id="grStatsDrawer" class="gr-stats-drawer"><summary class="gr-stats-summary"><span>STATS</span><em id="grStatsQuick">27/27 · $58,600</em></summary><section class="gr-kpi-strip" aria-label="Blueprint Telemetry"><div class="gr-kpi"><small>RATING</small><strong id="grKpiPerf">27/27 (100%)</strong></div><div class="gr-kpi is-cyan"><small>PARTS</small><strong id="grKpiParts">36</strong></div><div class="gr-kpi is-gold"><small>VISUAL</small><strong id="grKpiVisual">16</strong></div><div class="gr-kpi is-red"><small>VALUE</small><strong id="grKpiSpend">$58,600</strong></div></section><aside class="gr-inspector" aria-label="Car Build Inspector"><nav class="gr-tabs" role="tablist"><button type="button" class="gr-tab-btn is-active" data-gr-tab="perf">ENGINE</button><button type="button" class="gr-tab-btn" data-gr-tab="vinyls">VINYLS</button><button type="button" class="gr-tab-btn" data-gr-tab="paints">PAINTS</button><button type="button" class="gr-tab-btn" data-gr-tab="visual">VISUAL</button><button type="button" class="gr-tab-btn" data-gr-tab="byoc">BYOC</button><button type="button" class="gr-tab-btn" data-gr-tab="json">JSON</button></nav><div id="grTabBody" class="gr-tab-body"></div></aside></details></div></div></main><script>/* F2 embed cut: site-nav.js (31645B) renders the hidden nav and runs the page
+document.write('<link rel="stylesheet" href="../bayview_live/page.style.v20261209textconfig1.css?v=20261222codeauth3"><link rel="stylesheet" href="../bayview_live/page.auth_reg_complete.css?v=20261217pages1">');})();</script><link rel="stylesheet" href="garage.min.css?v=20261228gr35"><script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script><link rel="modulepreload" href="core.v20261231roguard2.min.js?v=20261231plateslocal1glassgrad1exhaustmetal4glasstab2glassalpha1cockpit1glassangle2glassangle3dr89cockpit1doompull2portalguard2customguard1roguard2loadingguard1loadgate1flicker3flicker4climateisolate1waterps55"><link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><style>/* loadgate1 */html{scrollbar-gutter:stable}#grLoadGate{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,#0d1a12 0%,#050608 68%);transition:opacity .45s ease;font-family:Orbitron,Exo\ 2,sans-serif}#grLoadGate.is-done{opacity:0}#grLoadGate .gr-lg-ring{width:54px;height:54px;border-radius:50%;border:3px solid rgba(57,255,20,.18);border-top-color:#39ff14;animation:grLgSpin .9s linear infinite}#grLoadGate .gr-lg-txt{color:#39ff14;font-size:13px;font-weight:700;letter-spacing:.35em;text-indent:.35em;text-shadow:0 0 12px rgba(57,255,20,.55)}#grLoadGate .gr-lg-bar{width:min(280px,60%);height:3px;background:rgba(57,255,20,.15);overflow:hidden}#grLoadGate .gr-lg-bar i{display:block;height:100%;width:40%;background:#39ff14;animation:grLgSlide 1.2s ease-in-out infinite alternate}@keyframes grLgSpin{to{transform:rotate(360deg)}}@keyframes grLgSlide{from{transform:translateX(-60%)}to{transform:translateX(210%)}}</style></head><body class="garage-page" data-page="garage" data-depth="1"><div id="garageNavMount"></div><main class="gr-shell"><header class="gr-topbar"><div class="gr-title-wrap"><div class="gr-owner-heading"><img id="grTitleSkull" class="gr-title-skull" src="../assets/licenses/doom_skull_sm.webp" alt="DOOM" width="28" height="28"><h1 id="grCarTitle">CturiX</h1><img id="grTitleFlag" class="gr-title-flag" src="" alt="" hidden></div><small id="grCarSubtitle">NISSAN SKYLINE GT-R (R34) · CTX008</small></div><div class="gr-topbar-actions"><div id="grSlotPicker" class="gr-slot-picker" hidden><button type="button" class="gr-slot-btn is-active" data-upload-slot="principal">PRINCIPAL</button><button type="button" class="gr-slot-btn" data-upload-slot="garage">GARAGE</button></div><button type="button" class="gr-btn is-primary" id="grImportBtn" hidden>LOGIN TO UPLOAD</button><button type="button" class="gr-btn" id="grPickFolderBtn" hidden>NFSU2 FOLDER</button><button type="button" class="gr-btn" id="grPickGlbTopBtn" hidden>.GLB</button><button type="button" class="gr-btn" id="grLoadDemoBtn" hidden>WOTAN</button><a class="gr-btn is-accent" href="../bayview_live/">BAYVIEW →</a></div><input type="file" id="grBuildFile" accept=".json,.nfsbuild" hidden><input type="file" id="grGlbFile" accept=".glb,.gltf" hidden><input type="file" id="grGlobalFile" accept=".bun,.lzc" hidden><input type="file" id="grGeomFile" accept=".bin,.lzc" hidden><input type="file" id="grTexFile" accept=".bin,.lzc" hidden><input type="file" id="grVinylBinFile" accept=".bin,.lzc" hidden><input type="file" id="grCustomVinylFile" accept="image/png,image/webp,image/jpeg,image/svg+xml" hidden><input type="file" id="grFolderInput" webkitdirectory multiple hidden></header><div id="grStatusLine" class="gr-status-line" role="status" hidden></div><div class="gr-grid"><div><section id="grStageCard" class="gr-stage-card" aria-label="3D Car Showroom"><div class="gr-hud-tl"><span id="grOwnerPill" class="gr-pill is-captured"><img class="gr-pill-skull" src="../assets/licenses/doom_skull_sm.webp" alt="" width="14" height="14">DOOM COLLECTION</span><span id="grPlatePill" class="gr-pill is-plate">CTX008</span><span id="grModePill" class="gr-pill" hidden></span><span id="grCarPill" class="gr-pill" hidden></span><span id="grModeMetaPill" class="gr-pill" hidden></span></div><div id="grViewport" class="gr-viewport"><div id="grLoadGate" role="status" aria-label="Loading car"><div class="gr-lg-ring"></div><div class="gr-lg-txt" id="grLoadGateTxt">LOADING</div><div class="gr-lg-bar"><i></i></div></div></div><script>/* loadgate1: never show mute black stage while core/three load */(function(){try{var gate=document.getElementById("grLoadGate");if(!gate)return;try{if(new URLSearchParams(location.search).get("embed")==="1"){gate.remove();return;}}catch(e){}try{var card0=document.getElementById("grStageCard");if(card0&&gate.parentNode!==card0){card0.appendChild(gate);gate.style.position="absolute";gate.style.zIndex="5";}}catch(e){}var t0=Date.now(),done=false;function finish(){if(done)return;done=true;gate.classList.add("is-done");setTimeout(function(){gate.remove();},500);}var iv=setInterval(function(){try{var vp=document.getElementById("grViewport");if(vp&&gate.parentNode&&gate.parentNode.id==="grStageCard"){gate.style.left=vp.offsetLeft+"px";gate.style.top=vp.offsetTop+"px";gate.style.width=vp.offsetWidth+"px";gate.style.height=vp.offsetHeight+"px";}var cv=vp?vp.querySelector("canvas"):null;var g=window.__wotanGlass&&window.__wotanGlass.stats?window.__wotanGlass.stats():null;if(cv&&g&&g.groups>0){if(!window.__grGateRaf){window.__grGateRaf=1;requestAnimationFrame(function(){requestAnimationFrame(function(){clearInterval(iv);finish();});});}return;}var age=Date.now()-t0;if(age>25000){if(cv){clearInterval(iv);finish();}else{var t=document.getElementById("grLoadGateTxt");if(t)t.textContent="STILL LOADING - CHECK CONNECTION";}}}catch(e){}},250);window.__wotanLoadGate={state:function(){return{done:done,age:Date.now()-t0};}};}catch(e){}})();</script><div class="gr-drop-overlay">DROP .NFSBUILD.JSON (MEMBERS ONLY · PRINCIPAL / GARAGE)</div><div class="gr-hud-bottom"><div class="gr-cam-row" aria-label="Camera Presets"><button type="button" class="gr-mini-btn" data-cam="hero">3/4</button><button type="button" class="gr-mini-btn" data-cam="front">FRONT</button><button type="button" class="gr-mini-btn" data-cam="side">SIDE</button><button type="button" class="gr-mini-btn" data-cam="rear">REAR</button><button type="button" class="gr-mini-btn" data-cam="top">TOP</button></div><div class="gr-fx-row" aria-label="Showroom Effects"><button type="button" class="gr-mini-btn is-on" data-fx="rotate">ROTATE</button><button type="button" class="gr-mini-btn is-on" data-fx="carefx">CAR.EFX</button><button type="button" class="gr-mini-btn is-on" data-fx="lights">LIGHTS</button><button type="button" class="gr-mini-btn is-on" data-fx="neon">NEON</button><button type="button" class="gr-mini-btn is-on" data-fx="bloom">BLOOM</button><button type="button" class="gr-mini-btn" data-fx="purge">PURGE</button><button type="button" class="gr-mini-btn" data-fx="hydraulics">HYDR</button><button type="button" class="gr-mini-btn is-on" data-fx="abduct" id="grAbductBtn" hidden>PORTAL</button><button type="button" class="gr-mini-btn is-on" id="grDoomPullBtn" aria-pressed="true" title="DOOM pull effect: ON">DOOM</button><button type="button" class="gr-mini-btn" data-fx="wireframe">WIRE</button></div></div></section></div><div class="gr-right-rail"><section id="grSoulsPanel" class="gr-souls-panel" aria-label="DOOM Collection"><div class="gr-panel-tabs" role="tablist" aria-label="Garage cars"><button type="button" class="gr-panel-tab is-active" data-gr-panel-tab="collection" role="tab" aria-selected="true">DOOM COLLECTION <span id="grSoulsCountBadge" class="gr-souls-badge">3</span></button><button type="button" class="gr-panel-tab" data-gr-panel-tab="defaults" role="tab" aria-selected="false">DEFAULTS <span class="gr-souls-badge">32</span></button></div><div id="grSoulsList" class="gr-souls-list"></div><div id="grDefaultsList" class="gr-defaults-list" hidden></div><div id="grMyCarsWrap" class="gr-my-cars" hidden></div><nav class="gr-souls-links" aria-label="DOOM Ascension Tiers"><a class="gr-soul-link is-doom" href="../doom/">DOOM</a><a class="gr-soul-link is-cemetery" href="../cemetery/">CEMETERY</a><a class="gr-soul-link is-infernal" href="../infernal/">INFERNAL</a><a class="gr-soul-link is-valhalla" href="../valhalla/">VALHALLA</a></nav></section><section aria-label="Glass and climate" style="background:rgba(7,11,16,.92);border:1px solid #1c2733;border-radius:12px;padding:6px 8px"><nav id="grDirectTabs" role="tablist" aria-label="Glass and climate" style="display:grid;grid-template-columns:1fr 1fr;min-height:29px"></nav><div id="grDirectTabBody" hidden style="padding:6px 4px 4px;max-height:46vh;overflow-y:auto;overscroll-behavior:contain"></div></section><details id="grStatsDrawer" class="gr-stats-drawer"><summary class="gr-stats-summary"><span>STATS</span><em id="grStatsQuick">27/27 · $58,600</em></summary><section class="gr-kpi-strip" aria-label="Blueprint Telemetry"><div class="gr-kpi"><small>RATING</small><strong id="grKpiPerf">27/27 (100%)</strong></div><div class="gr-kpi is-cyan"><small>PARTS</small><strong id="grKpiParts">36</strong></div><div class="gr-kpi is-gold"><small>VISUAL</small><strong id="grKpiVisual">16</strong></div><div class="gr-kpi is-red"><small>VALUE</small><strong id="grKpiSpend">$58,600</strong></div></section><aside class="gr-inspector" aria-label="Car Build Inspector"><nav class="gr-tabs" role="tablist"><button type="button" class="gr-tab-btn is-active" data-gr-tab="perf">ENGINE</button><button type="button" class="gr-tab-btn" data-gr-tab="vinyls">VINYLS</button><button type="button" class="gr-tab-btn" data-gr-tab="paints">PAINTS</button><button type="button" class="gr-tab-btn" data-gr-tab="visual">VISUAL</button><button type="button" class="gr-tab-btn" data-gr-tab="byoc">BYOC</button><button type="button" class="gr-tab-btn" data-gr-tab="json">JSON</button></nav><div id="grTabBody" class="gr-tab-body"></div></aside></details></div></div></main><script>/* F2 embed cut: site-nav.js (31645B) renders the hidden nav and runs the page
    tracker (Apps Script join/heartbeat + api.country.is); the parent page
    already tracks the visit. Load it everywhere except embed/clean/car. */
 (function(){try{var p=new URLSearchParams(location.search);
@@ -4034,7 +4034,7 @@ window.__wotanPlate = {
 
 </script><script type="module">
 /* WOTAN RACE garage WEATHER tab - RAIN (owner order 2026-12-31 18:00)
-   weatherrain1 climatehard1. Standalone module inserted BEFORE core.min.js; it does
+   weatherrain1 climatehard1 waterps55. Standalone module inserted BEFORE core.min.js; it does
    not touch GLASS / PLATES / lamp / exhaust / cockpit code.
    - WEATHER tab in the right inspector (.gr-tabs / #grTabBody), same
      pattern as GLASS and PLATES. RAIN on/off + INTENSITY + FORCE.
@@ -4223,127 +4223,397 @@ function wxGradient(f, x, z, out) {
   return out;
 }
 
-/* ------------------------------ engine ------------------------------ */
+/* ------------------------------ engine ------------------------------
+   waterps55 (2026-12-31, owner: rain looked like a "ridiculous particle
+   emitter" - uniform thin white vertical lines). Visual rebuild, same
+   heightfield collision / runners physics / sliders / OFF=dispose:
+   - Falling rain = instanced soft streak quads (custom shader): motion-
+     blurred capsule, per-drop length/width/alpha/speed, depth layers
+     (near = wide+soft+faint, far = thin), near/far depth fade, tint
+     picked up from the green portal above and warm stage light below,
+     never flat white. No 1px LineSegments anywhere.
+   - Splash = shader micro-droplets in a crown ring, size/alpha per
+     particle; ground hits also spawn expanding ripple rings in the
+     puddle shader.
+   - Puddle/wet floor disc: procedural puddle mask, fresnel sheen,
+     green portal reflection streak, live ripple rings (uniform pool).
+   - Runners/beads = lens shader points (dark refracted centre, bright
+     rim + specular dot, green lower rim), size grows with mass; moving
+     runners leave fading wet trails on the surface.
+   - Wet paint: car body materials (cloned, restored on OFF/car swap;
+     glass/lamps/tyres/transparent untouched) darken, roughness drops,
+     clearcoat rises as wetness ramps in. Low mist layer near floor.
+   Preallocated pools, zero per-frame allocation, adaptive budget,
+   mobile pools halved, OFF removes + disposes everything. */
 const WX_MOBILE = Math.min(window.innerWidth || 1280, window.innerHeight || 800) < 700;
-const WX_DROP_MAX = WX_MOBILE ? 1300 : 2400;
-const WX_RUN_MAX = WX_MOBILE ? 350 : 650;
-const WX_SPLASH_MAX = WX_MOBILE ? 500 : 950;
+const WX_DROP_MAX = WX_MOBILE ? 850 : 1750;
+const WX_RUN_MAX = WX_MOBILE ? 380 : 720;
+const WX_TRAIL_MAX = WX_MOBILE ? 450 : 950;
+const WX_SPLASH_MAX = WX_MOBILE ? 500 : 1000;
+const WX_MIST_MAX = WX_MOBILE ? 24 : 40;
+const WX_RIPPLE_MAX = WX_MOBILE ? 10 : 14;
 let wxFx = null;
 const wxStats = { hits: 0, groundHits: 0, runnersSpawned: 0, drips: 0,
-  activeDrops: 0, runnersAlive: 0, splashesAlive: 0, fieldCells: 0,
+  activeDrops: 0, runnersAlive: 0, splashesAlive: 0, trailsAlive: 0,
+  ripples: 0, wet: 0, cpuMs: 0, fieldCells: 0,
   fieldSamples: 0, rootName: '', budget: 1, frameMs: 0, objects: 0 };
 
-function wxSpriteTexture(hard) {
-  const c = document.createElement('canvas'); c.width = c.height = 64;
-  const g = c.getContext('2d');
-  const grad = g.createRadialGradient(32, 32, 1, 32, 32, 30);
-  grad.addColorStop(0, 'rgba(235,246,255,1)');
-  grad.addColorStop(hard ? 0.45 : 0.25, 'rgba(190,220,255,.85)');
-  grad.addColorStop(1, 'rgba(160,200,255,0)');
-  g.fillStyle = grad; g.fillRect(0, 0, 64, 64);
-  const tex = new THREE.CanvasTexture(c);
-  return tex;
+const WX_POINT_VERT = `
+attribute float aSize; attribute float aAlpha; attribute float aSeed;
+uniform float uScale; uniform float uMaxPx;
+varying float vAlpha; varying float vSeed; varying float vDist;
+void main() {
+  vec4 mv = modelViewMatrix * vec4(position, 1.0);
+  vDist = -mv.z;
+  gl_PointSize = clamp(aSize * uScale / max(0.35, vDist), 1.0, uMaxPx);
+  vAlpha = aAlpha * smoothstep(0.35, 1.15, vDist);
+  vSeed = aSeed;
+  gl_Position = projectionMatrix * mv;
+}`;
+function wxPointMaterial(mode, blending, maxPx) {
+  const frag = mode === 'bead' ? `
+    varying float vAlpha; varying float vSeed; varying float vDist;
+    void main() {
+      vec2 p = gl_PointCoord * 2.0 - 1.0;
+      float d = length(p);
+      if (d > 1.0) discard;
+      float rim = smoothstep(0.55, 0.98, d);
+      float spec = exp(-pow(length(p - vec2(-0.34, -0.38)) * 3.4, 2.0));
+      float spec2 = exp(-pow(length(p - vec2(0.30, 0.42)) * 4.5, 2.0)) * 0.5;
+      vec3 centre = vec3(0.10, 0.16, 0.22);
+      vec3 edge = mix(vec3(0.45, 0.62, 0.78), vec3(0.28, 0.85, 0.40),
+                      smoothstep(0.1, 1.0, p.y) * 0.45);
+      vec3 col = mix(centre, edge, rim * 0.70);
+      col += (spec + spec2) * vec3(0.95, 1.0, 0.97);
+      float a = vAlpha * (0.34 + 0.50 * rim) * smoothstep(1.0, 0.72, d);
+      a = max(a, vAlpha * spec);
+      gl_FragColor = vec4(col, a);
+    }` : mode === 'mist' ? `
+    varying float vAlpha; varying float vSeed; varying float vDist;
+    void main() {
+      vec2 p = gl_PointCoord * 2.0 - 1.0;
+      float d2 = dot(p, p);
+      if (d2 > 1.0) discard;
+      float a = vAlpha * exp(-d2 * 3.2);
+      vec3 col = mix(vec3(0.55, 0.66, 0.70), vec3(0.42, 0.78, 0.52), vSeed * 0.5);
+      gl_FragColor = vec4(col, a);
+    }` : `
+    varying float vAlpha; varying float vSeed; varying float vDist;
+    void main() {
+      vec2 p = gl_PointCoord * 2.0 - 1.0;
+      float d = length(p);
+      if (d > 1.0) discard;
+      float body = exp(-d * d * 3.0);
+      float spec = exp(-pow(length(p - vec2(-0.30, -0.34)) * 3.0, 2.0));
+      vec3 col = mix(vec3(0.50, 0.66, 0.84), vec3(0.45, 0.98, 0.55), vSeed * 0.45);
+      col += spec * vec3(0.8, 0.9, 0.85);
+      gl_FragColor = vec4(col * (body + spec), vAlpha * body);
+    }`;
+  return new THREE.ShaderMaterial({
+    vertexShader: WX_POINT_VERT, fragmentShader: frag,
+    uniforms: { uScale: { value: 720 }, uMaxPx: { value: maxPx } },
+    transparent: true, depthWrite: false, depthTest: true, blending });
+}
+function wxPoints(max, mat, order) {
+  const pos = new Float32Array(max * 3);
+  const size = new Float32Array(max), alpha = new Float32Array(max),
+        seed = new Float32Array(max);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage));
+  geo.setAttribute('aSize', new THREE.BufferAttribute(size, 1).setUsage(THREE.DynamicDrawUsage));
+  geo.setAttribute('aAlpha', new THREE.BufferAttribute(alpha, 1).setUsage(THREE.DynamicDrawUsage));
+  geo.setAttribute('aSeed', new THREE.BufferAttribute(seed, 1).setUsage(THREE.DynamicDrawUsage));
+  geo.setDrawRange(0, 0);
+  const pts = new THREE.Points(geo, mat);
+  pts.frustumCulled = false; pts.renderOrder = order;
+  pts.userData.wotanWeatherFx = true;
+  return { pts, pos, size, alpha, seed, geo };
+}
+function wxFlushPoints(layer, n) {
+  layer.geo.setDrawRange(0, n);
+  layer.geo.attributes.position.needsUpdate = true;
+  layer.geo.attributes.aSize.needsUpdate = true;
+  layer.geo.attributes.aAlpha.needsUpdate = true;
+  layer.geo.attributes.aSeed.needsUpdate = true;
 }
 
 function wxCreateFx(scene) {
   const group = new THREE.Group();
   group.name = 'wotanWeatherRain';
   group.userData.wotanWeatherFx = true;
+  const disposables = [];
 
-  /* falling streaks: line segments, head + tail along velocity */
-  const dropPos = new Float32Array(WX_DROP_MAX * 2 * 3);
-  const dropGeo = new THREE.BufferGeometry();
-  dropGeo.setAttribute('position', new THREE.BufferAttribute(dropPos, 3));
-  dropGeo.setDrawRange(0, 0);
-  const dropMat = new THREE.LineBasicMaterial({ color: 0xa9cfff, transparent: true,
-    opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending });
-  const drops = new THREE.LineSegments(dropGeo, dropMat);
+  /* falling streaks: instanced billboard quads stretched along velocity */
+  const base = new THREE.PlaneGeometry(1, 1);
+  const dropGeo = new THREE.InstancedBufferGeometry();
+  dropGeo.index = base.index;
+  dropGeo.setAttribute('position', base.attributes.position);
+  dropGeo.setAttribute('uv', base.attributes.uv);
+  const dropPos = new Float32Array(WX_DROP_MAX * 3);
+  const dropData = new Float32Array(WX_DROP_MAX * 4); /* len,width,alpha,seed */
+  dropGeo.setAttribute('iPos', new THREE.InstancedBufferAttribute(dropPos, 3).setUsage(THREE.DynamicDrawUsage));
+  dropGeo.setAttribute('iData', new THREE.InstancedBufferAttribute(dropData, 4).setUsage(THREE.DynamicDrawUsage));
+  dropGeo.instanceCount = 0;
+  const dropMat = new THREE.ShaderMaterial({
+    uniforms: { uVelDir: { value: new THREE.Vector3(0, -1, 0) },
+                uOpacity: { value: 1 }, uTime: { value: 0 } },
+    vertexShader: `
+      attribute vec3 iPos; attribute vec4 iData;
+      uniform vec3 uVelDir;
+      varying vec2 vUv; varying float vAlpha; varying float vSeed;
+      varying vec3 vWorld; varying float vWidth;
+      void main() {
+        vUv = uv; vSeed = iData.w; vWidth = iData.y;
+        vec3 toCam = cameraPosition - iPos;
+        float dist = length(toCam);
+        vec3 right = normalize(cross(toCam / max(dist, 0.001), uVelDir) + vec3(0.0001));
+        vec3 world = iPos + right * (position.x * iData.y)
+                   + uVelDir * (position.y * iData.x);
+        vWorld = world;
+        vAlpha = iData.z * smoothstep(0.40, 1.7, dist)
+               * (1.0 - smoothstep(10.5, 16.5, dist));
+        gl_Position = projectionMatrix * viewMatrix * vec4(world, 1.0);
+      }`,
+    fragmentShader: `
+      uniform float uOpacity; uniform float uTime;
+      varying vec2 vUv; varying float vAlpha; varying float vSeed;
+      varying vec3 vWorld; varying float vWidth;
+      void main() {
+        float x = abs(vUv.x - 0.5) * 2.0;
+        float soft = mix(3.4, 0.85, smoothstep(0.006, 0.045, vWidth));
+        float core = exp(-x * x * soft) * smoothstep(1.0, 0.05, x);
+        /* head (bottom, vUv.y->0) bright, tail dissolves: motion blur */
+        float taper = smoothstep(0.0, 0.30, vUv.y)
+                    * (1.0 - smoothstep(0.35, 1.0, vUv.y) * 0.92);
+        float g = fract(vSeed * 7.31);
+        float glint = 0.30 + 1.45 * g * g * g;
+        vec3 col = vec3(0.42, 0.55, 0.72);
+        float portal = smoothstep(1.1, 4.6, vWorld.y);
+        col = mix(col, vec3(0.30, 0.85, 0.42), portal * (0.16 + 0.24 * fract(vSeed * 3.7)));
+        float warm = (1.0 - smoothstep(0.0, 1.5, vWorld.y)) * 0.30;
+        col = mix(col, vec3(1.0, 0.84, 0.58), warm);
+        float a = vAlpha * core * taper * glint * uOpacity;
+        gl_FragColor = vec4(col * a, a);
+      }`,
+    transparent: true, depthWrite: false, depthTest: true,
+    blending: THREE.AdditiveBlending, side: THREE.DoubleSide });
+  const drops = new THREE.Mesh(dropGeo, dropMat);
   drops.frustumCulled = false; drops.renderOrder = 40;
   drops.userData.wotanWeatherFx = true;
   group.add(drops);
+  disposables.push(base, dropGeo, dropMat);
 
-  /* splash points (world) */
-  const splashPos = new Float32Array(WX_SPLASH_MAX * 3);
-  const splashGeo = new THREE.BufferGeometry();
-  splashGeo.setAttribute('position', new THREE.BufferAttribute(splashPos, 3));
-  splashGeo.setDrawRange(0, 0);
-  const splashTex = wxSpriteTexture(false);
-  const splashMat = new THREE.PointsMaterial({ size: 0.045, map: splashTex,
-    transparent: true, opacity: 0.85, depthWrite: false,
-    blending: THREE.AdditiveBlending, sizeAttenuation: true, color: 0xcfe6ff });
-  const splash = new THREE.Points(splashGeo, splashMat);
-  splash.frustumCulled = false; splash.renderOrder = 41;
-  splash.userData.wotanWeatherFx = true;
-  group.add(splash);
+  /* wet floor / puddles with live ripple rings */
+  const rippleData = [];
+  for (let i = 0; i < WX_RIPPLE_MAX; i++) rippleData.push(new THREE.Vector4(0, 0, -99, 0));
+  const puddleMat = new THREE.ShaderMaterial({
+    uniforms: { uTime: { value: 0 }, uWet: { value: 0 },
+      uCenter: { value: new THREE.Vector2(0, 0) }, uRadius: { value: 5 },
+      uRipples: { value: rippleData } },
+    vertexShader: `
+      varying vec3 vWorld;
+      void main() {
+        vec4 w = modelMatrix * vec4(position, 1.0);
+        vWorld = w.xyz;
+        gl_Position = projectionMatrix * viewMatrix * w;
+      }`,
+    fragmentShader: `
+      uniform float uTime; uniform float uWet; uniform vec2 uCenter;
+      uniform float uRadius; uniform vec4 uRipples[${WX_RIPPLE_MAX}];
+      varying vec3 vWorld;
+      float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+      float noise(vec2 p) {
+        vec2 i = floor(p), f = fract(p);
+        f = f * f * (3.0 - 2.0 * f);
+        return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x),
+                   mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y);
+      }
+      void main() {
+        vec2 rel = (vWorld.xz - uCenter) / uRadius;
+        float r = length(rel);
+        float mask = smoothstep(1.0, 0.45, r);
+        float n = noise(vWorld.xz * 1.5);
+        float puddle = smoothstep(0.40, 0.66, n * 0.72 + (1.0 - r) * 0.42);
+        vec3 viewDir = normalize(cameraPosition - vWorld);
+        float fres = pow(1.0 - clamp(viewDir.y, 0.0, 1.0), 2.0);
+        vec3 col = mix(vec3(0.05, 0.075, 0.10), vec3(0.22, 0.32, 0.42),
+                       0.20 + 0.80 * fres);
+        float streak = exp(-abs(vWorld.x - uCenter.x) * 1.15);
+        col += vec3(0.015, 0.10, 0.035) * streak * (0.30 + 0.70 * fres);
+        float ripple = 0.0;
+        for (int i = 0; i < ${WX_RIPPLE_MAX}; i++) {
+          vec4 rp = uRipples[i];
+          float age = uTime - rp.z;
+          if (age < 0.0 || age > 1.5) continue;
+          float d = length(vWorld.xz - rp.xy);
+          float wave = exp(-pow((d - age * 0.46) * 30.0, 2.0));
+          float wave2 = exp(-pow((d - age * 0.46 + 0.045) * 38.0, 2.0)) * 0.6;
+          ripple += (wave + wave2) * (1.0 - age / 1.5) * rp.w;
+        }
+        col += vec3(0.62, 0.78, 0.88) * ripple * 1.15;
+        float a = mask * uWet * (0.18 + 0.46 * puddle) * (0.35 + 0.65 * fres);
+        a += mask * uWet * ripple * 0.75;
+        gl_FragColor = vec4(col, clamp(a, 0.0, 0.92));
+      }`,
+    transparent: true, depthWrite: false, depthTest: true,
+    polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  const puddleGeo = new THREE.CircleGeometry(1, 56);
+  const puddle = new THREE.Mesh(puddleGeo, puddleMat);
+  puddle.rotation.x = -Math.PI / 2;
+  puddle.frustumCulled = false; puddle.renderOrder = 4;
+  puddle.userData.wotanWeatherFx = true;
+  group.add(puddle);
+  disposables.push(puddleGeo, puddleMat);
 
-  /* runner droplets (car-local; parented to car root when known) */
-  const runPos = new Float32Array(WX_RUN_MAX * 3);
-  const runGeo = new THREE.BufferGeometry();
-  runGeo.setAttribute('position', new THREE.BufferAttribute(runPos, 3));
-  runGeo.setDrawRange(0, 0);
-  const runTex = wxSpriteTexture(true);
-  const runMat = new THREE.PointsMaterial({ size: 0.055, map: runTex,
-    transparent: true, opacity: 0.95, depthWrite: false,
-    blending: THREE.AdditiveBlending,
-    sizeAttenuation: true, color: 0xd8ecff });
-  const runners = new THREE.Points(runGeo, runMat);
-  runners.frustumCulled = false; runners.renderOrder = 42;
-  runners.userData.wotanWeatherFx = true;
+  const splashMat = wxPointMaterial('splash', THREE.AdditiveBlending, 42);
+  const splash = wxPoints(WX_SPLASH_MAX, splashMat, 41);
+  group.add(splash.pts);
+  const mistMat = wxPointMaterial('mist', THREE.NormalBlending, 150);
+  const mist = wxPoints(WX_MIST_MAX, mistMat, 39);
+  group.add(mist.pts);
+  const runMat = wxPointMaterial('bead', THREE.NormalBlending, 64);
+  const runners = wxPoints(WX_RUN_MAX, runMat, 43);
+  const trailMat = wxPointMaterial('bead', THREE.NormalBlending, 48);
+  const trails = wxPoints(WX_TRAIL_MAX, trailMat, 42);
+  disposables.push(splash.geo, splashMat, mist.geo, mistMat,
+                   runners.geo, runMat, trails.geo, trailMat);
 
   scene.add(group);
   return {
-    scene, group, drops, dropPos, splash, splashPos, runners, runPos,
-    drop: Array.from({ length: WX_DROP_MAX }, () => ({ x: 0, y: -99, z: 0, vy: 0, live: false })),
-    spl: Array.from({ length: WX_SPLASH_MAX }, () => ({ x: 0, y: -99, z: 0, vx: 0, vy: 0, vz: 0, life: 0 })),
-    run: Array.from({ length: WX_RUN_MAX }, () => ({ x: 0, y: -99, z: 0, vx: 0, vz: 0, mass: 0, seed: Math.random() * 9, live: false })),
-    splCursor: 0, runCursor: 0, raf: 0, lastT: 0, checkT: 0,
-    budget: 1, frameEma: 16, prevYaw: null, yawRate: 0,
-    disposables: [dropGeo, dropMat, splashGeo, splashMat, splashTex, runGeo, runMat, runTex],
+    scene, group, drops, dropPos, dropData, dropMat, puddle, puddleMat,
+    rippleData, rippleCursor: 0, splash, mist, runners, trails,
+    drop: Array.from({ length: WX_DROP_MAX }, () => ({ x: 0, y: -99, z: 0, vy: 0, speed: 1, len: 0.3, width: 0.005, alpha: 0.25, seed: Math.random(), live: false })),
+    spl: Array.from({ length: WX_SPLASH_MAX }, () => ({ x: 0, y: -99, z: 0, vx: 0, vy: 0, vz: 0, life: 0, maxLife: 1, size: 0.02, seed: Math.random() })),
+    run: Array.from({ length: WX_RUN_MAX }, () => ({ x: 0, y: -99, z: 0, vx: 0, vz: 0, mass: 0, seed: Math.random() * 9, trailT: 0, live: false })),
+    trail: Array.from({ length: WX_TRAIL_MAX }, () => ({ x: 0, y: -99, z: 0, life: 0, maxLife: 1, size: 0.02, seed: Math.random() })),
+    mistP: Array.from({ length: WX_MIST_MAX }, () => ({ x: 0, y: 0.3, z: 0, vx: 0, vz: 0, size: 1, alpha: 0.04, seed: Math.random(), live: false })),
+    splCursor: 0, runCursor: 0, trailCursor: 0, raf: 0, lastT: 0, checkT: 0,
+    budget: 1, frameEma: 16, prevYaw: null, yawRate: 0, time: 0,
+    wet: 0, wetApplied: -1, wetRoot: null, wetMats: [],
+    disposables,
   };
+}
+
+/* wet paint: clone body materials once, lerp to wet, restore exactly.
+   Glass / lamps / tyres / transparent / shader materials untouched. */
+function wxWetRestore(fx) {
+  for (const w of fx.wetMats) {
+    try { w.mesh.material = w.orig; w.clone.dispose(); } catch (e) {}
+  }
+  fx.wetMats = []; fx.wetRoot = null; fx.wetApplied = -1;
+}
+function wxWetApply(fx, root) {
+  if (fx.wetRoot === root) return;
+  wxWetRestore(fx);
+  fx.wetRoot = root;
+  if (!root) return;
+  root.traverse((o) => {
+    if (!o.isMesh || !o.material || Array.isArray(o.material)) return;
+    const m = o.material;
+    if (!m.isMeshStandardMaterial || m.transparent) return;
+    const name = (String(o.name || '') + ' ' + String(m.name || '')).toLowerCase();
+    if (/glass|window|windshield|lamp|light|tyre|tire|rubber|plate|screen/.test(name)) return;
+    if (o.userData && o.userData.wotanWeatherFx) return;
+    const clone = m.clone();
+    fx.wetMats.push({ mesh: o, orig: m, clone,
+      rough: (typeof m.roughness === 'number') ? m.roughness : 0.5,
+      clear: (typeof m.clearcoat === 'number') ? m.clearcoat : null,
+      clearRough: (typeof m.clearcoatRoughness === 'number') ? m.clearcoatRoughness : null,
+      env: (typeof m.envMapIntensity === 'number') ? m.envMapIntensity : null,
+      r: m.color ? m.color.r : 1, g: m.color ? m.color.g : 1, b: m.color ? m.color.b : 1 });
+    o.material = clone;
+  });
+}
+function wxWetUpdate(fx) {
+  if (Math.abs(fx.wet - fx.wetApplied) < 0.004) return;
+  fx.wetApplied = fx.wet;
+  const w = fx.wet;
+  for (const e of fx.wetMats) {
+    const c = e.clone;
+    c.roughness = e.rough * (1 - 0.72 * w) + 0.03 * w;
+    if (e.clear !== null) c.clearcoat = e.clear + (1 - e.clear) * w;
+    if (e.clearRough !== null) c.clearcoatRoughness = e.clearRough * (1 - 0.8 * w);
+    if (e.env !== null) c.envMapIntensity = e.env * (1 + 1.25 * w);
+    if (c.color) c.color.setRGB(e.r * (1 - 0.46 * w), e.g * (1 - 0.46 * w), e.b * (1 - 0.36 * w));
+  }
 }
 
 function wxDisposeFx() {
   if (!wxFx) return;
   cancelAnimationFrame(wxFx.raf);
-  if (wxFx.runners.parent) wxFx.runners.parent.remove(wxFx.runners);
+  wxWetRestore(wxFx);
+  for (const layer of [wxFx.runners, wxFx.trails])
+    if (layer.pts.parent) layer.pts.parent.remove(layer.pts);
   if (wxFx.group.parent) wxFx.group.parent.remove(wxFx.group);
   for (const d of wxFx.disposables) { try { d.dispose(); } catch (e) {} }
   wxFx = null; wxField = null;
   wxStats.objects = 0; wxStats.activeDrops = 0;
   wxStats.runnersAlive = 0; wxStats.splashesAlive = 0;
+  wxStats.trailsAlive = 0; wxStats.wet = 0;
 }
 
 const _v = new THREE.Vector3(), _grad = { x: 0, z: 0 };
 const _invRoot = new THREE.Matrix4(), _rootMat = new THREE.Matrix4();
 
 function wxSpawnDrop(fx, f, center, topY, radius, anywhere) {
-  for (let i = 0; i < WX_DROP_MAX; i++) {
-    const d = fx.drop[i];
+  for (let k = 0; k < WX_DROP_MAX; k++) {
+    fx.dropCursor = ((fx.dropCursor || 0) + 1) % WX_DROP_MAX;
+    const d = fx.drop[fx.dropCursor];
     if (d.live) continue;
     const a = Math.random() * Math.PI * 2;
-    const r = radius * Math.sqrt(Math.random());
+    const r = radius * Math.pow(Math.random(), 0.72);
     d.x = center.x + Math.cos(a) * r;
     d.z = center.z + Math.sin(a) * r;
-    d.y = anywhere ? (f ? f.groundY : 0) + Math.random() * (topY - (f ? f.groundY : 0))
-                   : topY + Math.random() * 1.5;
+    const groundY = f ? f.groundY : 0;
+    d.y = anywhere ? groundY + Math.random() * (topY - groundY)
+                   : topY + Math.random() * 2.2;
+    /* depth layers: a few near soft streaks, most mid, many far thin */
+    const layer = Math.random();
+    const dim = 0.30 + 0.70 * Math.pow(Math.random(), 1.3);
+    if (layer < 0.07) { /* foreground: big, blurred, faint volume */
+      d.width = 0.030 + Math.random() * 0.034;
+      d.len = 0.34 + Math.random() * 0.38;
+      d.alpha = (0.055 + Math.random() * 0.075) * (0.4 + 0.6 * dim);
+      d.speed = 1.10 + Math.random() * 0.40;
+    } else if (layer < 0.55) { /* mid: on the car */
+      d.width = 0.008 + Math.random() * 0.009;
+      d.len = 0.13 + Math.random() * 0.21;
+      d.alpha = (0.55 + Math.random() * 0.40) * dim;
+      d.speed = 0.82 + Math.random() * 0.42;
+    } else { /* far: thin, dim */
+      d.width = 0.0035 + Math.random() * 0.0035;
+      d.len = 0.06 + Math.random() * 0.10;
+      d.alpha = (0.22 + Math.random() * 0.20) * dim;
+      d.speed = 0.62 + Math.random() * 0.34;
+    }
+    d.seed = Math.random();
     d.vy = 0; d.live = true;
     return true;
   }
   return false;
 }
 
-function wxSplash(fx, x, y, z, power) {
-  const n = 2 + Math.round(power * 3);
+function wxSplash(fx, x, y, z, power, ground) {
+  const n = 2 + Math.round(power * 4) + (ground ? 1 : 0);
   for (let k = 0; k < n; k++) {
     const s = fx.spl[fx.splCursor];
     fx.splCursor = (fx.splCursor + 1) % WX_SPLASH_MAX;
-    const a = Math.random() * Math.PI * 2;
-    const sp = (0.25 + Math.random() * 0.75) * (0.5 + power);
-    s.x = x; s.y = y + 0.01; s.z = z;
-    s.vx = Math.cos(a) * sp * 0.55;
-    s.vz = Math.sin(a) * sp * 0.55;
-    s.vy = (0.7 + Math.random() * 1.1) * (0.45 + power * 0.8);
-    s.life = 0.22 + Math.random() * 0.22;
+    const a = (k / n) * Math.PI * 2 + Math.random() * 0.9;
+    const crown = 0.35 + Math.random() * 0.85;
+    const sp = crown * (0.35 + power * 0.85);
+    s.x = x; s.y = y + 0.008; s.z = z;
+    s.vx = Math.cos(a) * sp * 0.62;
+    s.vz = Math.sin(a) * sp * 0.62;
+    s.vy = (0.55 + Math.random() * 1.25) * (0.40 + power * 0.85);
+    s.maxLife = s.life = 0.18 + Math.random() * 0.26;
+    s.size = 0.006 + Math.random() * 0.008 + power * 0.003;
+    s.seed = Math.random();
+  }
+  if (ground && Math.random() < 0.75) {
+    const rp = fx.rippleData[fx.rippleCursor];
+    fx.rippleCursor = (fx.rippleCursor + 1) % WX_RIPPLE_MAX;
+    rp.set(x, z, fx.time, 0.45 + power * 0.75);
+    wxStats.ripples++;
   }
 }
 
@@ -4353,10 +4623,22 @@ function wxSpawnRunner(fx, lx, ly, lz) {
     const r = fx.run[fx.runCursor];
     if (r.live) continue;
     r.x = lx; r.y = ly + 0.012; r.z = lz;
-    r.vx = 0; r.vz = 0; r.mass = 0.25 + Math.random() * 0.5; r.live = true;
+    r.vx = 0; r.vz = 0;
+    r.mass = 0.30 + Math.random() * 0.65;
+    r.seed = Math.random() * 9;
+    r.trailT = Math.random() * 0.1;
+    r.live = true;
     wxStats.runnersSpawned++;
     return;
   }
+}
+function wxLeaveTrail(fx, r) {
+  const t = fx.trail[fx.trailCursor];
+  fx.trailCursor = (fx.trailCursor + 1) % WX_TRAIL_MAX;
+  t.x = r.x; t.y = r.y - 0.004; t.z = r.z;
+  t.maxLife = t.life = 1.8 + Math.random() * 2.2;
+  t.size = 0.024 + r.mass * 0.016;
+  t.seed = Math.random();
 }
 
 function wxTick(t) {
@@ -4370,42 +4652,64 @@ function wxTick(t) {
   const frameMs = dt * 1000;
   fx.frameEma = fx.frameEma * 0.92 + Math.min(frameMs, 100) * 0.08;
   wxStats.frameMs = Math.round(fx.frameEma * 10) / 10;
-  /* adaptive budget: shed drops before ever janking the garage */
-  if (fx.frameEma > 21 && fx.budget > 0.45) fx.budget = Math.max(0.45, fx.budget - 0.05);
-  else if (fx.frameEma < 15 && fx.budget < 1) fx.budget = Math.min(1, fx.budget + 0.01);
+  /* budget sheds on the rain's own CPU cost (measured at tick end),
+     not on total frame time: scene/GPU cost is not the rain's to pay */
+  const cpuEma = fx.cpuEma || 0;
+  if (cpuEma > 8 && fx.budget > 0.55) fx.budget = Math.max(0.55, fx.budget - 0.008);
+  else if (cpuEma < 5 && fx.budget < 1) fx.budget = Math.min(1, fx.budget + 0.02);
+  const tickT0 = performance.now();
   wxStats.budget = Math.round(fx.budget * 100) / 100;
+  const rawDt = Math.min(dt, 0.5); /* timers/wetness run in real time even at low fps; physics dt stays capped */
   dt = Math.min(dt, 1 / 30);
+  fx.time += dt;
 
-  /* (re)fit heightfield when car changes; cheap signature check 1/s */
-  fx.checkT += dt;
+  fx.checkT += rawDt;
   const wxTitle = document.getElementById('grCarTitle')?.textContent || '';
   if (wxTitle !== fx.fieldTitle) { fx.age = 0; fx.fieldSettled = false; }
-  fx.age = (fx.age || 0) + dt;
-  if (wxTitle && fx.checkT > 2 && (wxTitle !== fx.fieldTitle ||
+  fx.age = (fx.age || 0) + rawDt;
+  if (wxTitle && fx.checkT > (wxField ? 2 : 0.8) && (wxTitle !== fx.fieldTitle ||
        (fx.age > 6 && !fx.fieldSettled) || !wxField || wxField.filled === 0)) {
     fx.checkT = 0; fx.fieldTitle = wxTitle;
     if (fx.age > 6) fx.fieldSettled = true;
+    fx.builtFieldThisTick = true;
     try {
+      if (!wxField) {
+        let best = null, bestN = -1;
+        for (const sc of wxScenes) {
+          let n = 0; try { n = wxCarMeshes(sc).length; } catch (e) {}
+          if (n > bestN) { bestN = n; best = sc; }
+        }
+        if (best && best !== fx.scene && bestN > 0) {
+          if (fx.group.parent) fx.group.parent.remove(fx.group);
+          fx.scene = best; best.add(fx.group);
+        }
+      }
       const f = wxBuildField(fx.scene);
       if (f && (!wxField || f.sig !== wxField.sig)) {
         wxField = f;
-        for (const r of fx.run) r.live = false; /* old car runners gone */
-        if (fx.runners.parent) fx.runners.parent.remove(fx.runners);
-        f.root.add(fx.runners);
+        for (const r of fx.run) r.live = false;
+        for (const tr of fx.trail) tr.life = 0;
+        for (const layer of [fx.runners, fx.trails])
+          if (layer.pts.parent) layer.pts.parent.remove(layer.pts);
+        f.root.add(fx.runners.pts);
+        f.root.add(fx.trails.pts);
+        wxWetApply(fx, f.root);
         wxStats.fieldCells = f.filled; wxStats.fieldSamples = f.samples;
         wxStats.rootName = String(f.root.name || f.root.type || '');
         fx.prevYaw = null;
       } else if (f && wxField && f.root !== wxField.root) {
         wxField = f;
+        wxWetApply(fx, f.root);
       }
     } catch (e) { /* rain never breaks the car */ }
   }
   const f = wxField;
   const intensity = wxState.intensity, force = wxState.force;
   const wind = (window.__wotanWeather && window.__wotanWeather.wind) || { x: 0, z: 0, strength: 0 };
-  const windX = (wind.x || 0) * (wind.strength || 0) * 6 - force * 0.9;
-  const windZ = (wind.z || 0) * (wind.strength || 0) * 6 + force * 0.35;
-  const fallSpeed = 6.5 + force * 9.5; /* m/s terminal, FORCE slider */
+  const gust = 1 + 0.38 * Math.sin(fx.time * 0.7) + 0.22 * Math.sin(fx.time * 1.73 + 1.3);
+  const windX = (wind.x || 0) * (wind.strength || 0) * 6 * gust - force * 0.9;
+  const windZ = (wind.z || 0) * (wind.strength || 0) * 6 * gust + force * 0.35;
+  const fallSpeed = 6.5 + force * 9.5;
 
   let center = { x: 0, z: 0 }, topY = 7, radius = 5.2, groundY = 0;
   if (f) {
@@ -4417,7 +4721,6 @@ function wxTick(t) {
     topY = _v.y + 5.5;
     radius = Math.max(f.maxX - f.minX, f.maxZ - f.minZ) * 0.56 + 0.9;
     groundY = f.groundY;
-    /* turntable yaw rate (world Y) for centrifugal runner push */
     const yaw = Math.atan2(_rootMat.elements[8], _rootMat.elements[0]);
     if (fx.prevYaw !== null && dt > 0) {
       let dy = yaw - fx.prevYaw;
@@ -4428,8 +4731,25 @@ function wxTick(t) {
     fx.prevYaw = yaw;
   }
 
-  /* maintain drop population */
-  const target = Math.round((140 + intensity * (WX_DROP_MAX - 140)) * fx.budget);
+  /* wetness ramps in over seconds; sliders drive it for real */
+  fx.wet = Math.min(1, fx.wet + Math.min(rawDt, 0.25) * (0.10 + intensity * 0.32));
+  wxStats.wet = Math.round(fx.wet * 100) / 100;
+  wxWetUpdate(fx);
+  const scale = Math.max(420, (window.innerHeight || 800) * 0.92);
+  for (const layer of [fx.splash, fx.mist, fx.runners, fx.trails])
+    layer.pts.material.uniforms.uScale.value = scale;
+  fx.dropMat.uniforms.uTime.value = fx.time;
+  fx.dropMat.uniforms.uOpacity.value = 1.15 + intensity * 0.90;
+  const vd = fx.dropMat.uniforms.uVelDir.value;
+  vd.set(windX, -fallSpeed, windZ).normalize();
+  fx.puddle.position.set(center.x, groundY + 0.012, center.z);
+  fx.puddle.scale.set(radius * 1.08, radius * 1.08, 1);
+  fx.puddleMat.uniforms.uTime.value = fx.time;
+  fx.puddleMat.uniforms.uWet.value = fx.wet * (0.35 + intensity * 0.85);
+  fx.puddleMat.uniforms.uCenter.value.set(center.x, center.z);
+  fx.puddleMat.uniforms.uRadius.value = radius * 1.08;
+
+  const target = Math.round((160 + Math.pow(intensity, 1.2) * (WX_DROP_MAX - 160)) * fx.budget);
   let live = 0;
   for (const d of fx.drop) if (d.live) live++;
   let guard = 0;
@@ -4437,7 +4757,7 @@ function wxTick(t) {
     if (!wxSpawnDrop(fx, f, center, topY, radius, live < target * 0.7)) break;
     live++;
   }
-  if (live > target) { /* intensity lowered: retire extras up high */
+  if (live > target) {
     let excess = live - target;
     for (const d of fx.drop) {
       if (!excess) break;
@@ -4445,18 +4765,24 @@ function wxTick(t) {
     }
   }
 
-  /* integrate drops, sub-stepped against the heightfield */
-  const steps = Math.max(1, Math.ceil((fallSpeed * dt) / 0.18));
-  const sdt = dt / steps;
+  const steps = Math.max(1, Math.ceil((fallSpeed * 1.4 * dt) / 0.18));
+  const sdt = dt / steps; const sdtFar = dt;
+  const lenScale = (0.55 + fallSpeed / 16) * (0.8 + force * 0.45);
   let drawDrops = 0;
   for (const d of fx.drop) {
     if (!d.live) continue;
-    d.vy = Math.max(d.vy - 22 * sdt * steps, -fallSpeed);
+    const term = -fallSpeed * d.speed;
+    d.vy = Math.max(d.vy - 22 * dt, term);
     let hit = false;
-    for (let s = 0; s < steps && !hit; s++) {
+    const nearCar = !f || d.y < topY - 3.4;
+    const dSteps = nearCar ? steps : 1;
+    for (let s = 0; s < dSteps && !hit; s++) {
       const px = d.x, py = d.y, pz = d.z;
-      d.x += windX * sdt; d.z += windZ * sdt; d.y += d.vy * sdt;
-      if (f) {
+      const h = nearCar ? sdt : sdtFar;
+      d.x += (windX * d.speed + Math.sin(fx.time * 2.6 + d.seed * 41) * 0.22) * h;
+      d.z += (windZ * d.speed + Math.cos(fx.time * 2.2 + d.seed * 37) * 0.18) * h;
+      d.y += d.vy * h;
+      if (f && nearCar) {
         _v.set(d.x, d.y, d.z).applyMatrix4(_invRoot);
         const hSurf = wxHeightAt(f, _v.x, _v.z);
         if (hSurf > -1e8) {
@@ -4464,25 +4790,24 @@ function wxTick(t) {
           const prevLocalY = _v.y;
           _v.set(d.x, d.y, d.z).applyMatrix4(_invRoot);
           if (prevLocalY > hSurf && _v.y <= hSurf) {
-            /* impact point on the real surface */
             const frac = (prevLocalY - hSurf) / Math.max(1e-6, prevLocalY - _v.y);
             const hx = px + (d.x - px) * frac;
             const hy = py + (d.y - py) * frac;
             const hz = pz + (d.z - pz) * frac;
-            wxSplash(fx, hx, hy, hz, force);
+            wxSplash(fx, hx, hy, hz, force, false);
             wxStats.hits++;
-            if (Math.random() < 0.30 + intensity * 0.45) {
+            if (Math.random() < 0.55 + intensity * 0.40) {
               _v.set(hx, hy, hz).applyMatrix4(_invRoot);
               wxSpawnRunner(fx, _v.x, hSurf, _v.z);
             }
             hit = true;
           } else if (_v.y < hSurf - 0.35) {
-            hit = true; /* car rotated into the drop: recycle quietly */
+            hit = true;
           }
         }
       }
       if (!hit && d.y <= groundY) {
-        wxSplash(fx, d.x, groundY, d.z, force * 0.7);
+        wxSplash(fx, d.x, groundY, d.z, force * 0.8, true);
         wxStats.groundHits++;
         hit = true;
       }
@@ -4490,36 +4815,68 @@ function wxTick(t) {
         hit = true;
     }
     if (hit) { d.live = false; live--; continue; }
-    const o = drawDrops * 6;
-    const tail = 0.028 + Math.abs(d.vy) * 0.012;
+    const o = drawDrops * 3, o4 = drawDrops * 4;
     fx.dropPos[o] = d.x; fx.dropPos[o + 1] = d.y; fx.dropPos[o + 2] = d.z;
-    fx.dropPos[o + 3] = d.x - windX * tail;
-    fx.dropPos[o + 4] = d.y - d.vy * tail;
-    fx.dropPos[o + 5] = d.z - windZ * tail;
+    fx.dropData[o4] = d.len * lenScale;
+    fx.dropData[o4 + 1] = d.width;
+    fx.dropData[o4 + 2] = d.alpha;
+    fx.dropData[o4 + 3] = d.seed;
     drawDrops++;
   }
-  fx.drops.geometry.setDrawRange(0, drawDrops * 2);
-  fx.drops.geometry.attributes.position.needsUpdate = true;
-  fx.drops.material.opacity = 0.32 + intensity * 0.3;
+  fx.drops.geometry.instanceCount = drawDrops;
+  fx.drops.geometry.attributes.iPos.needsUpdate = true;
+  fx.drops.geometry.attributes.iData.needsUpdate = true;
   wxStats.activeDrops = live;
 
-  /* splash particles */
+  /* splash crowns / micro-droplets */
   let drawSpl = 0;
   for (const s of fx.spl) {
     if (s.life <= 0) continue;
     s.life -= dt;
     s.vy -= 9.8 * dt;
     s.x += s.vx * dt; s.y += s.vy * dt; s.z += s.vz * dt;
-    if (s.life <= 0 || s.y < groundY - 0.05) { s.life = 0; continue; }
+    if (s.life <= 0 || s.y < groundY - 0.06) { s.life = 0; continue; }
+    const ageFrac = 1 - s.life / s.maxLife;
     const o = drawSpl * 3;
-    fx.splashPos[o] = s.x; fx.splashPos[o + 1] = s.y; fx.splashPos[o + 2] = s.z;
+    fx.splash.pos[o] = s.x; fx.splash.pos[o + 1] = s.y; fx.splash.pos[o + 2] = s.z;
+    fx.splash.size[drawSpl] = s.size * (1 + ageFrac * 1.6);
+    fx.splash.alpha[drawSpl] = 0.22 * (1 - ageFrac * ageFrac);
+    fx.splash.seed[drawSpl] = s.seed;
     drawSpl++;
   }
-  fx.splash.geometry.setDrawRange(0, drawSpl);
-  fx.splash.geometry.attributes.position.needsUpdate = true;
+  wxFlushPoints(fx.splash, drawSpl);
   wxStats.splashesAlive = drawSpl;
 
-  /* runners: bead, break free, run downhill on glass/body, drip off */
+  /* low mist drifting through the stage light */
+  let drawMist = 0;
+  const mistTarget = Math.round(WX_MIST_MAX * (0.3 + intensity * 0.7) * fx.budget);
+  for (const m of fx.mistP) {
+    if (!m.live) {
+      if (drawMist >= mistTarget) continue;
+      const a = Math.random() * Math.PI * 2, r = radius * Math.sqrt(Math.random());
+      m.x = center.x + Math.cos(a) * r; m.z = center.z + Math.sin(a) * r;
+      m.y = groundY + 0.12 + Math.random() * 0.65;
+      m.vx = windX * 0.05; m.vz = windZ * 0.05;
+      m.size = 0.8 + Math.random() * 1.5;
+      m.alpha = 0.030 + Math.random() * 0.050;
+      m.seed = Math.random(); m.live = true;
+    }
+    m.x += (m.vx + windX * 0.012) * dt;
+    m.z += (m.vz + windZ * 0.012) * dt;
+    m.y += Math.sin(fx.time * 0.4 + m.seed * 20) * 0.015 * dt;
+    if (Math.abs(m.x - center.x) > radius + 1.5 || Math.abs(m.z - center.z) > radius + 1.5) {
+      m.live = false; continue;
+    }
+    const o = drawMist * 3;
+    fx.mist.pos[o] = m.x; fx.mist.pos[o + 1] = m.y; fx.mist.pos[o + 2] = m.z;
+    fx.mist.size[drawMist] = m.size;
+    fx.mist.alpha[drawMist] = m.alpha * fx.wet * (0.4 + intensity);
+    fx.mist.seed[drawMist] = m.seed;
+    drawMist++;
+  }
+  wxFlushPoints(fx.mist, drawMist);
+
+  /* runners + beads + wet trails */
   let drawRun = 0;
   if (f) {
     const cx = (f.minX + f.maxX) / 2, cz = (f.minZ + f.maxZ) / 2;
@@ -4530,14 +4887,13 @@ function wxTick(t) {
       if (hHere < -1e8) { r.live = false; continue; }
       wxGradient(f, r.x, r.z, _grad);
       const slope = Math.hypot(_grad.x, _grad.z);
-      r.mass = Math.min(2.4, r.mass + dt * (0.12 + intensity * 0.5));
-      /* adhesion: small beads stick until mass/slope breaks them free */
-      const stick = 0.55 / r.mass;
+      if (slope > 3.0) { r.live = false; continue; }
+      r.mass = Math.min(2.4, r.mass + dt * (0.08 + intensity * 0.42));
+      const stick = 0.62 / r.mass;
       if (slope > stick || Math.hypot(r.vx, r.vz) > 0.05) {
         const g = 9.8 / (1 + slope * slope);
         r.vx += (-_grad.x * g + (r.x - cx) * centrif) * dt;
         r.vz += (-_grad.z * g + (r.z - cz) * centrif) * dt;
-        /* wobble across the flow, like a real rivulet hunting a path */
         const sp = Math.hypot(r.vx, r.vz) || 1;
         const wob = Math.sin(now * 0.011 + r.seed * 7) * 0.35 * dt;
         r.vx += (-r.vz / sp) * wob; r.vz += (r.vx / sp) * wob;
@@ -4550,9 +4906,8 @@ function wxTick(t) {
       const nx = r.x + r.vx * dt, nz = r.z + r.vz * dt;
       const hNext = wxHeightAt(f, nx, nz);
       if (hNext < -1e8 || hNext < hHere - 0.28) {
-        /* edge / cliff (door shutline, fender lip, trunk edge): drip */
         _v.set(r.x, hHere, r.z).applyMatrix4(_rootMat);
-        wxSplash(fx, _v.x, _v.y - 0.02, _v.z, force * 0.4);
+        wxSplash(fx, _v.x, _v.y - 0.02, _v.z, force * 0.4, false);
         for (const d of fx.drop) {
           if (d.live) continue;
           d.x = _v.x; d.y = _v.y - 0.03; d.z = _v.z; d.vy = -0.4; d.live = true;
@@ -4563,22 +4918,47 @@ function wxTick(t) {
         continue;
       }
       r.x = nx; r.z = nz; r.y = hNext + 0.012;
+      if (sp2 > 0.045) {
+        r.trailT -= dt;
+        if (r.trailT <= 0) { wxLeaveTrail(fx, r); r.trailT = 0.05 + Math.random() * 0.07; }
+      }
       if (r.mass > 2.35 && slope < 0.04 && Math.random() < dt * 0.05) r.live = false;
       const o = drawRun * 3;
-      fx.runPos[o] = r.x; fx.runPos[o + 1] = r.y; fx.runPos[o + 2] = r.z;
+      fx.runners.pos[o] = r.x; fx.runners.pos[o + 1] = r.y; fx.runners.pos[o + 2] = r.z;
+      fx.runners.size[drawRun] = 0.027 + r.mass * 0.021;
+      fx.runners.alpha[drawRun] = 0.92;
+      fx.runners.seed[drawRun] = (r.seed % 1);
       drawRun++;
     }
   }
-  fx.runners.geometry.setDrawRange(0, drawRun);
-  fx.runners.geometry.attributes.position.needsUpdate = true;
+  wxFlushPoints(fx.runners, drawRun);
   wxStats.runnersAlive = drawRun;
+
+  let drawTrail = 0;
+  for (const tr of fx.trail) {
+    if (tr.life <= 0) continue;
+    tr.life -= dt;
+    if (tr.life <= 0) continue;
+    const frac = tr.life / tr.maxLife;
+    const o = drawTrail * 3;
+    fx.trails.pos[o] = tr.x; fx.trails.pos[o + 1] = tr.y; fx.trails.pos[o + 2] = tr.z;
+    fx.trails.size[drawTrail] = tr.size * (0.75 + 0.45 * frac);
+    fx.trails.alpha[drawTrail] = 0.72 * frac;
+    fx.trails.seed[drawTrail] = tr.seed;
+    drawTrail++;
+  }
+  wxFlushPoints(fx.trails, drawTrail);
+  wxStats.trailsAlive = drawTrail;
+  const cpu = performance.now() - tickT0;
+  if (!fx.builtFieldThisTick)
+    fx.cpuEma = (fx.cpuEma || cpu) * 0.82 + cpu * 0.18;
+  fx.builtFieldThisTick = false;
+  wxStats.cpuMs = Math.round(fx.cpuEma * 100) / 100;
 }
 
 function wxSetRain(on) {
   wxState.rain = !!on;
   if (wxState.rain && !wxFx) {
-    /* best scene = most car meshes; first captured scene can be the
-       empty prewarm scene (fieldCells/hits stayed 0 there) */
     let scene = null, bestN = -1;
     for (const sc of wxScenes) {
       let n = 0; try { n = wxCarMeshes(sc).length; } catch (e) {}
@@ -4586,7 +4966,7 @@ function wxSetRain(on) {
     }
     if (scene) {
       wxFx = wxCreateFx(scene);
-      wxStats.objects = 3;
+      wxStats.objects = 6;
       wxFx.lastT = 0;
       wxFx.raf = requestAnimationFrame(wxTick);
     }
@@ -5132,4 +5512,4 @@ import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
     }
   }catch(e){}
 })();
-</script><script type="module" src="core.v20261231roguard2.min.js?v=20261231plateslocal1glassgrad1exhaustmetal4glasstab2glassalpha1cockpit1glassangle2glassangle3dr89cockpit1doompull2portalguard2customguard1roguard2loadingguard1loadgate1flicker3flicker4climateisolate1"></script></body></html>
+</script><script type="module" src="core.v20261231roguard2.min.js?v=20261231plateslocal1glassgrad1exhaustmetal4glasstab2glassalpha1cockpit1glassangle2glassangle3dr89cockpit1doompull2portalguard2customguard1roguard2loadingguard1loadgate1flicker3flicker4climateisolate1waterps55"></script></body></html>
