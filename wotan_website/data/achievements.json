@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T07:55:03.020522+00:00",
+  "updatedAt": "2027-01-01T08:05:36.305358+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -16176,6 +16176,39 @@
         },
         "zimlacing": {
           "nickname": "ZimLacing"
+        },
+        "970": {
+          "nickname": "970"
+        },
+        "a1vaz_music": {
+          "nickname": "a1vaz_MUSIC"
+        },
+        "auxemia": {
+          "nickname": "Auxemia"
+        },
+        "birakma": {
+          "nickname": "BIRAKMA"
+        },
+        "bynkejo": {
+          "nickname": "BynKejo"
+        },
+        "dimitrii-": {
+          "nickname": "Dimitrii-"
+        },
+        "itsnick": {
+          "nickname": "ItsNick"
+        },
+        "ndy91": {
+          "nickname": "ndy91"
+        },
+        "pizzatuna": {
+          "nickname": "PizzaTuna"
+        },
+        "wellll": {
+          "nickname": "wellll"
+        },
+        "z5de": {
+          "nickname": "Z5DE"
         }
       }
     },
