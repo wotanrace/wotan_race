@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T05:25:13.554423+00:00",
+  "updatedAt": "2027-01-01T05:35:35.836745+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -15636,6 +15636,51 @@
         },
         "zuzuu": {
           "nickname": "zuzuu"
+        },
+        "0viez": {
+          "nickname": "0viez"
+        },
+        "android265": {
+          "nickname": "ANDROID265"
+        },
+        "antheli0n": {
+          "nickname": "antheli0n"
+        },
+        "cak_kim": {
+          "nickname": "cak_kim"
+        },
+        "celicawrcchile": {
+          "nickname": "CelicaWRCchile"
+        },
+        "cope585": {
+          "nickname": "COPE585"
+        },
+        "dd1608": {
+          "nickname": "dd1608"
+        },
+        "enriquebl23": {
+          "nickname": "EnriqueBL23"
+        },
+        "ferrugemm": {
+          "nickname": "Ferrugemm"
+        },
+        "macknight": {
+          "nickname": "MacKnight"
+        },
+        "nicohyx": {
+          "nickname": "NicoHYX"
+        },
+        "paelstr": {
+          "nickname": "paelstr"
+        },
+        "uva53": {
+          "nickname": "uva53"
+        },
+        "wakrell": {
+          "nickname": "WakRell"
+        },
+        "yeye97480": {
+          "nickname": "Yeye97480"
         }
       }
     },
@@ -15732,7 +15777,7 @@
         },
         "ken1886": {
           "nickname": "Ken1886",
-          "dynastyStreakLevel": 7
+          "dynastyStreakLevel": 10
         },
         "prayer": {
           "nickname": "PRAYER",
