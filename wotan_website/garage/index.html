@@ -255,7 +255,7 @@ if(soulSlug)selectSoul(soulSlug);else if(p.has('car'))select(p.get('car'));
    in the same place/order as before. */
 (function(){try{var p=new URLSearchParams(location.search);
 if(p.get('embed')==='1'&&p.get('clean')==='1'&&p.has('car'))return;}catch(e){}
-document.write('<link rel="stylesheet" href="../bayview_live/page.style.v20261209textconfig1.css?v=20261222codeauth3"><link rel="stylesheet" href="../bayview_live/page.auth_reg_complete.css?v=20261217pages1">');})();</script><link rel="stylesheet" href="garage.min.css?v=20261228gr35"><script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script><link rel="modulepreload" href="core.v20261231roguard2.min.js?v=20261231plateslocal1glassgrad1exhaustmetal4glasstab2glassalpha1cockpit1glassangle2glassangle3dr89cockpit1doompull2portalguard2customguard1roguard2loadingguard1loadgate1flicker3flicker4climateisolate1cockpityfix1cockpitlightfix1cockpitparts1cockpitgreen1doompull4interiorfix1interiorfix2interiorfix3interiorfix4interiorfix5cockpitps58cockpitps58b"><link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><style>/* loadgate1 */html{scrollbar-gutter:stable}#grLoadGate{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,#0d1a12 0%,#050608 68%);transition:opacity .45s ease;font-family:Orbitron,Exo\ 2,sans-serif}#grLoadGate.is-done{opacity:0}#grLoadGate .gr-lg-ring{width:54px;height:54px;border-radius:50%;border:3px solid rgba(57,255,20,.18);border-top-color:#39ff14;animation:grLgSpin .9s linear infinite}#grLoadGate .gr-lg-txt{color:#39ff14;font-size:13px;font-weight:700;letter-spacing:.35em;text-indent:.35em;text-shadow:0 0 12px rgba(57,255,20,.55)}#grLoadGate .gr-lg-bar{width:min(280px,60%);height:3px;background:rgba(57,255,20,.15);overflow:hidden}#grLoadGate .gr-lg-bar i{display:block;height:100%;width:40%;background:#39ff14;animation:grLgSlide 1.2s ease-in-out infinite alternate}@keyframes grLgSpin{to{transform:rotate(360deg)}}@keyframes grLgSlide{from{transform:translateX(-60%)}to{transform:translateX(210%)}}</style></head><body class="garage-page" data-page="garage" data-depth="1"><div id="garageNavMount"></div><main class="gr-shell"><header class="gr-topbar"><div class="gr-title-wrap"><div class="gr-owner-heading"><img id="grTitleSkull" class="gr-title-skull" src="../assets/licenses/doom_skull_sm.webp" alt="DOOM" width="28" height="28"><h1 id="grCarTitle">CturiX</h1><img id="grTitleFlag" class="gr-title-flag" src="" alt="" hidden></div><small id="grCarSubtitle">NISSAN SKYLINE GT-R (R34) · CTX008</small></div><div class="gr-topbar-actions"><div id="grSlotPicker" class="gr-slot-picker" hidden><button type="button" class="gr-slot-btn is-active" data-upload-slot="principal">PRINCIPAL</button><button type="button" class="gr-slot-btn" data-upload-slot="garage">GARAGE</button></div><button type="button" class="gr-btn is-primary" id="grImportBtn" hidden>LOGIN TO UPLOAD</button><button type="button" class="gr-btn" id="grPickFolderBtn" hidden>NFSU2 FOLDER</button><button type="button" class="gr-btn" id="grPickGlbTopBtn" hidden>.GLB</button><button type="button" class="gr-btn" id="grLoadDemoBtn" hidden>WOTAN</button><a class="gr-btn is-accent" href="../bayview_live/">BAYVIEW →</a></div><input type="file" id="grBuildFile" accept=".json,.nfsbuild" hidden><input type="file" id="grGlbFile" accept=".glb,.gltf" hidden><input type="file" id="grGlobalFile" accept=".bun,.lzc" hidden><input type="file" id="grGeomFile" accept=".bin,.lzc" hidden><input type="file" id="grTexFile" accept=".bin,.lzc" hidden><input type="file" id="grVinylBinFile" accept=".bin,.lzc" hidden><input type="file" id="grCustomVinylFile" accept="image/png,image/webp,image/jpeg,image/svg+xml" hidden><input type="file" id="grFolderInput" webkitdirectory multiple hidden></header><div id="grStatusLine" class="gr-status-line" role="status" hidden></div><div class="gr-grid"><div><section id="grStageCard" class="gr-stage-card" aria-label="3D Car Showroom"><div class="gr-hud-tl"><span id="grOwnerPill" class="gr-pill is-captured"><img class="gr-pill-skull" src="../assets/licenses/doom_skull_sm.webp" alt="" width="14" height="14">DOOM COLLECTION</span><span id="grPlatePill" class="gr-pill is-plate">CTX008</span><span id="grModePill" class="gr-pill" hidden></span><span id="grCarPill" class="gr-pill" hidden></span><span id="grModeMetaPill" class="gr-pill" hidden></span></div><div id="grViewport" class="gr-viewport"><div id="grLoadGate" role="status" aria-label="Loading car"><div class="gr-lg-ring"></div><div class="gr-lg-txt" id="grLoadGateTxt">LOADING</div><div class="gr-lg-bar"><i></i></div></div></div><script>/* loadgate1: never show mute black stage while core/three load */(function(){try{var gate=document.getElementById("grLoadGate");if(!gate)return;try{if(new URLSearchParams(location.search).get("embed")==="1"){gate.remove();return;}}catch(e){}try{var card0=document.getElementById("grStageCard");if(card0&&gate.parentNode!==card0){card0.appendChild(gate);gate.style.position="absolute";gate.style.zIndex="5";}}catch(e){}var t0=Date.now(),done=false;function finish(){if(done)return;done=true;gate.classList.add("is-done");setTimeout(function(){gate.remove();},500);}var iv=setInterval(function(){try{var vp=document.getElementById("grViewport");if(vp&&gate.parentNode&&gate.parentNode.id==="grStageCard"){gate.style.left=vp.offsetLeft+"px";gate.style.top=vp.offsetTop+"px";gate.style.width=vp.offsetWidth+"px";gate.style.height=vp.offsetHeight+"px";}var cv=vp?vp.querySelector("canvas"):null;var g=window.__wotanGlass&&window.__wotanGlass.stats?window.__wotanGlass.stats():null;if(cv&&g&&g.groups>0){if(!window.__grGateRaf){window.__grGateRaf=1;requestAnimationFrame(function(){requestAnimationFrame(function(){clearInterval(iv);finish();});});}return;}var age=Date.now()-t0;if(age>25000){if(cv){clearInterval(iv);finish();}else{var t=document.getElementById("grLoadGateTxt");if(t)t.textContent="STILL LOADING - CHECK CONNECTION";}}}catch(e){}},250);window.__wotanLoadGate={state:function(){return{done:done,age:Date.now()-t0};}};}catch(e){}})();</script><div class="gr-drop-overlay">DROP .NFSBUILD.JSON (MEMBERS ONLY · PRINCIPAL / GARAGE)</div><div class="gr-hud-bottom"><div class="gr-cam-row" aria-label="Camera Presets"><button type="button" class="gr-mini-btn" data-cam="hero">3/4</button><button type="button" class="gr-mini-btn" data-cam="front">FRONT</button><button type="button" class="gr-mini-btn" data-cam="side">SIDE</button><button type="button" class="gr-mini-btn" data-cam="rear">REAR</button><button type="button" class="gr-mini-btn" data-cam="top">TOP</button></div><div class="gr-fx-row" aria-label="Showroom Effects"><button type="button" class="gr-mini-btn is-on" data-fx="rotate">ROTATE</button><button type="button" class="gr-mini-btn is-on" data-fx="carefx">CAR.EFX</button><button type="button" class="gr-mini-btn is-on" data-fx="lights">LIGHTS</button><button type="button" class="gr-mini-btn is-on" data-fx="neon">NEON</button><button type="button" class="gr-mini-btn is-on" data-fx="bloom">BLOOM</button><button type="button" class="gr-mini-btn" data-fx="purge">PURGE</button><button type="button" class="gr-mini-btn" data-fx="hydraulics">HYDR</button><button type="button" class="gr-mini-btn is-on" data-fx="abduct" id="grAbductBtn" hidden>PORTAL</button><button type="button" class="gr-mini-btn is-on" id="grDoomPullBtn" aria-pressed="true" title="DOOM pull effect: ON">DOOM</button><button type="button" class="gr-mini-btn" data-fx="wireframe">WIRE</button></div></div></section></div><div class="gr-right-rail"><section id="grSoulsPanel" class="gr-souls-panel" aria-label="DOOM Collection"><div class="gr-panel-tabs" role="tablist" aria-label="Garage cars"><button type="button" class="gr-panel-tab is-active" data-gr-panel-tab="collection" role="tab" aria-selected="true">DOOM COLLECTION <span id="grSoulsCountBadge" class="gr-souls-badge">3</span></button><button type="button" class="gr-panel-tab" data-gr-panel-tab="defaults" role="tab" aria-selected="false">DEFAULTS <span class="gr-souls-badge">32</span></button></div><div id="grSoulsList" class="gr-souls-list"></div><div id="grDefaultsList" class="gr-defaults-list" hidden></div><div id="grMyCarsWrap" class="gr-my-cars" hidden></div><nav class="gr-souls-links" aria-label="DOOM Ascension Tiers"><a class="gr-soul-link is-doom" href="../doom/">DOOM</a><a class="gr-soul-link is-cemetery" href="../cemetery/">CEMETERY</a><a class="gr-soul-link is-infernal" href="../infernal/">INFERNAL</a><a class="gr-soul-link is-valhalla" href="../valhalla/">VALHALLA</a></nav></section><section aria-label="Glass" style="background:rgba(7,11,16,.92);border:1px solid #1c2733;border-radius:12px;padding:6px 8px"><nav id="grDirectTabs" role="tablist" aria-label="Glass" style="display:grid;grid-template-columns:1fr;min-height:29px"></nav><div id="grDirectTabBody" hidden style="padding:6px 4px 4px;max-height:46vh;overflow-y:auto;overscroll-behavior:contain"></div></section><details id="grStatsDrawer" class="gr-stats-drawer"><summary class="gr-stats-summary"><span>STATS</span><em id="grStatsQuick">27/27 · $58,600</em></summary><section class="gr-kpi-strip" aria-label="Blueprint Telemetry"><div class="gr-kpi"><small>RATING</small><strong id="grKpiPerf">27/27 (100%)</strong></div><div class="gr-kpi is-cyan"><small>PARTS</small><strong id="grKpiParts">36</strong></div><div class="gr-kpi is-gold"><small>VISUAL</small><strong id="grKpiVisual">16</strong></div><div class="gr-kpi is-red"><small>VALUE</small><strong id="grKpiSpend">$58,600</strong></div></section><aside class="gr-inspector" aria-label="Car Build Inspector"><nav class="gr-tabs" role="tablist"><button type="button" class="gr-tab-btn is-active" data-gr-tab="perf">ENGINE</button><button type="button" class="gr-tab-btn" data-gr-tab="vinyls">VINYLS</button><button type="button" class="gr-tab-btn" data-gr-tab="paints">PAINTS</button><button type="button" class="gr-tab-btn" data-gr-tab="visual">VISUAL</button><button type="button" class="gr-tab-btn" data-gr-tab="byoc">BYOC</button><button type="button" class="gr-tab-btn" data-gr-tab="json">JSON</button></nav><div id="grTabBody" class="gr-tab-body"></div></aside></details></div></div></main><script>/* F2 embed cut: site-nav.js (31645B) renders the hidden nav and runs the page
+document.write('<link rel="stylesheet" href="../bayview_live/page.style.v20261209textconfig1.css?v=20261222codeauth3"><link rel="stylesheet" href="../bayview_live/page.auth_reg_complete.css?v=20261217pages1">');})();</script><link rel="stylesheet" href="garage.min.css?v=20261228gr35"><script type="importmap">{"imports": {"three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script><link rel="modulepreload" href="core.v20261231roguard2.min.js?v=20261231plateslocal1glassgrad1exhaustmetal4glasstab2glassalpha1cockpit1glassangle2glassangle3dr89cockpit1doompull2portalguard2customguard1roguard2loadingguard1loadgate1flicker3flicker4climateisolate1cockpityfix1cockpitlightfix1cockpitparts1cockpitgreen1doompull4interiorfix1interiorfix2interiorfix3interiorfix4interiorfix5interiorfix6cockpitps58cockpitps58b"><link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js"><link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin><style>/* loadgate1 */html{scrollbar-gutter:stable}#grLoadGate{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;pointer-events:none;background:radial-gradient(ellipse at 50% 42%,#0d1a12 0%,#050608 68%);transition:opacity .45s ease;font-family:Orbitron,Exo\ 2,sans-serif}#grLoadGate.is-done{opacity:0}#grLoadGate .gr-lg-ring{width:54px;height:54px;border-radius:50%;border:3px solid rgba(57,255,20,.18);border-top-color:#39ff14;animation:grLgSpin .9s linear infinite}#grLoadGate .gr-lg-txt{color:#39ff14;font-size:13px;font-weight:700;letter-spacing:.35em;text-indent:.35em;text-shadow:0 0 12px rgba(57,255,20,.55)}#grLoadGate .gr-lg-bar{width:min(280px,60%);height:3px;background:rgba(57,255,20,.15);overflow:hidden}#grLoadGate .gr-lg-bar i{display:block;height:100%;width:40%;background:#39ff14;animation:grLgSlide 1.2s ease-in-out infinite alternate}@keyframes grLgSpin{to{transform:rotate(360deg)}}@keyframes grLgSlide{from{transform:translateX(-60%)}to{transform:translateX(210%)}}</style></head><body class="garage-page" data-page="garage" data-depth="1"><div id="garageNavMount"></div><main class="gr-shell"><header class="gr-topbar"><div class="gr-title-wrap"><div class="gr-owner-heading"><img id="grTitleSkull" class="gr-title-skull" src="../assets/licenses/doom_skull_sm.webp" alt="DOOM" width="28" height="28"><h1 id="grCarTitle">CturiX</h1><img id="grTitleFlag" class="gr-title-flag" src="" alt="" hidden></div><small id="grCarSubtitle">NISSAN SKYLINE GT-R (R34) · CTX008</small></div><div class="gr-topbar-actions"><div id="grSlotPicker" class="gr-slot-picker" hidden><button type="button" class="gr-slot-btn is-active" data-upload-slot="principal">PRINCIPAL</button><button type="button" class="gr-slot-btn" data-upload-slot="garage">GARAGE</button></div><button type="button" class="gr-btn is-primary" id="grImportBtn" hidden>LOGIN TO UPLOAD</button><button type="button" class="gr-btn" id="grPickFolderBtn" hidden>NFSU2 FOLDER</button><button type="button" class="gr-btn" id="grPickGlbTopBtn" hidden>.GLB</button><button type="button" class="gr-btn" id="grLoadDemoBtn" hidden>WOTAN</button><a class="gr-btn is-accent" href="../bayview_live/">BAYVIEW →</a></div><input type="file" id="grBuildFile" accept=".json,.nfsbuild" hidden><input type="file" id="grGlbFile" accept=".glb,.gltf" hidden><input type="file" id="grGlobalFile" accept=".bun,.lzc" hidden><input type="file" id="grGeomFile" accept=".bin,.lzc" hidden><input type="file" id="grTexFile" accept=".bin,.lzc" hidden><input type="file" id="grVinylBinFile" accept=".bin,.lzc" hidden><input type="file" id="grCustomVinylFile" accept="image/png,image/webp,image/jpeg,image/svg+xml" hidden><input type="file" id="grFolderInput" webkitdirectory multiple hidden></header><div id="grStatusLine" class="gr-status-line" role="status" hidden></div><div class="gr-grid"><div><section id="grStageCard" class="gr-stage-card" aria-label="3D Car Showroom"><div class="gr-hud-tl"><span id="grOwnerPill" class="gr-pill is-captured"><img class="gr-pill-skull" src="../assets/licenses/doom_skull_sm.webp" alt="" width="14" height="14">DOOM COLLECTION</span><span id="grPlatePill" class="gr-pill is-plate">CTX008</span><span id="grModePill" class="gr-pill" hidden></span><span id="grCarPill" class="gr-pill" hidden></span><span id="grModeMetaPill" class="gr-pill" hidden></span></div><div id="grViewport" class="gr-viewport"><div id="grLoadGate" role="status" aria-label="Loading car"><div class="gr-lg-ring"></div><div class="gr-lg-txt" id="grLoadGateTxt">LOADING</div><div class="gr-lg-bar"><i></i></div></div></div><script>/* loadgate1: never show mute black stage while core/three load */(function(){try{var gate=document.getElementById("grLoadGate");if(!gate)return;try{if(new URLSearchParams(location.search).get("embed")==="1"){gate.remove();return;}}catch(e){}try{var card0=document.getElementById("grStageCard");if(card0&&gate.parentNode!==card0){card0.appendChild(gate);gate.style.position="absolute";gate.style.zIndex="5";}}catch(e){}var t0=Date.now(),done=false;function finish(){if(done)return;done=true;gate.classList.add("is-done");setTimeout(function(){gate.remove();},500);}var iv=setInterval(function(){try{var vp=document.getElementById("grViewport");if(vp&&gate.parentNode&&gate.parentNode.id==="grStageCard"){gate.style.left=vp.offsetLeft+"px";gate.style.top=vp.offsetTop+"px";gate.style.width=vp.offsetWidth+"px";gate.style.height=vp.offsetHeight+"px";}var cv=vp?vp.querySelector("canvas"):null;var g=window.__wotanGlass&&window.__wotanGlass.stats?window.__wotanGlass.stats():null;if(cv&&g&&g.groups>0){if(!window.__grGateRaf){window.__grGateRaf=1;requestAnimationFrame(function(){requestAnimationFrame(function(){clearInterval(iv);finish();});});}return;}var age=Date.now()-t0;if(age>25000){if(cv){clearInterval(iv);finish();}else{var t=document.getElementById("grLoadGateTxt");if(t)t.textContent="STILL LOADING - CHECK CONNECTION";}}}catch(e){}},250);window.__wotanLoadGate={state:function(){return{done:done,age:Date.now()-t0};}};}catch(e){}})();</script><div class="gr-drop-overlay">DROP .NFSBUILD.JSON (MEMBERS ONLY · PRINCIPAL / GARAGE)</div><div class="gr-hud-bottom"><div class="gr-cam-row" aria-label="Camera Presets"><button type="button" class="gr-mini-btn" data-cam="hero">3/4</button><button type="button" class="gr-mini-btn" data-cam="front">FRONT</button><button type="button" class="gr-mini-btn" data-cam="side">SIDE</button><button type="button" class="gr-mini-btn" data-cam="rear">REAR</button><button type="button" class="gr-mini-btn" data-cam="top">TOP</button></div><div class="gr-fx-row" aria-label="Showroom Effects"><button type="button" class="gr-mini-btn is-on" data-fx="rotate">ROTATE</button><button type="button" class="gr-mini-btn is-on" data-fx="carefx">CAR.EFX</button><button type="button" class="gr-mini-btn is-on" data-fx="lights">LIGHTS</button><button type="button" class="gr-mini-btn is-on" data-fx="neon">NEON</button><button type="button" class="gr-mini-btn is-on" data-fx="bloom">BLOOM</button><button type="button" class="gr-mini-btn" data-fx="purge">PURGE</button><button type="button" class="gr-mini-btn" data-fx="hydraulics">HYDR</button><button type="button" class="gr-mini-btn is-on" data-fx="abduct" id="grAbductBtn" hidden>PORTAL</button><button type="button" class="gr-mini-btn is-on" id="grDoomPullBtn" aria-pressed="true" title="DOOM pull effect: ON">DOOM</button><button type="button" class="gr-mini-btn" data-fx="wireframe">WIRE</button></div></div></section></div><div class="gr-right-rail"><section id="grSoulsPanel" class="gr-souls-panel" aria-label="DOOM Collection"><div class="gr-panel-tabs" role="tablist" aria-label="Garage cars"><button type="button" class="gr-panel-tab is-active" data-gr-panel-tab="collection" role="tab" aria-selected="true">DOOM COLLECTION <span id="grSoulsCountBadge" class="gr-souls-badge">3</span></button><button type="button" class="gr-panel-tab" data-gr-panel-tab="defaults" role="tab" aria-selected="false">DEFAULTS <span class="gr-souls-badge">32</span></button></div><div id="grSoulsList" class="gr-souls-list"></div><div id="grDefaultsList" class="gr-defaults-list" hidden></div><div id="grMyCarsWrap" class="gr-my-cars" hidden></div><nav class="gr-souls-links" aria-label="DOOM Ascension Tiers"><a class="gr-soul-link is-doom" href="../doom/">DOOM</a><a class="gr-soul-link is-cemetery" href="../cemetery/">CEMETERY</a><a class="gr-soul-link is-infernal" href="../infernal/">INFERNAL</a><a class="gr-soul-link is-valhalla" href="../valhalla/">VALHALLA</a></nav></section><section aria-label="Glass" style="background:rgba(7,11,16,.92);border:1px solid #1c2733;border-radius:12px;padding:6px 8px"><nav id="grDirectTabs" role="tablist" aria-label="Glass" style="display:grid;grid-template-columns:1fr;min-height:29px"></nav><div id="grDirectTabBody" hidden style="padding:6px 4px 4px;max-height:46vh;overflow-y:auto;overscroll-behavior:contain"></div></section><details id="grStatsDrawer" class="gr-stats-drawer"><summary class="gr-stats-summary"><span>STATS</span><em id="grStatsQuick">27/27 · $58,600</em></summary><section class="gr-kpi-strip" aria-label="Blueprint Telemetry"><div class="gr-kpi"><small>RATING</small><strong id="grKpiPerf">27/27 (100%)</strong></div><div class="gr-kpi is-cyan"><small>PARTS</small><strong id="grKpiParts">36</strong></div><div class="gr-kpi is-gold"><small>VISUAL</small><strong id="grKpiVisual">16</strong></div><div class="gr-kpi is-red"><small>VALUE</small><strong id="grKpiSpend">$58,600</strong></div></section><aside class="gr-inspector" aria-label="Car Build Inspector"><nav class="gr-tabs" role="tablist"><button type="button" class="gr-tab-btn is-active" data-gr-tab="perf">ENGINE</button><button type="button" class="gr-tab-btn" data-gr-tab="vinyls">VINYLS</button><button type="button" class="gr-tab-btn" data-gr-tab="paints">PAINTS</button><button type="button" class="gr-tab-btn" data-gr-tab="visual">VISUAL</button><button type="button" class="gr-tab-btn" data-gr-tab="byoc">BYOC</button><button type="button" class="gr-tab-btn" data-gr-tab="json">JSON</button></nav><div id="grTabBody" class="gr-tab-body"></div></aside></details></div></div></main><script>/* F2 embed cut: site-nav.js (31645B) renders the hidden nav and runs the page
    tracker (Apps Script join/heartbeat + api.country.is); the parent page
    already tracks the visit. Load it everywhere except embed/clean/car. */
 (function(){try{var p=new URLSearchParams(location.search);
@@ -2182,8 +2182,8 @@ void main(){
     float outerFace=smoothstep(0.445,0.470,abs(vObjPos.x-0.5));
     albedo*=mix(1.0,0.66,outerFace); /* interiorfix5 outer relief readable */
     float waist=smoothstep(0.625,0.685,vObjY);
-    albedo*=mix(1.0,0.80,waist); /* interiorfix5 trim, not black bar */
-    albedo*=1.0+0.16*exp(-pow((vObjY-0.648)/0.012,2.0)); // waist chamfer light
+    albedo=mix(albedo,vec3(0.045,0.048,0.055),waist*0.82); /* interiorfix6 waist roll dark trim */
+    albedo*=1.0+0.04*exp(-pow((vObjY-0.648)/0.012,2.0)); // waist roll soft light
     float insertBand=smoothstep(0.445,0.485,vObjY)*(1.0-smoothstep(0.565,0.605,vObjY));
     albedo=mix(albedo,uTint*1.45,insertBand*0.55);      // padded insert lit
     float armLedge=smoothstep(0.345,0.375,vObjY)*(1.0-smoothstep(0.405,0.435,vObjY));
@@ -2198,10 +2198,10 @@ void main(){
     float stitchLine=(exp(-pow((vObjY-0.462)/0.008,2.0))
                      +exp(-pow((vObjY-0.578)/0.008,2.0)))*stitchDash;
     albedo=mix(albedo,uTint*1.9+vec3(0.05,0.045,0.04),clamp(stitchLine,0.0,1.0)*0.13); /* interiorfix5 stitch subtle */
-    float bpillar=exp(-pow((vObjPos.z-0.575)/0.016,2.0));
-    albedo*=1.0-0.32*bpillar;                           // interiorfix5 B-pillar channel shadow
-    float handleD=min(length(vec2((vObjY-0.572)/0.030,(vObjPos.z-0.638)/0.045)),
-                      length(vec2((vObjY-0.572)/0.030,(vObjPos.z-0.325)/0.045)));
+    float bpillar=exp(-pow((vObjPos.z-0.575)/0.022,2.0));
+    albedo=mix(albedo,vec3(0.040,0.043,0.050),bpillar*0.85); // interiorfix6 B-pillar trim in gap
+    float handleD=min(length(vec2((vObjY-0.572)/0.030,(vObjPos.z-0.653)/0.045)),
+                      length(vec2((vObjY-0.572)/0.030,(vObjPos.z-0.310)/0.045))); /* interiorfix6 */
     albedo=mix(albedo,vec3(0.06,0.065,0.075),smoothstep(1.0,0.55,handleD)*0.75); // pull handle */
 
     vec2 r1=vec2(step(0.10,vUv.x)*step(vUv.x,0.90),step(0.47,vUv.y)*step(vUv.y,0.77));
@@ -2218,15 +2218,15 @@ void main(){
     albedo*=1.0-0.35*smoothstep(0.012,0.0,edge)*outer; // seam shadow
     /* speaker cone pokes through the card recess: dark grille zone
        both sides, never a red disc on the outer card */
-    float spkD=min(length(vec2((vObjY-0.335)/0.078,(vObjPos.z-0.795)/0.037)),
-                   length(vec2((vObjY-0.335)/0.078,(vObjPos.z-0.518)/0.037))); /* interiorfix4 measured speaker */
+    float spkD=min(length(vec2((vObjY-0.335)/0.078,(vObjPos.z-0.810)/0.037)),
+                   length(vec2((vObjY-0.335)/0.078,(vObjPos.z-0.503)/0.037))); /* interiorfix6 speaker */
     float grille=smoothstep(1.0,0.82,spkD);
-    float holes=0.72+0.28*sin(vObjPos.z*640.0)*sin(vObjY*340.0);
-    albedo=mix(albedo,vec3(0.050,0.053,0.060)*holes,grille*0.94);
+    float holes=0.92; /* interiorfix6 smooth grille, no checker */
+    albedo=mix(albedo,vec3(0.028,0.030,0.035)*holes,grille*0.94); /* interiorfix6 dark grille */
     float spkRing=exp(-pow((spkD-1.0)/0.13,2.0)); /* interiorfix4 speaker surround */
-    albedo=mix(albedo,vec3(0.26,0.28,0.32),spkRing*0.20);
+    albedo=mix(albedo,vec3(0.10,0.11,0.13),spkRing*0.35); /* interiorfix6 dark surround */
     float spkCone=smoothstep(0.38,0.12,spkD);
-    albedo=mix(albedo,vec3(0.14,0.15,0.17),spkCone*0.65);
+    albedo=mix(albedo,vec3(0.070,0.075,0.085),spkCone*0.65); /* interiorfix6 */
     float arm=smoothstep(0.30,0.44,abs(vObjPos.x-0.5))*(1.0-outer);
     albedo*=1.0+0.18*arm*smoothstep(0.0,0.6,normalize(vN).y); // armrest top catches light
   } else if(uBand>1.5){
@@ -2247,7 +2247,7 @@ void main(){
     float insertBand2=smoothstep(0.45,0.50,vObjY)*(1.0-smoothstep(0.56,0.61,vObjY)); /* interiorfix4 */
     albedo*=1.0+0.45*insertBand2;
     albedo*=1.0-0.40*exp(-pow((vObjY-0.335)/0.014,2.0));
-    albedo*=1.0-0.32*exp(-pow((vObjPos.z-0.575)/0.016,2.0)); // interiorfix5 B-pillar */
+    albedo*=1.0-0.50*exp(-pow((vObjPos.z-0.575)/0.022,2.0)); // interiorfix6 B-pillar */
   } else if(uBand>0.5){
     float band=smoothstep(0.55,0.78,vObjY);
     albedo*=mix(1.0,0.62,band);
@@ -2313,22 +2313,20 @@ void main(){
     albedo*=1.0+0.10*padTop*(exp(-pow((vObjPos.x-0.235)/0.14,2.0))+exp(-pow((vObjPos.x-0.71)/0.13,2.0))); // pad crowns catch light
     float cowl=topPad*smoothstep(0.925,0.945,vObjPos.z)*(1.0-smoothstep(0.965,0.99,vObjPos.z))
               *(1.0-smoothstep(0.30,0.36,abs(vObjPos.x-0.5)));
-    float defrost=0.72+0.28*sin(vObjPos.x*260.0);
-    albedo*=mix(1.0,0.55*defrost+0.20,cowl*0.55); // defrost slots in cowl panel
+    albedo*=mix(1.0,0.58,cowl*0.55); /* interiorfix6 smooth dark cowl, no grooved band */
     /* interiorfix5 front/engine face zones: graphite access panels
        with seams, cowl grille band, centre tunnel; formed, not a
        black monolith */
     float bulk=smoothstep(0.90,0.96,vObjPos.z)*(1.0-face);
-    float ribs=0.86+0.14*sin(vObjPos.x*95.0);
-    albedo=mix(albedo,vec3(0.085,0.092,0.105)*ribs,bulk*0.92); /* interiorfix5 opaque panel zone */
+    albedo=mix(albedo,vec3(0.068,0.074,0.086),bulk*0.92); /* interiorfix6 front zones dark graphite */
     vec2 panel=vec2(smoothstep(0.10,0.13,abs(abs(vObjPos.x-0.5)-0.25))*(1.0-smoothstep(0.24,0.27,abs(abs(vObjPos.x-0.5)-0.25))),
                     smoothstep(0.24,0.28,vObjY)*(1.0-smoothstep(0.56,0.60,vObjY)));
-    albedo*=1.0+0.38*panel.x*panel.y*bulk; // access panels lighter
+    albedo*=1.0+0.16*panel.x*panel.y*bulk; /* interiorfix6 panels subtle */
     float panelEdge=(exp(-pow((abs(abs(vObjPos.x-0.5)-0.25)-0.125)/0.008,2.0))
                     +exp(-pow((vObjY-0.26)/0.010,2.0))+exp(-pow((vObjY-0.58)/0.010,2.0)));
     albedo*=1.0-0.45*clamp(panelEdge,0.0,1.0)*bulk*smoothstep(0.20,0.24,vObjY)*(1.0-smoothstep(0.60,0.64,vObjY));
     float grilleBand=exp(-pow((vObjY-0.635)/0.034,2.0))*(1.0-smoothstep(0.28,0.34,abs(vObjPos.x-0.5)));
-    albedo*=mix(1.0,0.40+0.30*(0.5+0.5*sin(vObjPos.x*300.0)),grilleBand*bulk); // cowl grille slots
+    albedo*=mix(1.0,0.48,grilleBand*bulk); /* interiorfix6 smooth cowl band */
     albedo*=1.0+0.18*bulk*exp(-pow((vObjPos.x-0.5)/0.07,2.0))*smoothstep(0.15,0.25,vObjY)*(1.0-smoothstep(0.48,0.56,vObjY)); // tunnel hump light
   }
   vec3 N=normalize(vN); if(!gl_FrontFacing)N=-N;
@@ -2592,11 +2590,11 @@ void main(){
     seatsFront: { tint: 'seat', rough: 0.46, spec: 1.05, grain: 0.00008, grainScale: 520, sheen: 0.05, texMode: 2 }, /* interiorfix3 ps54 leather */
     seatsRear:  { tint: 'seat', rough: 0.46, spec: 1.05, grain: 0.00008, grainScale: 520, sheen: 0.05, texMode: 2 },
     wheel:      { tint: 0x232529, rough: 0.62, spec: 0.55, grain: 0.00008, grainScale: 520, sheen: 0.08, texMode: 3, repeat: 3 },
-    dash:       { tint: 0x484f59, /* interiorfix5: integrated pads/cowl */ rough: 0.78, spec: 0.42, grain: 0.00008, grainScale: 520, sheen: 0.04, band: 1 , texMode: 3, repeat: 8 },
+    dash:       { tint: 0x484f59, /* interiorfix6: clean edge, vents flush */ rough: 0.78, spec: 0.42, grain: 0.00008, grainScale: 520, sheen: 0.04, band: 1 , texMode: 3, repeat: 8 },
     console:    { tint: 0x3b4049, rough: 0.74, spec: 0.42, grain: 0.00008, grainScale: 520, sheen: 0.04 , texMode: 3, repeat: 8 },
     doorsFront: { tint: 0x2e323a, /* interiorfix3: zoned card */ rough: 0.74, spec: 0.42, grain: 0.00008, grainScale: 520, sheen: 0.05, band: 2 , texMode: 3, repeat: 1 },
     doorsRear:  { tint: 0x2e323a, rough: 0.74, spec: 0.42, grain: 0.00008, grainScale: 520, sheen: 0.05, band: 2 , texMode: 3, repeat: 1 },
-    doorInsert: { tint: 'door', /* interiorfix5: outer flush relief */ rough: 0.56, spec: 0.68, grain: 0.00008, grainScale: 520, sheen: 0.06, band: 3, texMode: 3, repeat: 1 },
+    doorInsert: { tint: 'door', /* interiorfix6: outer card break */ rough: 0.56, spec: 0.68, grain: 0.00008, grainScale: 520, sheen: 0.06, band: 3, texMode: 3, repeat: 1 },
     details:    { tint: 0x848b94, rough: 0.42, spec: 0.65, grain: 0.00004, grainScale: 600, sheen: 0.02 },
     detailsRear:{ tint: 0x848b94, rough: 0.42, spec: 0.65, grain: 0.00004, grainScale: 600, sheen: 0.02 },
     gauges:     { tint: 0x1b1c20, rough: 0.46, spec: 0.80, grain: 0.00004, grainScale: 600, sheen: 0.02 },
@@ -2642,7 +2640,7 @@ void main(){
     shifter:{tint:0x3a3f47,rough:0.42,spec:0.95,grain:0.00005,grainScale:560,sheen:0.16,texMode:3,repeat:3,bright:1.45}, /* cockpitps58 */
     shifterKnob:{tint:0x8a4a2a,rough:0.34,spec:1.05,grain:0.00004,grainScale:600,sheen:0.10,texMode:4,bright:1.30},
     mirror:{tint:0x14161a,rough:0.30,spec:1.10,grain:0.00003,grainScale:600,sheen:0.04},
-  }; /* cockpitps56 interiorfix1 interiorfix2 interiorfix3 interiorfix4 interiorfix5 */
+  }; /* cockpitps56 interiorfix1 interiorfix2 interiorfix3 interiorfix4 interiorfix5 interiorfix6 */
   const COCKPIT_REAR_GROUPS = new Set(['seatsRear', 'doorsRear', 'beltsRear', 'detailsRear']); /* cockpitgreen1: rearTrim stays on roadsters, closes the gap behind the seats */
   const cockpitMatCache = new Map();
   function cockpitPaletteFor(key) {
@@ -2720,13 +2718,56 @@ function cockpitPruneGeometry(group, geo) {
       if ((group === 'details' || group === 'gauges') && side && yH < 0.07 && zLen > 0.24) return true;
       if ((group === 'details' || group === 'gauges') && yH < 0.05 && zLen > 0.30 && xLen < 0.10) return true; /* sill rail */
       if ((group === 'doorsFront' || group === 'doorsRear') && c.mn[1] > 0.60) return true; /* door top rail */
+      /* interiorfix6 measured silver/floating comps: details chrome
+         B/C pillar arcs (168tris side y.28-.75 z.23/.56), details+
+         gauges speaker target rings (side x<.06/>.94 y.24-.42),
+         details vent slat sheets (thin x.07-.09 z~.79/.89 y.65-.70),
+         doorInsert waist top sheet (y>.65, the silver strip). */
+      if (group === 'details' && (c.mn[0] > 0.80 || c.mx[0] < 0.20) && yH > 0.30 && zLen < 0.08) return true;
+      if ((group === 'details' || group === 'gauges') && (c.mx[0] < 0.06 || c.mn[0] > 0.94) && c.mn[1] > 0.22 && c.mx[1] < 0.45 && zLen > 0.02) return true;
+      if (group === 'details' && yH < 0.02 && xLen > 0.05 && xLen < 0.13 && zLen < 0.012 && c.mn[1] > 0.55 && c.mn[2] > 0.75) return true;
+      if (group === 'doorInsert' && c.mn[1] > 0.65) return true;
+      if ((group === 'doorsFront' || group === 'doorsRear') && zLen > 0.12 && yH < 0.07) return true; /* interiorfix6 exposed strips */
       return false;
     };
+    const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+    const gs = (x, c, w) => Math.exp(-Math.pow((x - c) / w, 2));
+    const plat = (x, c, w, f) => ss(c - w - f, c - w + f, x) * (1 - ss(c + w - f, c + w + f, x));
     let removed = 0;
     const keep = [];
     for (const c of comps.values()) {
       if (drop(c)) { removed += c.tris.length; continue; }
-      for (const t of c.tris) keep.push(idx.getX(t), idx.getX(t + 1), idx.getX(t + 2));
+      for (const t of c.tris) {
+        if (group === 'details' || group === 'gauges') {
+          /* interiorfix6 segmented chrome pillar arcs + B-top strip
+             + passenger vent housing sheets (2-tri faces, comp prune
+             cannot see them): centroid cut, cluster z>.78 safe */
+          let cx2 = 0, cy2 = 0, cz2 = 0;
+          for (let k = 0; k < 3; k++) { const v = idx.getX(t + k); cx2 += pos.getX(v) / 3; cy2 += pos.getY(v) / 3; cz2 += pos.getZ(v) / 3; }
+          if ((cx2 < 0.24 || cx2 > 0.76) && cz2 < 0.68 && cy2 > 0.30) { removed++; continue; }
+          if (group === 'details' && cy2 > 0.62 && cz2 > 0.86 && cx2 < 0.48) { removed++; continue; } /* interiorfix6c vent housings */
+        }
+        if (group === 'doorsFront' || group === 'doorsRear') {
+          let cy3 = 0;
+          for (let k = 0; k < 3; k++) cy3 += pos.getY(idx.getX(t + k)) / 3;
+          if (cy3 < 0.32) { removed++; continue; } /* interiorfix6d speckled pocket strip */
+        }
+        if (group === 'doorInsert') {
+          /* interiorfix6 FORM: cut the continuous slab into two
+             cards - real B-pillar gap, shaped waist profile per
+             card (front higher, rear lower, ends fall), tapered
+             lower corners. Centroid test on original coords. */
+          let cy = 0, cz = 0;
+          for (let k = 0; k < 3; k++) { const v = idx.getX(t + k); cy += pos.getY(v) / 3; cz += pos.getZ(v) / 3; }
+          if (cz > 0.558 && cz < 0.592) { removed++; continue; }
+          const waist = cz >= 0.592
+            ? 0.708 - 0.090 * ss(0.850, 0.905, cz) - 0.050 * (1 - ss(0.592, 0.650, cz))
+            : 0.686 - 0.050 * (1 - ss(0.26, 0.360, cz)) - 0.045 * ss(0.500, 0.558, cz);
+          if (cy > waist) { removed++; continue; }
+          /* interiorfix6c: no bottom cut (teeth) - original lower edge */
+        }
+        keep.push(idx.getX(t), idx.getX(t + 1), idx.getX(t + 2));
+      }
     }
     /* interiorfix4: FORM, not shader zones. Source space is
        normalised anisotropic (1 unit x=1.30m, y=0.85m, z=2.29m;
@@ -2739,9 +2780,6 @@ function cockpitPruneGeometry(group, geo) {
        group geometry, so relief reads in silhouette and light
        from outside and inside. Nothing pokes outboard of the
        original outer plane. */
-    const ss = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
-    const gs = (x, c, w) => Math.exp(-Math.pow((x - c) / w, 2));
-    const plat = (x, c, w, f) => ss(c - w - f, c - w + f, x) * (1 - ss(c + w - f, c + w + f, x));
     const sculpt = (group === 'doorInsert' || group === 'dash' || group === 'carpet' || group === 'doorsFront' || group === 'doorsRear'); /* interiorfix5 */
     let outPos = null;
     if (sculpt) {
@@ -2753,24 +2791,24 @@ function cockpitPruneGeometry(group, geo) {
           const rear = z < 0.575;
           /* break the continuous slab: B-pillar gap, rear card
              stepped inboard and lower, ends tapered */
-          if (rear) z -= 0.013 * ss(0.52, 0.575, z);
-          else z += 0.013 * (1 - ss(0.575, 0.635, z));
-          if (rear && y > 0.55) y = 0.55 + (y - 0.55) * 0.80;
+          if (rear) z -= 0.026 * ss(0.50, 0.575, z); /* interiorfix6 real gap */
+          else z += 0.026 * (1 - ss(0.575, 0.655, z));
+          if (rear && y > 0.52) y = 0.52 + (y - 0.52) * 0.72; /* rear card lower */
           if (!rear) y -= 0.055 * ss(0.84, 0.905, z) * ss(0.52, 0.70, y);
           if (rear) y -= 0.045 * (1 - ss(0.26, 0.34, z)) * ss(0.50, 0.68, y);
           y -= 0.055 * gs(z, 0.575, 0.028) * ss(0.52, 0.70, y); /* interiorfix5 B-pillar top notch, no block */
-          const zc = rear ? 0.42 : 0.74;
-          const spkZ = rear ? 0.518 : 0.795;
+          const zc = rear ? 0.405 : 0.755; /* interiorfix6 card centres */
+          const spkZ = rear ? 0.503 : 0.810;
           const dSpk = Math.sqrt(Math.pow((y - 0.335) / 0.078, 2) + Math.pow((z - spkZ) / 0.037, 2));
           /* interiorfix5: relief cut INTO the slab so the OUTER face
              itself is formed (fix4 prims were buried inboard behind a
              flat outer plane = painted slots). Waist top edge rolls
              inboard (chamfer) instead of a floating rail prim;
              B-pillar is a recessed channel, not a grey block. */
-          let dx = 0.018 * (rear ? 1 : 0)                       /* rear step */
+          let dx = 0.038 * (rear ? 1 : 0)                       /* interiorfix6 rear step inboard */
              + 0.052 * plat(y, 0.52, 0.068, 0.034) * plat(z, zc, rear ? 0.068 : 0.080, 0.030) /* insert recess */
-            + 0.078 * plat(y, 0.385, 0.030, 0.024) * plat(z, rear ? 0.42 : 0.73, rear ? 0.060 : 0.073, 0.028) /* armrest channel */
-            + 0.036 * ss(0.632, 0.705, y) * plat(z, zc, 0.115, 0.045) /* waist chamfer roll-in */
+            + 0.078 * plat(y, 0.385, 0.030, 0.024) * plat(z, rear ? 0.405 : 0.715, rear ? 0.060 : 0.073, 0.028) /* armrest channel */
+            + 0.020 * ss(0.620, 0.700, y) * plat(z, zc, 0.115, 0.045) /* waist roll-in, roll seated on edge */
             + 0.030 * plat(y, 0.235, 0.040, 0.030) * plat(z, zc, 0.082, 0.035) /* pocket recess */
             + 0.048 * gs(z, 0.575, 0.019) * plat(y, 0.44, 0.25, 0.06) /* B-pillar channel */
             - 0.006 * gs(y, 0.440, 0.015) * plat(z, zc, 0.10, 0.04) /* groove above armrest */
@@ -2807,12 +2845,13 @@ function cockpitPruneGeometry(group, geo) {
             y -= 0.013 * gs(z, 0.926, 0.008) * ss(0.58, 0.68, y) * (1 - gs(x, 0.50, 0.055)); /* pad rear seam */
             y -= 0.016 * gs(x, 0.50, 0.045) * plat(z, 0.882, 0.05, 0.03) * ss(0.58, 0.68, y); /* centre valley */
             y -= 0.038 * ss(0.928, 0.992, z) * ss(0.50, 0.70, y); /* cowl slope to windshield */
-            y -= 0.007 * (0.5 + 0.5 * Math.sin(x * 150.0)) * ss(0.928, 0.958, z) * ss(0.55, 0.68, y); /* cowl ribs in surface */
+            /* interiorfix6: no cowl ribs (grooved grey band) - clean
+               sloped cowl edge only */
           }
           if (z > 0.90) { /* front/engine face: formed panels, not monolith */
             z -= 0.060 * ss(0.55, 0.77, y);
             z -= 0.035 * ss(0.28, 0.55, y) * (1 - ss(0.55, 0.77, y));
-            z -= 0.012 * (0.5 + 0.5 * Math.sin(x * 95.0)) * ss(0.25, 0.45, y);
+            /* interiorfix6: no front ribs (grooved monolith) */
             z -= 0.028 * plat(x, 0.25, 0.125, 0.040) * plat(y, 0.42, 0.155, 0.050); /* passenger access panel recess */
             z -= 0.028 * plat(x, 0.75, 0.125, 0.040) * plat(y, 0.42, 0.155, 0.050); /* driver access panel recess */
             z -= 0.020 * plat(y, 0.635, 0.035, 0.025) * plat(x, 0.50, 0.30, 0.06); /* cowl grille band recess */
@@ -2858,12 +2897,12 @@ function cockpitPruneGeometry(group, geo) {
         const cx = (depth) => s > 0 ? 1 - depth : depth;
         if (group === 'doorInsert') {
           for (const rear of [false, true]) {
-            const zc = rear ? 0.42 : 0.74, step = rear ? 0.018 : 0; /* interiorfix5 */
+            const zc = rear ? 0.405 : 0.755, step = rear ? 0.038 : 0; /* interiorfix6 */
             add(rbox(0.030, 0.150, rear ? 0.140 : 0.165, 0.040), cx(0.052 + step), 0.52, zc); /* insert pad */
-            add(rbox(0.046, 0.060, rear ? 0.110 : 0.130, 0.022), cx(0.078 + step), 0.385, rear ? 0.42 : 0.70); /* armrest ledge */
-            add(rbox(0.026, 0.040, 0.068, 0.014), cx(0.052 + step), 0.572, rear ? 0.325 : 0.638); /* pull handle */
+            add(rbox(0.046, 0.060, rear ? 0.110 : 0.130, 0.022), cx(0.078 + step), 0.385, rear ? 0.405 : 0.715); /* armrest ledge */
+            add(rbox(0.026, 0.040, 0.068, 0.014), cx(0.052 + step), 0.572, rear ? 0.310 : 0.653); /* pull handle */
             add(rbox(0.024, 0.085, 0.150, 0.032), cx(0.046 + step), 0.235, zc); /* pocket bulge */
-            const spkZ = rear ? 0.518 : 0.795;
+            const spkZ = rear ? 0.503 : 0.810; /* interiorfix6 */
             const ring = new THREE.TorusGeometry(1, 0.13, 10, 36);
             ring.rotateY(Math.PI / 2); ring.scale(0.010, 0.078, 0.037);
             add(ring, cx(0.038 + step), 0.335, spkZ); /* speaker surround */
@@ -2877,10 +2916,10 @@ function cockpitPruneGeometry(group, geo) {
                clip on the real car) and seated in the sculpted
                recesses: rounded pad/armrest/pocket/handle/speaker
                read in volume+shadow from outside, not painted slots. */
-            const ostep = rear ? 0.018 : 0;
+            const ostep = rear ? 0.038 : 0; /* interiorfix6 rear outer plane inboard */
             add(rbox(0.036, 0.136, rear ? 0.128 : 0.152, 0.017), cx(ostep + 0.020), 0.52, zc); /* outer insert pad, flush */
-            add(rbox(0.042, 0.052, rear ? 0.104 : 0.124, 0.021), cx(ostep + 0.023), 0.385, rear ? 0.42 : 0.70); /* outer armrest ledge */
-            add(rbox(0.026, 0.036, 0.062, 0.013), cx(ostep + 0.015), 0.572, rear ? 0.325 : 0.638); /* outer pull handle */
+            add(rbox(0.042, 0.052, rear ? 0.104 : 0.124, 0.021), cx(ostep + 0.023), 0.385, rear ? 0.405 : 0.715); /* outer armrest ledge */
+            add(rbox(0.026, 0.036, 0.062, 0.013), cx(ostep + 0.015), 0.572, rear ? 0.310 : 0.653); /* outer pull handle */
             add(rbox(0.032, 0.074, 0.138, 0.015), cx(ostep + 0.018), 0.235, zc); /* outer pocket, flush */
             const oring = new THREE.TorusGeometry(1, 0.13, 10, 36);
             oring.rotateY(Math.PI / 2); oring.scale(0.009, 0.078, 0.037);
@@ -2891,18 +2930,31 @@ function cockpitPruneGeometry(group, geo) {
             add(ell(0.007, 0.026, 0.013), cx(ostep + 0.022), 0.335, spkZ); /* outer dust cap */
           }
         }
-        /* interiorfix5: NO waist-rail / B-pillar prims (fix4 black bar
-           + grey block floating on the waist). Waist = chamfer sculpt
-           + trim shading; B-pillar = recessed channel + gap shadow. */
+        if (group === 'doorInsert') {
+          /* interiorfix6: waist roll PER CARD seated over the cut
+             top edge (gap at B, rear lower+inboard - cards read as
+             two formed cards, not one slab with rectangles);
+             B-pillar = tapered trim recessed in the real gap,
+             outer face behind both card planes, never a block. */
+          add(rbox(0.058, 0.056, 0.255, 0.024), cx(0.042), 0.676, 0.752); /* front waist roll seated */
+          add(rbox(0.058, 0.054, 0.225, 0.023), cx(0.080), 0.650, 0.408); /* rear waist roll seated */
+          const bp = rbox(0.040, 0.440, 0.034, 0.016);
+          const bpp = bp.attributes.position;
+          for (let i = 0; i < bpp.count; i++) {
+            const t = (bpp.getY(i) + 0.22) / 0.44;
+            bpp.setZ(i, bpp.getZ(i) * (1 - 0.40 * t) + 0.006 * t);
+            bpp.setX(i, bpp.getX(i) * (1 - 0.22 * t));
+          }
+          bp.computeVertexNormals();
+          add(bp, cx(0.034), 0.420, 0.575); /* B-pillar trim, top below waist */
+        }
       }
     }
     if (group === 'dash') {
-      add(rbox(0.300, 0.105, 0.050, 0.038), 0.71, 0.660, 0.818); /* cluster brow hood */
-      /* interiorfix5: pads sunk into the dash top, edges buried,
-         only the crown emerges between sculpted seams (no discs) */
-      add(rbox(0.330, 0.052, 0.130, 0.025), 0.71, 0.646, 0.882); /* driver top pad, sunk integrated */
-      add(rbox(0.360, 0.052, 0.130, 0.025), 0.235, 0.640, 0.882); /* passenger top pad, sunk integrated */
-      add(rbox(0.640, 0.020, 0.058, 0.009), 0.50, 0.654, 0.946); /* cowl panel sunk in top rear slope */
+      add(rbox(0.300, 0.090, 0.050, 0.036), 0.71, 0.655, 0.824); /* cluster brow hood, sunk */
+      /* interiorfix6: NO top-pad / cowl prims (black blocks + grey
+         grooved band on the dash top). Top form = crown/seam/cowl
+         slope sculpt in the dash surface itself, clean edge. */
       add(rbox(0.305, 0.245, 0.020, 0.030), 0.23, 0.410, 0.822); /* glovebox door */
       add(rbox(0.105, 0.026, 0.014, 0.010), 0.23, 0.505, 0.810); /* glovebox handle */
       add(rbox(0.175, 0.360, 0.034, 0.016), 0.50, 0.430, 0.822); /* centre stack frame, bevelled */
@@ -2916,20 +2968,18 @@ function cockpitPruneGeometry(group, geo) {
       add(rbox(0.052, 0.030, 0.010, 0.006), 0.50, 0.362, 0.804); /* stack centre display */
       for (let i = 0; i < 2; i++)
         add(rbox(0.125, 0.014, 0.010, 0.005), 0.50, 0.300 - i * 0.040, 0.808); /* stack lower controls */
-      for (const vx of [0.12, 0.88, 0.425, 0.575]) {
-        add(rbox(0.105, 0.085, 0.020, 0.024), vx, vx < 0.2 || vx > 0.8 ? 0.56 : 0.615, 0.822); /* vent housing */
+      for (const vx of [0.425, 0.575]) { /* interiorfix6d centre vents only, side vents floated */
+        /* interiorfix6 vents sunk flush in the dash face (asset
+           slat sheets pruned above; nothing floats in front) */
+        add(rbox(0.105, 0.072, 0.020, 0.022), vx, vx < 0.2 || vx > 0.8 ? 0.56 : 0.615, 0.830); /* vent housing */
         for (let i = 0; i < 3; i++)
-          add(rbox(0.088, 0.011, 0.010, 0.004), vx, (vx < 0.2 || vx > 0.8 ? 0.56 : 0.615) + 0.024 - i * 0.024, 0.810); /* vent slats */
+          add(rbox(0.088, 0.010, 0.010, 0.004), vx, (vx < 0.2 || vx > 0.8 ? 0.56 : 0.615) + 0.020 - i * 0.020, 0.820); /* vent slats */
       }
       add(ell(0.165, 0.075, 0.034), 0.25, 0.240, 0.828); /* passenger knee bolster */
       add(ell(0.165, 0.075, 0.034), 0.75, 0.240, 0.828); /* driver knee bolster */
-      /* interiorfix5: cowl slat prims REMOVED (floating tiles);
-         cowl = sunk panel above + rib sculpt + defrost slots shader.
-         Front face gets flush access-panel frames in the sculpted
-         recesses so the engine side reads as formed panels. */
-      add(rbox(0.270, 0.320, 0.016, 0.007), 0.25, 0.42, 0.938); /* passenger front panel, flush */
-      add(rbox(0.270, 0.320, 0.016, 0.007), 0.75, 0.42, 0.938); /* driver front panel, flush */
-      add(rbox(0.600, 0.076, 0.014, 0.006), 0.50, 0.635, 0.930); /* cowl grille band, flush */
+      /* interiorfix6: NO front panel / grille prims (light grey
+         monolith slabs + grooved band). Front form = sculpted
+         recesses/tunnel in the dash surface + dark zone shading. */
     }
     if (!removed && !sculpt && !prims.length) return geo;
     const out = geo.clone();
