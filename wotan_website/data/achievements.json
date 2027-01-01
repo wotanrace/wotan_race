@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T10:16:13.379094+00:00",
+  "updatedAt": "2027-01-01T10:28:46.950154+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -16716,6 +16716,81 @@
         },
         "typer": {
           "nickname": "TypeR"
+        },
+        "adopt": {
+          "nickname": "Adopt"
+        },
+        "bai_2540": {
+          "nickname": "Bai_2540"
+        },
+        "banan4ik_": {
+          "nickname": "Banan4ik_"
+        },
+        "beeangkerok": {
+          "nickname": "BeeAngKerok"
+        },
+        "chonpr": {
+          "nickname": "ChonPR"
+        },
+        "ddd7923": {
+          "nickname": "ddd7923"
+        },
+        "eperez95cl": {
+          "nickname": "EPEREZ95CL"
+        },
+        "ganja1620": {
+          "nickname": "Ganja1620"
+        },
+        "gt7fan": {
+          "nickname": "GT7Fan"
+        },
+        "josh1605": {
+          "nickname": "JOSH1605"
+        },
+        "kj_520": {
+          "nickname": "KJ_520"
+        },
+        "lil_pungal": {
+          "nickname": "lil_pungal"
+        },
+        "lilj3k": {
+          "nickname": "LilJ3K"
+        },
+        "mony_": {
+          "nickname": "Mony_"
+        },
+        "mr_cz": {
+          "nickname": "Mr_CZ"
+        },
+        "r34ct": {
+          "nickname": "R34CT"
+        },
+        "rams210": {
+          "nickname": "Rams210"
+        },
+        "sany_a": {
+          "nickname": "Sany_a"
+        },
+        "skarj": {
+          "nickname": "SkarJ"
+        },
+        "sonu34755594": {
+          "nickname": "sonu34755594"
+        },
+        "tex_mestre": {
+          "nickname": "Tex_Mestre"
+        },
+        "vtec05": {
+          "nickname": "vtec05"
+        },
+        "yamillennial": {
+          "nickname": "Yamillennial"
+        },
+        "yayah": {
+          "nickname": "YAYAH"
+        },
+        "ziky__": {
+          "nickname": "Ziky__"
         }
       }
     },
