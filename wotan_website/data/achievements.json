@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T06:29:13.547391+00:00",
+  "updatedAt": "2027-01-01T06:39:57.230818+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -15870,6 +15870,33 @@
         },
         "vanov": {
           "nickname": "Vanov"
+        },
+        "caxa25": {
+          "nickname": "CAXA25"
+        },
+        "epitaph_o": {
+          "nickname": "Epitaph_o"
+        },
+        "mik34mjj": {
+          "nickname": "mik34mjj"
+        },
+        "mitsume": {
+          "nickname": "Mitsume"
+        },
+        "razerdiart": {
+          "nickname": "razerdiart"
+        },
+        "will_killigin": {
+          "nickname": "will_killigin"
+        },
+        "yamin16588": {
+          "nickname": "yamin16588"
+        },
+        "yetis1910": {
+          "nickname": "Yetis1910"
+        },
+        "you_can_see_me": {
+          "nickname": "You_can_see_me"
         }
       }
     },
@@ -15970,6 +15997,10 @@
         },
         "prayer": {
           "nickname": "PRAYER",
+          "dynastyStreakLevel": 1
+        },
+        "vinishko": {
+          "nickname": "VINISHKO",
           "dynastyStreakLevel": 1
         }
       }
