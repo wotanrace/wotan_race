@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T19:40:17.771881+00:00",
+  "updatedAt": "2027-01-01T19:51:09.409173+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -18450,6 +18450,27 @@
         },
         "poton": {
           "nickname": "POTON"
+        },
+        "barfly4564": {
+          "nickname": "barfly4564"
+        },
+        "burak_58": {
+          "nickname": "burak_58"
+        },
+        "fatigue": {
+          "nickname": "fatigue"
+        },
+        "hellokittyalper": {
+          "nickname": "HelloKittyALPER"
+        },
+        "imam5901": {
+          "nickname": "imam5901"
+        },
+        "polittle": {
+          "nickname": "PoLittle"
+        },
+        "stylingeffect": {
+          "nickname": "StylingEffect"
         }
       }
     },
@@ -18635,6 +18656,10 @@
         "yt_yuv0": {
           "nickname": "YT_YuV0",
           "dynastyStreakLevel": 4
+        },
+        "urbanmyth": {
+          "nickname": "UrbanMyth",
+          "dynastyStreakLevel": 1
         }
       }
     },
