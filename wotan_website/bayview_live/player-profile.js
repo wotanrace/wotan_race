@@ -2115,13 +2115,11 @@
       ${deco}
       <div class="bv-ny26-inner">
         ${rarityChipHtml(b)}
-        <div class="bv-ny26-kicker">WOTAN RACE <b>//</b> ACHIEVEMENT</div>
         <div class="bv-ny26-emblem">${emblem}</div>
         <div class="bv-ny26-year">2026</div>
         <div class="bv-ny26-title">${esc(b.title)}</div>
         <div class="bv-ny26-rule"></div>
         <div class="bv-ny26-sub">${sub}</div>
-        <div class="bv-ny26-name">${esc(b.displayName || fallbackName || '')}</div>
         <div class="bv-ny26-footer">WOTAN RACE</div>
       </div>
     </article>`;
@@ -2149,8 +2147,9 @@
     const evoPipsHtml = evoMax > 1
       ? `<div class="bv-ach-evo-pips" aria-label="Evolution stage ${evoStage} of ${evoMax}">${Array.from({ length: evoMax }, (_, idx) => `<i class="${idx < evoStage ? 'is-on' : ''}${idx === evoStage - 1 ? ' is-head' : ''}"></i>`).join('')}</div>`
       : '';
-    const metricHtml = (b.metricValue || b.metricLabel)
-      ? `<div class="bv-ach-metric">${esc(b.metricValue || b.metricLabel)}</div>`
+    const metricText = String(b.metricValue || b.metricLabel || '');
+    const metricHtml = (metricText && metricText.trim().toUpperCase() !== String(b.badgeLabel || '').trim().toUpperCase())
+      ? `<div class="bv-ach-metric">${esc(metricText)}</div>`
       : '';
     const tipText = evoMax > 1
       ? `${b.title} (Stage ${evoStage}/${evoMax} · Stacked: ${(b.evolutionTrail || []).join(' → ')} · Next: ${b.nextMilestoneLabel || 'MAX'})`
@@ -2162,12 +2161,11 @@
         ${bgHtml}
         ${watermark}
         ${rarityChipHtml(b)}
-        <div class="bv-ach-title">${esc(b.title)}</div>
         <div class="bv-ach-emblem">${emblem}${b.id === 'damned-soul' ? damnedCageParticlesHtml() : ''}</div>
-        <div class="bv-ach-name">${esc(b.displayName || fallbackName)}</div>
+        <div class="bv-ach-title">${esc(b.title)}</div>
         ${pillHtml}
-        ${evoPipsHtml}
         ${metricHtml}
+        ${evoPipsHtml}
       </div>
       <div class="bv-ach-footer">${esc(b.footer)}</div>
       ${frameHtml}
@@ -2193,16 +2191,15 @@
     if (b.id !== 'trickster' && b.id !== 'damned-soul') chips.push('<span>EARNED</span>');
     if (isDamned && b.damnedCycle) chips.push(`<span>CYCLE #${esc(b.damnedCycle)}</span>`);
     if (b.badgeLabel) chips.push(`<span>${esc(b.badgeLabel)}</span>`);
-    if (b.metricValue || b.metricLabel) chips.push(`<span>${esc(b.metricValue || b.metricLabel)}</span>`);
+    const backMetric = String(b.metricValue || b.metricLabel || '');
+    if (backMetric && backMetric.trim().toUpperCase() !== String(b.badgeLabel || '').trim().toUpperCase()) chips.push(`<span>${esc(backMetric)}</span>`);
     const cssVars = `--ach-bg:${esc(b.color)};--ach-accent:${esc(b.accent)};--ach-frame:${esc(b.frameColor)};`;
     return `<div class="bv-ach3d-back is-${esc(b.style)} is-tier-${achievementRarityOf(b).toLowerCase()}${seasonalClass(b)}" style="${cssVars}">
       <div class="bv-ach3d-back-rarity"><span class="bv-ach-rarity-chip is-${rarityTier.toLowerCase()}">${rarityTier}</span></div>
       <span class="bv-ach3d-back-mark" aria-hidden="true">${achievementIconSvg(b.icon)}</span>
-      <div class="bv-ach3d-back-kicker">WOTAN RACE // ACHIEVEMENT</div>
       <div class="bv-ach3d-back-title">${esc(b.title)}</div>
       ${rows.join('')}
       ${chips.length ? `<div class="bv-ach3d-back-chips">${chips.join('')}</div>` : ''}
-      <div class="bv-ach3d-back-name">${esc(b.displayName || fallbackName)}</div>
       <div class="bv-ach3d-back-footer">${esc(b.footer || 'WOTAN RACE')}</div>
     </div>`;
   }
@@ -2257,13 +2254,25 @@
       slot.innerHTML = buildAchCardMarkup(b, fallbackName);
     }
     document.body.appendChild(overlay);
+    /* achperf1: fullscreen backdrop-filter repaint was the open/drag
+       bottleneck; blur is gone (bg darkened .86->.90 to compensate). */
+    overlay.classList.add('is-opening');
+    const settleOpen = () => overlay.classList.remove('is-opening');
+    overlay.querySelector('.bv-ach3d-stage').addEventListener('animationend', settleOpen, { once: true });
+    setTimeout(settleOpen, 320);
+    overlay.querySelectorAll('.bv-ach3d-front-slot img').forEach(img => { img.decoding = 'async'; if (img.decode) img.decode().catch(() => {}); });
     const card = overlay.querySelector('.bv-ach3d-card');
     const shadow = overlay.querySelector('.bv-ach3d-shadow');
-    let rotX = -8, rotY = -18, dragging = false, lastX = 0, lastY = 0;
+    let rotX = -8, rotY = -18, dragging = false, lastX = 0, lastY = 0, rotRaf = 0;
+    const glossEls = overlay.querySelectorAll('.bv-ach3d-gloss');
     const applyRot = () => {
       card.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg)`;
+      /* achperf1: gloss sweeps by transform on an oversized layer
+         (compositor-only) instead of repainting a var-driven gradient
+         on both faces every pointermove. Same sweep position. */
       const gloss = 50 + 42 * Math.sin(rotY * Math.PI / 180);
-      overlay.style.setProperty('--ach3d-gloss-x', gloss.toFixed(1) + '%');
+      const glossTx = 'translateX(' + ((gloss - 110) / 2.2).toFixed(2) + '%)';
+      glossEls.forEach(el => { el.style.transform = glossTx; });
       const flat = Math.abs(Math.cos(rotY * Math.PI / 180));
       shadow.style.transform = `translateX(-50%) scaleX(${(0.35 + 0.65 * flat).toFixed(3)})`;
       shadow.style.opacity = String(0.45 + 0.4 * flat);
@@ -2275,11 +2284,14 @@
       rotX -= (event.clientY - lastY) * 0.4;
       rotX = Math.max(-72, Math.min(72, rotX));
       lastX = event.clientX; lastY = event.clientY;
-      applyRot();
+      /* achperf1: one style write per frame, not per pointermove. */
+      if (!rotRaf) rotRaf = requestAnimationFrame(() => { rotRaf = 0; applyRot(); });
     };
     const endDrag = () => {
       dragging = false;
+      if (rotRaf) { cancelAnimationFrame(rotRaf); rotRaf = 0; applyRot(); }
       card.classList.remove('is-dragging');
+      overlay.classList.remove('is-dragging');
       document.removeEventListener('pointermove', onMove);
       document.removeEventListener('pointerup', endDrag);
       document.removeEventListener('pointercancel', endDrag);
@@ -2289,7 +2301,8 @@
       if (event.target.closest && event.target.closest('a[data-damned-collector]')) return; /* link stays clickable */
       dragging = true; lastX = event.clientX; lastY = event.clientY;
       card.classList.add('is-dragging');
-      document.addEventListener('pointermove', onMove);
+      overlay.classList.add('is-dragging');
+      document.addEventListener('pointermove', onMove, { passive: true });
       document.addEventListener('pointerup', endDrag);
       document.addEventListener('pointercancel', endDrag);
       event.preventDefault();
@@ -4102,13 +4115,58 @@
     return { probPct: p, label: p >= 99.95 ? '100%' : `${p.toFixed(1)}%`, need: info.remaining, rem: 0, muRate: 0, reqRate: 0, hasArchive: false };
   }
 
+  /* DOOMSKULL3 (owner correction 2027-01-01): the DOOM bar ends where
+     the silver skull counter below it ends - bar right edge == silver
+     counter box right edge, measured in real px. The inset (gold +
+     bronze + green boxes + gaps) is measured from the live counters
+     row and kept per player so the persistent banner on the other
+     tabs (which has no counters row) keeps the same bar width.
+     The bar never shrinks below the measured legible width of its
+     own in-bar text (label + souls/trophies center + wins/FROZEN +
+     skull reserve, current fonts/spacing): on narrow columns that
+     minimum wins over the silver edge instead of overlapping text. */
+  let doomBarSilverInset = null;
+  function alignDoomBarToSilver(root, frame) {
+    const parent = frame.parentElement;
+    if (!parent) return;
+    const pRect = parent.getBoundingClientRect();
+    if (!pRect.width) return;
+    const player = String(frame.dataset.doomPlayer || '').trim().toLowerCase();
+    const silver = root.querySelector('.bv-profile-skull-row.is-below-doom .bv-profile-skull-count.is-silver');
+    if (silver) {
+      const sRect = silver.getBoundingClientRect();
+      if (sRect.width) doomBarSilverInset = { player, inset: pRect.right - sRect.right };
+    }
+    if (!doomBarSilverInset || doomBarSilverInset.player !== player) return;
+    let target = pRect.width - doomBarSilverInset.inset;
+    const inbar = frame.querySelector('.bv-doom-inbar-content');
+    if (inbar) {
+      const cs = getComputedStyle(inbar);
+      const kids = Array.from(inbar.children).filter(el => getComputedStyle(el).display !== 'none');
+      const gap = parseFloat(cs.columnGap || cs.gap) || 0;
+      /* Skull reserve at the bar's right tip (skull width * .52),
+         not the wider reaction-button centering reserve: the
+         shortened bar carries the skull on its end. */
+      const skullEl = frame.querySelector('.bv-doom-slider-skull');
+      const skW = (skullEl && skullEl.getBoundingClientRect().width) || 58;
+      const skRightNow = parseFloat(frame.style.getPropertyValue('--doom-sk-right')) || 69;
+      const padRight = Math.max(0, (parseFloat(cs.paddingRight) || 0) - skRightNow + skW * 0.52);
+      const contentMin = kids.reduce((sum, el) => sum + el.getBoundingClientRect().width, 0)
+        + gap * Math.max(0, kids.length - 1)
+        + (parseFloat(cs.paddingLeft) || 0) + padRight + 2;
+      if (contentMin > target) target = contentMin;
+    }
+    frame.style.width = `${Math.min(pRect.width, Math.max(0, target)).toFixed(1)}px`;
+  }
   function syncDoomSkullCenter(scopeEl) {
     const root = scopeEl || document;
     const frame = root.querySelector('.bv-profile-doom-slider-frame');
     const identity = root.querySelector('.bv-profile-identity');
     const react = identity && identity.querySelector('.bv-profile-reaction-buttons');
     const skull = frame && frame.querySelector('.bv-doom-slider-skull');
-    if (!frame || !react || !skull) return;
+    if (!frame || !skull) return;
+    alignDoomBarToSilver(root, frame);
+    if (!react) return;
     const fRect = frame.getBoundingClientRect();
     const rRect = react.getBoundingClientRect();
     const skW = skull.getBoundingClientRect().width || skull.offsetWidth || 64;
@@ -4124,7 +4182,11 @@
     const centerX = gaps.length
       ? gaps.reduce((a, b) => a + b, 0) / gaps.length
       : (rRect.left + rRect.width / 2);
-    const distFromRight = Math.max(skW * 0.52, Math.min(fRect.width * 0.45, fRect.right - centerX));
+    const shortened = doomBarSilverInset
+      && doomBarSilverInset.player === String(frame.dataset.doomPlayer || '').trim().toLowerCase();
+    const distFromRight = shortened
+      ? skW * 0.52
+      : Math.max(skW * 0.52, Math.min(fRect.width * 0.45, fRect.right - centerX));
     frame.style.setProperty('--doom-sk-right', `${Math.round(distFromRight)}px`);
   }
 
@@ -5724,13 +5786,16 @@
     return `<div class="bv-profile-comment-loading" role="status" aria-live="polite"><i></i><span>Loading mural messages…</span><i></i></div>`;
   }
   function renderSkullCountersRow(name, profile, ranking, totalWins) {
-    const doomWins = resolveDoomSeasonInfo(name, profile, ranking, totalWins).seasonWins;
+    /* Green skull = souls collected / sacrifices (recorded harvests
+       where this player is the collector), generic for any player;
+       no harvest = 0. Never DOOM season wins. */
+    const soulsCollected = collectorHarvestsFor(name).length;
     const count = (cls, title, value) => `<span class="bv-profile-skull-count ${cls}" title="${title}"><span class="bv-profile-skull-emoji" aria-hidden="true">💀</span><b>${Number(value || 0).toLocaleString()}</b></span>`;
-    return `<div class="bv-profile-skull-row is-below-doom" aria-label="Earned skulls and DOOM wins">`
+    return `<div class="bv-profile-skull-row is-below-doom" aria-label="Earned skulls and souls collected">`
       + count('is-silver', 'Silver skulls earned for racing with an ex-communicado player', profileRecords && profileRecords.silverSkulls)
       + count('is-gold', 'Gold skulls earned for future wins against an ex-communicado player', profileRecords && profileRecords.goldSkulls)
       + count('is-bronze', 'Bronze skulls: retroactive anti-cheat award', profileRecords && profileRecords.bronzeSkulls)
-      + count('is-doom', 'DOOM season wins', doomWins)
+      + count('is-doom', 'Souls collected (sacrifices)', soulsCollected)
       + `</div>`;
   }
   function renderReactionInline(name) {

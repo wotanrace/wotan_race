@@ -2287,3 +2287,42 @@ a.bv-featured-car-slot.is-target:hover,button.bv-featured-car-slot.is-target:hov
 .bv-ach3d-back-rarity .bv-ach-rarity-chip.is-unique{border-color:#111;background:#fff;color:#111}
 .bv-ach3d-back-chips span,.bv-ach3d-back.is-damned-soul .bv-ach3d-back-chips span{padding:0;border:0;border-radius:0;background:none}
 .achc-meta-text{align-self:center;color:#9fb0c3;font:800 10px Orbitron,sans-serif;letter-spacing:.12em;text-transform:uppercase}
+
+/* achperf1 (2027-01-01): achievement 3D card open/drag performance.
+   Idle visuals unchanged; expensive paint (fullscreen backdrop blur,
+   gloss gradient repaint, shadow blur filter) is removed only while
+   opening/dragging or baked into gradients. */
+.bv-ach3d-overlay{background:rgba(3,5,9,.90);backdrop-filter:none;-webkit-backdrop-filter:none}
+.bv-ach3d-stage{animation-duration:.2s;will-change:transform,opacity}
+.bv-ach3d-gloss{left:-60%;right:auto;width:220%;background:linear-gradient(105deg,transparent 32%,rgba(255,255,255,.20) 50%,transparent 68%);transform:translateX(-27.3%);will-change:transform}
+.bv-ach3d-shadow{filter:none;background:radial-gradient(ellipse at center,rgba(0,0,0,.85) 0%,rgba(0,0,0,.5) 42%,rgba(0,0,0,.18) 60%,transparent 74%);will-change:transform,opacity}
+.bv-ach3d-overlay.is-dragging .bv-ach3d-front-slot .bv-ach-card *,.bv-ach3d-overlay.is-dragging .bv-ach3d-front-slot .bv-ach-card::before,.bv-ach3d-overlay.is-dragging .bv-ach3d-front-slot .bv-ach-card::after,.bv-ach3d-overlay.is-dragging .bv-ach3d-front-slot .bv-ach-inner::before,.bv-ach3d-overlay.is-dragging .bv-ach3d-front-slot .bv-ach-inner::after{animation-play-state:paused!important}
+
+/* ACHFACE1 (owner 2027-01-01 03:22/03:23): card face cleanup.
+   Top = rarity tag ALONE, no text near it. Middle = symbol/art
+   dominant (bigger emblem, freed by removing the player nickname
+   and the duplicated value). Bottom = title + value once, plain
+   text. Nickname removed from every card face/back. Copied into
+   the catalog stylesheet; keep both in sync. */
+.bv-ach-card .bv-ach-inner{justify-content:flex-start;gap:2px}
+.bv-ach-card .bv-ach-emblem{flex:1 1 auto;width:92px;height:auto;min-height:64px;margin:0}
+.bv-ach-card .bv-ach-png{max-width:88px;max-height:88px}
+.bv-ach-card .bv-ach-svg{width:76px;height:76px}
+.bv-ach-card .bv-ach-svg svg{width:74px;height:74px}
+.bv-ach-card.is-damned-soul .bv-ach-svg,.bv-ach-card.is-damned-soul .bv-ach-svg svg{width:84px;height:84px}
+.bv-ach-card .bv-ach-title{flex:none}
+.bv-ach-card .bv-ach-pill,.bv-ach-card .bv-ach-metric{flex:none}
+.bv-ach-card.is-money[class*="is-tier-"] .bv-ach-emblem{width:108px;margin:-10px 0 -14px}
+.bv-ach-card.is-ny26 .bv-ny26-emblem{margin-top:8px}
+.bv-ach-card.is-ny26 .bv-ny26-footer{margin-top:auto;padding-top:3px}
+
+/* DOOMSKULL3 (owner correction 2027-01-01): DOOM bar width ends at the
+   silver skull counter's right edge (width set in px by
+   alignDoomBarToSilver). The souls/trophies center text joins the
+   in-bar flex flow instead of absolute centering, which overlapped
+   the wins/FROZEN block at the shorter width; same fonts, same
+   skull, nothing shrunk. */
+.bv-profile-doom-slider-frame{max-width:100%}
+.bv-doom-slider-track{min-width:0}
+.bv-doom-inbar-content>*{flex:none}
+.bv-doom-inbar-center{position:static;transform:none}
