@@ -894,13 +894,24 @@
   }
 
 
-  // --- bvl / live_ach tabs (bvl1, 2027-01-01) ---
+  // --- bvl / live_ach tabs (bvl1 2027-01-01; bvl2 fix same day) ---
   // Bayview Live driver-popup opens (bvl) and achievement-card opens
   // (live_ach) with visible screen time. Data lives in the dedicated
-  // wotan-bvl-analytics worker, never in PageAnalytics, so STATUS &
-  // ACESSOS and /status/ are not contaminated. Read is admin-gated in
-  // the worker via the existing Apps Script admin check.
-  const TRACK_REPORT_URL = 'https://wotan-bvl-analytics.elementalmovlabel.workers.dev/report';
+  // counter worker, never in PageAnalytics, so STATUS & ACESSOS and
+  // /status/ are not contaminated. Read is admin-gated in the worker via
+  // the existing Apps Script admin check.
+  // bvl2: the read used to go to wotan-bvl-analytics.../report and died in
+  // the owner's browser as "Failed to fetch" (no HTTP status at all)
+  // while the worker answered fine from outside -- "analytics" in the
+  // hostname is a classic adblock/tracking-protection filter token, and
+  // a client-side block rejects fetch() exactly like that. Primary read
+  // is now the neutral wotan-bvl-live front door (/summary, service-bound
+  // to the same store); the old URL stays only as a last fallback.
+  const TRACK_REPORT_URLS = [
+    'https://wotan-bvl-live.elementalmovlabel.workers.dev/summary',
+    'https://wotan-bvl-analytics.elementalmovlabel.workers.dev/report'
+  ];
+  let trackError = '';
   const TRACK_TABS = {
     bvl: {
       panelId: 'adminEmbeddedBvlPanel', btnId: 'admBvlTabBtn', hash: '#bvl',
@@ -937,11 +948,17 @@
       const panel = kind === 'bvl' ? ensureBvlPanel(wsRoot) : ensureLiveAchPanel(wsRoot);
       panel.style.display = '';
       hideOtherPanels(wsRoot, true);
+      const hasData = Boolean(cfg.data());
       const data = cfg.data() || { rows: [], totals: { tracked: 0, opens: 0, totalTimeMs: 0, avgTimeMs: 0 } };
       const totals = data.totals || {};
+      // A failed read is NOT zero opens: without a payload the KPIs show
+      // an em dash, never 0 presented as real data.
+      const kpi = v => hasData ? v : '—';
       const rows = sortedTrackRows(kind, data.rows);
       const totalOpens = Number(totals.opens || 0);
-      const rowsHtml = rows.length ? rows.map(row => {
+      const rowsHtml = !hasData && trackError && !trackLoading
+        ? `<tr><td colspan="6" class="st-empty">Leitura falhou — sem dado para mostrar (isto não é zero). ${esc(trackError)}</td></tr>`
+        : rows.length ? rows.map(row => {
         const share = totalOpens > 0 ? ((Number(row.opens || 0) / totalOpens) * 100) : 0;
         const name = kind === 'live_ach' && row.label && row.label !== row.key
           ? `<strong>${esc(row.label)}</strong> <span style="opacity:.55;">${esc(row.key)}</span>`
@@ -968,10 +985,10 @@
         <div class="hud-card-body">
           <p class="st-sub" style="margin:0 0 14px;">${esc(cfg.sub)}</p>
           <div class="st-kpis">
-            <div class="st-kpi"><span>TOTAL OPENS</span><strong>${Number(totals.opens || 0).toLocaleString()}</strong></div>
-            <div class="st-kpi"><span>TOTAL SCREEN TIME</span><strong>${esc(formatDuration(totals.totalTimeMs))}</strong></div>
-            <div class="st-kpi"><span>AVG. TIME / OPEN</span><strong>${esc(formatDuration(totals.avgTimeMs))}</strong></div>
-            <div class="st-kpi"><span>${esc(cfg.trackedLabel)}</span><strong>${Number(totals.tracked || 0).toLocaleString()}</strong></div>
+            <div class="st-kpi"><span>TOTAL OPENS</span><strong>${kpi(Number(totals.opens || 0).toLocaleString())}</strong></div>
+            <div class="st-kpi"><span>TOTAL SCREEN TIME</span><strong>${kpi(esc(formatDuration(totals.totalTimeMs)))}</strong></div>
+            <div class="st-kpi"><span>AVG. TIME / OPEN</span><strong>${kpi(esc(formatDuration(totals.avgTimeMs)))}</strong></div>
+            <div class="st-kpi"><span>${esc(cfg.trackedLabel)}</span><strong>${kpi(Number(totals.tracked || 0).toLocaleString())}</strong></div>
           </div>
           <div class="st-panel">
             <div class="st-panel-head">
@@ -1009,26 +1026,59 @@
 
   async function loadTrack(kind, showBusy) {
     const token = getSessionToken();
-    if (!token) { renderTrackTab(kind, 'Faça login com a conta admin.', true); return; }
+    if (!token) { trackError = 'Faça login com a conta admin.'; renderTrackTab(kind, trackError, true); return; }
     if (trackLoading) return;
     trackLoading = true;
     if (showBusy) renderTrackTab(kind, 'Carregando estatísticas…', false);
-    try {
-      const res = await origFetch(TRACK_REPORT_URL, {
-        method: 'POST',
-        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-        body: JSON.stringify({ sessionToken: token }),
-        cache: 'no-store'
-      });
-      const data = await res.json().catch(() => null);
-      if (!res.ok || !data || !data.ok) throw new Error((data && data.error) || ('HTTP ' + res.status));
-      trackPayload = data;
-      trackLoading = false;
-      renderTrackTab(kind, '', false);
-    } catch (err) {
-      trackLoading = false;
-      renderTrackTab(kind, 'Erro: ' + (err.message || err), true);
+    // Neutral endpoint first (retry once on a network-level rejection),
+    // legacy endpoint last. A readable HTTP answer (403/500/...) is a
+    // server verdict and is reported as-is; only rejections with no HTTP
+    // status at all (client-side block, DNS, CORS, reset) move on to the
+    // next endpoint. trackPayload is only replaced by a good payload, so
+    // a later failure keeps showing the last good data.
+    const attempts = [TRACK_REPORT_URLS[0], TRACK_REPORT_URLS[0], TRACK_REPORT_URLS[1]];
+    let lastNetErr = null;
+    for (let i = 0; i < attempts.length; i++) {
+      try {
+        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 20000) : 0;
+        let res;
+        try {
+          res = await origFetch(attempts[i], {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify({ sessionToken: token }),
+            cache: 'no-store',
+            signal: ctrl ? ctrl.signal : undefined
+          });
+        } finally { if (timer) clearTimeout(timer); }
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data || !data.ok) {
+          throw Object.assign(new Error((data && data.error) || ('HTTP ' + res.status)), { httpStatus: res.status });
+        }
+        trackPayload = data;
+        trackError = '';
+        trackLoading = false;
+        renderTrackTab(kind, '', false);
+        return;
+      } catch (err) {
+        if (err && err.httpStatus) {
+          trackLoading = false;
+          trackError = err.httpStatus === 403
+            ? 'Servidor recusou a leitura (HTTP 403: sessão não reconhecida como admin).'
+            : 'Servidor respondeu HTTP ' + err.httpStatus + ' (' + (err.message || 'erro') + ').';
+          renderTrackTab(kind, 'Erro: ' + trackError, true);
+          return;
+        }
+        lastNetErr = err;
+        if (i < attempts.length - 1) await new Promise(r => setTimeout(r, 800));
+      }
     }
+    trackLoading = false;
+    trackError = lastNetErr && lastNetErr.name === 'AbortError'
+      ? 'Timeout de 20s esperando o servidor de contadores (rede lenta ou verificação admin demorada).'
+      : 'Rede/bloqueio no navegador: nenhum endpoint respondeu (Failed to fetch). Extensão de bloqueio, DNS ou CORS — não é dado zerado.';
+    renderTrackTab(kind, 'Erro: ' + trackError, true);
   }
 
   function activateTrackTab(kind, forceReload) {

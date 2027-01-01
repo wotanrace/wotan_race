@@ -1,4 +1,17 @@
-// wotan-bvl-analytics (bvl1, 2027-01-01)
+// wotan-bvl-analytics (bvl1 2027-01-01; bvl2 fix 2027-01-01 18:xx)
+// bvl2: owner browser showed "Erro: Failed to fetch" with zeroed KPIs.
+// Server was healthy from outside (health 200, /report invalid token =
+// readable 403 with CORS for www/apex origins), so the rejection happened
+// before/without a readable HTTP response in his browser: the only
+// URL-shaped difference vs workers that work for him (quiet-credit-fb04,
+// wotan-ach-assets) is the word "analytics" in this hostname plus "/track"
+// -- classic adblock/tracking-protection filter tokens. Fix: neutral
+// front worker wotan-bvl-live (paths /open, /summary) service-bound to
+// THIS worker, so the Durable Object store and collected data are kept.
+// This worker also accepts /open and /summary as aliases, never throws
+// without CORS (an uncaught 500 has no ACAO and also reads as
+// "Failed to fetch"), and time-boxes + retries the Apps Script admin
+// verification instead of hanging on a slow getPageAnalytics.
 // Owner order: track Bayview Live driver-profile popup opens + achievement
 // card opens (count + visible screen time), shown in admin tabs "bvl" and
 // "live_ach" WITHOUT contaminating the STATUS & ACESSOS page analytics.
@@ -52,19 +65,27 @@ async function sha256Hex(text) {
 // Verify a session token is the site admin using the EXISTING admin-only
 // Apps Script action. Read-only; no Apps Script deploy involved.
 async function verifyAdminViaAppsScript(sessionToken) {
-  try {
-    const res = await fetch(APPS_SCRIPT_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({ action: 'getPageAnalytics', sessionToken }),
-      redirect: 'follow'
-    });
-    if (!res.ok) return false;
-    const data = await res.json();
-    return Boolean(data && data.ok === true && Array.isArray(data.pages));
-  } catch (_) {
-    return false;
+  // Time-boxed with one retry: a slow/hung getPageAnalytics must not hang
+  // /report until the browser gives up (that also surfaces as a network
+  // failure, not a readable HTTP error). Verdicts are cached in the DO,
+  // so this cost is paid at most once per token per cache window.
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const res = await fetch(APPS_SCRIPT_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'getPageAnalytics', sessionToken }),
+        redirect: 'follow',
+        signal: AbortSignal.timeout(12000)
+      });
+      if (!res.ok) return false;
+      const data = await res.json();
+      return Boolean(data && data.ok === true && Array.isArray(data.pages));
+    } catch (_) {
+      if (attempt === 1) return false;
+    }
   }
+  return false;
 }
 
 function sanitizeTrack(body) {
@@ -169,12 +190,12 @@ export class BvlAnalytics {
   async fetch(request) {
     const url = new URL(request.url);
     const body = await request.json().catch(() => ({}));
-    if (url.pathname === '/track') {
+    if (url.pathname === '/track' || url.pathname === '/open') {
       const ev = sanitizeTrack(body);
       if (!ev) return json({ ok: false, error: 'invalid' }, 400, '');
       return json(await this.track(ev), 200, '');
     }
-    if (url.pathname === '/report') {
+    if (url.pathname === '/report' || url.pathname === '/summary') {
       const sessionToken = String((body && body.sessionToken) || '').slice(0, 512);
       if (!sessionToken || !(await this.isAdmin(sessionToken))) {
         return json({ ok: false, error: 'admin required' }, 403, '');
@@ -194,6 +215,20 @@ export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
     const origin = request.headers.get('Origin') || '';
+    try {
+      return await handle(request, env, url, origin);
+    } catch (err) {
+      // Never leak an uncaught exception: Cloudflare's 500 page has no
+      // CORS headers, so the browser reports it as "Failed to fetch"
+      // and the real cause is invisible. Always answer JSON + CORS.
+      console.error('bvl worker error', String(err && err.message || err));
+      return json({ ok: false, error: 'internal' }, 500,
+        ALLOWED_ORIGINS.has(origin) ? origin : 'https://www.wotanrace.org');
+    }
+  }
+};
+
+async function handle(request, env, url, origin) {
     if (request.method === 'OPTIONS') {
       if (!ALLOWED_ORIGINS.has(origin)) return new Response(null, { status: 403 });
       return new Response(null, { status: 204, headers: corsHeaders(origin) });
@@ -201,7 +236,8 @@ export default {
     if (url.pathname === '/health' && request.method === 'GET') {
       return json({ ok: true }, 200, ALLOWED_ORIGINS.has(origin) ? origin : 'https://www.wotanrace.org');
     }
-    if ((url.pathname === '/track' || url.pathname === '/report') && request.method === 'POST') {
+    if ((url.pathname === '/track' || url.pathname === '/report' ||
+         url.pathname === '/open' || url.pathname === '/summary') && request.method === 'POST') {
       if (!ALLOWED_ORIGINS.has(origin)) return json({ ok: false, error: 'origin' }, 403, 'https://www.wotanrace.org');
       const stub = env.BVL_ANALYTICS.get(env.BVL_ANALYTICS.idFromName('global'));
       const res = await stub.fetch(request);
@@ -209,5 +245,4 @@ export default {
       return json(data, res.status, origin);
     }
     return json({ ok: false, error: 'not found' }, 404, 'https://www.wotanrace.org');
-  }
-};
+}

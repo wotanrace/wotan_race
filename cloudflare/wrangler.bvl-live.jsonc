@@ -1,0 +1,18 @@
+{
+  // bvl2 (2027-01-01): neutral front door for the Bayview Live popup /
+  // achievement counters. Service-bound to wotan-bvl-analytics so the
+  // Durable Object store, collected data and admin gate stay put; the
+  // "analytics" hostname + "/track" path were being rejected client-side
+  // in the owner's browser ("Failed to fetch", no HTTP status).
+  // https://wotan-bvl-live.elementalmovlabel.workers.dev
+  // POST /open (count one open) + POST /summary (admin-gated read).
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "wotan-bvl-live",
+  "account_id": "51bf2f9ecd2c37758a9fdc987f0d6680",
+  "main": "bvl-live-worker.js",
+  "compatibility_date": "2025-06-01",
+  "observability": { "enabled": true },
+  "services": [
+    { "binding": "BVL", "service": "wotan-bvl-analytics" }
+  ]
+}
