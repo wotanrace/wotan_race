@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T11:44:59.730612+00:00",
+  "updatedAt": "2027-01-01T11:55:44.055435+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -17106,6 +17106,27 @@
         },
         "yartero": {
           "nickname": "Yartero"
+        },
+        "aiauan-th": {
+          "nickname": "AIAUAN-TH"
+        },
+        "intermezzoss": {
+          "nickname": "IntermezzoSS"
+        },
+        "justas": {
+          "nickname": "Justas"
+        },
+        "re3ekin": {
+          "nickname": "Re3ekin"
+        },
+        "recep1678": {
+          "nickname": "Recep1678"
+        },
+        "smokey07": {
+          "nickname": "Smokey07"
+        },
+        "yarrrak": {
+          "nickname": "Yarrrak"
         }
       }
     },
