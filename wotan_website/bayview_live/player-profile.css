@@ -2471,3 +2471,14 @@ a.bv-featured-car-slot.is-target:hover,button.bv-featured-car-slot.is-target:hov
 .bv-ach3d-overlay.is-dragging .bv-ach3d-shadow{opacity:0!important}
 .bv-ach3d-overlay.is-dragging .bv-ach-png,.bv-ach3d-overlay.is-dragging .bv-ach-svg,.bv-ach3d-overlay.is-dragging .bv-ach3d-back-mark{filter:none}
 .bv-ach3d-overlay.is-dragging .bv-ach-inner,.bv-ach3d-overlay.is-dragging .bv-ny26-inner{box-shadow:none}
+
+/* WINS TROPHY 2 (owner order 2027-01-01 08:42): trophy MUCH bigger at the
+   right corner, black/transparent fade over it, wins number big and
+   glowing ON TOP of the trophy (not below). MORTAL + like/dislike far
+   left, clearly separated from the trophy. No label, trophy+number only. */
+.bv-profile-identity-side{gap:72px}
+.bv-profile-wins-trophy{position:relative;width:128px;height:128px;flex:0 0 auto}
+.bv-profile-wins-trophy svg{width:128px;height:128px}
+.bv-profile-wins-trophy::before{content:"";position:absolute;inset:0;z-index:1;background:radial-gradient(ellipse at 50% 46%,rgba(0,0,0,.62) 0%,rgba(0,0,0,.38) 46%,rgba(0,0,0,0) 78%),linear-gradient(180deg,rgba(0,0,0,0) 24%,rgba(0,0,0,.45) 58%,rgba(0,0,0,0) 94%);pointer-events:none}
+.bv-profile-wins-trophy strong{position:absolute;inset:0;z-index:2;display:flex;align-items:center;justify-content:center;font-size:40px;letter-spacing:0}
+@media(max-width:640px){.bv-profile-identity-side{gap:40px}.bv-profile-wins-trophy{width:96px;height:96px}.bv-profile-wins-trophy svg{width:96px;height:96px}.bv-profile-wins-trophy strong{font-size:32px}}
