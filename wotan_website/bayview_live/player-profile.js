@@ -2145,21 +2145,14 @@
   }
   function openAchCard3d(b, fallbackName, sourceCard) {
     if (!b) return;
-    // [new-year-fx-hook] Integration point for the fireworks/eye modules
-    // (agents 3/4/5): a module loaded before this file (or any time before
-    // the click) registers window.WotanNewYearFx.play({ badge, year,
-    // fallbackName, sourceCard, onClose }) and returns true when it takes
-    // over the presentation (2026: fireworks; 2027: 6s fireworks + happy
-    // audio, explosion at 7s into the all-seeing eye + sinister music,
-    // then it removes its own overlay, calls onClose() and the profile
-    // ACHIEVEMENTS tab is back in view). Until a module registers, these
-    // four badges open the normal drag-to-turn 3D card below.
-    const newYearFxYear = { last_ride_2026: 2026, final_winner_2026: 2026, new_era_racer: 2027, battle_world_conqueror: 2027 }[String(b.id || '').toLowerCase()];
-    if (newYearFxYear && window.WotanNewYearFx && typeof window.WotanNewYearFx.play === 'function') {
-      try {
-        if (window.WotanNewYearFx.play({ badge: b, year: newYearFxYear, fallbackName, sourceCard, dynastyStreakLevel: b.dynastyStreakLevel || 0, onClose: () => {} })) return;
-      } catch (_) { /* fall through to the 3D card */ }
-    }
+    /* ACHTAG1 (owner 2027-01-01 08:26): the New Year FX widget no
+       longer takes over the modal. It rendered the old cyan/gold card
+       (no UNIQUE tag, nickname on the face, different size) for the 4
+       New Year badges. Every achievement now opens the SAME standard
+       264x372 drag-to-turn card below: seasonal UNIQUE = white card,
+       black UNIQUE tag alone on top, emblem PNG on white, no nickname;
+       the year animation lives inside the card face. No badge-2026/
+       badge-2027/audio lazy load on click anymore. */
     document.getElementById('bvAchCard3dModal')?.remove();
     const overlay = document.createElement('div');
     overlay.id = 'bvAchCard3dModal';
@@ -2205,8 +2198,22 @@
     const shadow = overlay.querySelector('.bv-ach3d-shadow');
     let rotX = -8, rotY = -18, dragging = false, lastX = 0, lastY = 0, rotRaf = 0;
     const glossEls = overlay.querySelectorAll('.bv-ach3d-gloss');
+    const frontFace = overlay.querySelector('.bv-ach3d-face-front');
+    const backFace = overlay.querySelector('.bv-ach3d-face-back');
+    let frontShown = null;
     const applyRot = () => {
       card.style.transform = `rotateX(${rotX}deg) rotateY(${rotY}deg)`;
+      /* ACHTAG1 drag perf: only the facing side rasterizes (the hidden
+         face is visibility:hidden, switched edge-on), and gloss/shadow
+         style writes are skipped while dragging (CSS hides both then;
+         they repaint once on release via endDrag -> applyRot). */
+      const showFront = Math.cos(rotY * Math.PI / 180) >= 0;
+      if (showFront !== frontShown) {
+        frontShown = showFront;
+        frontFace.style.visibility = showFront ? '' : 'hidden';
+        backFace.style.visibility = showFront ? 'hidden' : '';
+      }
+      if (dragging) return;
       /* achperf1: gloss sweeps by transform on an oversized layer
          (compositor-only) instead of repainting a var-driven gradient
          on both faces every pointermove. Same sweep position. */

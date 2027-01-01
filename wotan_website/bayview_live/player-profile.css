@@ -2431,3 +2431,43 @@ a.bv-featured-car-slot.is-target:hover,button.bv-featured-car-slot.is-target:hov
 .bv-profile-wins-trophy svg{display:block;width:36px;height:36px;filter:drop-shadow(0 0 7px rgba(245,158,11,.85)) drop-shadow(0 0 16px rgba(245,158,11,.45))}
 .bv-profile-wins-trophy strong{color:#ffd35c;font:900 32px/1 Orbitron,sans-serif;letter-spacing:.01em;text-shadow:0 0 6px rgba(255,211,92,.95),0 0 14px rgba(245,158,11,.85),0 0 28px rgba(245,158,11,.55),0 0 44px rgba(180,83,9,.5)}
 @media(max-width:640px){.bv-profile-identity-side{gap:12px}.bv-profile-wins-trophy svg{width:30px;height:30px}.bv-profile-wins-trophy strong{font-size:26px}}
+
+/* ACHTAG1 (owner 2027-01-01 08:24/08:26): ONE standard card everywhere.
+   Tier tag NEVER shrinks/clips: fixed 19px height, flex 0 0 auto, same
+   font/padding/line-height for every tier on deck/tab/featured, catalog
+   tile, detail (scale of the same card) and the 3D modal front (scale 2
+   of the same card); back chip fixed 23px. The art area yields instead:
+   emblem min-height 64px -> 0 and png capped to the emblem box, so a
+   long title (INQUISITOR, 3 lines) can no longer squash the UNIQUE tag
+   (was 10.6px vs NEW ERA 16.1px vs NY26 18.8px). NY26 tag top aligned to
+   the generic card (margin-top 3px: same 14px free gap below the slot).
+   Seasonal UNIQUE back is white with BLACK text (title was white-on-
+   white); NY26 cyan/gold deco (road/checker) is gone on the white card,
+   only the subtle black rays remain, pulsing by opacity inside the
+   card. Drag perf: gloss/edges/shadow/filters paint only at rest, never
+   per drag frame; will-change only while opening. Copied into the
+   catalog stylesheet; keep both in sync. */
+.bv-ach-card .bv-ach-rarity{flex:0 0 auto;box-sizing:border-box;height:19px;min-height:19px;display:inline-flex;align-items:center;justify-content:center;padding:2px 9px;font-size:8.5px;line-height:1;letter-spacing:.12em}
+.bv-ach-card.is-ny26 .bv-ach-rarity{margin-top:3px}
+.bv-ach-card .bv-ach-emblem{flex:1 1 auto;min-height:0}
+.bv-ach-card .bv-ach-png{max-height:min(88px,100%)}
+.bv-ach-card .bv-ach-svg{max-height:100%}
+.bv-ach-card.is-ny26 .bv-ny26-emblem,.bv-ach-card.is-ny26.is-winner .bv-ny26-emblem{flex:0 1 76px;min-height:0}
+.bv-ach3d-back-rarity{flex:0 0 auto}
+.bv-ach3d-back-rarity .bv-ach-rarity-chip{box-sizing:border-box;height:23px;min-height:23px;display:inline-flex;align-items:center;justify-content:center;line-height:1}
+.bv-ach3d-back.is-seasonal-unique .bv-ach3d-back-title{color:#111;text-shadow:none}
+.bv-ach3d-back.is-seasonal-unique .bv-ach3d-back-sub{color:#222}
+.bv-ach3d-back.is-seasonal-unique .bv-ach3d-back-note{color:#333}
+.bv-ach3d-back.is-seasonal-unique .bv-ach3d-back-mark{color:#111;filter:none}
+.bv-ach3d-back.is-seasonal-unique .bv-ach3d-back-chips span{border:1px solid #111;background:#fff;color:#111}
+.bv-ach3d-back.is-seasonal-unique .bv-ach3d-back-footer{color:#111}
+.bv-ach-card.is-ny26.is-seasonal-unique .bv-ny26-road,.bv-ach-card.is-ny26.is-seasonal-unique .bv-ny26-checker{display:none}
+.bv-ach-card.is-ny26.is-seasonal-unique .bv-ny26-rays{animation:bv-ach-unique-rays 6s ease-in-out infinite alternate}
+@keyframes bv-ach-unique-rays{from{opacity:.45}to{opacity:1}}
+@media(prefers-reduced-motion:reduce){.bv-ach-card.is-ny26.is-seasonal-unique .bv-ny26-rays{animation:none}}
+.bv-ach3d-stage{will-change:auto}
+.bv-ach3d-overlay.is-opening .bv-ach3d-stage{will-change:transform,opacity}
+.bv-ach3d-overlay.is-dragging .bv-ach3d-gloss,.bv-ach3d-overlay.is-dragging .bv-ach3d-edge{display:none}
+.bv-ach3d-overlay.is-dragging .bv-ach3d-shadow{opacity:0!important}
+.bv-ach3d-overlay.is-dragging .bv-ach-png,.bv-ach3d-overlay.is-dragging .bv-ach-svg,.bv-ach3d-overlay.is-dragging .bv-ach3d-back-mark{filter:none}
+.bv-ach3d-overlay.is-dragging .bv-ach-inner,.bv-ach3d-overlay.is-dragging .bv-ny26-inner{box-shadow:none}

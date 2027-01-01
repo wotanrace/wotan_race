@@ -13,12 +13,11 @@
     var BUNDLES = {
       doom: { css: ['doomsday-clock.css?v=20261230doomclean1'],
               js: ['doom-calc-engine.js?v=20261231butter2', 'doomsday-clock.js?v=20261231butter2'] },
-      profile: { css: ['player-profile.v20270101winstrophy1.css?v=20270101winstrophy1'],
-                 js: ['car-records-3d-resolver.js?v=20261231lampglass10', 'player-profile.v20270101winstrophy1.js?v=20270101winstrophy1'] },
+      profile: { css: ['player-profile.v20270101achtag1.css?v=20270101achtag1'],
+                 js: ['car-records-3d-resolver.js?v=20261231lampglass10', 'player-profile.v20270101achtag1.js?v=20270101achtag1'] },
       carpreload: { css: [], js: ['car-records-3d-preload.js?v=20261231butter2'] },
       auth: { css: ['page.auth_reg_complete.css?v=20261217pages1'],
-              js: ['page.auth_reg_complete.js?v=20261231loginpop4'] },
-      newyear: { css: [], js: ['/widgets/new-year-fx.js?v=20261231frameaudio1'] }
+              js: ['page.auth_reg_complete.js?v=20261231loginpop4'] }
     };
     var promises = {};
     function loadCss(href) {
@@ -96,25 +95,6 @@
       __vitalStub: true
     };
 
-    var nyConfig = null;
-    window.WotanNewYearFx = {
-      configure: function (cfg) { nyConfig = cfg; },
-      preload: function () { idle(function () { load('newyear').then(applyNy); }, 8000); },
-      play: function (opts) {
-        load('newyear').then(function () {
-          applyNy();
-          var real = window.WotanNewYearFx;
-          if (real && !real.__vitalStub && real.play) real.play(opts);
-        });
-        return true;
-      },
-      __vitalStub: true
-    };
-    function applyNy() {
-      var real = window.WotanNewYearFx;
-      if (real && !real.__vitalStub && nyConfig && real.configure) { real.configure(nyConfig); nyConfig = null; }
-    }
-
     function saveData() {
       var c = navigator.connection;
       return !!(c && (c.saveData || c.effectiveType === 'slow-2g' || c.effectiveType === '2g'));
@@ -133,7 +113,6 @@
         needAuthNow = !!(sess && sess.user && sess.user.needsNickname);
       } catch (_) {}
       if (needAuthNow) load('auth'); else idle(function () { load('auth'); }, 3000);
-      idle(function () { load('newyear').then(applyNy); }, 8000);
       // Owner 2026-12-31 02:34: startup is vital only, 3D prewarm is
       // OUT of initialization. No garage embed / GlobalB / core /
       // three at startup or idle: the car loads on click/hover demand
@@ -206,8 +185,5 @@
   <script defer src="page.app.v20261231filtersalpha1.js?v=20261231filtersalpha1"></script>
   <script defer src="../widgets/nick-alias.js?v=20261230nickalias1"></script>
   <script defer src="page.bayview_live.v20270101inert1.js?v=20270101inert1"></script>
-  <script>
-    window.WotanNewYearFx && WotanNewYearFx.configure({assets:{audio:'/widgets/new-year-audio.js?v=20261231frameaudio1',badge2026Js:'/widgets/badge-2026.js?v=20261231frameaudio1',badge2026Css:'/widgets/badge-2026.css?v=20261231frameaudio1',badge2027Js:'/widgets/badge-2027.js?v=20261231frameaudio1',badge2027Css:'/widgets/badge-2027.css?v=20261231frameaudio1'}});
-  </script>
 </body>
 </html>
