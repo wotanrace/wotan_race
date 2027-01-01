@@ -76,8 +76,8 @@
   /* SEASONAL UNIQUE (owner order 2027-01-01 02:55): Christmas + New Year
      cards are WHITE with a UNIQUE header tag, exception to the black
      standard. Display only: ACHIEVEMENT_RARITY / RANDOM weight / catalog
-     row grouping keep the internal tier; only the shown tag and the
-     is-seasonal-unique class change. Art/icons untouched. */
+     RANDOM weight keeps the internal tier; catalog row grouping is
+     display-only UNIQUE (ACHUNIQUE1), tag/class as before. Art/icons untouched. */
   const SEASONAL_UNIQUE_IDS = { 'xmas_2026': 1, 'xmas_winner': 1, 'last_ride_2026': 1, 'final_winner_2026': 1, 'new_era_racer': 1, 'battle_world_conqueror': 1 };
   function isSeasonalUnique(badge) { return Boolean(SEASONAL_UNIQUE_IDS[String((badge && badge.id) || '').toLowerCase()]); }
   function seasonalClass(badge) { return isSeasonalUnique(badge) ? ' is-seasonal-unique' : ''; }
@@ -332,13 +332,11 @@
       ${deco}
       <div class="bv-ny26-inner">
         ${rarityChipHtml(b)}
-        <div class="bv-ny26-kicker">WOTAN RACE <b>//</b> ACHIEVEMENT</div>
         <div class="bv-ny26-emblem">${emblem}</div>
         <div class="bv-ny26-year">2026</div>
         <div class="bv-ny26-title">${esc(b.title)}</div>
         <div class="bv-ny26-rule"></div>
         <div class="bv-ny26-sub">${sub}</div>
-        <div class="bv-ny26-name">${esc(b.displayName || fallbackName || '')}</div>
         <div class="bv-ny26-footer">WOTAN RACE</div>
       </div>
     </article>`;
@@ -360,11 +358,10 @@
       <div class="bv-ach-inner">
         ${bgHtml}${wmHtml}
         ${rarityChipHtml(def)}
-        <div class="bv-ach-title">${esc(def.title || 'ACHIEVEMENT')}</div>
         <div class="bv-ach-emblem">${emHtml}</div>
-        <div class="bv-ach-name">RACER</div>
+        <div class="bv-ach-title">${esc(def.title || 'ACHIEVEMENT')}</div>
         ${def.badgeLabel ? `<div class="bv-ach-pill">${esc(def.badgeLabel)}</div>` : ''}
-        ${(def.metricValue || def.metricLabel) ? `<div class="bv-ach-metric">${esc(def.metricValue || def.metricLabel)}</div>` : ''}
+        ${((def.metricValue || def.metricLabel) && String(def.metricValue || def.metricLabel).trim().toUpperCase() !== String(def.badgeLabel || '').trim().toUpperCase()) ? `<div class="bv-ach-metric">${esc(def.metricValue || def.metricLabel)}</div>` : ''}
       </div>
       <div class="bv-ach-footer">${esc(def.footer || 'WOTAN RACE')}</div>
       ${frHtml}
@@ -374,13 +371,17 @@
   /* VERTICAL TIER RANKING (owner correction 2026-12-31 02:58):
      7 horizontal rows stacked one over another, VALHALLA on top
      down to COMMON; cards of the tier side by side inside the row.
-     Listing cards are ART ONLY (emblem/bg/frame + tier-colored
-     border), the only listing text is the tier name labelling the
-     row. Hover scales the tile (CSS transform, no reflow, no
+     Listing cards show the FULL face (tag + symbol + title +
+     value, ACHTEXT1 owner 2027-01-01 04:37). Hover scales the
+     tile (CSS transform, no reflow, no
      tooltip); click opens the details modal with
      name/tier/rule/holders. Data, holders and the rarity map are
      untouched. */
-  const TIER_ORDER = ['VALHALLA', 'INFERNAL', 'CARBON', 'EPIC', 'RARE', 'UNCOMMON', 'COMMON'];
+  /* ACHUNIQUE1 (owner 2027-01-01 04:24): UNIQUE row of its own at the
+     TOP, above VALHALLA. Grouping is display-only via isSeasonalUnique;
+     internal ACHIEVEMENT_RARITY / RANDOM weight of the 6 seasonal cards
+     is untouched. */
+  const TIER_ORDER = ['UNIQUE', 'VALHALLA', 'INFERNAL', 'CARBON', 'EPIC', 'RARE', 'UNCOMMON', 'COMMON'];
   /* SUB-TABS (owner 2026-12-31 04:52): BAYVIEW | CAR'ds — card
      achievements never mix with Bayview ones. CAR'ds = exactly the
      12 cards_* ids; SURVIVOR (Dead Invite) stays in BAYVIEW. */
@@ -437,15 +438,31 @@
       : '<svg viewBox="0 0 96 96" fill="none" aria-hidden="true"><path d="M14 30h26M8 44h30M14 58h24" stroke="currentColor" stroke-width="5" stroke-linecap="round" opacity=".65"/><path d="M46 14v68" stroke="currentColor" stroke-width="6" stroke-linecap="round"/><path d="M46 16c10-6 20 5 34 0v26c-14 5-24-6-34 0z" fill="currentColor" opacity=".28"/><path d="M46 16c10-6 20 5 34 0v26c-14 5-24-6-34 0z" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M57 13.5v25M69 15v25M46 29c10-6 20 5 34 0" stroke="currentColor" stroke-width="3" opacity=".8"/></svg>';
     const deco = winner ? '<span class="bv-ny26-rays" aria-hidden="true"></span>'
       : '<span class="bv-ny26-road" aria-hidden="true"></span><span class="bv-ny26-checker" aria-hidden="true"></span>';
+    const sub = winner ? 'THE LAST CHECKERED FLAG OF THE YEAR<br>31 . 12 . 2026'
+      : 'ONE LAST RIDE THROUGH BAYVIEW<br>31 . 12 . 2026';
+    /* ACHTEXT1 (owner 2027-01-01 04:37): tile shows the FULL face,
+       title + value included, exactly like ny26FaceMarkup. Nobody
+       ordered text hidden/omitted on catalog tiles. */
     return `<article class="bv-ach-card is-ny26${winner ? ' is-winner' : ''} is-tier-${achievementRarityOf(b).toLowerCase()}${seasonalClass(b)}" aria-hidden="true">
       ${deco}
-      <div class="bv-ny26-inner">${rarityChipHtml(b)}<div class="bv-ny26-emblem">${emblem}</div></div>
+      <div class="bv-ny26-inner">
+        ${rarityChipHtml(b)}
+        <div class="bv-ny26-emblem">${emblem}</div>
+        <div class="bv-ny26-year">2026</div>
+        <div class="bv-ny26-title">${esc(b.title)}</div>
+        <div class="bv-ny26-rule"></div>
+        <div class="bv-ny26-sub">${sub}</div>
+        <div class="bv-ny26-footer">WOTAN RACE</div>
+      </div>
     </article>`;
   }
 
-  // Listing card: same card shell/emblem/bg/frame as cardHtml; the
-  // only text is the tier tag in the header (owner 2027-01-01:
-  // tag always in the header, every surface). Rest lives in details.
+  // Listing card: FULL face, same as cardHtml / profile deck
+  // (ACHTEXT1, owner 2027-01-01 04:37): rarity tag alone on top,
+  // symbol/art in the middle untouched, title + value once as plain
+  // text below (same badgeLabel/metric dedupe as cardHtml, e.g.
+  // MILLIONAIRE shows $1,000,000 once), footer, no nickname.
+  // Text is never hidden/omitted on a tile.
   function artCardHtml(def) {
     if (['last_ride_2026', 'final_winner_2026'].includes(String(def.id || '').toLowerCase())) return ny26ArtMarkup(def);
     const bgSrc = (def.bgImageKey && mediaCache[def.bgImageKey]) || def.bgImage || '';
@@ -460,7 +477,15 @@
     const vars = `--ach-bg:${esc(def.color || '#142a46')};--ach-accent:${esc(def.accent || '#60a5fa')};--ach-frame:${esc(def.frameColor || '#95aac0')};`;
     return `<article class="bv-ach-card is-${esc(def.style || 'steel-blue')} is-tier-${achievementRarityOf(def).toLowerCase()}${seasonalClass(def)}" style="${vars}" aria-hidden="true">
       <span class="bv-ach-slot" aria-hidden="true"></span>
-      <div class="bv-ach-inner">${bgHtml}${wmHtml}${rarityChipHtml(def)}<div class="bv-ach-emblem">${emHtml}</div></div>
+      <div class="bv-ach-inner">
+        ${bgHtml}${wmHtml}
+        ${rarityChipHtml(def)}
+        <div class="bv-ach-emblem">${emHtml}</div>
+        <div class="bv-ach-title">${esc(def.title || 'ACHIEVEMENT')}</div>
+        ${def.badgeLabel ? `<div class="bv-ach-pill">${esc(def.badgeLabel)}</div>` : ''}
+        ${((def.metricValue || def.metricLabel) && String(def.metricValue || def.metricLabel).trim().toUpperCase() !== String(def.badgeLabel || '').trim().toUpperCase()) ? `<div class="bv-ach-metric">${esc(def.metricValue || def.metricLabel)}</div>` : ''}
+      </div>
+      <div class="bv-ach-footer">${esc(def.footer || 'WOTAN RACE')}</div>
       ${frHtml}
     </article>`;
   }
@@ -562,7 +587,7 @@
     TIER_ORDER.forEach(t => { byTier[t] = []; });
     defs.forEach(def => {
       if (tabOfDef(def) !== activeTab) return;
-      byTier[achievementRarityOf(def)].push(def);
+      byTier[isSeasonalUnique(def) ? 'UNIQUE' : achievementRarityOf(def)].push(def);
     });
     const html = TIER_ORDER.filter(tier => byTier[tier].length).map(tier => {
       const tiles = byTier[tier].map(def =>

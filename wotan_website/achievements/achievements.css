@@ -76,11 +76,11 @@ body.ach-codex-page {
 
 /* ---------- ranking: 7 tier rows stacked, VALHALLA first ---------- */
 .achc-board {
-  /* Tile height derives from viewport height so the 7 rows fit a
-     desktop screen without vertical scroll; capped so a wide/tall
-     screen never makes giant tiles, floored so short screens keep
-     readable cards and scroll naturally instead. */
-  --achc-tile-h: clamp(76px, calc((100dvh - 332px) / 7), 150px);
+  /* ACHUNIQUE1 (owner 2027-01-01 04:24): tile height restored to the
+     canonical card height 186px (132x186, same as the profile deck);
+     the viewport-derived clamp (76-150px) flattened the tiles and cut
+     the symbol. The page scrolls instead; symbol never shrinks. */
+  --achc-tile-h: 186px;
   flex: 1 1 auto;
   display: flex;
   flex-direction: column;
@@ -526,8 +526,8 @@ body.ach-codex-page {
 .bv-ach-card.is-carbon-5[class*="is-tier-"] .bv-ach-pill{background:#fff;color:#111;border-color:#fff}
 .bv-ach-card.is-money[class*="is-tier-"] .bv-ach-rarity{position:relative;z-index:4}
 /* ACHBLACK3 catalog: UNIQUE detail tag white/black; tile frame follows
-   the card (white for UNIQUE, black/white for CARBON). Rows stay the 7
-   internal tiers (UNIQUE is display only). */
+   the card (white for UNIQUE, black/white for CARBON). UNIQUE row on top since
+   ACHUNIQUE1 (display grouping only). */
 .achc-tag.achc-rarity.is-unique{color:#111;background:#fff;border:1px solid #111}
 .achc-tile:has(.is-seasonal-unique){border:2px solid #111;background:#f7f7f5;box-shadow:0 0 12px rgba(255,255,255,.35)}
 .achc-row.is-carbon{--tier:#ffffff}
@@ -554,3 +554,65 @@ body.ach-codex-page {
 .bv-ach3d-back-rarity .bv-ach-rarity-chip.is-unique{border-color:#111;background:#fff;color:#111}
 .bv-ach3d-back-chips span,.bv-ach3d-back.is-damned-soul .bv-ach3d-back-chips span{padding:0;border:0;border-radius:0;background:none}
 .achc-meta-text{align-self:center;color:#9fb0c3;font:800 10px Orbitron,sans-serif;letter-spacing:.12em;text-transform:uppercase}
+
+/* ACHFACE1 (owner 2027-01-01 03:22/03:23): card face cleanup.
+   Top = rarity tag ALONE, no text near it. Middle = symbol/art
+   dominant (bigger emblem, freed by removing the player nickname
+   and the duplicated value). Bottom = title + value once, plain
+   text. Nickname removed from every card face/back. Copied into
+   the catalog stylesheet; keep both in sync. */
+.bv-ach-card .bv-ach-inner{justify-content:flex-start;gap:2px}
+.bv-ach-card .bv-ach-emblem{flex:1 1 auto;width:92px;height:auto;min-height:64px;margin:0}
+.bv-ach-card .bv-ach-png{max-width:88px;max-height:88px}
+.bv-ach-card .bv-ach-svg{width:76px;height:76px}
+.bv-ach-card .bv-ach-svg svg{width:74px;height:74px}
+.bv-ach-card.is-damned-soul .bv-ach-svg,.bv-ach-card.is-damned-soul .bv-ach-svg svg{width:84px;height:84px}
+.bv-ach-card .bv-ach-title{flex:none}
+.bv-ach-card .bv-ach-pill,.bv-ach-card .bv-ach-metric{flex:none}
+.bv-ach-card.is-money[class*="is-tier-"] .bv-ach-emblem{width:108px;margin:-10px 0 -14px}
+.bv-ach-card.is-ny26 .bv-ny26-emblem{margin-top:8px}
+.bv-ach-card.is-ny26 .bv-ny26-footer{margin-top:auto;padding-top:3px}
+
+/* ACHUNIQUE1 (owner 2027-01-01 04:24): UNIQUE gets its OWN row at the
+   TOP of the catalog, above VALHALLA, white+black like its cards.
+   The 6 seasonal UNIQUE cards no longer mix into EPIC/UNCOMMON rows.
+   Row label follows the other rows' pattern, white on black. */
+.achc-row.is-unique{--tier:#ffffff;background:linear-gradient(90deg,rgba(255,255,255,.16),rgba(255,255,255,.04) 42%,transparent);border-color:rgba(255,255,255,.55)}
+.achc-row.is-unique .achc-row-head{color:#fff;border-right-color:#fff;text-shadow:0 0 10px rgba(255,255,255,.65),0 1px 2px #000}
+
+/* ACHTEXT1 (owner 2027-01-01 04:37): catalog tiles show the FULL
+   card face - title + value below the symbol, never omitted.
+   Tile is 132x186, exactly the profile deck size where this face
+   already fits, so the tile drops its old art-only layout
+   (centered oversized emblem, absolute tag) and uses the deck
+   spacing, tightened only in padding/gap so the longest face
+   (INQUISITOR: tag + 88px art + 3-line title + value) fits with
+   zero overlap/clip: card padding 6px 4px 12px (deck 14/6/20;
+   4px sides compensate the tile's 2px border, inner content
+   width = deck 106px), inner padding 2px 6px 2px (deck 8/6/7),
+   gap 0 (deck 2px), NY26 inner padding 2px 6px 2px and emblem
+   margin-top 2px (deck 8px). Tag in flow on top alone.
+   Symbol/art/icon sizes are the deck ACHFACE1 sizes, unchanged:
+   emblem 92px (flex, min-height 64px), png max 88px, svg 76px,
+   damned svg 84px, money emblem 108px margin -10px 0 -14px,
+   NY26 emblem 20px/24px winner. Nothing shrinks vs the deck. */
+.achc-tile{width:132px;min-width:0}
+.achc-tile .bv-ach-card{padding:6px 4px 12px}
+.achc-tile .bv-ach-inner{justify-content:flex-start;padding:2px 6px 2px;gap:0}
+.achc-tile .bv-ach-card[class*="is-tier-"] .bv-ach-rarity{position:relative;top:auto;left:auto;transform:none;font-size:8.5px;padding:2px 9px;letter-spacing:.12em}
+.achc-tile .bv-ach-emblem{width:92px;height:auto;aspect-ratio:auto;margin:0}
+.achc-tile .bv-ach-card.is-money .bv-ach-emblem{width:108px;height:auto}
+.achc-tile .bv-ach-card.is-damned-soul .bv-ach-emblem{width:92px;height:auto}
+.achc-tile .bv-ach-png,.achc-tile .bv-ach-card.is-money .bv-ach-png{max-width:88px;max-height:88px}
+.achc-tile .bv-ach-svg{width:76px;height:76px}
+.achc-tile .bv-ach-svg svg{width:74px;height:74px}
+.achc-tile .bv-ach-card.is-damned-soul .bv-ach-svg,.achc-tile .bv-ach-card.is-damned-soul .bv-ach-svg svg{width:84px;height:84px}
+.achc-tile .bv-ach-card.is-ny26[class*="is-tier-"] .bv-ny26-inner{justify-content:flex-start;padding:2px 6px 2px}
+.achc-tile .bv-ny26-emblem{width:20px;height:20px;aspect-ratio:auto;margin-top:2px}
+.achc-tile .bv-ach-card.is-ny26.is-winner .bv-ny26-emblem{width:24px;height:24px;aspect-ratio:auto;margin-top:2px}
+.achc-tile .bv-ach-card.is-ny26 .bv-ny26-rule{margin-top:1px}
+.achc-tile .bv-ach-card.is-ny26 .bv-ny26-sub{margin-top:1px;line-height:1.15}
+.achc-tile .bv-ach-card.is-ny26 .bv-ny26-footer{bottom:-10px;padding-top:0;padding-bottom:0}
+.achc-tile .bv-ach-card.is-ny26 .bv-ny26-emblem,.achc-tile .bv-ach-card.is-ny26.is-winner .bv-ny26-emblem{margin-top:0}
+.achc-tile .bv-ach-card.is-ny26 .bv-ny26-year{margin-top:0}
+.achc-tile .bv-ach-card:not(.is-seasonal-unique) .bv-ach-pill,.achc-tile .bv-ach-card:not(.is-seasonal-unique) .bv-ach-metric{text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 6px rgba(0,0,0,.65)}
