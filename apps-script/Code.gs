@@ -5440,6 +5440,8 @@ function doPost(e) {
     if (action === 'recordDeadInviteRace') return jsonResponse(handleRecordDeadInviteRacePost_(data));
     if (action === 'getSoulCollectorState') return handleGetSoulCollectorState_(data);
     if (action === 'collectSoul') return handleCollectSoul_(data);
+    if (action === 'targetHandshake') return handleTargetHandshake_(data);
+    if (action === 'markTarget') return handleMarkTarget_(data);
 
     var eventKey = String(data.event || '').trim();
     var cfg = SHEETS_CONFIG[eventKey];
@@ -8489,8 +8491,11 @@ function soulApplyHarvest_(persisted, harvest) {
   var next = {
     version: 1,
     harvests: (persisted && Array.isArray(persisted.harvests)) ? persisted.harvests.slice() : [],
-    infernals: {}
+    infernals: {},
+    targets: {}
   };
+  var prevTargets = (persisted && persisted.targets) || {};
+  Object.keys(prevTargets).forEach(function (k) { next.targets[k] = prevTargets[k]; });
   var prevInfernals = (persisted && persisted.infernals) || {};
   Object.keys(prevInfernals).forEach(function (k) { next.infernals[k] = prevInfernals[k]; });
   next.harvests.push(harvest);
@@ -8528,12 +8533,13 @@ function soulFetchJson_(url, fresh) {
    reset: that would reopen a cycle whose soul was already collected. */
 function soulLoadPersisted_() {
   var raw = PropertiesService.getScriptProperties().getProperty(SOUL_STATE_PROP_KEY_);
-  if (!raw) return { state: { version: 1, harvests: [], infernals: {} }, corrupt: false };
+  if (!raw) return { state: { version: 1, harvests: [], infernals: {}, targets: {} }, corrupt: false };
   try {
     var parsed = JSON.parse(raw);
     if (!parsed || typeof parsed !== 'object') return { state: null, corrupt: true };
     if (!Array.isArray(parsed.harvests)) parsed.harvests = [];
     if (!parsed.infernals || typeof parsed.infernals !== 'object') parsed.infernals = {};
+    if (!parsed.targets || typeof parsed.targets !== 'object') parsed.targets = {};
     return { state: parsed, corrupt: false };
   } catch (e) {
     return { state: null, corrupt: true };
@@ -8604,6 +8610,8 @@ function handleGetSoulCollectorState_(data) {
   var live = soulLiveContext_(vault, soulAccountNickname_(user), false);
   if (live.errorResponse) return jsonResponse(live.errorResponse);
   var state = soulBuildState_(live.ctx, live.persisted);
+  var targetExtra = soulTargetStateExtra_(live.ctx, live.persisted);
+  Object.keys(targetExtra).forEach(function (k) { state[k] = targetExtra[k]; });
   state.identityRegistryOk = live.ctx.identityRegistryOk;
   state.updatedAt = nowIso();
   return jsonResponse(state);
@@ -8658,5 +8666,500 @@ function handleCollectSoul_(data) {
     ascendedToInfernal: true,
     harvest: verdict.harvest,
     state: soulBuildState_(live.ctx, nextPersisted)
+  });
+}
+
+/* =====================================================================
+   TARGET RADAR (owner order 2026-12-31 22:07/22:08/22:10)
+   A DOOM (awakened at 777) or INFERNAL collector marks up to 2 future
+   targets (slot 0 = left, slot 1 = right of COLLECTED CARS). Anyone
+   else gets YOU ARE NOT WORTHY and the write is refused server-side.
+
+   Anti-manipulation resolution (not a front flag):
+   - Handshake: opening the selector asks the backend; identity comes
+     from the session only. Worthiness is checked against server data
+     (ranking/doom registry/harvests). Only a worthy player receives a
+     short single-use nonce (CacheService, 180s) bound to
+     session-hash + gametag + action + slot (+ target when known).
+   - Submit consumes the nonce under the global doPost lock and
+     REVALIDATES worthiness, target and slot before writing. Replay,
+     another session's nonce, a swapped target/slot, or a direct API
+     call without a handshake are all refused and write nothing.
+   - Every stored target record is HMAC-SHA256 signed with a secret
+     generated and kept ONLY in Script Properties (never in the repo,
+     front, sheet or chat). Public reads verify the signature: a
+     hand-edited/unsigned record is ignored and counted as divergence.
+   - Audit log is append-only and hash-chained (each entry carries the
+     previous entry's HMAC); editing/deleting an entry breaks the
+     chain and verification reports it. Stored capped in Script
+     Properties with an anchor hash for trimmed history.
+   Limit, declared: whoever owns the Apps Script/Drive account or
+   holds a worthy player's live session can act as that account by
+   definition. This makes manipulation invalid/detectable on the site,
+   it does not make the account owner powerless.
+   ===================================================================== */
+
+var SOUL_TARGET_SECRET_PROP_ = 'SOUL_TARGET_HMAC_SECRET_V1';
+var SOUL_TARGET_AUDIT_PROP_ = 'SOUL_TARGET_AUDIT_V1';
+var SOUL_TARGET_NONCE_PREFIX_ = 'SOUL_TARGET_NONCE_';
+var SOUL_TARGET_NONCE_TTL_SEC_ = 180;
+var SOUL_NOT_WORTHY_ = 'YOU ARE NOT WORTHY. ONLY DOOM / INFERNAL MAY MARK A TARGET.';
+
+/* Worthy = DOOM awakened (eligible 777 this cycle) OR INFERNAL
+   (immortal registry) OR a recorded collector. VALHALLA alone is not
+   enough. Pure. */
+function soulTargetWorthy_(ctx, persisted) {
+  if (!ctx || !ctx.me) return false;
+  if (ctx.me.eligible || ctx.me.isInfernal) return true;
+  var harvests = (persisted && Array.isArray(persisted.harvests)) ? persisted.harvests : [];
+  for (var i = 0; i < harvests.length; i++) {
+    var ck = soulKey_(harvests[i] && (harvests[i].collectorKey || harvests[i].collector));
+    if (ck && ctx.me.keys[ck]) return true;
+    var cKeys = soulIdentityKeys_(harvests[i] && harvests[i].collector, ctx.aliasIndex);
+    if (soulKeysOverlap_(ctx.me.keys, cKeys)) return true;
+  }
+  return false;
+}
+
+function soulTargetCollectorKey_(ctx) {
+  return soulKey_(ctx.me.rankingNickname || ctx.me.nickname);
+}
+
+/* Current stored slots for one collector: [rec|null, rec|null]. Pure. */
+function soulTargetSlots_(persisted, collectorKey) {
+  var all = (persisted && persisted.targets && typeof persisted.targets === 'object')
+    ? persisted.targets : {};
+  var entry = all[collectorKey] || {};
+  var slots = Array.isArray(entry.slots) ? entry.slots : [];
+  return [slots[0] || null, slots[1] || null];
+}
+
+/* THE target decision. Pure. slot 0|1; empty targetName = clear slot.
+   Returns { ok:true, record|null } or { ok:false, code, error }. */
+function soulDecideTarget_(ctx, persisted, slot, targetName, markedAtIso) {
+  if (!ctx.me) {
+    return { ok: false, code: 'AUTH_REQUIRED', error: SOUL_NOT_WORTHY_ };
+  }
+  if (!soulTargetWorthy_(ctx, persisted)) {
+    return {
+      ok: false, code: 'NOT_WORTHY', error: SOUL_NOT_WORTHY_,
+      winsToTrigger: ctx.me.winsToTrigger, doomSeasonWins: ctx.me.doomSeasonWins,
+      triggerWins: ctx.meta.triggerWins
+    };
+  }
+  var slotNum = Number(slot);
+  if (slotNum !== 0 && slotNum !== 1) {
+    return { ok: false, code: 'TARGET_SLOT_INVALID', error: 'Invalid target slot.' };
+  }
+  var target = String(targetName || '').trim().slice(0, 60);
+  if (!target) return { ok: true, record: null, slot: slotNum, cleared: true };
+  if (ctx.isExcommunicated && ctx.isExcommunicated(target)) {
+    return { ok: false, code: 'TARGET_EXCOMMUNICATED', error: 'EXCOMMUNICADO players cannot be marked as a target.' };
+  }
+  var targetKeys = soulIdentityKeys_(target, ctx.aliasIndex);
+  if (soulKeysOverlap_(ctx.me.keys, targetKeys)) {
+    return { ok: false, code: 'TARGET_SELF', error: 'You cannot mark yourself as a target.' };
+  }
+  /* Already collected by me = soul already taken, never a future target. */
+  var harvests = (persisted && Array.isArray(persisted.harvests)) ? persisted.harvests : [];
+  for (var i = 0; i < harvests.length; i++) {
+    var h = harvests[i] || {};
+    var hCollectorKeys = soulIdentityKeys_(h.collector, ctx.aliasIndex);
+    if (!soulKeysOverlap_(ctx.me.keys, hCollectorKeys)) continue;
+    var hTargetKeys = soulIdentityKeys_(h.target, ctx.aliasIndex);
+    if (soulKeysOverlap_(targetKeys, hTargetKeys)) {
+      return { ok: false, code: 'TARGET_ALREADY_COLLECTED', error: 'That soul was already collected by you.' };
+    }
+  }
+  var targetRow = null;
+  ctx.ranking.forEach(function (row) {
+    if (targetKeys[row.key] && (!targetRow || row.doomSeasonWins > targetRow.doomSeasonWins)) {
+      targetRow = row;
+    }
+  });
+  if (targetRow && ctx.isExcommunicated && ctx.isExcommunicated(targetRow.nickname)) {
+    return { ok: false, code: 'TARGET_EXCOMMUNICATED', error: 'EXCOMMUNICADO players cannot be marked as a target.' };
+  }
+  var immortalKind = null;
+  Object.keys(targetKeys).forEach(function (k) {
+    if (ctx.immortals.kindByKey[k] === 'VALHALLA') immortalKind = 'VALHALLA';
+    else if (ctx.immortals.kindByKey[k] && !immortalKind) immortalKind = ctx.immortals.kindByKey[k];
+  });
+  if (immortalKind) {
+    return {
+      ok: false, code: 'TARGET_IMMORTAL',
+      error: (targetRow ? targetRow.nickname : target) + ' is ' + immortalKind + ' — IMMORTAL, CANNOT BE A TARGET.'
+    };
+  }
+  if (targetRow && targetRow.doomSeasonWins >= ctx.meta.triggerWins) {
+    return { ok: false, code: 'TARGET_DOOM_ACTIVE', error: targetRow.nickname + ' is an active DOOM — DOOM cannot be marked as a target.' };
+  }
+  if (!targetRow || targetRow.rank > SOUL_TOP_LIMIT_) {
+    return { ok: false, code: 'TARGET_NOT_TOP100', error: target + ' is not in the Top 100. Only a Top 100 player can be marked as a target.' };
+  }
+  /* Duplicate across my two slots is refused (replace the slot instead). */
+  var mySlots = soulTargetSlots_(persisted, soulTargetCollectorKey_(ctx));
+  for (var s = 0; s < 2; s++) {
+    if (s === slotNum || !mySlots[s]) continue;
+    var otherKeys = soulIdentityKeys_(mySlots[s].target, ctx.aliasIndex);
+    if (soulKeysOverlap_(targetKeys, otherKeys)) {
+      return { ok: false, code: 'TARGET_DUPLICATE', error: targetRow.nickname + ' is already marked in your other target slot.' };
+    }
+  }
+  return {
+    ok: true, slot: slotNum, cleared: false,
+    record: {
+      collector: ctx.me.rankingNickname || ctx.me.nickname,
+      collectorKey: soulTargetCollectorKey_(ctx),
+      slot: slotNum,
+      target: targetRow.nickname,
+      targetKey: targetRow.key,
+      targetRank: targetRow.rank,
+      targetWins: targetRow.wins,
+      targetTrophies: targetRow.trophies,
+      markedAt: markedAtIso || null
+    }
+  };
+}
+
+/* Apply a target record/clear to persisted state. Pure, preserves
+   harvests/infernals/other collectors. Signature is added by wrapper. */
+function soulApplyTarget_(persisted, collectorKey, collectorDisplay, slot, record) {
+  var next = {
+    version: 1,
+    harvests: (persisted && Array.isArray(persisted.harvests)) ? persisted.harvests.slice() : [],
+    infernals: {},
+    targets: {}
+  };
+  var prevInfernals = (persisted && persisted.infernals) || {};
+  Object.keys(prevInfernals).forEach(function (k) { next.infernals[k] = prevInfernals[k]; });
+  var prevTargets = (persisted && persisted.targets) || {};
+  Object.keys(prevTargets).forEach(function (k) { next.targets[k] = prevTargets[k]; });
+  var slots = soulTargetSlots_(persisted, collectorKey).slice();
+  slots[slot] = record || null;
+  if (!slots[0] && !slots[1]) delete next.targets[collectorKey];
+  else next.targets[collectorKey] = { collector: collectorDisplay, slots: slots };
+  return next;
+}
+
+/* Canonical string covered by the record signature. Pure. */
+function soulTargetCanon_(rec) {
+  return ['target-v1', rec.collectorKey, rec.slot, rec.targetKey,
+    rec.targetRank, rec.targetWins, rec.markedAt].join('|');
+}
+
+/* Flatten stored targets for public read. Signature check is the
+   wrapper's job (needs the secret); this only shapes records. Pure. */
+function soulTargetRecords_(persisted) {
+  var out = [];
+  var all = (persisted && persisted.targets && typeof persisted.targets === 'object')
+    ? persisted.targets : {};
+  Object.keys(all).sort().forEach(function (collectorKey) {
+    var entry = all[collectorKey] || {};
+    var slots = Array.isArray(entry.slots) ? entry.slots : [];
+    for (var s = 0; s < 2; s++) {
+      var rec = slots[s];
+      if (!rec || typeof rec !== 'object') continue;
+      out.push({
+        collector: String(rec.collector || entry.collector || collectorKey),
+        collectorKey: String(rec.collectorKey || collectorKey),
+        slot: s,
+        target: String(rec.target || ''),
+        targetKey: String(rec.targetKey || soulKey_(rec.target)),
+        targetRank: soulNum_(rec.targetRank, 0),
+        targetWins: soulNum_(rec.targetWins, 0),
+        targetTrophies: soulNum_(rec.targetTrophies, 0),
+        markedAt: String(rec.markedAt || ''),
+        sig: String(rec.sig || '')
+      });
+    }
+  });
+  return out;
+}
+
+/* ---- TARGET wrappers (I/O): secret, signature, audit, nonce ---- */
+
+function soulTargetSecret_(createIfMissing) {
+  var props = PropertiesService.getScriptProperties();
+  var secret = String(props.getProperty(SOUL_TARGET_SECRET_PROP_) || '').trim();
+  if (!secret && createIfMissing) {
+    secret = Utilities.getUuid().replace(/-/g, '') +
+      Utilities.getUuid().replace(/-/g, '') +
+      Utilities.getUuid().replace(/-/g, '');
+    props.setProperty(SOUL_TARGET_SECRET_PROP_, secret);
+  }
+  return secret;
+}
+
+function soulTargetHmacHex_(secret, text) {
+  var payloadBytes = Utilities.newBlob(String(text || ''), 'text/plain').getBytes();
+  var secretBytes = Utilities.newBlob(String(secret || ''), 'text/plain').getBytes();
+  return bytesToHex_(Utilities.computeHmacSha256Signature(payloadBytes, secretBytes));
+}
+
+/* Verified public targets + divergence count. A record without a
+   valid signature never renders. */
+function soulVerifiedTargets_(persisted) {
+  var records = soulTargetRecords_(persisted);
+  var secret = soulTargetSecret_(false);
+  var verified = [];
+  var divergences = 0;
+  records.forEach(function (rec) {
+    var ok = Boolean(secret && rec.target && rec.sig &&
+      constantTimeStringEquals_(soulTargetHmacHex_(secret, soulTargetCanon_(rec)), rec.sig));
+    if (!ok) { divergences++; return; }
+    verified.push({
+      collector: rec.collector, collectorKey: rec.collectorKey, slot: rec.slot,
+      target: rec.target, targetKey: rec.targetKey, targetRank: rec.targetRank,
+      targetWins: rec.targetWins, targetTrophies: rec.targetTrophies,
+      markedAt: rec.markedAt
+    });
+  });
+  return { targets: verified, divergences: divergences };
+}
+
+function soulTargetAuditLoad_() {
+  var raw = PropertiesService.getScriptProperties().getProperty(SOUL_TARGET_AUDIT_PROP_);
+  if (!raw) return { anchor: '', entries: [] };
+  try {
+    var parsed = JSON.parse(raw);
+    if (!parsed || !Array.isArray(parsed.entries)) return { anchor: '', entries: [], corrupt: true };
+    return { anchor: String(parsed.anchor || ''), entries: parsed.entries };
+  } catch (e) {
+    return { anchor: '', entries: [], corrupt: true };
+  }
+}
+
+function soulTargetAuditCanon_(entry) {
+  return ['audit-v1', entry.prev, entry.at, entry.actor, entry.action,
+    entry.slot, entry.target, entry.code].join('|');
+}
+
+/* Append one hash-chained audit entry. Capped by bytes (Script
+   Properties value limit); trimmed history keeps its head as anchor
+   so the remaining chain still verifies. */
+function soulTargetAuditAppend_(secret, fields) {
+  try {
+    var audit = soulTargetAuditLoad_();
+    var prev = audit.entries.length
+      ? String(audit.entries[audit.entries.length - 1].hash || '')
+      : String(audit.anchor || 'GENESIS');
+    var entry = {
+      at: nowIso(),
+      actor: String(fields.actor || '').slice(0, 60),
+      action: String(fields.action || '').slice(0, 24),
+      slot: (fields.slot === 0 || fields.slot === 1) ? fields.slot : -1,
+      target: String(fields.target || '').slice(0, 60),
+      code: String(fields.code || '').slice(0, 40),
+      prev: prev
+    };
+    entry.hash = soulTargetHmacHex_(secret, soulTargetAuditCanon_(entry));
+    audit.entries.push(entry);
+    while (audit.entries.length > 1 &&
+           JSON.stringify(audit).length > 7000) {
+      audit.anchor = String(audit.entries[0].hash || audit.anchor || '');
+      audit.entries.shift();
+    }
+    PropertiesService.getScriptProperties()
+      .setProperty(SOUL_TARGET_AUDIT_PROP_, JSON.stringify(audit));
+    return entry.hash;
+  } catch (eAudit) {
+    return '';
+  }
+}
+
+/* Verify the audit chain. Returns { valid, entries, head }. */
+function soulTargetAuditVerify_() {
+  var audit = soulTargetAuditLoad_();
+  var secret = soulTargetSecret_(false);
+  if (audit.corrupt) return { valid: false, entries: 0, head: '', corrupt: true };
+  if (!audit.entries.length) return { valid: true, entries: 0, head: String(audit.anchor || '') };
+  if (!secret) return { valid: false, entries: audit.entries.length, head: '' };
+  var prev = String(audit.anchor || 'GENESIS');
+  for (var i = 0; i < audit.entries.length; i++) {
+    var entry = audit.entries[i];
+    if (String(entry.prev || '') !== prev) {
+      return { valid: false, entries: audit.entries.length, head: '', brokenAt: i };
+    }
+    var expected = soulTargetHmacHex_(secret, soulTargetAuditCanon_(entry));
+    if (!constantTimeStringEquals_(expected, String(entry.hash || ''))) {
+      return { valid: false, entries: audit.entries.length, head: '', brokenAt: i };
+    }
+    prev = String(entry.hash || '');
+  }
+  return { valid: true, entries: audit.entries.length, head: prev.slice(0, 16) };
+}
+
+/* Extra state block shared by read/handshake/submit responses. */
+function soulTargetStateExtra_(ctx, persisted) {
+  var verified = soulVerifiedTargets_(persisted);
+  var audit = soulTargetAuditVerify_();
+  var extra = {
+    targets: verified.targets,
+    targetDivergences: verified.divergences,
+    targetAudit: { valid: audit.valid, entries: audit.entries, head: audit.head }
+  };
+  if (ctx && ctx.me) {
+    extra.targetWorthy = soulTargetWorthy_(ctx, persisted);
+    extra.myTargets = verified.targets.filter(function (t) {
+      return ctx.me.keys[t.collectorKey];
+    });
+  }
+  return extra;
+}
+
+function soulTargetRefusal_(ctx, persisted, code, error, extraFields) {
+  var state = soulBuildState_(ctx, persisted);
+  var extra = soulTargetStateExtra_(ctx, persisted);
+  Object.keys(extra).forEach(function (k) { state[k] = extra[k]; });
+  var out = { ok: false, code: code, error: error, state: state };
+  if (extraFields) Object.keys(extraFields).forEach(function (k) { out[k] = extraFields[k]; });
+  return jsonResponse(out);
+}
+
+/* POST action=targetHandshake, sessionToken + slot (+ target optional).
+   Runs under the global doPost lock. Non-worthy gets NO nonce. */
+function handleTargetHandshake_(data) {
+  data = data || {};
+  var vault = getVaultSpreadsheet();
+  var user = resolveSession(vault, data.sessionToken || '');
+  if (!user) {
+    return jsonResponse({ ok: false, authRequired: true, code: 'NOT_WORTHY', error: SOUL_NOT_WORTHY_ });
+  }
+  var accountNickname = soulAccountNickname_(user);
+  if (!accountNickname) {
+    return jsonResponse({ ok: false, code: 'NOT_WORTHY', error: SOUL_NOT_WORTHY_ });
+  }
+  if (!checkRateLimit_('soul_target_hs_' + String(user.email || '').toLowerCase(), 30, 60)) {
+    return jsonResponse({ ok: false, code: 'RATE_LIMITED', error: 'Too many attempts. Wait a moment and try again.' });
+  }
+  var live = soulLiveContext_(vault, accountNickname, true);
+  if (live.errorResponse) return jsonResponse(live.errorResponse);
+  var ctx = live.ctx;
+  var slotNum = Number(data.slot);
+  var secret = soulTargetSecret_(true);
+  if (!soulTargetWorthy_(ctx, live.persisted)) {
+    soulTargetAuditAppend_(secret, {
+      actor: ctx.me.rankingNickname || ctx.me.nickname, action: 'HANDSHAKE_REFUSED',
+      slot: (slotNum === 0 || slotNum === 1) ? slotNum : -1,
+      target: String(data.target || ''), code: 'NOT_WORTHY'
+    });
+    return soulTargetRefusal_(ctx, live.persisted, 'NOT_WORTHY', SOUL_NOT_WORTHY_, {
+      winsToTrigger: ctx.me.winsToTrigger,
+      doomSeasonWins: ctx.me.doomSeasonWins,
+      triggerWins: ctx.meta.triggerWins
+    });
+  }
+  if (slotNum !== 0 && slotNum !== 1) {
+    return soulTargetRefusal_(ctx, live.persisted, 'TARGET_SLOT_INVALID', 'Invalid target slot.');
+  }
+  var boundTarget = String(data.target || '').trim().slice(0, 60);
+  var nonce = Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().replace(/-/g, '');
+  var binding = {
+    collectorKey: soulTargetCollectorKey_(ctx),
+    sessionHash: soulTargetHmacHex_(secret, 'session|' + String(data.sessionToken || '')),
+    action: 'markTarget',
+    slot: slotNum,
+    targetKey: boundTarget ? soulKey_(boundTarget) : '',
+    bound: Boolean(boundTarget) || data.clear === true,
+    exp: Date.now() + SOUL_TARGET_NONCE_TTL_SEC_ * 1000
+  };
+  CacheService.getScriptCache().put(
+    SOUL_TARGET_NONCE_PREFIX_ + nonce, JSON.stringify(binding), SOUL_TARGET_NONCE_TTL_SEC_);
+  var state = soulBuildState_(ctx, live.persisted);
+  var extra = soulTargetStateExtra_(ctx, live.persisted);
+  Object.keys(extra).forEach(function (k) { state[k] = extra[k]; });
+  return jsonResponse({
+    ok: true, worthy: true, nonce: nonce,
+    expiresInSec: SOUL_TARGET_NONCE_TTL_SEC_, slot: slotNum, state: state
+  });
+}
+
+/* POST action=markTarget, sessionToken + slot + target + nonce.
+   Empty target = clear the slot. Global doPost lock serializes the
+   nonce consume + write, so a nonce can never be spent twice. */
+function handleMarkTarget_(data) {
+  data = data || {};
+  var vault = getVaultSpreadsheet();
+  var user = resolveSession(vault, data.sessionToken || '');
+  if (!user) {
+    return jsonResponse({ ok: false, authRequired: true, code: 'NOT_WORTHY', error: SOUL_NOT_WORTHY_ });
+  }
+  var accountNickname = soulAccountNickname_(user);
+  if (!accountNickname) {
+    return jsonResponse({ ok: false, code: 'NOT_WORTHY', error: SOUL_NOT_WORTHY_ });
+  }
+  if (!checkRateLimit_('soul_target_mark_' + String(user.email || '').toLowerCase(), 20, 60)) {
+    return jsonResponse({ ok: false, code: 'RATE_LIMITED', error: 'Too many attempts. Wait a moment and try again.' });
+  }
+  var live = soulLiveContext_(vault, accountNickname, true);
+  if (live.errorResponse) return jsonResponse(live.errorResponse);
+  var ctx = live.ctx;
+  var secret = soulTargetSecret_(true);
+  var actor = ctx.me.rankingNickname || ctx.me.nickname;
+  var slotNum = Number(data.slot);
+  var targetName = String(data.target || '').trim().slice(0, 60);
+
+  function refuse(code, error, extraFields) {
+    soulTargetAuditAppend_(secret, {
+      actor: actor, action: 'MARK_REFUSED',
+      slot: (slotNum === 0 || slotNum === 1) ? slotNum : -1,
+      target: targetName, code: code
+    });
+    return soulTargetRefusal_(ctx, live.persisted, code, error, extraFields);
+  }
+
+  /* Consume the nonce first: any submit attempt burns it. */
+  var nonce = String(data.nonce || '').trim();
+  var binding = null;
+  if (nonce) {
+    var cache = CacheService.getScriptCache();
+    var rawBinding = cache.get(SOUL_TARGET_NONCE_PREFIX_ + nonce);
+    cache.remove(SOUL_TARGET_NONCE_PREFIX_ + nonce);
+    if (rawBinding) {
+      try { binding = JSON.parse(rawBinding); } catch (eBinding) { binding = null; }
+    }
+  }
+  if (!binding) {
+    return refuse('HANDSHAKE_REQUIRED', 'Target handshake required. Open the target selector and try again.');
+  }
+  if (!binding.exp || Date.now() > Number(binding.exp)) {
+    return refuse('HANDSHAKE_EXPIRED', 'Target handshake expired. Open the target selector and try again.');
+  }
+  var sessionHash = soulTargetHmacHex_(secret, 'session|' + String(data.sessionToken || ''));
+  if (binding.action !== 'markTarget' ||
+      binding.collectorKey !== soulTargetCollectorKey_(ctx) ||
+      !constantTimeStringEquals_(String(binding.sessionHash || ''), sessionHash) ||
+      Number(binding.slot) !== slotNum ||
+      (binding.bound && String(binding.targetKey || '') !== soulKey_(targetName))) {
+    return refuse('HANDSHAKE_MISMATCH', 'Target handshake does not match this request. Open the target selector and try again.');
+  }
+  if (!live.ctx.identityRegistryOk) {
+    return refuse('IDENTITY_UNAVAILABLE', 'Identity registry unavailable. Target marking is locked until it recovers.');
+  }
+  /* Full revalidation at write time: worthiness, target, slot. */
+  var verdict = soulDecideTarget_(ctx, live.persisted, slotNum, targetName, nowIso());
+  if (!verdict.ok) {
+    return refuse(verdict.code, verdict.error, {
+      winsToTrigger: verdict.winsToTrigger,
+      doomSeasonWins: verdict.doomSeasonWins,
+      triggerWins: verdict.triggerWins
+    });
+  }
+  var record = verdict.record;
+  if (record) record.sig = soulTargetHmacHex_(secret, soulTargetCanon_(record));
+  var nextPersisted = soulApplyTarget_(
+    live.persisted, soulTargetCollectorKey_(ctx), actor, slotNum, record);
+  soulSavePersisted_(nextPersisted);
+  soulTargetAuditAppend_(secret, {
+    actor: actor, action: record ? 'MARK' : 'CLEAR',
+    slot: slotNum, target: record ? record.target : targetName, code: 'OK'
+  });
+  var state = soulBuildState_(ctx, nextPersisted);
+  var extra = soulTargetStateExtra_(ctx, nextPersisted);
+  Object.keys(extra).forEach(function (k) { state[k] = extra[k]; });
+  return jsonResponse({
+    ok: true, marked: Boolean(record), cleared: !record,
+    slot: slotNum, target: record ? record.target : null, state: state
   });
 }

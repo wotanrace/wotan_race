@@ -1997,3 +1997,57 @@ button.bv-featured-car-slot:hover .bv-featured-car-plus{color:#ff4b53}
 .bv-gr-plate-save:hover{filter:brightness(1.15)}
 .bv-gr-plate-hint{display:block;margin-top:6px;color:#7d93a5;font-size:11px}
 .bv-gr-plate-status{margin-top:6px;color:#ffd166;font-size:12px;min-height:14px}
+
+/* TARGET RADAR (owner order 2026-12-31 22:07/22:08): animated radar
+   in the COLLECTED CARS side slots + TARGETED chip/button + manager.
+   CSS-only sweep/blip, paused off-screen (.is-paused) and under
+   prefers-reduced-motion. */
+.bv-featured-car-slot.is-target{border-style:solid;border-color:#7a1d22;background:linear-gradient(180deg,#160a10,#0b0e16);justify-content:flex-start;text-decoration:none}
+a.bv-featured-car-slot.is-target:hover,button.bv-featured-car-slot.is-target:hover{border-color:#ff2b3d}
+.bv-target-radar{position:relative;display:block;width:94px;height:94px;max-width:100%;margin:2px auto 0;border-radius:50%;overflow:hidden;background:repeating-radial-gradient(circle at 50% 50%,transparent 0 14px,rgba(57,255,20,.22) 14px 15px),radial-gradient(circle at 50% 50%,rgba(57,255,20,.10),rgba(4,10,6,.92) 72%);box-shadow:inset 0 0 0 1px rgba(57,255,20,.45),inset 0 0 24px rgba(57,255,20,.18)}
+.bv-target-radar::before,.bv-target-radar::after{content:"";position:absolute;background:rgba(57,255,20,.28)}
+.bv-target-radar::before{left:50%;top:0;width:1px;height:100%}
+.bv-target-radar::after{top:50%;left:0;height:1px;width:100%}
+.bv-target-sweep{position:absolute;inset:0;border-radius:50%;background:conic-gradient(from 0deg,rgba(57,255,20,.55),rgba(57,255,20,.12) 70deg,transparent 110deg);animation:bv-target-sweep 3.2s linear infinite;will-change:transform}
+@keyframes bv-target-sweep{to{transform:rotate(360deg)}}
+.bv-target-blip{position:absolute;left:63%;top:30%;width:8px;height:8px;margin:-4px;border-radius:50%;background:#ff2b3d;box-shadow:0 0 0 0 rgba(255,43,61,.65);animation:bv-target-blip 1.6s ease-out infinite}
+@keyframes bv-target-blip{0%{box-shadow:0 0 0 0 rgba(255,43,61,.65)}100%{box-shadow:0 0 0 16px rgba(255,43,61,0)}}
+.bv-target-radar.is-paused .bv-target-sweep,.bv-target-radar.is-paused .bv-target-blip{animation-play-state:paused}
+.bv-target-radar.is-dead{width:72px;height:72px;filter:grayscale(.7);opacity:.75}
+.bv-target-radar.is-dead .bv-target-blip{animation:none;background:#8b93a5;box-shadow:none}
+.bv-target-label{font:800 10px Orbitron,sans-serif;letter-spacing:.28em;color:#ff2b3d;text-shadow:0 0 10px rgba(255,43,61,.55)}
+.bv-target-owner{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:7px;width:100%;margin-top:auto;padding:6px 8px;border:1px solid #7a1d22;border-radius:8px;background:#0b0e16}
+.bv-target-nick{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:800 11px Orbitron,sans-serif;letter-spacing:.04em;color:#ffd700}
+.bv-target-wins{flex:0 0 auto;font:800 9px Orbitron,sans-serif;letter-spacing:.05em;color:#39ff14;white-space:nowrap}
+.bv-target-chip{display:inline-flex;align-items:center;gap:6px;padding:3px 8px;border-radius:999px;border:1px solid #7a1d22;background:rgba(255,43,61,.12);color:#ffb3ba;font:800 9px Orbitron,sans-serif;letter-spacing:.08em;text-decoration:none;white-space:nowrap}
+.bv-target-chip:hover,.bv-target-chip:focus-visible{background:rgba(255,43,61,.28);color:#fff;outline:none}
+.bv-target-chip-dot{width:7px;height:7px;border-radius:50%;background:#ff2b3d;box-shadow:0 0 8px rgba(255,43,61,.9);animation:bv-target-blip 1.6s ease-out infinite}
+.bv-target-action{display:inline-flex;flex-wrap:nowrap;gap:6px;align-items:center}
+.bv-target-btn{display:inline-flex;align-items:center;min-height:24px;padding:4px 10px;border:1px solid rgba(255,43,61,.7);border-radius:5px;background:rgba(255,43,61,.14);color:#ffd7db;font:800 9px Orbitron,sans-serif;letter-spacing:.08em;cursor:pointer;white-space:nowrap}
+.bv-target-btn:hover:not(:disabled){background:rgba(255,43,61,.3);color:#fff}
+.bv-target-btn.is-remove,.bv-target-btn.is-ghost{border-color:rgba(255,255,255,.3);background:transparent;color:#cbd5e1}
+.bv-target-btn.is-remove:hover:not(:disabled){border-color:rgba(255,43,61,.8);color:#fecaca;background:rgba(255,43,61,.12)}
+.bv-target-state{font:800 9px Orbitron,sans-serif;letter-spacing:.08em;color:#ff2b3d}
+.bv-target-dialog{width:min(560px,96vw)}
+.bv-target-note{margin:4px 2px 12px;color:#cbd5e1;font-size:13px;line-height:1.5}
+.bv-target-search{width:100%;box-sizing:border-box;margin-bottom:10px;padding:9px 12px;border:1px solid #343946;border-radius:8px;background:#0b0e16;color:#f4f5f8;font:600 13px 'Exo 2',sans-serif}
+.bv-target-list{display:grid;gap:6px;max-height:46vh;overflow:auto}
+.bv-target-row{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;padding:9px 12px;border:1px solid #2c3448;border-radius:8px;background:#141926;color:#eef1f8;font:600 13px 'Exo 2',sans-serif;text-align:left;cursor:pointer}
+.bv-target-row:hover:not(:disabled){border-color:#ff2b3d}
+.bv-target-row:disabled{opacity:.45;cursor:not-allowed}
+.bv-target-row.is-current{border-color:#7a1d22}
+.bv-target-rank{flex:0 0 42px;color:#42dafa;font:800 10px Orbitron,sans-serif}
+.bv-target-row strong{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bv-target-row-wins{flex:0 0 auto;color:#8b93a5;font:700 10px Orbitron,sans-serif}
+.bv-target-row-tag{flex:0 0 auto;color:#ff2b3d;font:800 8px Orbitron,sans-serif;letter-spacing:.08em}
+.bv-target-row-tag.is-blocked{color:#8b93a5}
+.bv-target-manager-actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px}
+.bv-target-manager-actions .bv-target-btn{min-height:32px;padding:7px 14px;font-size:10px}
+.bv-target-status{color:#fca5a5;font-size:12px;font-weight:700}
+.bv-target-confirm{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:12px;padding:10px 12px;border:1px solid #7a1d22;border-radius:8px;background:rgba(255,43,61,.08);color:#f4f5f8;font-size:13px}
+.bv-target-confirm .bv-target-btn{min-height:30px;padding:6px 12px;font-size:10px}
+.bv-target-notworthy{display:grid;justify-items:center;gap:6px;padding:14px 8px 6px;text-align:center}
+.bv-target-notworthy strong{color:#ff2b3d;font:800 17px Orbitron,sans-serif;letter-spacing:.1em}
+.bv-target-notworthy p{margin:0;color:#cbd5e1;font:700 11px Orbitron,sans-serif;letter-spacing:.08em}
+@media(max-width:900px){.bv-target-radar{width:76px;height:76px}}
+@media(prefers-reduced-motion:reduce){.bv-target-sweep,.bv-target-blip,.bv-target-chip-dot{animation:none}}
