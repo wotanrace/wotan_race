@@ -1820,6 +1820,11 @@ function makeWotanGlass(THREE, ensureEnv) {
       if (t) {
         const up = t.toUpperCase();
         for (const [re, id] of TITLE_MODEL) if (re.test(up)) return id;
+        /* ps83: DOOM customs carry the model in the subtitle
+           (title is the nick) - without this they fell back to DR89 */
+        const sub = document.getElementById('grCarSubtitle');
+        const st = sub ? String(sub.textContent || '').toUpperCase() : '';
+        for (const [re, id] of TITLE_MODEL) if (re.test(st)) return id;
         return t; /* custom nick */
       }
       if (def && def.dataset && def.dataset.defaultCar) return def.dataset.defaultCar;
@@ -3191,13 +3196,34 @@ function cockpitPruneGeometry(group, geo) {
         tris += Math.round((o.geometry.index ? o.geometry.index.count
           : o.geometry.attributes.position.count) / 3);
       });
+      /* ps83: literal GLB already in car-local space (DAT matrices baked
+         at convert time); identity is the alignment. The ps82 fudge
+         (scale ~0.76 + offsets) shrank/shifted the cabin inside the
+         stock interior = duplicate + sunroof/headliner misaligned.
+         Guard: only identity when the GLB bbox overlaps the glass bbox
+         in local space; otherwise keep the old fit as fallback. */
       const bb = entry.bb || { mn: [-1.03, 0.27, -1.23], mx: [1.17, 1.63, 2.31] };
-      const W = bb.mx[0] - bb.mn[0], L = bb.mx[2] - bb.mn[2];
-      const s = Math.min(W / 1.92, L / 3.12);
-      inner.scale.setScalar(s);
-      inner.position.set((bb.mn[0] + bb.mx[0]) / 2,
-        bb.mn[1] - 0.90 * s, /* ps82 ghost fix: dash plane at sill, floor below */
-        (bb.mn[2] + bb.mx[2]) / 2 - 0.55 * s);
+      const lb = new THREE.Box3().setFromObject(inner);
+      const lc = lb.getCenter(new THREE.Vector3());
+      const bc = [(bb.mn[0]+bb.mx[0])/2,(bb.mn[1]+bb.mx[1])/2,(bb.mn[2]+bb.mx[2])/2];
+      const identity = Math.abs(lc.x-bc[0])<0.45 && Math.abs(lc.y-bc[1])<0.45
+        && Math.abs(lc.z-bc[2])<0.65 && (lb.max.x-lb.min.x)>1.1;
+      let s = 1;
+      if (identity) { inner.scale.setScalar(1); inner.position.set(0,0,0); }
+      else {
+        const W = bb.mx[0] - bb.mn[0], L = bb.mx[2] - bb.mn[2];
+        s = Math.min(W / 1.92, L / 3.12);
+        inner.scale.setScalar(s);
+        inner.position.set(bc[0], bb.mn[1] - 0.90 * s, bc[2] - 0.55 * s);
+      }
+      /* ps83 variant defaults: alternatives/accessories/exterior dupes
+         never stack on the stock literal cabin. ACC panel re-shows the
+         selected accessory (seats/wheel/audio/pods handled there). */
+      inner.traverse((o) => {
+        if (!o.name) return;
+        if (/_GPS|_WIPER_|_MIRROR_LEFT|_MIRROR_RIGHT|_LIGHTSON|_GN_INTERIOR|_GF_INTERIOR/.test(o.name))
+          o.visible = false;
+      });
       entry.group.add(inner);
       try{ if(window.__wotanAccApply) window.__wotanAccApply(inner,key,THREE); }catch(e){} /* ps82 acc */
       if (entry.fallback) {
@@ -6413,5 +6439,5 @@ window.__wotanExtra = { cfg: () => ({ ...cfg }), apply: applyAll, scenes: () => 
 })();
 
 </script>
-<script src="acc-interior.v20270101ps82.js" defer></script>
+<script src="acc-interior.v20270101ps83b.js" defer></script>
 </body></html>
