@@ -2041,13 +2041,16 @@ function makeWotanGlass(THREE, ensureEnv) {
      bolsters/headrests/stitching, dash + gauge cluster + centre stack,
      console/shifter, 3-spoke wheel, door panels, rear bench, mirror.
      Lit enough to read through insulfilm, never poking through glass. */
-  /* cockpitgreen1: cabin shader with fixed neutral light only.
-     Scene lights (neon underglow point, DOOM lasers, rim) never enter
-     this material, so they cannot paint dash/wheel/console green or
-     orange on any car, DOOM on or off. Depth comes from the fixed
-     key light against the real normals; colour from texture x tint. */
-  function cockpitShaderMaterial(tintHex, bright, map) {
+  /* cockpitgreen1 immunity kept + cockpitps51 advanced material:
+     neutral studio rig baked in shader (key/fill/rim/hemi), GGX specular,
+     leather/fabric micro-grain, cavity AO, luminance detail curve (no blown
+     cream, no black-flat dash). Scene lights (neon/DOOM) never enter.
+     seatsFront/wheel are real CC0 PBR assets (bucket seat + racing wheel,
+     normal maps); seat centre recolours to the car palette in shader. */
+  function cockpitShaderMaterial(tintHex, bright, map, opts) {
+    const o = opts || {};
     if (map) map.anisotropy = 8;
+    if (o.normalMap) o.normalMap.anisotropy = 8;
     return new THREE.ShaderMaterial({
       side: THREE.DoubleSide,
       uniforms: {
@@ -2055,33 +2058,103 @@ function makeWotanGlass(THREE, ensureEnv) {
         uHasMap: { value: map ? 1 : 0 },
         uTint: { value: new THREE.Color(tintHex) },
         uBright: { value: bright },
+        uRough: { value: o.rough ?? 0.7 },
+        uSpec: { value: o.spec ?? 0.6 },
+        uGrain: { value: o.grain ?? 0.0008 },
+        uGrainScale: { value: o.grainScale ?? 160 },
+        uSheen: { value: o.sheen ?? 0.04 },
+        uTexMode: { value: o.texMode || 0 },
+        uNormalMap: { value: o.normalMap || null },
+        uHasNormal: { value: o.normalMap ? 1 : 0 },
       },
       vertexShader: `
-        varying vec2 vCkUv;
-        varying vec3 vCkNormal;
-        void main() {
-          vCkUv = uv;
-          vCkNormal = normalMatrix * normal;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }`,
+varying vec2 vUv; varying vec3 vN; varying vec3 vWP; varying float vObjY;
+void main(){ vUv=uv; vObjY=position.y;
+  vec4 wp=modelMatrix*vec4(position,1.0); vWP=wp.xyz;
+  vN=normalize(mat3(modelMatrix)*normal);
+  gl_Position=projectionMatrix*viewMatrix*wp; }`,
       fragmentShader: `
-        uniform sampler2D uMap;
-        uniform float uHasMap;
-        uniform vec3 uTint;
-        uniform float uBright;
-        varying vec2 vCkUv;
-        varying vec3 vCkNormal;
-        void main() {
-          vec3 tex = uHasMap > 0.5 ? texture2D(uMap, vCkUv).rgb : vec3(1.0);
-          vec3 N = normalize(vCkNormal);
-          if (!gl_FrontFacing) N = -N;
-          vec3 L = normalize(vec3(0.35, 0.85, 0.45));
-          float diff = max(dot(N, L), 0.0);
-          float shade = 0.78 + 0.52 * diff + 0.10 * max(N.y, 0.0);
-          gl_FragColor = vec4(tex * uTint * uBright * shade, 1.0);
-          #include <tonemapping_fragment>
-          #include <colorspace_fragment>
-        }`,
+uniform sampler2D uMap; uniform float uHasMap; uniform vec3 uTint;
+uniform float uBright; uniform float uRough; uniform float uSpec;
+uniform float uGrain; uniform float uGrainScale; uniform float uSheen;
+uniform float uTexMode; uniform sampler2D uNormalMap; uniform float uHasNormal;
+varying vec2 vUv; varying vec3 vN; varying vec3 vWP; varying float vObjY;
+float hash(vec3 p){ p=fract(p*0.3183099+vec3(0.1,0.17,0.13)); p*=17.0; return fract(p.x*p.y*p.z*(p.x+p.y+p.z)); }
+float vnoise(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f);
+  return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),
+             mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z); }
+vec3 perturb(vec3 N, vec3 wp, float h, float scale){
+  vec3 sx=dFdx(wp), sy=dFdy(wp);
+  float hx=dFdx(h), hy=dFdy(h);
+  vec3 R1=cross(sy,N), R2=cross(N,sx);
+  float det=dot(sx,R1);
+  vec3 grad=sign(det)*(hx*R1+hy*R2);
+  return normalize(abs(det)*N - scale*grad);
+}
+void main(){
+  vec3 tex=uHasMap>0.5?texture2D(uMap,vUv).rgb:vec3(0.72);
+  float luma=dot(tex,vec3(0.299,0.587,0.114));
+  // detail curve: lift crushed blacks (seat shell), compress blown whites (cream cushion)
+  float detail=0.46+0.78*pow(clamp(luma,0.0,1.0),0.72);
+  vec3 albedo=uTint*detail;
+  albedo=mix(albedo, tex*uTint*1.9, 0.16);
+  if(uTexMode>0.5){
+    // real PBR texture colour (bucket seat / steering wheel)
+    vec3 real=tex*1.12;
+    if(uTexMode>1.5){
+      // seat centre is red fabric: recolour it to the car palette, bolsters stay black
+      float redMask=smoothstep(0.08,0.30,tex.r-max(tex.g,tex.b));
+      real=mix(real, uTint*(0.35+1.05*pow(clamp(luma,0.0,1.0),0.8)), redMask);
+    }
+    albedo=real;
+  }
+  vec3 N=normalize(vN); if(!gl_FrontFacing)N=-N;
+  // micro grain: leather pebble / fabric weave, world-space so it survives atlas UVs
+  float g1=vnoise(vWP*uGrainScale);
+  float g2=vnoise(vWP*uGrainScale*2.7+13.1);
+  float grain=g1*0.65+g2*0.35;
+  N=perturb(N,vWP,grain,uGrain);
+  if(uHasNormal>0.5){
+    vec3 nm=texture2D(uNormalMap,vUv).rgb*2.0-1.0;
+    vec3 q0=dFdx(vWP), q1=dFdy(vWP);
+    vec2 st0=dFdx(vUv), st1=dFdy(vUv);
+    vec3 S=normalize(q0*st1.t-q1*st0.t);
+    vec3 T=-normalize(cross(N,S));
+    N=normalize(S*nm.x*0.7+T*nm.y*0.7+N*max(nm.z,0.15));
+  }
+  albedo*=0.965+0.07*grain;
+  vec3 V=normalize(cameraPosition-vWP);
+  float rough=clamp(uRough+(grain-0.5)*0.14,0.08,1.0);
+  // cavity AO: dark texture = crevice; low cabin sits in shadow
+  float ao=(0.58+0.42*smoothstep(0.02,0.55,luma))*(0.82+0.18*smoothstep(0.0,0.5,vObjY));
+  vec3 col=albedo*vec3(0.34,0.36,0.40)*ao; // hemisphere ambient, neutral cool
+  // key / fill / rim, all neutral: neon+DOOM cannot stain by construction
+  vec3 Ld[3]; vec3 Lc[3];
+  Ld[0]=normalize(vec3(0.45,0.85,0.40)); Lc[0]=vec3(1.18,1.12,1.02);
+  Ld[1]=normalize(vec3(-0.65,0.30,0.55)); Lc[1]=vec3(0.30,0.34,0.42);
+  Ld[2]=normalize(vec3(-0.15,0.45,-0.90)); Lc[2]=vec3(0.55,0.58,0.66);
+  float alpha=rough*rough; float a2=alpha*alpha;
+  for(int i=0;i<3;i++){
+    vec3 L=Ld[i];
+    float ndl=dot(N,L);
+    float wrap=clamp((ndl+0.35)/1.35,0.0,1.0); wrap*=wrap; // soft leather terminator
+    vec3 H=normalize(L+V);
+    float ndh=max(dot(N,H),0.0); float ndv=max(dot(N,V),0.0);
+    float denom=ndh*ndh*(a2-1.0)+1.0;
+    float D=a2/(3.14159*denom*denom);
+    float k=rough*0.5;
+    float G=(ndv/(ndv*(1.0-k)+k))*(max(ndl,0.0)/(max(ndl,0.0)*(1.0-k)+k));
+    float F=0.04+0.96*pow(1.0-max(dot(H,V),0.0),5.0);
+    float spec=D*G*F/max(4.0*ndv*max(ndl,0.0),0.001);
+    col+=Lc[i]*(albedo*wrap*ao + spec*uSpec*clamp(ndl,0.0,1.0));
+  }
+  // fabric/leather edge sheen
+  float fres=pow(1.0-max(dot(N,V),0.0),3.0);
+  col+=uSheen*fres*vec3(0.55,0.58,0.64)*ao;
+  gl_FragColor=vec4(col*uBright,1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`,
     });
   }
   function buildProceduralCabin(bb) {
@@ -2211,7 +2284,7 @@ function makeWotanGlass(THREE, ensureEnv) {
      x right, y up, z rear, so LHD mirrors x and flips z; Skyline/A3
      are RHD in the stock assets and keep the wheel on the right.
      Miata/350Z/short cabins omit the rear bench (DR-89 fit rule). */
-  const COCKPIT_DR89_URL = '../assets/cockpit-parts.v20261231parts1.glb.b64.txt';
+  const COCKPIT_DR89_URL = '../assets/cockpit-ps5.v20261231ps51.glb.b64.txt';
   const COCKPIT_SRC = { mn: [-0.2608, -0.28955, -0.48959], mx: [0.26096, 0.06310, 0.48981] };
   const cockpitStats = { state: 'idle', applied: 0, queued: 0, bytes: 0, loadMs: 0,
     tris: 0, draws: 0, error: null, url: COCKPIT_DR89_URL };
@@ -2287,24 +2360,29 @@ function makeWotanGlass(THREE, ensureEnv) {
     { seat: 0x2456c8, door: 0x2c3e5e }, /* cobalt blue fabric */
     { seat: 0x7a1f2b, door: 0x4a2028 }, /* burgundy leather */
     { seat: 0xa06a35, door: 0x5e4630 }, /* cognac tan */
-    { seat: 0x33363c, door: 0x2c2e33 }, /* charcoal */
-    { seat: 0xd8c9a8, door: 0x8a7c62 }, /* cream */
+    { seat: 0x3a3e45, door: 0x33363c }, /* charcoal */
+    { seat: 0xa8946f, door: 0x6a6055 }, /* cream tan, cockpitps51 no blowout */
     { seat: 0xb02318, door: 0x5e2620 }, /* racing red */
     { seat: 0x14665e, door: 0x27473f }, /* teal */
-    { seat: 0x9aa0a6, door: 0x565b61 }, /* light grey */
+    { seat: 0x878d94, door: 0x565b61 }, /* light grey */
   ];
   const COCKPIT_GROUP_STYLE = {
-    carpet:     { tint: 0x4a4d52, emissive: 0.50 },
-    rearTrim:   { tint: 0x4a4d52, emissive: 0.50 },
-    seatsFront: { tint: 'seat',   emissive: 1.18 },
-    seatsRear:  { tint: 'seat',   emissive: 1.18 },
-    wheel:      { tint: 0x33363c, emissive: 0.85 },
-    dash:       { tint: 0x70747c, emissive: 0.62 },
-    console:    { tint: 0x55585f, emissive: 0.70 },
-    doorsFront: { tint: 'door',   emissive: 0.95 },
-    doorsRear:  { tint: 'door',   emissive: 0.95 },
-    details:    { tint: 0x8a8f96, emissive: 0.80 },
-  };
+    carpet:     { tint: 0x3c3f45, rough: 0.95, spec: 0.25, grain: 0.0012, grainScale: 150, sheen: 0.10 },
+    rearTrim:   { tint: 0x3c3f45, rough: 0.95, spec: 0.25, grain: 0.0012, grainScale: 150, sheen: 0.10 },
+    seatsFront: { tint: 'seat', rough: 0.58, spec: 0.70, grain: 0.0008, grainScale: 160, sheen: 0.05, texMode: 2 },
+    seatsRear:  { tint: 'seat', rough: 0.52, spec: 0.85, grain: 0.0008, grainScale: 160, sheen: 0.06 },
+    wheel:      { tint: 0x2b2d31, rough: 0.62, spec: 0.55, grain: 0.0008, grainScale: 160, sheen: 0.08, texMode: 1 },
+    dash:       { tint: 0x868b94, rough: 0.78, spec: 0.45, grain: 0.0006, grainScale: 170, sheen: 0.03 },
+    console:    { tint: 0x5d6169, rough: 0.65, spec: 0.60, grain: 0.0006, grainScale: 170, sheen: 0.03 },
+    doorsFront: { tint: 'door', rough: 0.60, spec: 0.70, grain: 0.0008, grainScale: 160, sheen: 0.06 },
+    doorsRear:  { tint: 'door', rough: 0.60, spec: 0.70, grain: 0.0008, grainScale: 160, sheen: 0.06 },
+    details:    { tint: 0x9aa0a8, rough: 0.32, spec: 1.30, grain: 0.0004, grainScale: 200, sheen: 0.02 },
+    gauges:     { tint: 0x17181c, rough: 0.40, spec: 0.90, grain: 0.0004, grainScale: 200, sheen: 0.02 },
+    gaugeFace:  { tint: 0xc75b12, rough: 0.35, spec: 0.80, grain: 0.0002, grainScale: 200, sheen: 0.0 },
+    audio:      { tint: 0x101216, rough: 0.30, spec: 1.10, grain: 0.0004, grainScale: 200, sheen: 0.02 },
+    belts:      { tint: 0xb02318, rough: 0.85, spec: 0.30, grain: 0.0010, grainScale: 180, sheen: 0.10 },
+    ornament:   { tint: 0x1d7a3a, rough: 0.80, spec: 0.30, grain: 0.0010, grainScale: 180, sheen: 0.08 },
+  }; /* cockpitps51 */
   const COCKPIT_REAR_GROUPS = new Set(['seatsRear', 'doorsRear']); /* cockpitgreen1: rearTrim stays on roadsters, closes the gap behind the seats */
   const cockpitMatCache = new Map();
   function cockpitPaletteFor(key) {
@@ -2314,15 +2392,17 @@ function makeWotanGlass(THREE, ensureEnv) {
     return COCKPIT_PALETTES[(h >>> 0) % COCKPIT_PALETTES.length];
   }
   function cockpitGroupMaterial(group, baseMat, palette) {
-    const style = COCKPIT_GROUP_STYLE[group] || { tint: 0x55585e, emissive: 0.7 };
+    const style = COCKPIT_GROUP_STYLE[group] || { tint: 0x55585e };
     const tintHex = style.tint === 'seat' ? palette.seat
       : style.tint === 'door' ? palette.door : style.tint;
     const cacheKey = group + ':' + tintHex;
     if (cockpitMatCache.has(cacheKey)) return cockpitMatCache.get(cacheKey);
-    const brightMul = /^seats/.test(group) ? 1.35
-      : /^(doors|details)/.test(group) ? 1.7 : 2.6;
-    const mat = cockpitShaderMaterial(tintHex, style.emissive * brightMul,
-      baseMat && baseMat.map ? baseMat.map : null);
+    const mat = cockpitShaderMaterial(tintHex, 1.05,
+      baseMat && baseMat.map ? baseMat.map : null,
+      { rough: style.rough, spec: style.spec, grain: style.grain,
+        grainScale: style.grainScale, sheen: style.sheen,
+        texMode: style.texMode || 0,
+        normalMap: baseMat && baseMat.normalMap ? baseMat.normalMap : null }); /* cockpitps51 */
     cockpitMatCache.set(cacheKey, mat);
     return mat;
   }
