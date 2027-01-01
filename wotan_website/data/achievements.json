@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T14:37:31.926445+00:00",
+  "updatedAt": "2027-01-01T14:47:59.446885+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -17706,6 +17706,24 @@
         },
         "yy_4033": {
           "nickname": "YY_4033"
+        },
+        "aoris": {
+          "nickname": "Aoris"
+        },
+        "bnnaise": {
+          "nickname": "Bnnaise"
+        },
+        "d_jango7090": {
+          "nickname": "D_jango7090"
+        },
+        "ful1n": {
+          "nickname": "Ful1n"
+        },
+        "littlegoldydrft": {
+          "nickname": "LittleGoldyDRFT"
+        },
+        "masturbasyoncu3": {
+          "nickname": "masturbasyoncu3"
         }
       }
     },
@@ -17746,7 +17764,7 @@
         },
         "pukisan": {
           "nickname": "PUKISAN",
-          "dynastyStreakLevel": 9
+          "dynastyStreakLevel": 11
         },
         "strycandrew": {
           "nickname": "StrycAndrew",
