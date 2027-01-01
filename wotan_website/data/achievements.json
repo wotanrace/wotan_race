@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T04:00:46.867285+00:00",
+  "updatedAt": "2027-01-01T04:11:06.534141+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -15288,6 +15288,57 @@
         },
         "ulfr_rsx": {
           "nickname": "ULFR_RSX"
+        },
+        "avares": {
+          "nickname": "avares"
+        },
+        "bad_bruna": {
+          "nickname": "BAD_Bruna"
+        },
+        "biohaz3": {
+          "nickname": "Biohaz3"
+        },
+        "birdmandad": {
+          "nickname": "birdmandad"
+        },
+        "brian_cooper": {
+          "nickname": "Brian_Cooper"
+        },
+        "buljem": {
+          "nickname": "Buljem"
+        },
+        "freshik": {
+          "nickname": "freshik"
+        },
+        "gile2": {
+          "nickname": "Gile2"
+        },
+        "juan2402": {
+          "nickname": "Juan2402"
+        },
+        "nounourscoss": {
+          "nickname": "nounourscoss"
+        },
+        "obama_b": {
+          "nickname": "Obama_B"
+        },
+        "pettgarage": {
+          "nickname": "Pettgarage"
+        },
+        "rei_carmesim": {
+          "nickname": "REI_CARMESIM"
+        },
+        "rx-93-v2-hi-nu": {
+          "nickname": "RX-93-V2-Hi-Nu"
+        },
+        "saint_lucifer": {
+          "nickname": "Saint_Lucifer"
+        },
+        "vd_dev": {
+          "nickname": "vd_dev"
+        },
+        "vsjj": {
+          "nickname": "Vsjj"
         }
       }
     },
@@ -15328,7 +15379,7 @@
         },
         "pukisan": {
           "nickname": "PUKISAN",
-          "dynastyStreakLevel": 1
+          "dynastyStreakLevel": 2
         },
         "strycandrew": {
           "nickname": "StrycAndrew",
@@ -15356,6 +15407,14 @@
         },
         "wolf90": {
           "nickname": "Wolf90",
+          "dynastyStreakLevel": 1
+        },
+        "alireigns": {
+          "nickname": "AliReigns",
+          "dynastyStreakLevel": 1
+        },
+        "guribo": {
+          "nickname": "Guribo",
           "dynastyStreakLevel": 1
         }
       }
