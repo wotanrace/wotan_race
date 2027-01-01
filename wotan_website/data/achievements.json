@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T19:51:09.409173+00:00",
+  "updatedAt": "2027-01-01T20:01:33.150673+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -18471,6 +18471,48 @@
         },
         "stylingeffect": {
           "nickname": "StylingEffect"
+        },
+        "bendzim": {
+          "nickname": "Bendzim"
+        },
+        "bialypl": {
+          "nickname": "BIALYpl"
+        },
+        "dms-kakashi": {
+          "nickname": "DMS-Kakashi"
+        },
+        "doom909": {
+          "nickname": "DOOM909"
+        },
+        "dsr0e": {
+          "nickname": "dsr0e"
+        },
+        "finail": {
+          "nickname": "FinaIL"
+        },
+        "garreth": {
+          "nickname": "Garreth"
+        },
+        "kapguoxupypr": {
+          "nickname": "Kapguoxupypr"
+        },
+        "kawasakiportuga": {
+          "nickname": "kawasakiportuga"
+        },
+        "m4c5on": {
+          "nickname": "m4c5on"
+        },
+        "nifares9406": {
+          "nickname": "Nifares9406"
+        },
+        "pijutar": {
+          "nickname": "Pijutar"
+        },
+        "rocketjay": {
+          "nickname": "RocketJay"
+        },
+        "roxwel": {
+          "nickname": "roxwel"
         }
       }
     },
@@ -18659,6 +18701,10 @@
         },
         "urbanmyth": {
           "nickname": "UrbanMyth",
+          "dynastyStreakLevel": 1
+        },
+        "razerrr": {
+          "nickname": "RazeRRR",
           "dynastyStreakLevel": 1
         }
       }
