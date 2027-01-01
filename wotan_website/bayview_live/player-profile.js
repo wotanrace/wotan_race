@@ -2058,7 +2058,17 @@
   function achievementRarityOf(badge) {
     return ACHIEVEMENT_RARITY[String((badge && badge.id) || '').toLowerCase()] || 'COMMON';
   }
+
+  /* SEASONAL UNIQUE (owner order 2027-01-01 02:55): Christmas + New Year
+     cards are WHITE with a UNIQUE header tag, exception to the black
+     standard. Display only: ACHIEVEMENT_RARITY / RANDOM weight / catalog
+     row grouping keep the internal tier; only the shown tag and the
+     is-seasonal-unique class change. Art/icons untouched. */
+  const SEASONAL_UNIQUE_IDS = { 'xmas_2026': 1, 'xmas_winner': 1, 'last_ride_2026': 1, 'final_winner_2026': 1, 'new_era_racer': 1, 'battle_world_conqueror': 1 };
+  function isSeasonalUnique(badge) { return Boolean(SEASONAL_UNIQUE_IDS[String((badge && badge.id) || '').toLowerCase()]); }
+  function seasonalClass(badge) { return isSeasonalUnique(badge) ? ' is-seasonal-unique' : ''; }
   function rarityChipHtml(badge) {
+    if (isSeasonalUnique(badge)) return `<div class="bv-ach-rarity is-unique" aria-label="Rarity UNIQUE">UNIQUE</div>`;
     const tier = achievementRarityOf(badge);
     return `<div class="bv-ach-rarity is-${tier.toLowerCase()}" aria-label="Rarity ${tier}">${tier}</div>`;
   }
@@ -2074,7 +2084,7 @@
       : '<span class="bv-ny26-road" aria-hidden="true"></span><span class="bv-ny26-checker" aria-hidden="true"></span>';
     const sub = winner ? 'THE LAST CHECKERED FLAG OF THE YEAR<br>31 . 12 . 2026'
       : 'ONE LAST RIDE THROUGH BAYVIEW<br>31 . 12 . 2026';
-    return `<article class="bv-ach-card is-ny26${winner ? ' is-winner' : ''} is-tier-${achievementRarityOf(b).toLowerCase()}" title="${esc(b.title + (b.subtitle ? ' \u2014 ' + b.subtitle : ''))}">
+    return `<article class="bv-ach-card is-ny26${winner ? ' is-winner' : ''} is-tier-${achievementRarityOf(b).toLowerCase()}${seasonalClass(b)}" title="${esc(b.title + (b.subtitle ? ' \u2014 ' + b.subtitle : ''))}">
       ${deco}
       <div class="bv-ny26-inner">
         <div class="bv-ny26-kicker">WOTAN RACE <b>//</b> ACHIEVEMENT</div>
@@ -2119,7 +2129,7 @@
       ? `${b.title} (Stage ${evoStage}/${evoMax} · Stacked: ${(b.evolutionTrail || []).join(' → ')} · Next: ${b.nextMilestoneLabel || 'MAX'})`
       : `${b.title}${b.subtitle ? ' — ' + b.subtitle : ''}`;
     const cssVars = `--ach-bg:${esc(b.color)};--ach-accent:${esc(b.accent)};--ach-frame:${esc(b.frameColor)};`;
-    return `<article class="bv-ach-card is-${esc(b.style)} is-tier-${achievementRarityOf(b).toLowerCase()}" style="${cssVars}" title="${esc(tipText)}">
+    return `<article class="bv-ach-card is-${esc(b.style)} is-tier-${achievementRarityOf(b).toLowerCase()}${seasonalClass(b)}" style="${cssVars}" title="${esc(tipText)}">
       <span class="bv-ach-slot" aria-hidden="true"></span>
       <div class="bv-ach-inner">
         ${bgHtml}
@@ -2152,14 +2162,14 @@
       if (b.nextMilestoneLabel) rows.push(`<p class="bv-ach3d-back-note">Next: ${esc(b.nextMilestoneLabel)}</p>`);
     }
     const chips = [];
-    const rarityTier = achievementRarityOf(b);
+    const rarityTier = isSeasonalUnique(b) ? 'UNIQUE' : achievementRarityOf(b);
     chips.push(`<span class="bv-ach-rarity-chip is-${rarityTier.toLowerCase()}">${rarityTier}</span>`);
     if (b.id !== 'trickster' && b.id !== 'damned-soul') chips.push('<span>EARNED</span>');
     if (isDamned && b.damnedCycle) chips.push(`<span>CYCLE #${esc(b.damnedCycle)}</span>`);
     if (b.badgeLabel) chips.push(`<span>${esc(b.badgeLabel)}</span>`);
     if (b.metricValue || b.metricLabel) chips.push(`<span>${esc(b.metricValue || b.metricLabel)}</span>`);
     const cssVars = `--ach-bg:${esc(b.color)};--ach-accent:${esc(b.accent)};--ach-frame:${esc(b.frameColor)};`;
-    return `<div class="bv-ach3d-back is-${esc(b.style)} is-tier-${achievementRarityOf(b).toLowerCase()}" style="${cssVars}">
+    return `<div class="bv-ach3d-back is-${esc(b.style)} is-tier-${achievementRarityOf(b).toLowerCase()}${seasonalClass(b)}" style="${cssVars}">
       <span class="bv-ach3d-back-mark" aria-hidden="true">${achievementIconSvg(b.icon)}</span>
       <div class="bv-ach3d-back-kicker">WOTAN RACE // ACHIEVEMENT</div>
       <div class="bv-ach3d-back-title">${esc(b.title)}</div>
