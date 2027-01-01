@@ -2041,7 +2041,7 @@ function makeWotanGlass(THREE, ensureEnv) {
      bolsters/headrests/stitching, dash + gauge cluster + centre stack,
      console/shifter, 3-spoke wheel, door panels, rear bench, mirror.
      Lit enough to read through insulfilm, never poking through glass. */
-  /* cockpitgreen1 immunity kept + cockpitps55 advanced material:
+  /* cockpitgreen1 immunity kept + cockpitps56 advanced material:
      neutral studio rig (key/fill/rim/hemi) GGX, real PBR bucket seats
      front+rear same family, era 3-spoke leather wheel (GT3 rejected),
      REAL Vinish door prims true relief (modelled plate out) + speaker grille on real Speaker prim, gauges face/ticks/needle legible, dark mirror stem to header, bucket stitch front+rear, palette tint dominant (cognac reads
@@ -2438,6 +2438,7 @@ void main(){
      are RHD in the stock assets and keep the wheel on the right.
      Miata/350Z/short cabins omit the rear bench (DR-89 fit rule). */
   const COCKPIT_DR89_URL = '../assets/cockpit-ps5.v20270101ps55.glb.b64.txt';
+  const INTERIOR_VARIANTS_URL = '../assets/interior-variants.v20270101ps56.glb.b64.txt'; /* cockpitps56 */
   const COCKPIT_SRC = { mn: [-0.2608, -0.28955, -0.48959], mx: [0.26096, 0.06310, 0.48981] };
   const cockpitStats = { state: 'idle', applied: 0, queued: 0, bytes: 0, loadMs: 0,
     tris: 0, draws: 0, error: null, url: COCKPIT_DR89_URL };
@@ -2514,7 +2515,7 @@ void main(){
     { seat: 0x7a1f2b, door: 0x52141d }, /* burgundy leather */
     { seat: 0x8a5f36, door: 0x5f4226 }, /* cognac tan */
     { seat: 0x3a3e45, door: 0x26292f }, /* charcoal */
-    { seat: 0x8a7350, door: 0x5c4a33 }, /* cream tan, cockpitps55 no blowout */
+    { seat: 0x8a7350, door: 0x5c4a33 }, /* cream tan, cockpitps56 no blowout */
     { seat: 0x8f2a20, door: 0x571a12 }, /* racing red */
     { seat: 0x1d554e, door: 0x143c36 }, /* teal */
     { seat: 0x7d848c, door: 0x4d535a }, /* light grey */
@@ -2539,7 +2540,41 @@ void main(){
     belts:      { tint: 0x7a2015, rough: 0.88, spec: 0.22, grain: 0.00010, grainScale: 520, sheen: 0.08, band: 4, texMode: 3, repeat: 2 }, /* interiorfix3 webbing */
     beltsRear:  { tint: 0x7a2015, rough: 0.88, spec: 0.22, grain: 0.00010, grainScale: 520, sheen: 0.08, band: 4, texMode: 3, repeat: 2 },
     ornament:   { tint: 0x1d7a3a, rough: 0.82, spec: 0.28, grain: 0.00010, grainScale: 560, sheen: 0.08 },
-  }; /* cockpitps55 interiorfix1 interiorfix2 interiorfix3 */
+    /* cockpitps56 interior customization variants */
+    seat_stock:{tint:'seat',rough:0.54,spec:0.72,grain:0.0016,grainScale:300,sheen:0.09,texMode:2},
+    seat_stockRear:{tint:'seat',rough:0.54,spec:0.72,grain:0.0016,grainScale:300,sheen:0.09,texMode:2},
+    seat_sparco:{tint:'seat',rough:0.54,spec:0.72,grain:0.0016,grainScale:300,sheen:0.09,texMode:2},
+    seat_sparcoRear:{tint:'seat',rough:0.54,spec:0.72,grain:0.0016,grainScale:300,sheen:0.09,texMode:2},
+    seat_momo:{tint:'seat',rough:0.54,spec:0.72,grain:0.0016,grainScale:300,sheen:0.09,texMode:2},
+    seat_momoRear:{tint:'seat',rough:0.54,spec:0.72,grain:0.0016,grainScale:300,sheen:0.09,texMode:2},
+    seat_momogt:{tint:'seat',rough:0.54,spec:0.72,grain:0.0016,grainScale:300,sheen:0.09,texMode:2},
+    seat_momogtRear:{tint:'seat',rough:0.54,spec:0.72,grain:0.0016,grainScale:300,sheen:0.09,texMode:2},
+    seat_recaro:{tint:'seat',rough:0.54,spec:0.72,grain:0.0016,grainScale:300,sheen:0.09,texMode:2},
+    seat_recaroRear:{tint:'seat',rough:0.54,spec:0.72,grain:0.0016,grainScale:300,sheen:0.09,texMode:2},
+    wheel_stock:{tint:0x2a2c30,rough:0.66,spec:0.50,grain:0.00006,grainScale:560,sheen:0.06,texMode:3,repeat:4},
+    wheel_momo:{tint:0x232529,rough:0.58,spec:0.65,grain:0.00006,grainScale:560,sheen:0.08,texMode:3,repeat:4},
+    wheel_sparco:{tint:0x1e2024,rough:0.52,spec:0.75,grain:0.00006,grainScale:560,sheen:0.08,texMode:3,repeat:4},
+    wheel_flash:{tint:0x191b1f,rough:0.48,spec:0.85,grain:0.00006,grainScale:560,sheen:0.08,texMode:3,repeat:4},
+    gauge_stock:{tint:0x1b1c20,rough:0.46,spec:0.80,grain:0.00004,grainScale:600,sheen:0.02},
+    gauge_stockFace:{tint:0x17191e,rough:0.38,spec:0.70,grain:0.00002,grainScale:600,sheen:0.0,texMode:4},
+    gauge_stockGlow:{tint:0xff6a00,rough:0.40,spec:0.40,grain:0.00002,grainScale:600,sheen:0.0,glow:1,texMode:4},
+    gauge_pod:{tint:0x1b1c20,rough:0.46,spec:0.80,grain:0.00004,grainScale:600,sheen:0.02},
+    gauge_podFace:{tint:0x17191e,rough:0.38,spec:0.70,grain:0.00002,grainScale:600,sheen:0.0,texMode:4},
+    gauge_podGlow:{tint:0xff6a00,rough:0.40,spec:0.40,grain:0.00002,grainScale:600,sheen:0.0,glow:1,texMode:4},
+    gauge_pillar:{tint:0x1b1c20,rough:0.46,spec:0.80,grain:0.00004,grainScale:600,sheen:0.02},
+    gauge_pillarFace:{tint:0x17191e,rough:0.38,spec:0.70,grain:0.00002,grainScale:600,sheen:0.0,texMode:4},
+    gauge_pillarGlow:{tint:0xff6a00,rough:0.40,spec:0.40,grain:0.00002,grainScale:600,sheen:0.0,glow:1,texMode:4},
+    audio_stock:{tint:0x24262b,rough:0.60,spec:0.45,grain:0.00004,grainScale:600,sheen:0.02},
+    audio_1din:{tint:0x14161c,rough:0.38,spec:0.95,grain:0.00004,grainScale:600,sheen:0.02},
+    audio_1dinFace:{tint:0x24333a,rough:0.30,spec:0.20,grain:0.00002,grainScale:600,sheen:0.0,glow:0,texMode:4},
+    audio_2din:{tint:0x12141a,rough:0.34,spec:1.05,grain:0.00004,grainScale:600,sheen:0.02},
+    audio_2dinFace:{tint:0x1d2b33,rough:0.28,spec:0.20,grain:0.00002,grainScale:600,sheen:0.0,glow:0,texMode:4},
+    nos_stock:{tint:0x2a2c30,rough:0.60,spec:0.45,grain:0.00004,grainScale:600,sheen:0.02},
+    nos_button:{tint:0xb01a10,rough:0.36,spec:0.90,grain:0.00003,grainScale:600,sheen:0.04,glow:0.25,texMode:4},
+    orn_none:{tint:0x1b1c20,rough:0.60,spec:0.40,grain:0.00004,grainScale:600,sheen:0.02},
+    orn_tree:{tint:0x1d7a3a,rough:0.82,spec:0.28,grain:0.00010,grainScale:560,sheen:0.08},
+    mirror:{tint:0x14161a,rough:0.30,spec:1.10,grain:0.00003,grainScale:600,sheen:0.04},
+  }; /* cockpitps56 interiorfix1 */
   const COCKPIT_REAR_GROUPS = new Set(['seatsRear', 'doorsRear', 'beltsRear', 'detailsRear']); /* cockpitgreen1: rearTrim stays on roadsters, closes the gap behind the seats */
   const cockpitMatCache = new Map();
   function cockpitPaletteFor(key) {
@@ -2559,7 +2594,7 @@ void main(){
       { rough: style.rough, spec: style.spec, grain: style.grain,
         grainScale: style.grainScale, sheen: style.sheen,
         texMode: style.texMode || 0, band: style.band || 0, glow: style.glow || 0, repeat: style.repeat || 0,
-        normalMap: baseMat && baseMat.normalMap ? baseMat.normalMap : null }); /* cockpitps55 */
+        normalMap: baseMat && baseMat.normalMap ? baseMat.normalMap : null }); /* cockpitps56 */
     cockpitMatCache.set(cacheKey, mat);
     return mat;
   }
@@ -2645,6 +2680,65 @@ void main(){
     seatsRear: [1.04, 0.0028], belts: [1.06, 0.0042],
     beltsRear: [1.04, 0.0028],
   };
+  /* cockpitps56: INTERIOR customization like the mod Car Specialties >
+     Interior. Every category swaps its own 3D part group live; choice
+     persists per car/model in localStorage wotanInteriorV1. */
+  const INTERIOR_CATS = [
+    { id: 'seats', label: 'SEATS', options: [
+      ['stock', 'Stock'], ['sparco', 'Sparco Milano 2'], ['momo', 'MOMO Race'],
+      ['momogt', 'MOMO Super Race GT'], ['recaro', 'RECARO SR3']] },
+    { id: 'wheel', label: 'STEERING WHEEL', options: [
+      ['stock', 'Stock'], ['momo', 'MOMO Millenium 2'], ['sparco', 'Sparco 215'],
+      ['flash', 'Sparco Flash 5']] },
+    { id: 'gauges', label: 'GAUGES', options: [
+      ['stock', 'Stock Cluster'], ['pod', 'Pod Gauges'], ['pillar', 'A-Pillar Gauge']] },
+    { id: 'audio', label: 'AUDIO', options: [
+      ['stock', 'Stock'], ['1din', '1-DIN Stereo'], ['2din', '2-DIN Stereo']] },
+    { id: 'nos', label: 'NOS', options: [['stock', 'Stock'], ['button', 'NOS Button']] },
+    { id: 'ornament', label: 'ORNAMENT', options: [['none', 'None'], ['tree', 'Little Trees']] },
+  ];
+  const INTERIOR_DEFAULT = { seats: 'momo', wheel: 'momo', gauges: 'pod',
+    audio: '2din', nos: 'button', ornament: 'tree' };
+  const interiorInners = new Set();
+  let interiorCurrentKey = '';
+  function interiorLoadAll() {
+    try { return JSON.parse(localStorage.getItem('wotanInteriorV1') || '{}') || {}; }
+    catch (e) { return {}; }
+  }
+  function interiorConfigFor(key) {
+    const saved = interiorLoadAll()[key] || {};
+    const cfg = { ...INTERIOR_DEFAULT };
+    for (const cat of INTERIOR_CATS)
+      if (cat.options.some(o => o[0] === saved[cat.id])) cfg[cat.id] = saved[cat.id];
+    return cfg;
+  }
+  function interiorVisible(group, cfg) {
+    if (group.startsWith('seat_')) return group === 'seat_' + cfg.seats || group === 'seat_' + cfg.seats + 'Rear';
+    if (group.startsWith('wheel_')) return group === 'wheel_' + cfg.wheel;
+    if (group.startsWith('gauge_')) return group.startsWith('gauge_' + cfg.gauges);
+    if (group.startsWith('audio_')) return group.startsWith('audio_' + cfg.audio);
+    if (group.startsWith('nos_')) return group === 'nos_' + cfg.nos;
+    if (group.startsWith('orn_')) return group === 'orn_' + cfg.ornament;
+    return true;
+  }
+  function interiorApplyTo(inner) {
+    const cfg = interiorConfigFor(inner.userData.interiorKey || '');
+    inner.traverse(o => { if (o.isMesh) o.visible = interiorVisible(o.name.replace(/^cockpit_/, ''), cfg); });
+    inner.userData.interiorConfig = cfg;
+    return cfg;
+  }
+  function setInteriorPart(cat, id) {
+    const key = interiorCurrentKey || '';
+    const all = interiorLoadAll();
+    all[key] = { ...interiorConfigFor(key), [cat]: id };
+    try { localStorage.setItem('wotanInteriorV1', JSON.stringify(all)); } catch (e) {}
+    for (const inner of interiorInners)
+      if ((inner.userData.interiorKey || '') === key) interiorApplyTo(inner);
+    cockpitStats.interior = all[key];
+    return all[key];
+  }
+  window.__wotanInterior = { cats: INTERIOR_CATS, config: () => interiorConfigFor(interiorCurrentKey || ''),
+    set: setInteriorPart, key: () => interiorCurrentKey };
   function cockpitApply(entry) {
     if (!cockpitTemplate || entry.done) return;
     entry.done = true;
@@ -2662,7 +2756,7 @@ void main(){
     let draws = 0, tris = 0;
     const groups = [];
     for (const part of cockpitTemplate.parts) {
-      if (fit.noRear && COCKPIT_REAR_GROUPS.has(part.group)) continue;
+      if (fit.noRear && (COCKPIT_REAR_GROUPS.has(part.group) || /Rear$/.test(part.group))) continue; /* cockpitps56 */
       const mesh = new THREE.Mesh(part.geometry,
         cockpitGroupMaterial(part.group, part.material, palette));
       mesh.name = 'cockpit_' + part.group;
@@ -2677,6 +2771,10 @@ void main(){
       inner.add(mesh);
       draws++; tris += part.tris; groups.push(part.group);
     }
+    inner.userData.interiorKey = paletteKey || ''; /* cockpitps56 */
+    interiorCurrentKey = paletteKey || '';
+    interiorInners.add(inner);
+    interiorApplyTo(inner);
     inner.scale.set(fit.rhd ? fit.sx : -fit.sx, fit.sy, -fit.sz);
     inner.position.set(fit.pos[0], fit.pos[1], fit.pos[2]);
     entry.group.add(inner);
@@ -2706,31 +2804,38 @@ void main(){
         import('three/addons/loaders/GLTFLoader.js'),
         import('three/addons/libs/meshopt_decoder.module.js')
       ]);
-      const url = new URL(COCKPIT_DR89_URL, document.baseURI).href;
-      const res = await fetch(url);
-      if (!res.ok) throw new Error('cockpit fetch ' + res.status);
-      const b64 = (await res.text()).trim();
-      cockpitStats.bytes = b64.length;
-      const bin = atob(b64);
-      const buf = new Uint8Array(bin.length);
-      for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
       const loader = new GLTFLoader();
       loader.setMeshoptDecoder(MeshoptDecoder);
-      const gltf = await loader.parseAsync(buf.buffer, '');
+      const fetchGlb = async (u) => {
+        const res = await fetch(new URL(u, document.baseURI).href);
+        if (!res.ok) throw new Error('cockpit fetch ' + res.status + ' ' + u);
+        const b64 = (await res.text()).trim();
+        cockpitStats.bytes = (cockpitStats.bytes || 0) + b64.length;
+        const bin = atob(b64);
+        const buf = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
+        return loader.parseAsync(buf.buffer, '');
+      };
+      const gltf = await fetchGlb(COCKPIT_DR89_URL);
+      const gltfVar = await fetchGlb(INTERIOR_VARIANTS_URL); /* cockpitps56 */
       const triCount = (m) => Math.round((m.geometry.index ? m.geometry.index.count
         : m.geometry.attributes.position.count) / 3);
       const parts = [];
-      gltf.scene.traverse((o) => {
+      const BASE_SWAPPABLE = new Set(['seatsFront', 'seatsRear', 'wheel', 'gauges',
+        'gaugeFace', 'gaugeGlow', 'audio', 'ornament']); /* cockpitps56: variants replace these */
+      const collect = (scene, isVariant) => scene.traverse((o) => {
         if (!o.isMesh) return;
         const group = String(o.name || '').replace(/^cockpit_/, '');
         if (!COCKPIT_GROUP_STYLE[group]) return;
-        if (group === 'ornament') return; /* interiorfix1: hung from pruned mirror */
+        if (!isVariant && BASE_SWAPPABLE.has(group)) return;
         const prunedGeo = cockpitPruneGeometry(group, o.geometry); /* interiorfix2 */
         parts.push({ group, geometry: prunedGeo, material: o.material,
           position: o.position, scale: o.scale,
           tris: Math.round((prunedGeo.index ? prunedGeo.index.count
             : prunedGeo.attributes.position.count) / 3) });
       });
+      collect(gltf.scene, false);
+      collect(gltfVar.scene, true);
       if (parts.length < 8) throw new Error('cockpit part meshes missing: ' + parts.length);
       cockpitTemplate = { parts };
       cockpitStats.loadMs = Date.now() - t0;
@@ -3195,6 +3300,43 @@ function renderGlassPanel(body) {
 }
 
 /* climateisolate1: rain+wind live only on /garage/climate/; this page ships no weather module. GLASS stays. */
+/* cockpitps56: INTERIOR panel (Car Specialties > Interior) */
+function renderInteriorPanel(body) { body.style.maxHeight='62vh'; body.scrollTop=0; /* ps56b panel whole */
+  const api = window.__wotanInterior;
+  const cfg = api ? api.config() : {};
+  body.innerHTML = `
+  <div style="display:grid;gap:6px;padding:4px 2px">
+    <div style="font:700 12px Arial;letter-spacing:.08em">INTERIOR</div>
+    <div style="font:400 11px Arial;opacity:.75">Car Specialties &gt; Interior. Pick a part, it swaps live in the cabin. Saved per car on this device.</div>
+    <div id="grInteriorCats" style="display:grid;gap:6px"></div>
+  </div>`;
+  const wrap = body.querySelector('#grInteriorCats');
+  for (const cat of (api ? api.cats : [])) {
+    const sec = document.createElement('div');
+    sec.innerHTML = '<div style="font:700 10px Arial;letter-spacing:.1em;color:#9fd8a8;margin-bottom:4px">'
+      + cat.label + '</div>';
+    const grid = document.createElement('div');
+    grid.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:6px';
+    for (const [id, label] of cat.options) {
+      const cell = document.createElement('button');
+      cell.type = 'button';
+      cell.dataset.interiorCat = cat.id;
+      cell.dataset.interiorId = id;
+      cell.textContent = label;
+      cell.style.cssText = 'background:#0b0f14;border:1px solid '
+        + (cfg[cat.id] === id ? '#39ff14' : '#2b3a4a')
+        + ';border-radius:6px;padding:5px 6px;cursor:pointer;text-align:left;'
+        + 'font:600 10px Arial;color:#cfe3f5';
+      cell.addEventListener('click', () => {
+        if (window.__wotanInterior) window.__wotanInterior.set(cat.id, id);
+        renderInteriorPanel(body);
+      });
+      grid.appendChild(cell);
+    }
+    sec.appendChild(grid);
+    wrap.appendChild(sec);
+  }
+}
 function buildGlassEditor() {
   /* GLASS lives in the direct right-rail bar, outside the closed
      STATS drawer (climateisolate1: sole direct tab) */
@@ -3210,8 +3352,19 @@ function buildGlassEditor() {
     renderGlassPanel(body);
   });
   tabs.appendChild(btn);
+  const ibtn = document.createElement('button'); /* cockpitps56 INTERIOR tab */
+  ibtn.type = 'button'; ibtn.className = 'gr-tab-btn'; ibtn.id = 'grInteriorTabBtn';
+  ibtn.textContent = 'INTERIOR';
+  ibtn.addEventListener('click', () => {
+    tabs.querySelectorAll('.gr-tab-btn').forEach(b => b.classList.toggle('is-active', b === ibtn));
+    body.hidden = false;
+    renderInteriorPanel(body);
+  });
+  tabs.appendChild(ibtn);
+  tabs.style.gridTemplateColumns = '1fr 1fr';
   tabs.addEventListener('click', e => {
     if (e.target !== btn) btn.classList.remove('is-active');
+    if (e.target !== ibtn) ibtn.classList.remove('is-active');
   });
   /* core re-renders the inspector body when a car finishes loading;
      if GLASS is the active tab, put our panel back (measured: panel
@@ -3220,6 +3373,10 @@ function buildGlassEditor() {
     if (btn.classList.contains('is-active')
         && !body.querySelector('#grGlassPresets'))
       renderGlassPanel(body);
+    const ib = document.getElementById('grInteriorTabBtn'); /* cockpitps56 */
+    if (ib && ib.classList.contains('is-active')
+        && !body.querySelector('#grInteriorCats'))
+      renderInteriorPanel(body);
   }).observe(body, { childList: true });
 }
 if (document.readyState === 'loading')
