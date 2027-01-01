@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T09:22:10.490134+00:00",
+  "updatedAt": "2027-01-01T09:33:17.632104+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -16512,6 +16512,15 @@
         },
         "zazaugur4008": {
           "nickname": "zazaugur4008"
+        },
+        "rsta": {
+          "nickname": "Rsta"
+        },
+        "sharapu": {
+          "nickname": "sharapu"
+        },
+        "tsanev": {
+          "nickname": "Tsanev"
         }
       }
     },
@@ -16596,7 +16605,7 @@
         },
         "fsavage972": {
           "nickname": "FSavage972",
-          "dynastyStreakLevel": 24
+          "dynastyStreakLevel": 25
         },
         "driffer": {
           "nickname": "DRIFFER",
