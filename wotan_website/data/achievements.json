@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T19:07:31.032868+00:00",
+  "updatedAt": "2027-01-01T19:19:02.515270+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -18375,6 +18375,24 @@
         },
         "miki21": {
           "nickname": "miki21"
+        },
+        "calaverin_v1": {
+          "nickname": "CALAVERIN_V1"
+        },
+        "galaxy2349": {
+          "nickname": "Galaxy2349"
+        },
+        "krislorraines": {
+          "nickname": "krislorraines"
+        },
+        "midnight-rose": {
+          "nickname": "Midnight-Rose"
+        },
+        "og_vodila": {
+          "nickname": "og_vodila"
+        },
+        "yoll2": {
+          "nickname": "yoll2"
         }
       }
     },
