@@ -616,3 +616,24 @@ body.ach-codex-page {
 .achc-tile .bv-ach-card.is-ny26 .bv-ny26-emblem,.achc-tile .bv-ach-card.is-ny26.is-winner .bv-ny26-emblem{margin-top:0}
 .achc-tile .bv-ach-card.is-ny26 .bv-ny26-year{margin-top:0}
 .achc-tile .bv-ach-card:not(.is-seasonal-unique) .bv-ach-pill,.achc-tile .bv-ach-card:not(.is-seasonal-unique) .bv-ach-metric{text-shadow:0 1px 3px rgba(0,0,0,.9),0 0 6px rgba(0,0,0,.65)}
+
+/* ACHPNG1 (owner 2027-01-01 06:06): catalog tile tag NEVER touches
+   the slot hole. Was card pad-top 6 + inner pad 2 = tag top 8px,
+   overlapping the slot (5..10px). Now card pad 12px 4px 6px +
+   inner pad-top 4px: tag top ~17px, slot bottom 9px (profile css
+   top:4 h:5), free gap ~8px measured in harness. Bottom pad and
+   tile png max-height 88->82 compensate so the longest face
+   (INQUISITOR) still fits 132x186 with zero clip. NY26 tile art is
+   the real PNG panel (80px, same as deck), flat SVG/year gone. */
+.achc-tile .bv-ach-card{padding:12px 4px 6px}
+.achc-tile .bv-ach-inner{padding:4px 6px 2px}
+.achc-tile .bv-ach-png,.achc-tile .bv-ach-card.is-money .bv-ach-png{max-width:88px;max-height:82px}
+.achc-tile .bv-ach-card.is-ny26[class*="is-tier-"] .bv-ny26-inner{padding:4px 6px 2px}
+.achc-tile .bv-ny26-emblem,.achc-tile .bv-ach-card.is-ny26.is-winner .bv-ny26-emblem{width:80px;height:80px;margin-top:2px}
+.achc-tile .bv-ach-card.is-ny26 .bv-ny26-footer{bottom:-4px}
+
+.achc-tile .bv-ach-card{padding:12px 4px 14px}
+.achc-tile .bv-ach-emblem{flex:none;height:76px}
+.achc-tile .bv-ach-png,.achc-tile .bv-ach-card.is-money .bv-ach-png{max-width:82px;max-height:76px}
+.achc-tile .bv-ach-card.is-ny26 .bv-ny26-emblem,.achc-tile .bv-ach-card.is-ny26.is-winner .bv-ny26-emblem{width:76px;height:76px;margin-top:2px;flex:none}
+.achc-tile .bv-ach-card.is-ny26 .bv-ny26-footer{bottom:-12px}

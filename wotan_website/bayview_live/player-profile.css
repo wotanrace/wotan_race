@@ -2404,3 +2404,20 @@ a.bv-featured-car-slot.is-target:hover,button.bv-featured-car-slot.is-target:hov
   .bv-profile-identity .bv-profile-photo{width:64px;height:64px;flex-basis:64px}
   .bv-profile-identity-side{flex:1 0 100%}
 }
+
+/* ACHPNG1 (owner 2027-01-01 06:06): tier tag NEVER touches the slot
+   hole. Slot top:4px height:5px (bottom edge 9px); deck/tab/featured
+   tag top = card pad 14 + inner border 1 + inner pad 8 = 23px,
+   NY26 tag top = 14+1+6+3 margin = 24px: free gap >=14px.
+   Modal 3D front is scale(2) of the deck (gap doubles), back gets
+   the same slot hole with tag chip 14px below it. The 4 New Year
+   arts are real PNG panels now (year metallic inside the PNG);
+   NY26 emblem becomes the square PNG panel, flat SVG + flat year
+   text removed. */
+.bv-ach-slot,.bv-ach-card.is-ny26::before{top:4px}
+.bv-ach3d-back::before{content:"";position:absolute;top:10px;left:50%;transform:translateX(-50%);width:34px;height:6px;border-radius:999px;background:#0d0f14;box-shadow:inset 0 1px 2px #000,0 1px 0 rgba(255,255,255,.25);z-index:3}
+.bv-ach-card.is-ny26 .bv-ny26-emblem{width:80px;height:80px;margin-top:3px;filter:none}
+.bv-ach-card.is-ny26.is-winner .bv-ny26-emblem{width:80px;height:80px}
+.bv-ny26-png{display:block;width:100%;height:100%;object-fit:cover;border-radius:3px}
+
+.bv-ach-card.is-ny26 .bv-ny26-emblem,.bv-ach-card.is-ny26.is-winner .bv-ny26-emblem{width:76px;height:76px;flex:none}
