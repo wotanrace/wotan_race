@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T10:28:46.950154+00:00",
+  "updatedAt": "2027-01-01T10:39:07.938963+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -16791,6 +16791,48 @@
         },
         "ziky__": {
           "nickname": "Ziky__"
+        },
+        "aster": {
+          "nickname": "Aster"
+        },
+        "geshhhh": {
+          "nickname": "GESHHHH"
+        },
+        "iromeou": {
+          "nickname": "IRomeoU"
+        },
+        "kacpi": {
+          "nickname": "KACPI"
+        },
+        "mars61": {
+          "nickname": "Mars61"
+        },
+        "nage": {
+          "nickname": "Nage"
+        },
+        "qureax": {
+          "nickname": "QuReAx"
+        },
+        "rodomrn": {
+          "nickname": "Rodomrn"
+        },
+        "savgost": {
+          "nickname": "Savgost"
+        },
+        "stancedshelby": {
+          "nickname": "StancedShelby"
+        },
+        "suvary": {
+          "nickname": "SUVARY"
+        },
+        "urostheconq": {
+          "nickname": "UrosTheConq"
+        },
+        "wira69": {
+          "nickname": "WIRA69"
+        },
+        "zloypanda": {
+          "nickname": "ZloyPanda"
         }
       }
     },
@@ -16916,6 +16958,10 @@
         "ryuga": {
           "nickname": "RYUGA",
           "dynastyStreakLevel": 3
+        },
+        "starset_974": {
+          "nickname": "StarSet_974",
+          "dynastyStreakLevel": 1
         }
       }
     },
