@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T13:31:41.290189+00:00",
+  "updatedAt": "2027-01-01T13:42:55.627031+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -17412,6 +17412,66 @@
         },
         "yumzza": {
           "nickname": "Yumzza"
+        },
+        "b_borisov": {
+          "nickname": "B_Borisov"
+        },
+        "cns53": {
+          "nickname": "CNS53"
+        },
+        "dchoi": {
+          "nickname": "DChoi"
+        },
+        "drago": {
+          "nickname": "Drago"
+        },
+        "driver-tj": {
+          "nickname": "DRIVER-tj"
+        },
+        "fanat1x": {
+          "nickname": "Fanat1x"
+        },
+        "garabelli_-_br": {
+          "nickname": "Garabelli_-_BR"
+        },
+        "grafsativia": {
+          "nickname": "GrafSativia"
+        },
+        "gritts": {
+          "nickname": "Gritts"
+        },
+        "htx": {
+          "nickname": "HTX"
+        },
+        "jaggas": {
+          "nickname": "Jaggas"
+        },
+        "jdm4ev4": {
+          "nickname": "JDM4EV4"
+        },
+        "k3k": {
+          "nickname": "k3k"
+        },
+        "kancha420": {
+          "nickname": "Kancha420"
+        },
+        "nakocha": {
+          "nickname": "Nakocha"
+        },
+        "paganka": {
+          "nickname": "Paganka"
+        },
+        "skxrb": {
+          "nickname": "SKXRB"
+        },
+        "twinkz": {
+          "nickname": "Twinkz"
+        },
+        "vintagerabbit": {
+          "nickname": "VintageRabbit"
+        },
+        "xendr": {
+          "nickname": "Xendr"
         }
       }
     },
@@ -17556,7 +17616,7 @@
         },
         "sp00kyy": {
           "nickname": "Sp00kYy",
-          "dynastyStreakLevel": 7
+          "dynastyStreakLevel": 8
         },
         "johnx7": {
           "nickname": "Johnx7",
