@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <script src="/widgets/excomm-guard.js?v=20261228excomm2"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LOOT // Wotan Race</title>
+  <meta name="theme-color" content="#E10600">
+  <meta property="og:title" content="LOOT // Wotan Race">
+  <meta property="og:description" content="The Wotan Race loot hub: driver badges, achievements, CAR'ds, licenses and pilot inventory — every collectible in one place.">
+  <meta property="og:url" content="https://www.wotanrace.org/loot/">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Exo+2:wght@500;600;700;800&family=Orbitron:wght@700;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../bayview_live/page.style.v20261209textconfig1.css?v=20261222codeauth3">
+  <link rel="stylesheet" href="../bayview_live/page.auth_reg_complete.css?v=20261217pages1">
+  <link rel="stylesheet" href="../bayview_live/player-profile.v20270101winstrophy6.css?v=20270101winstrophy6">
+  <link rel="stylesheet" href="../achievements/achievements.v20270101achhover1.css?v=20270101achhover1">
+  <style>
+    *{box-sizing:border-box}
+    .loot-shell{width:min(1260px,calc(100% - 20px));margin:0 auto;padding:10px 0 60px}
+    .loot-hero{text-align:center;padding:38px 16px 30px;border:1px solid rgba(255,255,255,.1);border-radius:16px;background:radial-gradient(ellipse at 50% -20%,rgba(225,6,0,.22),transparent 60%),linear-gradient(160deg,#14161d,#0a0b10);box-shadow:0 24px 60px rgba(0,0,0,.55)}
+    .loot-kicker{margin:0 0 10px;font-size:11px;letter-spacing:.34em;color:#9aa3b2}
+    .loot-hero h1{margin:0 0 12px;font-family:Orbitron,"Exo 2",sans-serif;font-size:clamp(28px,5vw,46px);letter-spacing:.05em}
+    .loot-hero p{margin:0 auto;max-width:680px;color:#c9cedb;line-height:1.6;font-size:15px}
+    .loot-index{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:20px 0 6px}
+    .loot-index a{padding:8px 22px;border:1px solid #282f3e;border-radius:10px;background:rgba(14,15,22,.72);color:#a6b0c3;font:900 13px Orbitron,sans-serif;letter-spacing:.14em;text-decoration:none;transition:color .15s,border-color .15s}
+    .loot-index a:hover{color:#fff;border-color:#3d465c}
+    .loot-section{margin-top:38px;scroll-margin-top:90px}
+    .loot-section-head{text-align:center;margin-bottom:18px}
+    .loot-section-head h2{margin:0 0 8px;font-family:Orbitron,"Exo 2",sans-serif;font-size:clamp(22px,4vw,34px);letter-spacing:.05em}
+    .loot-section-head p{margin:0 auto;max-width:680px;color:#c9cedb;line-height:1.6;font-size:15px}
+    .loot-open{display:inline-block;margin-top:14px;padding:9px 24px;border:1px solid rgba(225,6,0,.75);border-radius:10px;background:linear-gradient(180deg,rgba(225,6,0,.22),rgba(225,6,0,.08));color:#fff;font:900 13px Orbitron,sans-serif;letter-spacing:.14em;text-decoration:none}
+    .loot-open:hover{border-color:rgba(225,6,0,1)}
+    .loot-cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px}
+    .loot-card{border:1px solid rgba(255,255,255,.1);border-radius:14px;background:linear-gradient(160deg,#12141b,#0a0b10);padding:24px 22px;box-shadow:0 16px 40px rgba(0,0,0,.5);text-align:center}
+    .loot-card h3{margin:0 0 10px;font-family:Orbitron,"Exo 2",sans-serif;font-size:18px;letter-spacing:.05em;text-transform:uppercase}
+    .loot-card p{margin:0;color:#c9cedb;font-size:14px;line-height:1.6}
+    .bdg-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px;margin-top:20px}
+    .bdg-card{border:1px solid rgba(255,255,255,.1);border-radius:14px;background:linear-gradient(160deg,#12141b,#0a0b10);padding:24px 22px;box-shadow:0 16px 40px rgba(0,0,0,.5);scroll-margin-top:90px}
+    .bdg-card:target{border-color:rgba(255,255,255,.45)}
+    .bdg-art{display:flex;justify-content:center;margin-bottom:14px}
+    .bdg-card h3{margin:0 0 4px;text-align:center;font-family:Orbitron,"Exo 2",sans-serif;font-size:18px;letter-spacing:.05em;text-transform:uppercase}
+    .bdg-tag{margin:0 0 14px;text-align:center;font-size:10px;letter-spacing:.3em;color:#9aa3b2}
+    .bdg-card p{margin:0 0 12px;font-size:14px;line-height:1.6;color:#c9cedb}
+    .bdg-how{border-top:1px solid rgba(255,255,255,.1);padding-top:12px}
+    .bdg-how b{color:#fff}
+    .bdg-sample{display:flex;align-items:center;gap:6px;justify-content:center;margin-top:14px;padding:10px;border:1px dashed rgba(255,255,255,.16);border-radius:10px;font-weight:700}
+    .bdg-sample small{color:#9aa3b2;font-weight:600}
+    .bdg-note{margin-top:20px;padding:16px 18px;border:1px solid rgba(255,140,26,.35);border-radius:12px;background:rgba(255,140,26,.06);color:#e8d9c8;font-size:14px;line-height:1.6}
+    .loot-footer{margin-top:44px;text-align:center;color:#6b7284;font-size:11px;letter-spacing:.3em}
+  </style>
+</head>
+<body class="ach-codex-page" data-page="loot" data-depth="1">
+  <div id="app"></div>
+  <main class="loot-shell">
+    <section class="loot-hero">
+      <p class="loot-kicker">WOTAN RACE // COLLECTIBLES</p>
+      <h1>LOOT</h1>
+      <p>Every collectible on Wotan Race in one hub. Badges are the seals next to a driver name. Achievements are the cards drivers earn. They are different things — each one lives in its own section below.</p>
+      <nav class="loot-index" aria-label="Loot sections">
+        <a href="#badges">BADGES</a>
+        <a href="#achievements">ACHIEVEMENTS</a>
+        <a href="#cards">CAR'ds</a>
+        <a href="#licenses">LICENSES</a>
+        <a href="#inventory">INVENTORY</a>
+      </nav>
+    </section>
+
+    <section class="loot-section" id="badges" aria-label="Driver badges">
+      <div class="loot-section-head">
+        <h2>BADGES</h2>
+        <p>The seals next to a driver name on the Bayview table and profile. A driver can stack several at once. Hover a seal to see its name, click it anywhere on the site to read what it means.</p>
+      </div>
+      <div class="bdg-grid" id="bdgGrid" aria-label="All badges"></div>
+      <div class="bdg-note"><b>About the orange “?”:</b> the empty silhouette is the internal <b>Not Verified</b> marker. It is never shown on the public site — it exists inside the system so the team can see at a glance who still needs to verify. Drivers clear it by joining the Discord and creating a real site account, which turns it into the blue Verified seal.</div>
+    </section>
+
+    <section class="loot-section" id="achievements" aria-label="Achievements catalog">
+      <div class="loot-section-head">
+        <h2>ACHIEVEMENTS</h2>
+        <p>The achievement cards drivers earn — tournament honors and evolvable win milestones: 111, 333, 666, 888, and 999 wins. Not badges: these are the collectible cards from the profile deck.</p>
+      </div>
+      <nav class="achc-subtabs" aria-label="Achievement groups">
+        <button type="button" class="achc-subtab is-active" data-ach-tab="bayview" aria-pressed="true">BAYVIEW</button>
+        <button type="button" class="achc-subtab" data-ach-tab="cards" aria-pressed="false">CAR'ds</button>
+        <button type="button" class="achc-subtab" data-ach-tab="dead" aria-pressed="false">DEAD INVITE</button>
+        <button type="button" class="achc-subtab" data-ach-tab="khan" aria-pressed="false">KHANDESTINE</button>
+      </nav>
+      <section id="achcList" class="achc-board" aria-label="Achievements by tier">
+        <div class="achc-loading" role="status" aria-label="Loading achievements"></div>
+      </section>
+    </section>
+
+    <section class="loot-section" id="cards" aria-label="Battle CAR'ds">
+      <div class="loot-section-head">
+        <h2>CAR'ds</h2>
+        <p>Collectible 5-power NFSU2 machine cards. Register, log in, generate up to 5 CAR'ds per month in your Pilot Profile, and compete in 1x1, 3x3 &amp; 5x5 matchmaking. The CAR'ds achievement cards are in the catalog above.</p>
+        <a class="loot-open" href="../battle_cards/">OPEN CAR'ds</a>
+      </div>
+    </section>
+
+    <section class="loot-section" id="licenses" aria-label="Driver licenses">
+      <div class="loot-section-head">
+        <h2>LICENSES</h2>
+        <p>The complete guide to Wotan Race driver licenses: Excommunicado, Unregistered, Visa, Diamond, Continental, KHAN, DOOM (The 777 Curse), and INFERNAL.</p>
+        <a class="loot-open" href="../licenses/">OPEN LICENSES</a>
+      </div>
+    </section>
+
+    <section class="loot-section" id="inventory" aria-label="Pilot inventory">
+      <div class="loot-section-head">
+        <h2>INVENTORY</h2>
+        <p>Your Pilot Vault Inventory &amp; Elo Ranking — Wotan Race Clandestine Street Series 2027.</p>
+        <a class="loot-open" href="../inventory/">OPEN INVENTORY</a>
+      </div>
+    </section>
+
+    <p class="loot-footer">WOTAN RACE // LOOT</p>
+  </main>
+
+  <div id="achcDetail" class="achc-detail" hidden>
+    <div class="achc-detail-backdrop" data-achc-close></div>
+    <div class="achc-detail-panel" role="dialog" aria-modal="true" aria-label="Achievement details">
+      <button type="button" class="achc-detail-close" data-achc-close aria-label="Close details">&times;</button>
+      <div id="achcDetailBody" class="achc-detail-body"></div>
+    </div>
+  </div>
+
+  <script src="../widgets/site-nav.v20270101loot1.js?v=20270101loot1" onerror="this.onerror=null;this.src='/widgets/site-nav.v20270101topgap1.js?v=20270101topgap1'"></script>
+  <script src="../widgets/badges.js?v=20261230badgecar3d1"></script>
+  <script src="../bayview_live/page.events.v20261209rules1.js?v=20261217pages1"></script>
+  <script src="../widgets/nick-alias.js?v=20261230nickalias1"></script>
+  <script>
+    (function () {
+      if (window.WotanSiteNav) window.WotanSiteNav.mount('app', 'loot', '../');
+      var order = ['verified', 'continental', 'twitch', 'liga', 'unverified'];
+      var sample = { verified: 'Kix_34', continental: 'Driver', twitch: 'Driver', liga: 'Driver', unverified: 'Driver' };
+      var grid = document.getElementById('bdgGrid');
+      grid.innerHTML = order.map(function (k) {
+        var d = window.WotanBadges.DEFS[k];
+        return '<article class="bdg-card" id="badge-' + k + '">'
+          + '<div class="bdg-art">' + window.WotanBadges.svg(k, 96) + '</div>'
+          + '<h3>' + d.name + '</h3><p class="bdg-tag">' + d.tag + '</p>'
+          + '<p>' + d.desc + '</p>'
+          + '<p class="bdg-how"><b>How to get it:</b> ' + d.how + '</p>'
+          + '<div class="bdg-sample">' + sample[k] + ' ' + window.WotanBadges.svg(k, 18) + ' <small>as seen on the table</small></div>'
+          + '</article>';
+      }).join('');
+    })();
+  </script>
+  <script src="../achievements/achievements.v20270101nyfx2.js?v=20270101nyfx2"></script>
+</body>
+</html>

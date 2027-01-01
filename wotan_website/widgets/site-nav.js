@@ -279,6 +279,7 @@
     );
     let effectiveKey = activeKey === 'standings' || activeKey === 'past-winners-khandestine' ? 'league2027' : activeKey;
     if (effectiveKey === 'infernal' || effectiveKey === 'valhalla') effectiveKey = 'doom';
+    if (effectiveKey === 'badges' || effectiveKey === 'achievements') effectiveKey = 'loot';
     if (isBayviewRoute) effectiveKey = 'bayview-live';
 
     const renderItemHtml = i => `
@@ -303,7 +304,7 @@
       { key: 'dvds', label: 'DVD', href: linkBase + 'dvds/' },
       { key: 'magazines', label: 'MAG', href: linkBase + 'magazines/' },
       { key: 'bvtv', label: 'LIVE', href: linkBase + 'bvtv/', live: true },
-      { key: 'badges', label: 'BADGES', href: linkBase + 'badges/' },
+      { key: 'loot', label: 'LOOT', href: linkBase + 'loot/' },
       { key: 'community', label: 'COMMUNITY', href: linkBase + 'community/' },
       { key: 'socials', label: 'LINKS', href: linkBase + 'socials/' },
     ];
