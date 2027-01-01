@@ -2143,16 +2143,59 @@
       <div class="bv-ach3d-back-footer">${esc(b.footer || 'WOTAN RACE')}</div>
     </div>`;
   }
+
+  /* NYFX1 (owner 2027-01-01 09:21): the New Year effect is RESTORED.
+     achtag1 killed the hook/loaders to stop the old cyan widget; the
+     owner revoked that removal — fix the integration, never delete
+     the effect. The standard 264x372 UNIQUE modal below always opens;
+     the original fireworks/year/eye/audio mount INSIDE its front face
+     (inCard), no nickname, no separate widget. Assets load LAZY: only
+     on hover/pointerdown of a New Year card or on its click, never at
+     page/deck load. */
+  const NY_FX_YEAR = { last_ride_2026: 2026, final_winner_2026: 2026, new_era_racer: 2027, battle_world_conqueror: 2027 };
+  let nyFxPromise = null;
+  function ensureNewYearFx() {
+    if (window.WotanNewYearFx && !window.WotanNewYearFx.__vitalStub) return Promise.resolve(window.WotanNewYearFx);
+    if (nyFxPromise) return nyFxPromise;
+    nyFxPromise = new Promise(resolve => {
+      const s = document.createElement('script');
+      s.src = '/widgets/new-year-fx.' + 'v20270101nyfx1' + '.js?v=' + 'v20270101nyfx1';
+      s.onload = () => {
+        try {
+          window.WotanNewYearFx.configure({ assets: {
+            audio: '/widgets/new-year-audio.js?v=20261231frameaudio1',
+            badge2026Js: '/widgets/badge-2026.' + 'v20270101nyfx1' + '.js?v=' + 'v20270101nyfx1',
+            badge2026Css: '/widgets/badge-2026.' + 'v20270101nyfx1' + '.css?v=' + 'v20270101nyfx1',
+            badge2027Js: '/widgets/badge-2027.' + 'v20270101nyfx1' + '.js?v=' + 'v20270101nyfx1',
+            badge2027Css: '/widgets/badge-2027.' + 'v20270101nyfx1' + '.css?v=' + 'v20270101nyfx1'
+          } });
+        } catch (_) {}
+        resolve(window.WotanNewYearFx || null);
+      };
+      s.onerror = () => { nyFxPromise = null; resolve(null); };
+      document.head.appendChild(s);
+    });
+    return nyFxPromise;
+  }
+  function nyFxGesture(e) {
+    const t = e.target;
+    if (!t || !t.closest) return;
+    const card = t.closest('.bv-ach-card');
+    if (!card) return;
+    const isNy = card.classList.contains('is-ny26') ||
+      /NEW ERA RACER 2027|INQUISITOR OF THE NEW DYNASTY 2027/.test(card.getAttribute('title') || '');
+    if (!isNy) return;
+    ensureNewYearFx().then(fx => { if (fx && fx.preload) fx.preload(); });
+  }
+  document.addEventListener('pointerover', nyFxGesture, true);
+  document.addEventListener('pointerdown', nyFxGesture, true);
+  function stopNewYearFx(reason) {
+    try { if (window.WotanNewYearFx && window.WotanNewYearFx.close) window.WotanNewYearFx.close(reason || 'api'); } catch (_) {}
+  }
+
   function openAchCard3d(b, fallbackName, sourceCard) {
     if (!b) return;
-    /* ACHTAG1 (owner 2027-01-01 08:26): the New Year FX widget no
-       longer takes over the modal. It rendered the old cyan/gold card
-       (no UNIQUE tag, nickname on the face, different size) for the 4
-       New Year badges. Every achievement now opens the SAME standard
-       264x372 drag-to-turn card below: seasonal UNIQUE = white card,
-       black UNIQUE tag alone on top, emblem PNG on white, no nickname;
-       the year animation lives inside the card face. No badge-2026/
-       badge-2027/audio lazy load on click anymore. */
+    stopNewYearFx('replaced');
     document.getElementById('bvAchCard3dModal')?.remove();
     const overlay = document.createElement('div');
     overlay.id = 'bvAchCard3dModal';
@@ -2243,7 +2286,14 @@
       document.removeEventListener('pointerup', endDrag);
       document.removeEventListener('pointercancel', endDrag);
     };
-    const close = () => { endDrag(); overlay.remove(); };
+    let nyFxDone = false;
+    const close = () => { if (!nyFxDone) { nyFxDone = true; stopNewYearFx('api'); } endDrag(); overlay.remove(); };
+    /* NYFX1: ESC stack / external removal of the modal must also stop
+       animation, timers and audio — never leak the sequence. */
+    const nyMo = new MutationObserver(() => {
+      if (!document.body.contains(overlay)) { nyMo.disconnect(); if (!nyFxDone) { nyFxDone = true; stopNewYearFx('api'); } }
+    });
+    nyMo.observe(document.body, { childList: true });
     overlay.querySelector('.bv-ach3d-scene').addEventListener('pointerdown', event => {
       if (event.target.closest && event.target.closest('a[data-damned-collector]')) return; /* link stays clickable */
       dragging = true; lastX = event.clientX; lastY = event.clientY;
@@ -2278,6 +2328,33 @@
       if (event.target === overlay && !downInside && !dragged) close();
     });
     overlay.querySelector('.bv-ach3d-close').focus();
+    /* NYFX1: original New Year effect inside the standard face. The
+       sequence auto-closes the presentation at its end (2026 ~6.85s,
+       2027 ~11.4s, eye at 7s) exactly as the original; manual close /
+       ESC / outside click stops it immediately via close() above. */
+    const nyYear = NY_FX_YEAR[String(b.id || '').toLowerCase()];
+    if (nyYear) {
+      ensureNewYearFx().then(fx => {
+        if (!fx || nyFxDone || !document.body.contains(overlay)) return;
+        fx.preload && fx.preload();
+        const play = () => {
+          if (nyFxDone || !document.body.contains(overlay)) return;
+          try {
+            fx.play({ badge: b, year: nyYear, fallbackName, sourceCard,
+              mount: frontFace, inCard: true,
+              dynastyStreakLevel: b.dynastyStreakLevel || 0,
+              onClose: info => {
+                if (nyFxDone) return;
+                nyFxDone = true;
+                if (info && info.reason !== 'api' && info.reason !== 'replaced') close();
+              } });
+          } catch (_) { /* standard card stays, effect never traps */ }
+        };
+        /* First click may beat the lazy module load: wait for preload
+           (cached promise) so the effect still plays on this open. */
+        if (fx.preload) fx.preload().then(play); else play();
+      });
+    }
   }
   /* RANDOM deck (owner order 2026-12-31): no forced
      interleaving. True random draw weighted by each badge's status

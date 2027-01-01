@@ -342,3 +342,26 @@
   .wb27-frame-footer{bottom:7px;font-size:12px}
   .wb27-face-front::before{top:8px;width:45px;height:8px}
 }
+
+/* ===== NYFX1 (owner 2027-01-01 09:21): effect restored INSIDE the
+   standard UNIQUE card face. Standard white/black card stays; this
+   layer only carries the original fireworks + giant 2027 + eye at 7s.
+   No own chrome, no nickname, no cyan panel, pointer-events none so
+   the parent modal drags/closes. Eye phase darkens ONLY this layer's
+   stage backdrop, never the UNIQUE tag/title above it. ===== */
+.wb27-root.wb27-in-card{position:absolute;inset:0;z-index:6;padding:0;background:transparent!important;backdrop-filter:none;pointer-events:none;border-radius:inherit;overflow:hidden}
+.wb27-root.wb27-in-card .wb27-shadow,.wb27-root.wb27-in-card .wb27-hint-out,.wb27-root.wb27-in-card .wb27-close,.wb27-root.wb27-in-card .wb27-face-back,.wb27-root.wb27-in-card .wb27-edge,.wb27-root.wb27-in-card .wb27-gloss,.wb27-root.wb27-in-card .wb27-frame-footer{display:none!important}
+.wb27-root.wb27-in-card .wb27-scene{position:absolute;inset:0;width:100%;height:100%;cursor:default;animation:none}
+.wb27-root.wb27-in-card .wb27-card{width:100%;height:100%;will-change:auto}
+.wb27-root.wb27-in-card .wb27-face{border:none;box-shadow:none;border-radius:inherit}
+.wb27-root.wb27-in-card .wb27-face-front{transform:none;background:transparent!important}
+.wb27-root.wb27-in-card .wb27-face-front::before{display:none}
+.wb27-root.wb27-in-card .wb27-panel{position:absolute;inset:0;background:transparent!important;border:none;border-radius:inherit;overflow:hidden;padding:0}
+.wb27-root.wb27-in-card.wb27-eye-phase .wb27-panel{background:radial-gradient(120% 62% at 50% 72%,rgba(20,2,5,.88),rgba(20,2,5,0) 72%)!important}
+.wb27-root.wb27-in-card .wb27-kicker,.wb27-root.wb27-in-card .wb27-emblem,.wb27-root.wb27-in-card .wb27-title,.wb27-root.wb27-in-card .wb27-sub,.wb27-root.wb27-in-card .wb27-player,.wb27-root.wb27-in-card .wb27-foot{display:none!important}
+.wb27-root.wb27-in-card .wb27-stage{position:absolute;left:0;right:0;bottom:36%;height:36%}
+.wb27-root.wb27-in-card .wb27-number{font-size:62px}
+.wb27-root.wb27-in-card .wb27-digit{background:linear-gradient(180deg,#111 6%,#065f46 58%,#111 100%);-webkit-background-clip:text;background-clip:text}
+.wb27-root.wb27-in-card[data-variant="winner"] .wb27-digit{background:linear-gradient(180deg,#7c4a03 6%,#b45309 58%,#451a03 100%);-webkit-background-clip:text;background-clip:text}
+.wb27-root.wb27-in-card .wb27-eye-caption{color:#fff;text-shadow:0 1px 8px #000}
+@media(max-width:560px){.wb27-root.wb27-in-card .wb27-number{font-size:50px}}

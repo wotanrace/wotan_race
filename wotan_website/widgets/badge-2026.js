@@ -255,6 +255,7 @@
     var id = opts.id || v.id;
     if (current) current._finish('replaced');
 
+    var inCard = !!(opts.mount && opts.inCard); /* NYFX1: FX inside the standard card face */
     var reduced = !!(global.matchMedia &&
       global.matchMedia('(prefers-reduced-motion: reduce)').matches);
     var duration = opts.durationMs || (reduced ? 2500 : 6850);
@@ -320,7 +321,7 @@
     function startVisual() {
 
     var overlay = document.createElement('div');
-    overlay.className = 'wb26-overlay is-' + variant + (reduced ? ' is-reduced' : '');
+    overlay.className = 'wb26-overlay is-' + variant + (reduced ? ' is-reduced' : '') + (inCard ? ' is-in-card' : '');
     overlay.setAttribute('role', 'dialog');
     overlay.setAttribute('aria-modal', 'true');
     overlay.setAttribute('aria-label', v.title + ' achievement');
@@ -354,7 +355,7 @@
       '<div class="wb26-hint">DRAG TO TURN THE CARD &middot; CLICK OUTSIDE OR PRESS ESC TO CLOSE</div>';
 
     var prevFocus = document.activeElement;
-    document.body.appendChild(overlay);
+    (inCard ? opts.mount : document.body).appendChild(overlay);
 
     var card = overlay.querySelector('.wb26-card');
     var shadow = overlay.querySelector('.wb26-shadow');
@@ -382,9 +383,12 @@
       var scale = 0.8 + 0.2 * intro;
       var rx = rotX + (1 - intro) * 16;
       var ry = rotY + (1 - intro) * -46 + sway;
-      card.style.transform = 'translateY(' + y.toFixed(1) + 'px) scale(' + scale.toFixed(3) +
-        ') rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg)';
-      card.style.opacity = String(Math.min(1, intro * 1.6));
+      if (inCard) { card.style.transform = 'none'; card.style.opacity = '1'; }
+      else {
+        card.style.transform = 'translateY(' + y.toFixed(1) + 'px) scale(' + scale.toFixed(3) +
+          ') rotateX(' + rx.toFixed(2) + 'deg) rotateY(' + ry.toFixed(2) + 'deg)';
+        card.style.opacity = String(Math.min(1, intro * 1.6));
+      }
       overlay.style.setProperty('--wb26-gloss-x',
         (50 + 42 * Math.sin(ry * Math.PI / 180)).toFixed(1) + '%');
       var flat = Math.abs(Math.cos(ry * Math.PI / 180));
@@ -445,7 +449,7 @@
       document.removeEventListener('pointerup', endDrag);
       document.removeEventListener('pointercancel', endDrag);
     }
-    card.addEventListener('pointerdown', function (e) {
+    if (!inCard) card.addEventListener('pointerdown', function (e) {
       dragging = true; lastX = e.clientX; lastY = e.clientY;
       downOnOverlay = false;   // a drag released outside must never read as click-outside
       card.classList.add('is-dragging');
@@ -456,10 +460,10 @@
     });
 
     var downX = 0, downY = 0, downOnOverlay = false;
-    overlay.addEventListener('pointerdown', function (e) {
+    if (!inCard) overlay.addEventListener('pointerdown', function (e) {
       downX = e.clientX; downY = e.clientY; downOnOverlay = e.target === overlay;
     });
-    overlay.addEventListener('click', function (e) { e.stopPropagation();
+    if (!inCard) overlay.addEventListener('click', function (e) { e.stopPropagation();
       if (e.target.closest && e.target.closest('.wb26-close')) { beginClose('button'); return; }
       var dragged = Math.hypot(e.clientX - downX, e.clientY - downY) > 6;
       if (e.target === overlay && downOnOverlay && !dragged) beginClose('click');
@@ -467,12 +471,12 @@
     function onKey(e) {
       if (e.key === 'Escape' || e.key === 'Esc') { e.preventDefault(); e.stopPropagation(); e.stopImmediatePropagation(); beginClose('esc'); }
     }
-    document.addEventListener('keydown', onKey, true);
+    if (!inCard) document.addEventListener('keydown', onKey, true);
     function onResize() { if (fw) fw.resize(); }
     global.addEventListener('resize', onResize);
 
     /* light parallax: canvas + glow drift opposite the pointer */
-    if (!reduced) {
+    if (!reduced && !inCard) {
       overlay.addEventListener('pointermove', function (e) {
         if (dragging) return;
         parX = (e.clientX / global.innerWidth - 0.5) * -7;
@@ -526,7 +530,7 @@
     later(function () { finish('auto'); }, duration);
 
     var closeBtn = overlay.querySelector('.wb26-close');
-    if (closeBtn) closeBtn.focus();
+    if (closeBtn && !inCard) closeBtn.focus();
     return handle;
     } /* end startVisual */
   }

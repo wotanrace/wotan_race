@@ -244,6 +244,7 @@
         variant: ADAPTER.variant2026(sess.id),
         id: sess.id,
         playerName: playerName,
+        mount: sess.mount, inCard: sess.inCard,
         audio: audio,
         onOpen: function () { sess.visualOpen = true; },
         onClose: function (info) {
@@ -279,6 +280,7 @@
       sess.visualOpen = true;
       sess.handle = ADAPTER.badge2027().open({
         variant: sess.id, playerName: playerName, dynastyStreakLevel: sess.dynastyStreakLevel,
+        mount: sess.mount, inCard: sess.inCard,
         onOpen: function () { sess.visualOpen = true; },
         onClose: function (info) { finish(sess, (info && info.reason) || 'auto'); }
       });
@@ -286,6 +288,7 @@
     sess.handle = ADAPTER.open2027({
       variant: sess.id,
       playerName: playerName,
+      mount: sess.mount, inCard: sess.inCard,
       dynastyStreakLevel: sess.dynastyStreakLevel,
       reducedMotion: !allowAudio,
       onOpen: function () {
@@ -326,9 +329,13 @@
     if (session && !session.finished) closeSession(session, 'replaced');
 
     var sess = newSession(id, year, opts.onClose);
+    sess.mount = opts.mount || null;          /* NYFX1: render inside the standard card face */
+    sess.inCard = !!(opts.mount && opts.inCard);
     sess.dynastyStreakLevel = Math.max(0, Math.floor(Number(opts.dynastyStreakLevel || badge.dynastyStreakLevel)) || 0);
     session = sess;
-    var playerName = badge.displayName || opts.fallbackName || '';
+    /* NYFX1: in-card presentation carries NO nickname on the face
+       (standard UNIQUE card rule); standalone keeps the original. */
+    var playerName = sess.inCard ? '' : (badge.displayName || opts.fallbackName || '');
     var allowAudio = !reducedMotion(); // reduced-motion gate (contract)
     try {
       if (year === 2026) play2026(sess, playerName, allowAudio);

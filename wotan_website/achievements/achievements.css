@@ -682,3 +682,8 @@ body.ach-codex-page {
 .achc-tile .bv-ach-card.is-ny26 .bv-ny26-emblem,.achc-tile .bv-ach-card.is-ny26.is-winner .bv-ny26-emblem{flex:0 1 76px;min-height:0}
 .achc-tile .bv-ach-card.is-ny26 .bv-ach-rarity{margin-top:0}
 .achc-tag{flex:0 0 auto;box-sizing:border-box;height:24px;min-height:24px;display:inline-flex;align-items:center;line-height:1}
+
+/* NYFX1 catalog detail: card layout is 132x186 scaled 1.5x on screen,
+   so the in-card year/number halves to match the modal proportion. */
+.achc-scale .wb26-overlay.is-in-card .wb26-year{font-size:32px}
+.achc-scale .wb27-root.wb27-in-card .wb27-number{font-size:31px}

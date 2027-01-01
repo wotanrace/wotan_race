@@ -334,7 +334,8 @@
     var totalMs = timing.explodeAtMs + timing.explosionMs + timing.eyeMs;
 
     var root = document.createElement('div');
-    root.className = 'wb27-root' + (reduced ? ' wb27-reduced' : '') + (opts.mount ? ' wb27-mounted' : '');
+    var inCard = !!(opts.mount && opts.inCard); /* NYFX1: FX inside the standard card face */
+    root.className = 'wb27-root' + (reduced ? ' wb27-reduced' : '') + (opts.mount ? ' wb27-mounted' : '') + (inCard ? ' wb27-in-card' : '');
     root.dataset.variant = variant;
     root.setAttribute('role', 'dialog');
     root.setAttribute('aria-modal', opts.mount ? 'false' : 'true');
@@ -459,6 +460,7 @@
       timings.closeStartedAtMs = Math.round(performance.now() - t0);
       timers.forEach(clearTimeout); timers.length = 0;
       document.removeEventListener('keydown', onKey, true);
+      document.removeEventListener('pointermove', onDocPointer);
       document.removeEventListener('visibilitychange', onVisibility);
       global.removeEventListener('resize', fx.resize);
       root.classList.add('wb27-closing');
@@ -482,17 +484,21 @@
          leaving a stale badge behind the audio. */
       if (document.hidden) close('hidden');
     }
-    document.addEventListener('keydown', onKey, true);
+    if (!inCard) document.addEventListener('keydown', onKey, true);
     document.addEventListener('visibilitychange', onVisibility);
     global.addEventListener('resize', fx.resize);
     root.addEventListener('pointermove', function (e) { pointer = { x: e.clientX, y: e.clientY }; });
     root.addEventListener('pointerdown', function (e) { pointer = { x: e.clientX, y: e.clientY }; });
+    /* NYFX1 in-card: root is pointer-events:none (parent modal drags),
+       so the iris follows the pointer at document level instead. */
+    var onDocPointer = function (e) { pointer = { x: e.clientX, y: e.clientY }; };
+    if (inCard) document.addEventListener('pointermove', onDocPointer, { passive: true });
     /* arrastar gira o card (verso/espessura, igual bv-ach3d);
        clique sem arrastar fecha */
     var drag = null, dragMoved = false, rotX = 0, rotY = 0;
     var sceneEl = root.querySelector('.wb27-scene');
     sceneEl.appendChild(root.querySelector('.wb27-close')); /* X fora do card, igual bv-ach3d */
-    sceneEl.addEventListener('pointerdown', function (e) {
+    if (!inCard) sceneEl.addEventListener('pointerdown', function (e) {
       if (e.target.closest && e.target.closest('.wb27-close')) return;
       drag = { x: e.clientX, y: e.clientY, rx: rotX, ry: rotY };
       dragMoved = false;
@@ -511,7 +517,7 @@
     function endDrag() { drag = null; card.classList.remove('wb27-dragging'); }
     sceneEl.addEventListener('pointerup', endDrag);
     sceneEl.addEventListener('pointercancel', endDrag);
-    root.addEventListener('click', function (e) { e.stopPropagation();
+    if (!inCard) root.addEventListener('click', function (e) { e.stopPropagation();
       if (dragMoved) { dragMoved = false; return; }
       close('click');
     });
@@ -570,7 +576,7 @@
     later(timing.explodeAtMs, explode);                   // 7s explosion
     later(totalMs, function () { close('auto'); });       // 11s back to achievements
     safeHook(opts.onOpen, info('open'));
-    try { root.querySelector('.wb27-close').focus({ preventScroll: true }); } catch (e) {}
+    if (!inCard) { try { root.querySelector('.wb27-close').focus({ preventScroll: true }); } catch (e) {} }
     return handle;
   }
 

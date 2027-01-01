@@ -555,6 +555,51 @@
       </div>`;
   }
 
+
+  /* NYFX1 (owner 2027-01-01 09:21): New Year effect restored in the
+     catalog detail too — original fireworks/year/eye/audio inside the
+     standard UNIQUE card face, lazy on hover/pointerdown/click of a
+     New Year tile only. Closing the detail stops everything. */
+  const NY_FX_YEAR = { last_ride_2026: 2026, final_winner_2026: 2026, new_era_racer: 2027, battle_world_conqueror: 2027 };
+  let nyFxPromise = null;
+  let nyFxActiveId = '';
+  function ensureNewYearFx() {
+    if (window.WotanNewYearFx && !window.WotanNewYearFx.__vitalStub) return Promise.resolve(window.WotanNewYearFx);
+    if (nyFxPromise) return nyFxPromise;
+    nyFxPromise = new Promise(resolve => {
+      const s = document.createElement('script');
+      s.src = '/widgets/new-year-fx.v20270101nyfx1.js?v=v20270101nyfx1';
+      s.onload = () => {
+        try {
+          window.WotanNewYearFx.configure({ assets: {
+            audio: '/widgets/new-year-audio.js?v=20261231frameaudio1',
+            badge2026Js: '/widgets/badge-2026.v20270101nyfx1.js?v=v20270101nyfx1',
+            badge2026Css: '/widgets/badge-2026.v20270101nyfx1.css?v=v20270101nyfx1',
+            badge2027Js: '/widgets/badge-2027.v20270101nyfx1.js?v=v20270101nyfx1',
+            badge2027Css: '/widgets/badge-2027.v20270101nyfx1.css?v=v20270101nyfx1'
+          } });
+        } catch (_) {}
+        resolve(window.WotanNewYearFx || null);
+      };
+      s.onerror = () => { nyFxPromise = null; resolve(null); };
+      document.head.appendChild(s);
+    });
+    return nyFxPromise;
+  }
+  function stopNewYearFx(reason) {
+    nyFxActiveId = '';
+    try { if (window.WotanNewYearFx && window.WotanNewYearFx.close) window.WotanNewYearFx.close(reason || 'api'); } catch (_) {}
+  }
+  function nyFxGesture(e) {
+    const t = e.target;
+    if (!t || !t.closest) return;
+    const tile = t.closest('[data-ach-id]');
+    if (!tile || !NY_FX_YEAR[String(tile.getAttribute('data-ach-id') || '').toLowerCase()]) return;
+    ensureNewYearFx().then(fx => { if (fx && fx.preload) fx.preload(); });
+  }
+  document.addEventListener('pointerover', nyFxGesture, true);
+  document.addEventListener('pointerdown', nyFxGesture, true);
+
   function openDetail(id, tileEl, viaKeyboard) {
     const def = defs.find(d => String(d.id).toLowerCase() === String(id).toLowerCase());
     const wrap = document.getElementById('achcDetail');
@@ -563,15 +608,38 @@
     openDetailId = String(def.id);
     lastTileEl = tileEl || null;
     openedViaKeyboard = Boolean(viaKeyboard);
+    stopNewYearFx('replaced');
     body.innerHTML = detailHtml(def);
     wrap.hidden = false;
     const closeBtn = wrap.querySelector('.achc-detail-close');
     if (closeBtn) closeBtn.focus();
+    const nyYear = NY_FX_YEAR[String(def.id || '').toLowerCase()];
+    if (nyYear) {
+      nyFxActiveId = String(def.id);
+      ensureNewYearFx().then(fx => {
+        if (!fx || nyFxActiveId !== String(def.id) || wrap.hidden) return;
+        const play = () => {
+          if (nyFxActiveId !== String(def.id) || wrap.hidden) return;
+          const mount = body.querySelector('.achc-scale .bv-ach-card');
+          if (!mount) return;
+          try {
+            fx.play({ badge: def, year: nyYear, mount, inCard: true,
+              onClose: info => {
+                if (nyFxActiveId !== String(def.id)) return;
+                nyFxActiveId = '';
+                if (info && info.reason !== 'api' && info.reason !== 'replaced') closeDetail();
+              } });
+          } catch (_) {}
+        };
+        if (fx.preload) fx.preload().then(play); else play();
+      });
+    }
   }
 
   function closeDetail() {
     const wrap = document.getElementById('achcDetail');
     if (!wrap || wrap.hidden) return;
+    stopNewYearFx('api');
     wrap.hidden = true;
     openDetailId = '';
     if (openedViaKeyboard && lastTileEl && document.contains(lastTileEl)) lastTileEl.focus({ preventScroll: true });
@@ -601,7 +669,7 @@
       lastBoardHtml = html;
       listEl.innerHTML = html;
     }
-    if (openDetailId) {
+    if (openDetailId && !nyFxActiveId) {
       const def = defs.find(d => String(d.id) === openDetailId);
       const body = document.getElementById('achcDetailBody');
       if (def && body) body.innerHTML = detailHtml(def);
