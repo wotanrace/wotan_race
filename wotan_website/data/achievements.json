@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T20:11:57.254101+00:00",
+  "updatedAt": "2027-01-01T20:22:16.104064+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -18531,6 +18531,30 @@
         },
         "paleto3000": {
           "nickname": "paleto3000"
+        },
+        "bysara": {
+          "nickname": "bysara"
+        },
+        "cobaltaku": {
+          "nickname": "cobaltaku"
+        },
+        "enesss0611": {
+          "nickname": "Enesss0611"
+        },
+        "imaj45": {
+          "nickname": "ImAJ45"
+        },
+        "maemae": {
+          "nickname": "MAEMAE"
+        },
+        "megadon": {
+          "nickname": "MegaDON"
+        },
+        "rokk_9": {
+          "nickname": "rokk_9"
+        },
+        "vanreal": {
+          "nickname": "VANREAL"
         }
       }
     },
@@ -18723,6 +18747,10 @@
         },
         "razerrr": {
           "nickname": "RazeRRR",
+          "dynastyStreakLevel": 1
+        },
+        "pinkspider": {
+          "nickname": "Pinkspider",
           "dynastyStreakLevel": 1
         }
       }
