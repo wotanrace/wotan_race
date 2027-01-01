@@ -305,7 +305,7 @@
       { key: 'magazines', label: 'MAG', href: linkBase + 'magazines/' },
       { key: 'bvtv', label: 'LIVE', href: linkBase + 'bvtv/', live: true },
       { key: 'loot', label: 'LOOT', href: linkBase + 'loot/' },
-      { key: 'community', label: 'COMMUNITY', href: linkBase + 'community/' },
+      ...((session && session.user) ? [] : [{ key: 'community', label: 'COMMUNITY', href: linkBase + 'community/' }]),
       { key: 'socials', label: 'LINKS', href: linkBase + 'socials/' },
     ];
 
@@ -358,22 +358,8 @@
     const isProfilePage = document.body && document.body.dataset && document.body.dataset.page === 'profile';
 
     slot.innerHTML = `
-      <a class="nav-profile-dot ${isProfilePage ? 'active' : ''}" href="${profileHref}" aria-label="Open Pilot Profile (${escHtml(nick)})" title="${escHtml(nick)}">
-        ${hasPhoto ? `<img class="nav-profile-dot-img" src="${escHtml(user.avatarUrl)}" alt="${escHtml(nick)}" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}
-        <svg class="nav-profile-dot-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-          <circle cx="12" cy="8.5" r="4"></circle>
-          <path d="M4.5 20a7.5 7.5 0 0 1 15 0"></path>
-        </svg>
-      </a>
-      <button type="button" id="navLogoutBtn" class="nav-login-btn nav-logout-btn" title="Sign out">LOGOUT</button>
+      <a id="navProfileBtn" class="nav-login-btn nav-logout-btn nav-profile-btn" href="${profileHref}" aria-label="Open Pilot Profile (${escHtml(nick)})" title="${escHtml(nick)}">PROFILE</a>
     `;
-    const outBtn = document.getElementById('navLogoutBtn');
-    if (outBtn) {
-      outBtn.addEventListener('click', () => {
-        try { localStorage.removeItem(SESSION_KEY); } catch (_) {}
-        if (typeof onSessionChange === 'function') onSessionChange();
-      });
-    }
   }
 
   function guessCountryFallback(tz, lang) {
@@ -580,6 +566,8 @@
       .wotan-profpop-overlay::-webkit-scrollbar-thumb:hover{background:linear-gradient(180deg,#39ff14,#0f7a1e);box-shadow:0 0 12px rgba(57,255,20,.8)}
       .wotan-profpop-close{position:absolute;top:10px;right:10px;z-index:2;width:40px;height:40px;border:1px solid rgba(255,255,255,.28);border-radius:10px;background:rgba(10,12,16,.88);color:#fff;font-size:22px;line-height:1;cursor:pointer}
       .wotan-profpop-close:hover{border-color:#39ff14;color:#39ff14}
+      .wotan-profpop-logout{position:absolute;top:10px;right:58px;z-index:2;height:40px;padding:0 16px;border:1px solid rgba(255,45,45,.75);border-radius:10px;background:rgba(24,6,10,.92);color:#ff5a5a;font:inherit;font-size:12px;font-weight:800;letter-spacing:.14em;cursor:pointer}
+      .wotan-profpop-logout:hover{border-color:#ff2d2d;color:#fff;background:rgba(60,8,16,.95)}
       @media(max-width:640px){.wotan-profpop-overlay{padding:7px}.wotan-profpop-frame{width:100%;max-width:100%;height:min(850px,95vh);max-height:95vh}}
     `;
     (document.head || document.documentElement).appendChild(style);
@@ -656,6 +644,7 @@
     overlay.hidden = true;
     overlay.innerHTML =
       '<div class="wotan-profpop-frame" role="dialog" aria-modal="true" aria-label="Pilot Profile">' +
+      '<button type="button" class="wotan-profpop-logout" title="Sign out">LOGOUT</button>' +
       '<button type="button" class="wotan-profpop-close" aria-label="Close profile">&times;</button>' +
       '<iframe id="wotanProfPopFrame" title="Pilot Profile" allowfullscreen></iframe></div>';
     overlay.addEventListener('click', event => {
@@ -663,6 +652,12 @@
     });
     overlay.querySelector('.wotan-profpop-close')
       .addEventListener('click', () => profPopClose());
+    overlay.querySelector('.wotan-profpop-logout')
+      .addEventListener('click', () => {
+        try { localStorage.removeItem(SESSION_KEY); } catch (_) {}
+        profPopClose();
+        if (typeof window.__wotanNavRedraw === 'function') window.__wotanNavRedraw();
+      });
     profPopWireFrame(overlay.querySelector('#wotanProfPopFrame'));
     document.body.appendChild(overlay);
     return overlay;
@@ -1039,6 +1034,7 @@
       }
     };
 
+    window.__wotanNavRedraw = draw;
     draw();
   }
 
