@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T13:42:55.627031+00:00",
+  "updatedAt": "2027-01-01T13:53:41.891590+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -17472,6 +17472,54 @@
         },
         "xendr": {
           "nickname": "Xendr"
+        },
+        "angelz0": {
+          "nickname": "angelz0"
+        },
+        "aswwww": {
+          "nickname": "aswwww"
+        },
+        "chapulcu": {
+          "nickname": "ChapulCU"
+        },
+        "espada966": {
+          "nickname": "Espada966"
+        },
+        "ifail": {
+          "nickname": "ifail"
+        },
+        "jooooe": {
+          "nickname": "Jooooe"
+        },
+        "justforfun": {
+          "nickname": "JustForFun"
+        },
+        "jzoutlaw": {
+          "nickname": "JZOutlaw"
+        },
+        "k0l3": {
+          "nickname": "k0l3"
+        },
+        "keleien": {
+          "nickname": "Keleien"
+        },
+        "lemon0": {
+          "nickname": "lemon0"
+        },
+        "mannruxx": {
+          "nickname": "MaNnRuXx"
+        },
+        "mon3trs": {
+          "nickname": "Mon3trs"
+        },
+        "mr_kerem": {
+          "nickname": "Mr_Kerem"
+        },
+        "vacban": {
+          "nickname": "VACBAN"
+        },
+        "xarchie": {
+          "nickname": "Xarchie"
         }
       }
     },
@@ -17620,6 +17668,10 @@
         },
         "johnx7": {
           "nickname": "Johnx7",
+          "dynastyStreakLevel": 1
+        },
+        "skxrb": {
+          "nickname": "SKXRB",
           "dynastyStreakLevel": 1
         }
       }
