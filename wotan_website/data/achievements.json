@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T05:03:18.459357+00:00",
+  "updatedAt": "2027-01-01T05:25:13.554423+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -15540,6 +15540,102 @@
         },
         "tui_dui_i_kuy": {
           "nickname": "Tui_Dui_i_Kuy"
+        },
+        "abangz": {
+          "nickname": "AbangZ"
+        },
+        "abd_lrezzak": {
+          "nickname": "abd_lrezzak"
+        },
+        "ayala3": {
+          "nickname": "Ayala3"
+        },
+        "b_y_t_e": {
+          "nickname": "B_y_t_e"
+        },
+        "dcbcub": {
+          "nickname": "DCBCUB"
+        },
+        "es_batu": {
+          "nickname": "es_batu"
+        },
+        "heibk201": {
+          "nickname": "HeiBK201"
+        },
+        "im_drunk_asf": {
+          "nickname": "im_drunk_asf"
+        },
+        "jc_e_nos": {
+          "nickname": "JC_e_nos"
+        },
+        "joaoabank": {
+          "nickname": "joaoABANK"
+        },
+        "jonas74": {
+          "nickname": "Jonas74"
+        },
+        "kenshioss": {
+          "nickname": "KenshiOSS"
+        },
+        "kpaulusiok96": {
+          "nickname": "KPaulusiok96"
+        },
+        "lucas6434": {
+          "nickname": "Lucas6434"
+        },
+        "mkz_rocketbunny": {
+          "nickname": "MKZ_RocketBunny"
+        },
+        "moo_muzu": {
+          "nickname": "moo_muzu"
+        },
+        "mtvzk": {
+          "nickname": "mtvzk"
+        },
+        "nakai_son": {
+          "nickname": "Nakai_Son"
+        },
+        "oxxero": {
+          "nickname": "oxxero"
+        },
+        "perunapiirakka": {
+          "nickname": "Perunapiirakka"
+        },
+        "rocket_bunny43": {
+          "nickname": "Rocket_Bunny43"
+        },
+        "santai": {
+          "nickname": "SANTAI"
+        },
+        "silver_revolver": {
+          "nickname": "Silver_Revolver"
+        },
+        "situbondo": {
+          "nickname": "Situbondo"
+        },
+        "skrrrttravis": {
+          "nickname": "skrrrttravis"
+        },
+        "stan_gt": {
+          "nickname": "Stan_GT"
+        },
+        "starset_974": {
+          "nickname": "StarSet_974"
+        },
+        "tchunay444": {
+          "nickname": "Tchunay444"
+        },
+        "wirowajr": {
+          "nickname": "WiroWajr"
+        },
+        "ytsel": {
+          "nickname": "ytseL"
+        },
+        "zoggo": {
+          "nickname": "zoggo"
+        },
+        "zuzuu": {
+          "nickname": "zuzuu"
         }
       }
     },
@@ -15636,7 +15732,7 @@
         },
         "ken1886": {
           "nickname": "Ken1886",
-          "dynastyStreakLevel": 1
+          "dynastyStreakLevel": 7
         },
         "prayer": {
           "nickname": "PRAYER",
