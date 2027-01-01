@@ -1,1 +1,346 @@
-{"cars":[{"geometry":"extra/GALLARDO.geometry.bin.b64.txt","geometryBytes":856912,"geometrySha256":"781b5655662302f6f196730e099c145aa30bb78dff58f28108bbdbde9af143a5","id":"GALLARDO","label":"LAMBORGHINI GALLARDO","source":"nfsu2.xyz OPFS copy OPERA33/opfs-nfsu2xyz blobs 46/00004624 + 46/00004622","textures":"extra/GALLARDO.textures.bin.b64.txt","texturesBytes":459073,"texturesSha256":"0fa640609c51fd36d5609af97314de113c37b1d6905cf3725cf30b53e98c01f2"}],"version":"extra1"}
+{
+ "version": "extra2",
+ "cars": [
+  {
+   "id": "GALLARDO",
+   "label": "LAMBORGHINI GALLARDO",
+   "geometry": "extra/GALLARDO.geometry.bin.b64.txt",
+   "geometryBytes": 856912,
+   "geometrySha256": "781b5655662302f6f196730e099c145aa30bb78dff58f28108bbdbde9af143a5",
+   "textures": "extra/GALLARDO.textures.bin.b64.txt",
+   "texturesBytes": 459073,
+   "texturesSha256": "0fa640609c51fd36d5609af97314de113c37b1d6905cf3725cf30b53e98c01f2",
+   "source": "nfsu2.xyz OPFS copy OPERA33/opfs-nfsu2xyz blobs 46/00004624 + 46/00004622"
+  },
+  {
+   "id": "911TURBO",
+   "label": "PORSCHE 911 TURBO",
+   "r2": true,
+   "geometryBytes": 921552,
+   "geometrySha256": "3a19d1dd08f2e506e84f8ae5077eafdb86f78d6d40257d755f0b32aa84423997",
+   "texturesBytes": 468289,
+   "texturesSha256": "2a1aec494d0cf46f7f94a230c67c76c740634f1408085b4dfefcfbbb6741dd74",
+   "source": "nfsu2.xyz OPFS copy OPERA33/opfs-nfsu2xyz blobs 46/00004644 + 46/00004642"
+  },
+  {
+   "id": "997S",
+   "label": "PORSCHE 997 S",
+   "r2": true,
+   "geometryBytes": 1008336,
+   "geometrySha256": "ddecce8c4fac746bba05fa348e28be36b2034d0d7632ebdb5275ac7b2fe3cac2",
+   "texturesBytes": 573121,
+   "texturesSha256": "c01ca4896433e590ae0de47b57e6cc15b775a82688b2d8885a54e60464f1986c",
+   "source": "nfsu2.xyz OPFS copy OPERA33/opfs-nfsu2xyz blobs 46/00004638 + 46/00004636"
+  },
+  {
+   "id": "C6R",
+   "label": "CORVETTE C6.R",
+   "r2": true,
+   "geometryBytes": 971016,
+   "geometrySha256": "44ead8a52e1b42b139326f22e785e7e53a98714ff378554a9b5daec1cc91e97b",
+   "texturesBytes": 527249,
+   "texturesSha256": "69b4407166cff14603b7ad8965f1c87dd380b9f4d6a3f4970b417998cc51e159",
+   "source": "nfsu2.xyz OPFS copy OPERA33/opfs-nfsu2xyz blobs 47/00004701 + 46/00004699"
+  },
+  {
+   "id": "CARRERAGT",
+   "label": "PORSCHE CARRERA GT",
+   "r2": true,
+   "geometryBytes": 964944,
+   "geometrySha256": "8058fc1011c07f58d9da3919643b9dcbecc1bdecc8e897d7c002dba0c8e5afbf",
+   "texturesBytes": 536209,
+   "texturesSha256": "ae035d513d8759889e49a0d82f3484fac2499de7d6022ddcee1364b747b8c344",
+   "source": "nfsu2.xyz OPFS copy OPERA33/opfs-nfsu2xyz blobs 46/00004660 + 46/00004658"
+  },
+  {
+   "id": "CAYMANS",
+   "label": "PORSCHE CAYMAN S",
+   "r2": true,
+   "geometryBytes": 1000784,
+   "geometrySha256": "2e19d4593f60dac077ad708f70f2c4ec78d954ad123aeedf4090b4b21da923e5",
+   "texturesBytes": 462529,
+   "texturesSha256": "1bd028d02d8d4e06032a719917fdd6d13c98617cd127ec9f01db3b13cb20b47e",
+   "source": "nfsu2.xyz OPFS copy OPERA33/opfs-nfsu2xyz blobs 46/00004674 + 46/00004672"
+  },
+  {
+   "id": "CLIO",
+   "label": "RENAULT CLIO V6",
+   "r2": true,
+   "geometryBytes": 942452,
+   "geometrySha256": "c65de2d91b835ff4e50970221ddc10367a9ce03fb2912a2262fd94b2609aedea",
+   "texturesBytes": 504257,
+   "texturesSha256": "e15206dd7cc55c8ee398fc7f540278c7b13212ffef1d50c4cb29c19f7c57f76c",
+   "source": "nfsu2.xyz OPFS copy OPERA33/opfs-nfsu2xyz blobs 46/00004648 + 46/00004646"
+  },
+  {
+   "id": "CLK500",
+   "label": "MERCEDES CLK 500",
+   "r2": true,
+   "geometryBytes": 968952,
+   "geometrySha256": "02e18b66d630c6b60b6c7717752002929445e7c1ed5e0059cfd8a8137d34e804",
+   "texturesBytes": 459025,
+   "texturesSha256": "11ddd3b20806b7747f44f35e875340a1e52f8946cd72b5f03f689f075f0148df",
+   "source": "nfsu2.xyz OPFS copy OPERA33/opfs-nfsu2xyz blobs 45/00004582 + 45/00004580"
+  },
+  {
+   "id": "COPCROSS",
+   "label": "COP CROSS",
+   "r2": true,
+   "geometryBytes": 569552,
+   "geometrySha256": "75885732dc7959b282f62369f27c7bad1c2a2a17014ab2808500888e151ca728",
+   "texturesBytes": 1725633,
+   "texturesSha256": "6c3e514a9b224728a0099f46c046ed26315aa624eb971c27e3358fe6ba55ac08",
+   "source": "nfsu2.xyz OPFS copy OPERA33/opfs-nfsu2xyz blobs 46/00004610 + 46/00004608"
+  },
+  {
+   "id": "COPGTO",
+   "label": "COP GTO",
+   "r2": true,
+   "geometryBytes": 558344,
+   "geometrySha256": "49f24c78ccdd616ab7159ddef6b11d939e3056d1e85717c3245c637ab1c63b89",
+   "texturesBytes": 983233,
+   "texturesSha256": "be49cd1cc8b37d363c1d29cff9bd8d7a504e312c9e4920f30430fa4416548248",
+   "source": "nfsu2.xyz OPFS copy OPERA33/opfs-nfsu2xyz blobs 45/00004594 + 45/00004592"
+  },
+  {
+   "id": "COPMIDSIZE",
+   "label": "COP MIDSIZE",
+   "r2": true,
+   "geometryBytes": 422136,
+   "geometrySha256": "e703130e8cfa96b72dd94938d970c9db0267969fbb156cf5b846ebce60096232",
+   "texturesBytes": 346689,
+   "texturesSha256": "7d2e8786248f24a4736774d74f851f2aaec3a5eb1aa48eadf4cc84d55064cf01",
+   "source": "nfsu2.xyz OPFS copy OPERA33/opfs-nfsu2xyz blobs 46/00004630 + 46/00004628"
+  },
+  {
+   "id": "COPSUV",
+   "label": "COP SUV",
+   "r2": true,
+   "geometryBytes": 635496,
+   "geometrySha256": "f6f044a06d6b77516b307f9a6f936864b79a48ce0ef39f57f3e33d38387f9e08",
+   "texturesBytes": 300561,
+   "texturesSha256": "2c63ed3319a171f6c72d0a318b2c2606f580406b34e88808e1c477fe8d1d47b8",
+   "source": "nfsu2.xyz OPFS copy OPERA33/opfs-nfsu2xyz blobs 46/00004618 + 46/00004616"
+  },
+  {
+   "id": "COPSUVL",
+   "label": "COP SUV LIGHT",
+   "r2": true,
+   "geometryBytes": 533200,
+   "geometrySha256": "3498f4f8cc22c29a824731c5a3676b5485e8ffd872de5ee7991b81f9f1b16a89",
+   "texturesBytes": 300609,
+   "texturesSha256": "97ad2d8a019a310bfa513ec549c21924f9256c121d39f875ad0915024fd05bb3",
+   "source": "nfsu2.xyz OPFS copy OPERA33/opfs-nfsu2xyz blobs 45/00004598 + 45/00004596"
+  },
+  {
+   "id": "CORVETTE",
+   "label": "CHEVROLET CORVETTE",
+   "r2": true,
+   "geometryBytes": 866696,
+   "geometrySha256": "f8da56dcb27ef436277c713d7ff951662afb97d16498df555f469b0d42042252",
+   "texturesBytes": 421313,
+   "texturesSha256": "430885e9d4427bab2be6e212919d23075471be918ba6cf1b24b32103492003b5",
+   "source": "nfsu2.xyz OPFS copy OPERA33/opfs-nfsu2xyz blobs 46/00004684 + 46/00004682"
+  },
+  {
+   "id": "DB9",
+   "label": "ASTON MARTIN DB9",
+   "r2": true,
+   "geometryBytes": 953464,
+   "geometrySha256": "7b0160ba44d3fc829821cb2e567b4fa913dcedfb762ae41d94689619e10880a8",
+   "texturesBytes": 459073,
+   "texturesSha256": "1ec5fe7bbf9f2ae20383f28fe8bcda1ef3f75333ea0306d35ec7973e7a3693aa",
+   "source": "nfsu2.xyz OPFS copy OPERA33/opfs-nfsu2xyz blobs 46/00004656 + 46/00004654"
+  },
+  {
+   "id": "ELISE",
+   "label": "LOTUS ELISE",
+   "r2": true,
+   "geometryBytes": 916808,
+   "geometrySha256": "69bbf4d82f25dc9fa33bce7c0de5a8b35baea98e5f208924a09b66c4b5e5e8ae",
+   "texturesBytes": 422209,
+   "texturesSha256": "00583b77832407a599b5a19d304f0ac0d229241330e8d74e754458ee9c775bc7",
+   "source": "nfsu2.xyz OPFS copy OPERA33/opfs-nfsu2xyz blobs 45/00004522 + 45/00004520"
+  },
+  {
+   "id": "FORDGT",
+   "label": "FORD GT",
+   "r2": true,
+   "geometryBytes": 983376,
+   "geometrySha256": "42e4af09c7a08ac03ad9f0efdc702861f71adaa19bd20033928e5447678848ca",
+   "texturesBytes": 577985,
+   "texturesSha256": "d9c18b6c344bacff94c9faba1118ff2d6c23ccd1e538117418cc5bba5bc8f003",
+   "source": "nfsu2.xyz OPFS copy OPERA33/opfs-nfsu2xyz blobs 45/00004528 + 45/00004526"
+  },
+  {
+   "id": "GTI",
+   "label": "VOLKSWAGEN GTI",
+   "r2": true,
+   "geometryBytes": 891380,
+   "geometrySha256": "09e79718144b6dc31232c5852ada5438ca69fb6af881f9e98a019ac4c6755e1b",
+   "texturesBytes": 477761,
+   "texturesSha256": "0ac7b2fb7423d5754723be45d0f60547d2f54e1cef0f10395f8a0ff2b1a07d73",
+   "source": "nfsu2.xyz OPFS copy OPERA33/opfs-nfsu2xyz blobs 45/00004563 + 45/00004561"
+  },
+  {
+   "id": "GTO",
+   "label": "PONTIAC GTO",
+   "r2": true,
+   "geometryBytes": 930568,
+   "geometrySha256": "165f1021f072661a1143a008d3d9860c82858aed04801ae5e93e0e8052929b38",
+   "texturesBytes": 551489,
+   "texturesSha256": "ce36e97e6f6f2818e10a370bee786c10f49abc0bff0e28206793e7cef85f5556",
+   "source": "nfsu2.xyz OPFS copy OPERA33/opfs-nfsu2xyz blobs 46/00004652 + 46/00004650"
+  },
+  {
+   "id": "IMPREZAWRX",
+   "label": "SUBARU IMPREZA WRX",
+   "r2": true,
+   "geometryBytes": 853176,
+   "geometrySha256": "a0fd738d0392ff84ed7d01eecfe93f9e0f434d9c3f4cfea60a4533672e079a5e",
+   "texturesBytes": 497345,
+   "texturesSha256": "1d3f01d83255b45baeec1a0c05f072325d521acf441be5ba8b336a7d776e7076",
+   "source": "nfsu2.xyz OPFS copy OPERA33/opfs-nfsu2xyz blobs 45/00004567 + 45/00004565"
+  },
+  {
+   "id": "IS300",
+   "label": "LEXUS IS300",
+   "r2": true,
+   "geometryBytes": 829948,
+   "geometrySha256": "3a961328340baec398b6e6623f8b31f71546f19c91470e8ff92cad15ad8b5f9e",
+   "texturesBytes": 514625,
+   "texturesSha256": "4e4c8944e73fb7d41a9db28603be0312b82d1443e56b685778504496c52bd35c",
+   "source": "nfsu2.xyz OPFS copy OPERA33/opfs-nfsu2xyz blobs 46/00004697 + 46/00004695"
+  },
+  {
+   "id": "LANCEREVO8",
+   "label": "MITSUBISHI LANCER EVO VIII",
+   "r2": true,
+   "geometryBytes": 971728,
+   "geometrySha256": "9e50842e57f9b5962161738daf556472c51b3d5859294eac55341f1354450f45",
+   "texturesBytes": 486977,
+   "texturesSha256": "9a4e19f58cc321e9af3bad2ecf10b1e1ae772b1d3791b356031bf35e285ff35f",
+   "source": "nfsu2.xyz OPFS copy OPERA33/opfs-nfsu2xyz blobs 45/00004571 + 45/00004569"
+  },
+  {
+   "id": "M3GTRE46",
+   "label": "BMW M3 GTR E46",
+   "r2": true,
+   "geometryBytes": 988408,
+   "geometrySha256": "d7d1b963d89a383b93d5986b7f119a892cfe687440feca20af3d56a2af8615ee",
+   "texturesBytes": 643649,
+   "texturesSha256": "f60a2e4752088a32ac9707da5fc3bb78fcd1b7ba266fe81ca41b5fef15ff22e1",
+   "source": "nfsu2.xyz OPFS copy OPERA33/opfs-nfsu2xyz blobs 45/00004502 + 45/00004500"
+  },
+  {
+   "id": "MURCIELAGO",
+   "label": "LAMBORGHINI MURCIELAGO",
+   "r2": true,
+   "geometryBytes": 842064,
+   "geometrySha256": "347b453cd3bbec636df086c2c4acb94b3817e35eb27be494436e89ebad11c54b",
+   "texturesBytes": 463937,
+   "texturesSha256": "65e9da48465afcc9f189d56ecfd0135746de1aa54a5568b53ff1a6df9b755ec0",
+   "source": "nfsu2.xyz OPFS copy OPERA33/opfs-nfsu2xyz blobs 44/00004484 + 44/00004482"
+  },
+  {
+   "id": "MUSTANGGT",
+   "label": "FORD MUSTANG GT",
+   "r2": true,
+   "geometryBytes": 909012,
+   "geometrySha256": "cb1783a8628c3764327b18db527e2b11c3dab763b3c3c522e94557f1516eee4c",
+   "texturesBytes": 500801,
+   "texturesSha256": "2695d85e1827d8f33b282ea676089ae36b7cf7ab0f90ead4fd90bc7604a379e8",
+   "source": "nfsu2.xyz OPFS copy OPERA33/opfs-nfsu2xyz blobs 46/00004670 + 46/00004668"
+  },
+  {
+   "id": "RX7",
+   "label": "MAZDA RX-7",
+   "r2": true,
+   "geometryBytes": 860144,
+   "geometrySha256": "4dcf69d3702d1d8c367e0b63221453294bc5ea4df733b5c16161cc5f9c76d542",
+   "texturesBytes": 504257,
+   "texturesSha256": "2969b37c1807d732227b57517bae87dfd236ce448d62c16f5f87f82b482ebe4b",
+   "source": "nfsu2.xyz OPFS copy OPERA33/opfs-nfsu2xyz blobs 46/00004664 + 46/00004662"
+  },
+  {
+   "id": "SL500",
+   "label": "MERCEDES SL500",
+   "r2": true,
+   "geometryBytes": 1084024,
+   "geometrySha256": "fefc6ff376ae6e74cc19a3fe869ab2ddda8e6f2366e168c0de63d088d01557c2",
+   "texturesBytes": 422209,
+   "texturesSha256": "4e5d0fce226e6a873a4ac4b09a1ab746f9d8b1e4aa0c2614d5335bc49d9b38c4",
+   "source": "nfsu2.xyz OPFS copy OPERA33/opfs-nfsu2xyz blobs 46/00004680 + 46/00004678"
+  },
+  {
+   "id": "SLR",
+   "label": "MERCEDES SLR",
+   "r2": true,
+   "geometryBytes": 1055480,
+   "geometrySha256": "a2f1be29d16a5ee05267f36e9a0c3fa906d45a099b1759c7eff1a4d3f627ba32",
+   "texturesBytes": 435137,
+   "texturesSha256": "345d5c21c26907b6d073bbe06f7e344051f7dd57cb7058dd30eb7aec785322de",
+   "source": "nfsu2.xyz OPFS copy OPERA33/opfs-nfsu2xyz blobs 46/00004693 + 46/00004691"
+  },
+  {
+   "id": "VIPER",
+   "label": "DODGE VIPER",
+   "r2": true,
+   "geometryBytes": 958216,
+   "geometrySha256": "2d6e1f7f5fbfc9f60d4ad66e31df5819b6a4cbdf4dc8e2821b76a383d2679b46",
+   "texturesBytes": 477761,
+   "texturesSha256": "96fadff30014ec359e241d1ce6496423615ee74d5fb24204b63162d55399ff1f",
+   "source": "nfsu2.xyz OPFS copy OPERA33/opfs-nfsu2xyz blobs 46/00004634 + 46/00004632"
+  },
+  {
+   "id": "HS2000",
+   "label": "HONDA S2000 (HS2000)",
+   "r2": true,
+   "geometryBytes": 7205716,
+   "geometrySha256": "a864463d5e5ef2244b0ec79871caf77fd56ffb3c76b1c6824db92ed059e4b4ac",
+   "texturesBytes": 1208805,
+   "texturesSha256": "79b027ac3b83f315c72476721ed67e0b1c533cfe0f971ea0ae2af668dcbfee5a",
+   "source": "nfsu2.xyz OPFS copy OPERA33/opfs-nfsu2xyz blobs 47/00004758 + 47/00004760"
+  },
+  {
+   "id": "INTEGRA",
+   "label": "ACURA INTEGRA TYPE R",
+   "r2": true,
+   "geometryBytes": 7238908,
+   "geometrySha256": "75c290651366df6ee98021e59cb194c3b5196a233fc4ae89a0f336c503b5d276",
+   "texturesBytes": 900986,
+   "texturesSha256": "20e923ce99bbbeb0355c10319ab0d7793dad66f91274b842eb1f8f7095abf9ca",
+   "source": "nfsu2.xyz OPFS copy OPERA33/opfs-nfsu2xyz-edge blobs 25/00002570 + 25/00002572"
+  },
+  {
+   "id": "IMPREZA25",
+   "label": "SUBARU IMPREZA 2.5",
+   "r2": true,
+   "geometryBytes": 7528952,
+   "geometrySha256": "2ae246f32ccfd80e2150b2251b950422ebcbd2016acd537faf2a526a6c4a77bc",
+   "texturesBytes": 851822,
+   "texturesSha256": "b100508030fcc91f82580ff1e65864faacd969d8dac04f248a8bc28e2690ba3d",
+   "source": "nfsu2.xyz OPFS copy OPERA33/opfs-nfsu2xyz blobs 47/00004780 + 47/00004782"
+  },
+  {
+   "id": "LANCERES",
+   "label": "MITSUBISHI LANCER ES",
+   "r2": true,
+   "geometryBytes": 7458076,
+   "geometrySha256": "2ebdb7f3c008681e5fce7c616c954bbf8e4345c71bba241e60b61a03b2b55db4",
+   "texturesBytes": 1185624,
+   "texturesSha256": "a172a4fb363144adf437b6859b3cdb523f79de77c3294787369783e238691a6d",
+   "source": "nfsu2.xyz OPFS copy OPERA33/opfs-nfsu2xyz blobs 47/00004744 + 47/00004746"
+  },
+  {
+   "id": "NEON03",
+   "label": "DODGE NEON 03",
+   "r2": true,
+   "geometryBytes": 7608208,
+   "geometrySha256": "63049c18ce4ae4fbe0a0c2ef361e659567a0e0039a131e0e717fc855fdf8f08e",
+   "texturesBytes": 1149528,
+   "texturesSha256": "bdbc4d99628f76b821a59d3771e95997709ec0dcce5709c9a6b004d3bba7befe",
+   "source": "nfsu2.xyz OPFS copy OPERA33/opfs-nfsu2xyz blobs 47/00004752 + 47/00004754"
+  }
+ ]
+}
