@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T00:37:18.673104+00:00",
+  "updatedAt": "2027-01-01T00:47:56.584396+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -14331,6 +14331,63 @@
         },
         "virus": {
           "nickname": "virus"
+        },
+        "1nfernal": {
+          "nickname": "1nfernal"
+        },
+        "_spectra_": {
+          "nickname": "_SPECTRA_"
+        },
+        "aka_trap": {
+          "nickname": "aka_TRAP"
+        },
+        "amc_kgurmesi": {
+          "nickname": "amc_kgurmesi"
+        },
+        "bmd_777": {
+          "nickname": "BMD_777"
+        },
+        "bugzbunny": {
+          "nickname": "Bugzbunny"
+        },
+        "fgffffo": {
+          "nickname": "fgffffo"
+        },
+        "mottassauro": {
+          "nickname": "Mottassauro"
+        },
+        "orioncsr": {
+          "nickname": "OrionCsr"
+        },
+        "pinkspider": {
+          "nickname": "Pinkspider"
+        },
+        "placktom": {
+          "nickname": "Placktom"
+        },
+        "quevedo": {
+          "nickname": "quevedo"
+        },
+        "rival_swuaze": {
+          "nickname": "Rival_Swuaze"
+        },
+        "tcl_mio_mirza_": {
+          "nickname": "TCL_MIO_MIRZA_"
+        },
+        "terrona": {
+          "nickname": "terrona"
+        },
+        "themaddad": {
+          "nickname": "TheMadDad"
+        },
+        "vanya_pipelin": {
+          "nickname": "Vanya_Pipelin"
+        },
+        "z_e_u_s": {
+          "nickname": "Z_E_U_S"
+        },
+        "zaxplay": {
+          "nickname": "Zaxplay"
         }
       }
     },
