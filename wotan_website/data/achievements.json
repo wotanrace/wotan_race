@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T16:47:56.792728+00:00",
+  "updatedAt": "2027-01-01T16:58:33.348998+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -18057,6 +18057,18 @@
         },
         "trilogy86": {
           "nickname": "trilogy86"
+        },
+        "denizzh": {
+          "nickname": "DenizzH"
+        },
+        "lgr-": {
+          "nickname": "LGR-"
+        },
+        "o_conner7": {
+          "nickname": "O_Conner7"
+        },
+        "red1043": {
+          "nickname": "RED1043"
         }
       }
     },
@@ -18225,6 +18237,10 @@
         },
         "_mcqueen_": {
           "nickname": "_McQueen_",
+          "dynastyStreakLevel": 1
+        },
+        "jacare_": {
+          "nickname": "Jacare_",
           "dynastyStreakLevel": 1
         }
       }
