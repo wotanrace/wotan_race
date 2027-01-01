@@ -879,6 +879,8 @@
     battle_world_conqueror: { title: 'INQUISITOR OF THE NEW DYNASTY 2027', subtitle: 'NEW DYNASTY 2027 // FIRST WIN OF THE DYNASTY', image: 'https://wotan-ach-assets.samuraioliveira22.workers.dev/achievements/battle_world_conqueror.v20270101achpng3.png' },
     last_ride_2026: { image: 'https://wotan-ach-assets.samuraioliveira22.workers.dev/achievements/last_ride_2026.v20270101achpng4.png' },
     final_winner_2026: { image: 'https://wotan-ach-assets.samuraioliveira22.workers.dev/achievements/final_winner_2026.v20270101achpng3.png' },
+    xmas_winner: { image: 'https://wotan-ach-assets.samuraioliveira22.workers.dev/achievements/xmas_winner.v20270101achpng6.png' },
+    xmas_2026: { image: 'https://wotan-ach-assets.samuraioliveira22.workers.dev/achievements/xmas_2026.v20270101achpng6.png' },
   };
   function canonicalNewYearDef(def) {
     if (!def || !def.id) return def;
