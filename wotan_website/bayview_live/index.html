@@ -199,7 +199,7 @@
   }
   var t=setInterval(function(){
     var sess=null;try{sess=JSON.parse(localStorage.getItem('wotan_vault_session_v1')||'null')}catch(e){}
-    if(sess&&sess.sessionToken&&sess.sessionToken!==m.old){
+    if(sess&&sess.sessionToken&&(sess.sessionToken!==m.old||Date.now()-(m.at||0)>8000)){ /* adminfix2: same-token re-login also returns */
       clearInterval(t);
       try{sessionStorage.removeItem('wotan_garage_return_v1')}catch(e){}
       window.location.replace(m.to);
