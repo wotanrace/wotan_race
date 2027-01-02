@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-01T23:50:40.311393+00:00",
+  "updatedAt": "2027-01-02T00:01:51.661566+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -19068,6 +19068,51 @@
         },
         "xexeu9552": {
           "nickname": "xexeu9552"
+        },
+        "-yakuza-": {
+          "nickname": "-YAKUZA-"
+        },
+        "alfinagamer": {
+          "nickname": "alfinagamer"
+        },
+        "bendzi5201": {
+          "nickname": "Bendzi5201"
+        },
+        "benjihub26": {
+          "nickname": "BenjiHUB26"
+        },
+        "borysss": {
+          "nickname": "borysss"
+        },
+        "c582": {
+          "nickname": "C582"
+        },
+        "droidon": {
+          "nickname": "Droidon"
+        },
+        "drunkboxsupreme": {
+          "nickname": "DrunkboxSupreme"
+        },
+        "fast_lane": {
+          "nickname": "fast_lane"
+        },
+        "kadimsport": {
+          "nickname": "KadimSport"
+        },
+        "pdl258": {
+          "nickname": "pdl258"
+        },
+        "physixx": {
+          "nickname": "PhysiXX"
+        },
+        "rev0s": {
+          "nickname": "Rev0s"
+        },
+        "thickdick": {
+          "nickname": "ThickDick"
+        },
+        "veilside0": {
+          "nickname": "veilside0"
         }
       }
     },
@@ -19277,6 +19322,10 @@
         "kiko_dimovski": {
           "nickname": "kiko_dimovski",
           "dynastyStreakLevel": 11
+        },
+        "akalepsia": {
+          "nickname": "Akalepsia",
+          "dynastyStreakLevel": 1
         }
       }
     },
