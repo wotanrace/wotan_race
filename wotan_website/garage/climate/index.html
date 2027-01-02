@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+<!-- garagelogin2 -->
 <title>WOTAN RACE — GARAGE</title>
 <meta name="description" content="Wotan Race garage.">
 <style>
 *{box-sizing:border-box}body{margin:0;background:#050807;color:#e8f5e9;font-family:system-ui,sans-serif}
-header{display:flex;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid #1d3a24}
+header{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;padding:14px 18px;border-bottom:1px solid #1d3a24}
 h1{font-size:18px;letter-spacing:.18em;margin:0}h1 span{color:#39ff6a}
 main{display:grid;grid-template-columns:280px 1fr;min-height:calc(100vh - 57px)}
 #list{border-right:1px solid #1d3a24;overflow:auto;max-height:calc(100vh - 57px);padding:10px}
@@ -84,7 +86,7 @@ CARS.forEach(function(car,i){
   ask('climate-check').then(function(r){return r.ok?r.json():null})
    .then(function(d){
      if(!d||d.ok!==true)return; /* anon / non-admin / partial payload: stays hidden */
-     var btn=document.getElementById('adminBtn');btn.hidden=false;if(loginBtn)loginBtn.hidden=true;
+     var btn=document.getElementById('adminBtn');btn.hidden=false;/* garagelogin2: LOGIN never hides, admin or not (owner order) */
      btn.onclick=function(){
        btn.disabled=true;btn.textContent='LOADING 3D\u2026';
        try{sessionStorage.setItem('wotanAdminTok',sess.sessionToken)}catch(e){}
