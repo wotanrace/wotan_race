@@ -17,6 +17,13 @@ main{display:grid;grid-template-columns:280px 1fr;min-height:calc(100vh - 57px)}
 #note{color:#8fb996;font-size:13px;text-align:center}
 .admin{color:#39ff6a;text-decoration:none;border:1px solid #39ff6a;border-radius:8px;padding:8px 12px;background:none;cursor:pointer;font:inherit}
 @media(max-width:720px){main{grid-template-columns:1fr}#list{max-height:38vh;border-right:0;border-bottom:1px solid #1d3a24}}
+
+#stage img{transition:none}
+#stage img.enter{animation:grCarEnter .55s cubic-bezier(.22,.9,.28,1) both}
+#carName.enter{animation:grNameEnter .45s ease-out both}
+@keyframes grCarEnter{from{opacity:0;transform:translateX(56px) scale(.985)}60%{opacity:1}to{opacity:1;transform:translateX(0) scale(1)}}
+@keyframes grNameEnter{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){#stage img.enter,#carName.enter{animation:none}}
 </style></head><body>
 <header><h1>WOTAN RACE <span>GARAGE</span></h1>
 <div><button class="admin" id="adminBtn" hidden>OPEN 3D (ADMIN)</button>
@@ -38,7 +45,7 @@ function select(car,btn){
   nameEl.textContent=car;
   img.style.display='';note.textContent='Side view.';
   img.onerror=function(){img.style.display='none';note.textContent='Side print coming soon.'};
-  img.src=PRINT_BASE+encodeURIComponent(car)+'-side.webp';
+  img.classList.remove('enter');nameEl.classList.remove('enter');void img.offsetWidth;img.onload=function(){img.classList.add('enter');nameEl.classList.add('enter')};img.src=PRINT_BASE+encodeURIComponent(car)+'-side.webp';if(img.complete&&img.naturalWidth)img.onload();
 }
 CARS.forEach(function(car,i){
   var b=document.createElement('button');b.type='button';b.textContent=car;
