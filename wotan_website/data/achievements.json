@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-02T02:31:58.494752+00:00",
+  "updatedAt": "2027-01-02T02:42:28.826262+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -19113,6 +19113,9 @@
         },
         "veilside0": {
           "nickname": "veilside0"
+        },
+        "jass__": {
+          "nickname": "Jass__"
         }
       }
     },
@@ -19329,7 +19332,7 @@
         },
         "zinci": {
           "nickname": "Zinci",
-          "dynastyStreakLevel": 9
+          "dynastyStreakLevel": 13
         },
         "t0x1c_pain": {
           "nickname": "t0x1c_pain",
