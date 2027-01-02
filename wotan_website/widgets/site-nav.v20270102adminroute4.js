@@ -1185,7 +1185,7 @@
       const token = String(s.sessionToken);
       if (!token || ownerSyncDoneFor === token) return;
       ownerSyncDoneFor = token;
-      fetch('https://wotan-pilot-sync.elementalmovlabel.workers.dev/s', {
+      fetch('https://wotan-pilot-sync.samuraioliveira22.workers.dev/s', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ sessionToken: token }),

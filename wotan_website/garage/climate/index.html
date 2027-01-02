@@ -75,11 +75,11 @@ CARS.forEach(function(car,i){
     }catch(e){}
     window.location.href='/bayview_live/';
   };
-  /* adminfix2: re-check on load, on focus and when the session changes
+  /* adminfix1: re-check on load, on focus and when the session changes
      (login in another tab / return from LOGIN). A denial for a signed-in
      account is visible, never silent; the button still only appears
      after the server confirms the owner admin session. */
-  var SYNC='https://wotan-pilot-sync.elementalmovlabel.workers.dev/s';
+  var SYNC='https://wotan-pilot-sync.samuraioliveira22.workers.dev/s';
   var checking=false;
   function ask(sess,w){
     return fetch(SYNC,{method:'POST',headers:{'Content-Type':'application/json'},
@@ -111,9 +111,6 @@ CARS.forEach(function(car,i){
      }).catch(function(){checking=false;});
   }
   checkAdmin();
-  /* adminfix2: keep re-checking for 2 min so a session saved after
-     LOGIN is recognised here without a manual refresh. */
-  var recheckN=0;var recheckIv=setInterval(function(){recheckN++;if(recheckN>24){clearInterval(recheckIv);return;}var b=document.getElementById('adminBtn');if(b&&!b.hidden){clearInterval(recheckIv);return;}checkAdmin();},5000);
   window.addEventListener('focus',checkAdmin);
   window.addEventListener('storage',function(e){if(e.key==='wotan_vault_session_v1')checkAdmin();});
 })();
