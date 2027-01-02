@@ -2465,21 +2465,22 @@
      ONLY on a clean click (drag release click suppressed). The EARNED
      LOOT tab is NOT part of this: it went back to the plain grid it
      had before profloot1/profloot2. */
+  /* profhold1 (owner 2027-01-02 00:07, profslide1 centre/side scale
+     REJECTED): achievement cards NEVER move on their own - no hover
+     effect, no scale/opacity by rail position, no balancing loose.
+     The effect exists ONLY while the owner clicks and holds: press
+     scale on the card (:active in CSS) and drag-to-turn inside the
+     3D modal. This function only clears any stale depth vars. */
   function updateLootDepth(rail) {
-    if (!rail || !rail.isConnected || !rail.classList.contains('bv-ach-deck')) return;
-    const rr = rail.getBoundingClientRect();
-    if (!rr.width) return;
-    const centre = rr.left + rr.width / 2;
+    if (!rail || !rail.isConnected) return;
     rail.querySelectorAll('.bv-ach-card').forEach(card => {
-      const cr = card.getBoundingClientRect();
-      if (!cr.width) return;
-      const d = (cr.left + cr.width / 2 - centre) / Math.max(90, cr.width);
-      const principal = card.dataset.lootPrincipal === '1';
-      let t = Math.min(1, Math.abs(d) / 2.1);
-      if (principal) t *= 0.32;
-      card.style.setProperty('--loot-scale', (1.06 - 0.14 * t).toFixed(3));
-      card.style.setProperty('--loot-opacity', (1 - 0.55 * t).toFixed(3));
-      card.style.zIndex = String(Math.max(1, 60 - Math.round(Math.abs(d) * 10) + (principal ? 8 : 0)));
+      if (card.style.getPropertyValue('--loot-scale')) {
+        card.style.removeProperty('--loot-scale');
+        card.style.removeProperty('--loot-opacity');
+        card.style.removeProperty('--loot-rot');
+        card.style.removeProperty('--loot-z');
+        card.style.zIndex = '';
+      }
     });
   }
   function initLootRail(rail) {
@@ -2517,14 +2518,8 @@
       drag = null;
       rail.classList.remove('is-dragging');
       if (wasMoved) {
+        /* profhold1: no inertia - nothing keeps moving after release. */
         rail.dataset.suppressClickUntil = String(Date.now() + 350);
-        const glide = () => {
-          if (Math.abs(v) < 0.4) return;
-          rail.scrollLeft -= v;
-          v *= 0.94;
-          inertia = requestAnimationFrame(glide);
-        };
-        if (Math.abs(v) > 1) inertia = requestAnimationFrame(glide);
       }
     };
     rail.addEventListener('pointerup', endDrag);

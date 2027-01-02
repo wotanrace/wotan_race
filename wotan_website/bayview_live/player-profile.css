@@ -2685,3 +2685,16 @@ body.bv-profile-bg-hidden:has(>#bvDriverProfileModal)>*:not(#bvDriverProfileModa
 .bv-profile-achievements .bv-ach-deck.bv-loot-rail .bv-ach-card{transform:scale(var(--loot-scale,1));opacity:var(--loot-opacity,1)}
 .bv-profile-achievements .bv-ach-deck.bv-loot-rail .bv-ach-card:hover,.bv-profile-achievements .bv-ach-deck.bv-loot-rail .bv-ach-card:focus-visible{transform:scale(var(--loot-scale,1));opacity:var(--loot-opacity,1);box-shadow:0 18px 42px rgba(0,0,0,.72),0 0 0 1px rgba(255,255,255,.18)}
 .bv-ach-tab-grid:not(.bv-loot-rail) .bv-ach-card{opacity:1}
+
+/* profhold1 (owner 2027-01-02 00:07): cards NEVER move on hover, focus
+   or rail position - no scale, no rotation, no fade, no balancing.
+   Effect ONLY on click+hold: :active press scale while held, and the
+   existing drag-to-turn in the 3D modal. Release = back to static. */
+.bv-ach-deck .bv-ach-card,.bv-ach-tab-grid .bv-ach-card,.bv-loot-rail .bv-ach-card,.bv-profile-achievements .bv-ach-deck.bv-loot-rail .bv-ach-card{transform:none!important;opacity:1!important;transition:transform .18s ease}
+.bv-ach-deck .bv-ach-card:hover,.bv-ach-tab-grid .bv-ach-card:hover,.bv-loot-rail .bv-ach-card:hover,.bv-profile-achievements .bv-ach-deck.bv-loot-rail .bv-ach-card:hover,.bv-ach-deck .bv-ach-card:focus-visible,.bv-ach-tab-grid .bv-ach-card:focus-visible,.bv-loot-rail .bv-ach-card:focus-visible{transform:none!important;opacity:1!important;box-shadow:0 6px 18px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(0,0,0,.35)}
+.bv-ach-card.is-damned-license:hover,.bv-ach-card.is-damned-license:focus-visible{transform:none!important}
+.bv-lic-guide-preview .bv-ach-card.is-damned-license:hover,.bv-lic-guide-preview .bv-ach-card.is-damned-license:focus-visible{transform:scale(.92)!important}
+.bv-ach-deck .bv-ach-card:active,.bv-ach-tab-grid .bv-ach-card:active,.bv-ach-card.is-damned-license:active,.bv-profile-achievements .bv-ach-deck.bv-loot-rail .bv-ach-card:active{transform:scale(1.2)!important;z-index:70!important;box-shadow:0 18px 42px rgba(0,0,0,.72),0 0 0 1px rgba(255,255,255,.18)}
+.bv-lic-guide-preview .bv-ach-card.is-damned-license:active{transform:scale(1.104)!important}
+.bv-loot-rail.is-dragging .bv-ach-card:active,.bv-profile-achievements .bv-ach-deck.bv-loot-rail.is-dragging .bv-ach-card:active{transform:none!important;box-shadow:0 6px 18px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(0,0,0,.35)}
+@media(prefers-reduced-motion:reduce){.bv-ach-deck .bv-ach-card,.bv-ach-tab-grid .bv-ach-card,.bv-loot-rail .bv-ach-card{transition:none}}
