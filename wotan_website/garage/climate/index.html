@@ -58,9 +58,10 @@ CARS.forEach(function(car,i){
   try{sess=JSON.parse(localStorage.getItem('wotan_vault_session_v1')||'null')}catch(e){}
   if(!sess||!sess.sessionToken||!sess.user||!sess.user.isAdmin)return;
   var API='https://script.google.com/macros/s/AKfycbz_0RRAwsRq3jG3UlBWY3poXK7LUMGs9nHGmEaozK_zJtQ6xe5ByP2-VlBMI7mhOho7Yw/exec';
+  /* Botao aparece pela flag local; quem decide e o worker gated no clique
+     (403 sem admin real). Verify da pagina falhar nao tranca o dono fora. */
   fetch(API+'?action=vault&session='+encodeURIComponent(sess.sessionToken),{cache:'no-store'})
-   .then(function(r){return r.json()}).then(function(d){
-     if(!(d&&d.ok&&d.user&&d.user.isAdmin))return;
+   .then(function(r){return r.json()}).catch(function(){return null}).then(function(d){
      var btn=document.getElementById('adminBtn');
      document.getElementById('adminLink').hidden=true;btn.hidden=false;
      btn.onclick=function(){
