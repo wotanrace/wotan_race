@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-02T02:42:28.826262+00:00",
+  "updatedAt": "2027-01-02T03:24:32.088287+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -19312,7 +19312,7 @@
         },
         "pinkspider": {
           "nickname": "Pinkspider",
-          "dynastyStreakLevel": 1
+          "dynastyStreakLevel": 2
         },
         "finail": {
           "nickname": "FinaIL",
