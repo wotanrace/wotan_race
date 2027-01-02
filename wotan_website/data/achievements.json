@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-02T12:13:17.030818+00:00",
+  "updatedAt": "2027-01-02T12:34:06.003406+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -19116,6 +19116,9 @@
         },
         "jass__": {
           "nickname": "Jass__"
+        },
+        "zus": {
+          "nickname": "ZUS"
         }
       }
     },
