@@ -3593,7 +3593,28 @@ function cockpitPruneGeometry(group, geo) {
     scene.traverse((o) => {
       if (!o.isMesh || !o.material) return;
       const name = o.name || '';
-      if (/glass|tire|rim|exhaust|muffler|plate|lamp|headlight|brakelight|taillight|portal|hell/i.test(name)) return;
+      /* ps83 diag-branco: BASE_A opaco (ShaderMaterial uBaseColor
+         #1c2028 uIsGlass 0) e a silhueta duplicada sobre o literal;
+         discard #101216 nunca alcanca ShaderMaterial. Com literal,
+         esconde so slot opaco nao-vidro do BASE; vidro/frit ficam.
+         Sem literal restaura (interior original, blocker nomeado). */
+      if (/_BASE(_|$)/.test(name)) {
+        const bm = Array.isArray(o.material) ? o.material : [o.material];
+        for (const m of bm) {
+          if (!m) continue;
+          const isGlassSlot = (m.uniforms && m.uniforms.uIsGlass
+              && m.uniforms.uIsGlass.value > 0.5)
+            || (m.userData && (m.userData.wotanGlassAll
+              || m.userData.wotanGlassTag));
+          if (isGlassSlot) continue;
+          if (window.__wotanCockpitLiteralOn) {
+            if (m.visible) { m.visible = false; m.userData.__ps83BaseHidden = true; }
+          } else if (m.userData.__ps83BaseHidden) {
+            m.visible = true; delete m.userData.__ps83BaseHidden;
+          }
+        }
+      }
+      if (name !== 'tire_trim' && /glass|tire|rim|exhaust|muffler|plate|lamp|headlight|brakelight|taillight|portal|hell/i.test(name)) return; /* ps83 diag-branco: tire_trim fundido carrega BASE_A #101216, exclusao /tire/ matava o discard */
       for (let p = o; p; p = p.parent)
         if (p.name === 'wotanGlassCabin' || p.name === 'wotanMwBancos') return;
       const mats = Array.isArray(o.material) ? o.material : [o.material];
@@ -3617,7 +3638,8 @@ function cockpitPruneGeometry(group, geo) {
              discard its fragments inside cabin box only when literal on */
           uCkDiscard: { value: (window.__wotanCockpitLiteralOn && !mat.map
             && mat.color && mat.color.getHex() === 0x101216) ? 1 : 0 },
-          uCkMxD: { value: new THREE.Vector3(mx[0], box.max.y + 0.05, mx[2]) },
+          uCkMxD: { value: new THREE.Vector3(box.max.x + 0.02, box.max.y + 0.05, box.max.z + 0.02) }, /* ps83 diag-branco: caixa discard sem encolher x/z */
+          uCkMnD: { value: new THREE.Vector3(box.min.x - 0.02, box.min.y - 0.05, box.min.z - 0.02) },
         };
         const prevCompile = mat.onBeforeCompile;
         mat.onBeforeCompile = (shader, renderer) => {
@@ -3626,18 +3648,19 @@ function cockpitPruneGeometry(group, geo) {
           shader.uniforms.uCkMx = uniforms.uCkMx;
           shader.uniforms.uCkDiscard = uniforms.uCkDiscard;
           shader.uniforms.uCkMxD = uniforms.uCkMxD;
+          shader.uniforms.uCkMnD = uniforms.uCkMnD;
           shader.vertexShader = 'varying vec3 vCkPos;\n'
             + shader.vertexShader.replace('#include <begin_vertex>',
                 '#include <begin_vertex>\n vCkPos = (modelMatrix * vec4(position, 1.0)).xyz;');
           shader.fragmentShader = 'varying vec3 vCkPos;\n'
-            + 'uniform vec3 uCkMn;\nuniform vec3 uCkMx;\nuniform float uCkDiscard;\n'
+            + 'uniform vec3 uCkMn;\nuniform vec3 uCkMx;\nuniform float uCkDiscard;\nuniform vec3 uCkMnD;\nuniform vec3 uCkMxD;\n'
             + shader.fragmentShader.replace('#include <opaque_fragment>',
               `#include <opaque_fragment>
                {
                  vec3 ckIn = smoothstep(uCkMn - 0.04, uCkMn + 0.04, vCkPos)
                    * (1.0 - smoothstep(uCkMx - 0.04, uCkMx + 0.04, vCkPos));
                  float ckMask = ckIn.x * ckIn.y * ckIn.z;
-                 vec3 ckInD = smoothstep(uCkMn - 0.04, uCkMn + 0.04, vCkPos)
+                 vec3 ckInD = smoothstep(uCkMnD - 0.04, uCkMnD + 0.04, vCkPos)
                    * (1.0 - smoothstep(uCkMxD - 0.04, uCkMxD + 0.04, vCkPos));
                  if (uCkDiscard > 0.5 && ckInD.x * ckInD.y * ckInD.z > 0.85) discard; /* ps83 BASE_A casca out, roof/pillars incl */
                  if (ckMask > 0.001) {
