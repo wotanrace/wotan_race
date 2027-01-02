@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-02T06:41:53.988305+00:00",
+  "updatedAt": "2027-01-02T07:13:29.570809+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -19348,7 +19348,7 @@
         },
         "banme": {
           "nickname": "BanMe",
-          "dynastyStreakLevel": 1
+          "dynastyStreakLevel": 3
         }
       }
     },
