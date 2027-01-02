@@ -3175,11 +3175,14 @@ function cockpitPruneGeometry(group, geo) {
   const cockpitLiteralCache = {};
   async function cockpitLiteralLoad(key) {
     if (cockpitLiteralCache[key]) return cockpitLiteralCache[key];
-    const [{ GLTFLoader }] = await Promise.all([
-      import('three/addons/loaders/GLTFLoader.js')]);
+    const [{ GLTFLoader }, { MeshoptDecoder }] = await Promise.all([
+      import('three/addons/loaders/GLTFLoader.js'),
+      import('three/addons/libs/meshopt_decoder.module.js')]); /* ps83 decoder core: comp1/mat1comp1 */
     const res = await fetch(new URL(COCKPIT_LITERAL[key], document.baseURI).href);
     if (!res.ok) throw new Error('literal cockpit fetch ' + res.status);
-    const gltf = await new GLTFLoader().parseAsync(await res.arrayBuffer(), ''); /* cockpitps81 R2 GLB */
+    const loader = new GLTFLoader();
+    loader.setMeshoptDecoder(MeshoptDecoder); /* ps83 decoder core */
+    const gltf = await loader.parseAsync(await res.arrayBuffer(), ''); /* cockpitps81 R2 GLB */
     cockpitLiteralCache[key] = gltf.scene;
     return gltf.scene;
   }
@@ -3251,6 +3254,7 @@ function cockpitPruneGeometry(group, geo) {
       }
       entry.group.userData.wotanCockpitLiteral = { car: key, draws, tris, scale: s };
       cockpitStats.literal = key;
+      cockpitStats.applied++; /* ps83: literal aplicado conta no stats */
       cockpitStats.url = COCKPIT_LITERAL[key]; /* ps83 stats url acompanha literal */
       cockpitStats.draws = draws;
       cockpitStats.tris = tris;
