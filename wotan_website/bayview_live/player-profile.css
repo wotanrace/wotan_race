@@ -2467,10 +2467,6 @@ a.bv-featured-car-slot.is-target:hover,button.bv-featured-car-slot.is-target:hov
 @media(prefers-reduced-motion:reduce){.bv-ach-card.is-ny26.is-seasonal-unique .bv-ny26-rays{animation:none}}
 .bv-ach3d-stage{will-change:auto}
 .bv-ach3d-overlay.is-opening .bv-ach3d-stage{will-change:transform,opacity}
-.bv-ach3d-overlay.is-dragging .bv-ach3d-gloss,.bv-ach3d-overlay.is-dragging .bv-ach3d-edge{display:none}
-.bv-ach3d-overlay.is-dragging .bv-ach3d-shadow{opacity:0!important}
-.bv-ach3d-overlay.is-dragging .bv-ach-png,.bv-ach3d-overlay.is-dragging .bv-ach-svg,.bv-ach3d-overlay.is-dragging .bv-ach3d-back-mark{filter:none}
-.bv-ach3d-overlay.is-dragging .bv-ach-inner,.bv-ach3d-overlay.is-dragging .bv-ny26-inner{box-shadow:none}
 
 /* WINS TROPHY 2 (owner order 2027-01-01 08:42): trophy MUCH bigger at the
    right corner, black/transparent fade over it, wins number big and
@@ -2521,3 +2517,98 @@ a.bv-featured-car-slot.is-target:hover,button.bv-featured-car-slot.is-target:hov
    gap top/base, behind fade (z1) and big glowing number (z2). */
 .bv-profile-wins-trophy img.bv-profile-wins-trophy-img{position:absolute;top:6px;right:10px;bottom:auto;height:84px;width:auto;z-index:0;object-fit:contain;pointer-events:none;user-select:none;filter:drop-shadow(0 4px 14px rgba(255,190,0,.45))}
 @media(max-width:640px){.bv-profile-wins-trophy img.bv-profile-wins-trophy-img{height:78px;top:6px;right:8px}}
+
+/* achbutter1 (owner 2027-01-01 17:35): achievement card open/drag must
+   be butter-smooth. Measured on the served page: drag p50 150ms /
+   p95 ~300ms with the profile modal + live page repainting behind the
+   translucent overlay; p50/p95 16.7ms with siblings hidden. Siblings
+   hide while the card is open (JS toggles the class; :has guard means
+   a leaked class can never blank the page), card look is unchanged and every effect (gloss, edges, shadow, filters,
+   animations) stays on during the drag. */
+body.bv-ach3d-bg-hidden{background:#030509}
+/* achbutter2 (owner 2027-01-01 18:03: vertical drag ~2fps, horizontal
+   ok): visibility:hidden was not enough -- siblings still laid out,
+   painted and ran rAF/WebGL (profile garage iframe, live tables,
+   250ms race timers writing into the hidden page), and every drag
+   frame paid for it; the taller vertical tilt invalidation made it
+   worst on rotateX. display:none + content-visibility:hidden stops
+   layout/paint/rAF of the whole background while the card is open
+   (overlay is already 90% black over the same body bg, so the look
+   is identical; everything returns untouched on close, scroll is
+   saved/restored in JS). Measured served: vertical drag p95 33-183ms
+   -> 16.7ms in clean runs, card isolated = 60fps both axes. */
+body.bv-ach3d-bg-hidden:has(>#bvAchCard3dModal)>*:not(#bvAchCard3dModal){display:none!important;content-visibility:hidden!important}
+.bv-ach3d-face{will-change:transform}
+.bv-ach3d-overlay.is-dragging .bv-ach3d-front-slot .bv-ach-card *,
+.bv-ach3d-overlay.is-dragging .bv-ach3d-front-slot .bv-ach-card::before,
+.bv-ach3d-overlay.is-dragging .bv-ach3d-front-slot .bv-ach-card::after{animation-play-state:running!important}
+
+/* frameclean1 (owner 2027-01-01 18:13/18:14): LAST 10 RACES title centered
+   and itself the clickable option (no SHOW BEST 10 button); NEXT TARGET
+   side slots dotted like the other empty slots, never solid green. */
+.bv-profile-race-frame-head{position:relative;justify-content:center}
+/* last10title1 (owner 2027-01-01 18:57): NO frame/box on this option --
+   the generic .bv-profile-race-frame-head button rule (higher specificity)
+   was painting the cyan box; hover is text-only and the title is bigger. */
+button.bv-profile-race-title,.bv-profile-race-title{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:center;gap:8px;margin:0 auto;padding:2px 6px;border:0;border-radius:0;background:none;box-shadow:none;outline:none;cursor:pointer;text-align:center}
+button.bv-profile-race-title:hover,button.bv-profile-race-title:focus,button.bv-profile-race-title:focus-visible,button.bv-profile-race-title:active{border:0;background:none;box-shadow:none;outline:none}
+.bv-profile-race-title h3{margin:0;color:#32d2ef;font:800 16px Orbitron,sans-serif}
+.bv-profile-race-title>span{color:#8d93a0;font:600 11px 'Exo 2',sans-serif;letter-spacing:.06em}
+.bv-profile-race-title:hover h3,.bv-profile-race-title:focus-visible h3{color:#7be6ff;text-shadow:0 0 10px rgba(53,205,232,.55)}
+.bv-profile-race-title:hover>span,.bv-profile-race-title:focus-visible>span{color:#c7ccd6}
+@media(max-width:640px){.bv-profile-race-title h3{font-size:14px}.bv-profile-race-title>span{font-size:10px}}
+.bv-profile-race-title.is-skeleton{cursor:default}
+.bv-profile-race-frame-head .bv-profile-race-reset-car{position:absolute;right:0;top:50%;transform:translateY(-50%)}
+.bv-featured-car-slot.is-target,.bv-featured-car-slot.is-target.is-empty-target{border:1px dotted #3a4256}
+a.bv-featured-car-slot.is-target:hover,button.bv-featured-car-slot.is-target:hover{border-color:#5b657d}
+
+/* achhover1 (owner 2027-01-01 19:01: achievement deck hover zoom
+   ~2fps): profile modal backdrop-filter blur(5px) fullscreen over the
+   live animated Bayview page (~70 page animations + live timers)
+   repainted behind the blur every frame and starved the card scale
+   transition -- same proven cause as achbutter1/2, which only fixed
+   the ach3d overlay, not this modal. Measured served headless:
+   hover enter/leave p50 ~583-717ms, sweep p50 ~517-900ms; hiding the
+   page behind + dropping the blur: enter/leave p50 ~100ms, sweep
+   p50 ~67ms in software render (rest is modal animations + page JS
+   timers; absolute 60fps is on the owner's GPU). Visual: modal bg
+   was already 85% black over the page; 95% black over the body bg
+   reads the same, zoom/shadow/gloss untouched. Layered overlays
+   (ach3d card, data modals, collected video) stay visible. */
+.bv-player-profile-modal{background:#05070bf2;backdrop-filter:none;-webkit-backdrop-filter:none}
+body.bv-profile-bg-hidden:has(>#bvDriverProfileModal)>*:not(#bvDriverProfileModal):not(#bvAchCard3dModal):not(.bv-profile-data-modal):not(.bv-collected-video-modal){display:none!important;content-visibility:hidden!important}
+/* Deck/tab hover: promote only the hovered/focused card in the tab
+   grid too (deck already had will-change), so the scale transition
+   composites instead of re-rastering gradients/drop-shadows. */
+.bv-ach-tab-grid .bv-ach-card:hover,.bv-ach-tab-grid .bv-ach-card:focus-visible{will-change:transform}
+
+/* profloot1 (owner 2027-01-01 22:33-22:34): wins number smaller and
+   centered on the trophy art (img 84px tall, right:10px, aspect
+   159/208 => ~64px wide), center dropped to the stem/base junction
+   (~72% of the art height); DOOM license card a bit smaller with the
+   DRIVER LICENSE header painted above the hands rig; parent frames
+   on COLLECTED CARS and on the LOOT tab section; LOOT rail arrows. */
+.bv-profile-wins-trophy strong{inset:auto;top:6px;right:10px;width:64px;height:84px;font-size:34px;transform:translateY(18px)}
+@media(max-width:640px){.bv-profile-wins-trophy strong{top:6px;right:8px;width:60px;height:78px;font-size:27px;transform:translateY(16px)}}
+.bv-profile-status-box .bv-status-head{position:relative;z-index:8}
+.bv-profile-status-box .bv-license-card.is-doom{width:118px;height:166px;margin-top:16px}
+.bv-featured-cars{box-sizing:border-box;padding:10px 11px 11px;border:1px solid #30333d;border-radius:8px;background:linear-gradient(180deg,#15171e 0%,#0f1116 100%)}
+.bv-ach-full-width{box-sizing:border-box;padding:14px 16px 16px;border:1px solid #30333d;border-radius:11px;background:linear-gradient(180deg,#15171e 0%,#0f1116 100%)}
+.bv-loot-rail-wrap{position:relative;min-width:0}
+.bv-loot-nav{position:absolute;top:50%;z-index:40;display:grid;place-items:center;width:30px;height:30px;padding:0;border:1px solid #3a4256;border-radius:50%;background:rgba(11,14,22,.92);color:#c9d2df;cursor:pointer;transform:translateY(-50%);box-shadow:0 4px 14px rgba(0,0,0,.6);transition:border-color .15s,color .15s,opacity .15s}
+.bv-loot-nav svg{width:16px;height:16px}
+.bv-loot-nav.is-prev{left:-6px}
+.bv-loot-nav.is-next{right:-6px}
+.bv-loot-nav:hover:not(:disabled),.bv-loot-nav:focus-visible{border-color:#42dafa;color:#7be6ff;outline:none}
+.bv-loot-nav:disabled{opacity:.32;cursor:default}
+.bv-loot-nav[hidden]{display:none}
+.bv-profile-achievements:not(.is-damned-only) .bv-loot-rail .bv-ach-card:first-child{margin-left:0}
+.bv-profile-achievements:not(.is-damned-only) .bv-loot-rail .bv-ach-card:last-child{margin-right:0}
+.bv-ach-tab-grid.bv-loot-rail{flex-wrap:nowrap;overflow-x:auto;overflow-y:hidden;padding:22px 16px;scrollbar-width:thin;scroll-behavior:smooth}
+.bv-ach-full-width .bv-ach-tab-grid.bv-loot-rail{padding:22px 16px}
+@media(max-width:640px){.bv-loot-nav{width:34px;height:34px}.bv-loot-nav.is-prev{left:-4px}.bv-loot-nav.is-next{right:-4px}.bv-ach-full-width{padding:12px 10px 14px}}
+@media(prefers-reduced-motion:reduce){.bv-ach-tab-grid.bv-loot-rail{scroll-behavior:auto}.bv-loot-nav{transition:none}}
+.bv-loot-rail{scrollbar-color:#3a4256 transparent}
+.bv-loot-rail::-webkit-scrollbar{height:6px}
+.bv-loot-rail::-webkit-scrollbar-thumb{background:#3a4256;border-radius:999px}
+.bv-loot-rail::-webkit-scrollbar-track{background:transparent}
