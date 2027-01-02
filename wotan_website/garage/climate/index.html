@@ -3187,9 +3187,11 @@ function cockpitPruneGeometry(group, geo) {
         for (const m of mats) {
           if (!m) continue;
           m.side = THREE.DoubleSide;
+          if (!m.map && m.color && m.color.getHex() === 0xffffff)
+            m.color.setHex(0x23262b); /* ps83 untextured trim, not white */
           if (m.map && !m.emissiveMap) {
             m.emissiveMap = m.map;
-            m.emissive = new THREE.Color(0x555555);
+            m.emissive = new THREE.Color(0x8a8a8a); /* ps83 readable literal interior */
           }
         }
         draws += mats.length;
@@ -3235,6 +3237,7 @@ function cockpitPruneGeometry(group, geo) {
       cockpitStats.draws = draws;
       cockpitStats.tris = tris;
       cockpitStats.state = 'ready';
+      try { window.__wotanCockpitLiteralOn = key; } catch (e) {} /* ps83 */
     }).catch((e) => {
       cockpitStats.literalError = String(e && e.message || e);
       entry.literalDone = false;
@@ -3545,29 +3548,42 @@ function cockpitPruneGeometry(group, geo) {
         if (prev) {
           prev.uCkMn.value.set(mn[0], mn[1], mn[2]);
           prev.uCkMx.value.set(mx[0], mx[1], mx[2]);
+          if (prev.uCkDiscard) prev.uCkDiscard.value =
+            (window.__wotanCockpitLiteralOn && !mat.map && mat.color
+              && mat.color.getHex() === 0x101216) ? 1 : 0; /* ps83 */
           continue;
         }
         if (cabinNeutralApplied.has(mat)) continue;
         const uniforms = {
           uCkMn: { value: new THREE.Vector3(mn[0], mn[1], mn[2]) },
           uCkMx: { value: new THREE.Vector3(mx[0], mx[1], mx[2]) },
+          /* ps83: fused BASE_A interior lives in dark trim material;
+             discard its fragments inside cabin box only when literal on */
+          uCkDiscard: { value: (window.__wotanCockpitLiteralOn && !mat.map
+            && mat.color && mat.color.getHex() === 0x101216) ? 1 : 0 },
+          uCkMxD: { value: new THREE.Vector3(mx[0], box.max.y + 0.05, mx[2]) },
         };
         const prevCompile = mat.onBeforeCompile;
         mat.onBeforeCompile = (shader, renderer) => {
           if (typeof prevCompile === 'function') prevCompile(shader, renderer);
           shader.uniforms.uCkMn = uniforms.uCkMn;
           shader.uniforms.uCkMx = uniforms.uCkMx;
+          shader.uniforms.uCkDiscard = uniforms.uCkDiscard;
+          shader.uniforms.uCkMxD = uniforms.uCkMxD;
           shader.vertexShader = 'varying vec3 vCkPos;\n'
             + shader.vertexShader.replace('#include <begin_vertex>',
                 '#include <begin_vertex>\n vCkPos = (modelMatrix * vec4(position, 1.0)).xyz;');
           shader.fragmentShader = 'varying vec3 vCkPos;\n'
-            + 'uniform vec3 uCkMn;\nuniform vec3 uCkMx;\n'
+            + 'uniform vec3 uCkMn;\nuniform vec3 uCkMx;\nuniform float uCkDiscard;\n'
             + shader.fragmentShader.replace('#include <opaque_fragment>',
               `#include <opaque_fragment>
                {
                  vec3 ckIn = smoothstep(uCkMn - 0.04, uCkMn + 0.04, vCkPos)
                    * (1.0 - smoothstep(uCkMx - 0.04, uCkMx + 0.04, vCkPos));
                  float ckMask = ckIn.x * ckIn.y * ckIn.z;
+                 vec3 ckInD = smoothstep(uCkMn - 0.04, uCkMn + 0.04, vCkPos)
+                   * (1.0 - smoothstep(uCkMxD - 0.04, uCkMxD + 0.04, vCkPos));
+                 if (uCkDiscard > 0.5 && ckInD.x * ckInD.y * ckInD.z > 0.85) discard; /* ps83 BASE_A casca out, roof/pillars incl */
                  if (ckMask > 0.001) {
                    float ckLuma = dot(gl_FragColor.rgb,
                      vec3(0.299, 0.587, 0.114));
