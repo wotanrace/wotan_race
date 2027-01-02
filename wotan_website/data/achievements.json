@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-02T09:02:42.544601+00:00",
+  "updatedAt": "2027-01-02T09:12:57.237689+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -19236,7 +19236,7 @@
         },
         "outlawshaw": {
           "nickname": "OutlawShaw",
-          "dynastyStreakLevel": 5
+          "dynastyStreakLevel": 6
         },
         "ryuga": {
           "nickname": "RYUGA",
