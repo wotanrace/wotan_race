@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-02T09:23:23.101933+00:00",
+  "updatedAt": "2027-01-02T10:16:24.564635+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -19353,6 +19353,10 @@
         "nicolas_wushoo": {
           "nickname": "nicolas_wushoo",
           "dynastyStreakLevel": 5
+        },
+        "kieta": {
+          "nickname": "Kieta",
+          "dynastyStreakLevel": 1
         }
       }
     },
