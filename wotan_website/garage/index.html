@@ -75,25 +75,43 @@ CARS.forEach(function(car,i){
     }catch(e){}
     window.location.href='/bayview_live/';
   };
-  var sess=readSess();
-  if(!sess||!sess.sessionToken)return;
+  /* adminfix1: re-check on load, on focus and when the session changes
+     (login in another tab / return from LOGIN). A denial for a signed-in
+     account is visible, never silent; the button still only appears
+     after the server confirms the owner admin session. */
   var SYNC='https://wotan-pilot-sync.elementalmovlabel.workers.dev/s';
-  function ask(want){
+  var checking=false;
+  function ask(sess,w){
     return fetch(SYNC,{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({sessionToken:sess.sessionToken,want:want}),
+      body:JSON.stringify({sessionToken:sess.sessionToken,want:w}),
       cache:'no-store',credentials:'omit'});
   }
-  ask('garage-check').then(function(r){return r.ok?r.json():null})
-   .then(function(d){
-     if(!d||d.ok!==true)return; /* anon / non-admin / partial payload: stays hidden */
-     var btn=document.getElementById('adminBtn');btn.hidden=false;/* garagelogin2: LOGIN never hides, admin or not (owner order) */
-     btn.onclick=function(){
-       btn.disabled=true;btn.textContent='LOADING 3D\u2026';
-       try{sessionStorage.setItem('wotanAdminTok',sess.sessionToken)}catch(e){}
-       ask('garage').then(function(r){if(!r.ok)throw new Error(r.status);return r.text()})
-        .then(function(html){document.open();document.write(html);document.close()})
-        .catch(function(){btn.disabled=false;btn.textContent='OPEN 3D (ADMIN)';note.textContent='Admin 3D unavailable.'});
-     };
-   }).catch(function(){});
+  function checkAdmin(){
+    if(checking)return;
+    var sess=readSess();
+    if(!sess||!sess.sessionToken)return;
+    checking=true;
+    ask(sess,'garage-check').then(function(r){return r.ok?r.json():null})
+     .then(function(d){
+       checking=false;
+       var note=document.getElementById('note');
+       if(!d||d.ok!==true){
+         if(note)note.textContent='Signed in, but the server did not confirm the owner admin account. Use LOGIN with the owner Google account, then come back here.';
+         return;
+       }
+       if(note)note.textContent='Owner admin confirmed. OPEN 3D is ready.';
+       var btn=document.getElementById('adminBtn');btn.hidden=false;/* garagelogin2: LOGIN never hides */
+       btn.onclick=function(){
+         btn.disabled=true;btn.textContent='LOADING 3D\u2026';
+         try{sessionStorage.setItem('wotanAdminTok',sess.sessionToken)}catch(e){}
+         ask(sess,'garage').then(function(r){if(!r.ok)throw new Error(r.status);return r.text()})
+          .then(function(html){document.open();document.write(html);document.close()})
+          .catch(function(){btn.disabled=false;btn.textContent='OPEN 3D (ADMIN)';if(note)note.textContent='Admin 3D unavailable. Try OPEN 3D again.'});
+       };
+     }).catch(function(){checking=false;});
+  }
+  checkAdmin();
+  window.addEventListener('focus',checkAdmin);
+  window.addEventListener('storage',function(e){if(e.key==='wotan_vault_session_v1')checkAdmin();});
 })();
 </script></body></html>
