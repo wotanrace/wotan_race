@@ -2235,6 +2235,8 @@
          layer (z6) - animation mounted but invisible. Strip deck
          depth state from the modal clone. */
       front.classList.remove('is-loot-centre');
+      front.removeAttribute('aria-hidden');
+      front.removeAttribute('data-loot-clone');
       front.style.removeProperty('z-index');
       front.style.removeProperty('--loot-scale');
       front.style.removeProperty('--loot-opacity');
@@ -2492,16 +2494,23 @@
     const railRect = rail.getBoundingClientRect();
     const centre = railRect.left + railRect.width / 2;
     const pitch = (cards[0].offsetWidth || 132) + 10;
-    cards.forEach(card => {
+    /* lootinf1: measure every card first, then write - interleaved
+       rect reads + style writes thrash layout, and the infinite deck
+       carries clone sets. Unchanged values are not rewritten. */
+    const measured = cards.map(card => {
       const r = card.getBoundingClientRect();
-      const d = Math.abs((r.left + r.width / 2) - centre) / pitch;
-      const scale = Math.max(0.84, 1.14 - 0.12 * d);
-      const opacity = Math.max(0.12, 1 - 0.42 * d);
-      card.style.setProperty('--loot-scale', scale.toFixed(3));
-      card.style.setProperty('--loot-opacity', opacity.toFixed(3));
-      card.style.removeProperty('--loot-rot');
-      card.style.removeProperty('--loot-z');
-      card.style.zIndex = String(Math.max(1, 50 - Math.round(d * 10)));
+      return Math.abs((r.left + r.width / 2) - centre) / pitch;
+    });
+    cards.forEach((card, i) => {
+      const d = measured[i];
+      const scale = Math.max(0.84, 1.14 - 0.12 * d).toFixed(3);
+      const opacity = Math.max(0.12, 1 - 0.42 * d).toFixed(3);
+      if (card.style.getPropertyValue('--loot-scale') !== scale) card.style.setProperty('--loot-scale', scale);
+      if (card.style.getPropertyValue('--loot-opacity') !== opacity) card.style.setProperty('--loot-opacity', opacity);
+      if (card.style.getPropertyValue('--loot-rot')) card.style.removeProperty('--loot-rot');
+      if (card.style.getPropertyValue('--loot-z')) card.style.removeProperty('--loot-z');
+      const z = String(Math.max(1, 50 - Math.round(d * 10)));
+      if (card.style.zIndex !== z) card.style.zIndex = z;
       card.classList.toggle('is-loot-centre', d <= 0.51);
     });
   }
@@ -2510,10 +2519,139 @@
     rail.dataset.lootInit = '1';
     let raf = 0;
     const queueDepth = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; updateLootDepth(rail); }); };
-    rail.addEventListener('scroll', queueDepth, { passive: true });
     let drag = null, inertia = 0;
+    /* lootinf1 (owner 2027-01-02 02:03): the LOOT deck scroll is
+       INFINITE in BOTH directions - past the last card it wraps to
+       the first, before the first it wraps to the last, forever.
+       The old deck clamped at both ends and syncLootNavs disabled
+       the arrow at each extreme (left blocked at the start).
+       Mechanism: clone sets of the whole deck on both sides of the
+       originals (aria-hidden, not focusable, same data-ach-deck-index
+       so a clean click opens the same 3D card; the LOOT (N) counter
+       counts badges, never clones). The scroll position is kept
+       inside the original segment by jumping exactly one period
+       (N pitches) whenever it leaves it - the tiling is identical,
+       so the jump is invisible: no blank gap, no flicker. Arrows,
+       drag and horizontal wheel/trackpad all cross the boundary. */
+    let loop = null; /* { period, sets, pitch } once clones exist */
+    let wrapHoldUntil = 0;
+    const wrapLoop = () => {
+      if (!loop) return;
+      /* Arrow normalize jumps one period to just outside the kept
+         segment, then smooth-scrolls back inside; wrapping that
+         intermediate position would undo the jump and cancel the
+         animation, so hold the wrap briefly while it settles. */
+      if (Date.now() < wrapHoldUntil) return;
+      const lo = loop.sets * loop.period;
+      const hi = lo + loop.period;
+      let delta = 0;
+      if (rail.scrollLeft < lo) delta = loop.period;
+      else if (rail.scrollLeft >= hi) delta = -loop.period;
+      if (!delta) return;
+      rail.scrollLeft += delta;
+      if (drag) drag.left += delta; /* keep an active drag seamless */
+    };
+    const centreOnce = () => {
+      if (rail.dataset.lootCentred === '1') return;
+      rail.dataset.lootCentred = '1';
+      requestAnimationFrame(() => {
+        if (!rail.isConnected) return;
+        const cards = [...rail.querySelectorAll('.bv-ach-card:not([data-loot-clone])')];
+        const principals = cards.filter(c => c.dataset.lootPrincipal === '1');
+        const targets = principals.length ? principals : cards.slice(0, 1);
+        if (!targets.length) return;
+        const rr = rail.getBoundingClientRect();
+        const mid = targets.reduce((sum, c) => {
+          const r = c.getBoundingClientRect();
+          return sum + (r.left + r.width / 2 - rr.left) + rail.scrollLeft;
+        }, 0) / targets.length;
+        rail.scrollLeft = Math.max(0, mid - rail.clientWidth / 2);
+        wrapLoop();
+        updateLootDepth(rail);
+        syncLootNavs(rail.closest('.bv-player-profile-modal') || document);
+      });
+    };
+    const setupLoop = () => {
+      if (loop || rail.dataset.lootLoop === '0') { centreOnce(); return; }
+      const originals = [...rail.querySelectorAll('.bv-ach-card:not([data-loot-clone])')];
+      if (!rail.clientWidth || !originals.length || !originals[0].offsetWidth) return; /* retry on next sync */
+      if (originals.length < 4) { rail.dataset.lootLoop = '0'; centreOnce(); return; }
+      const pitch = originals[0].offsetWidth + 10;
+      const period = pitch * originals.length;
+      /* One clone set per side is seamless while the viewport is
+         narrower than a period plus the centre spacer; wider rails
+         get two sets so the end spacers never enter the viewport. */
+      const sets = (rail.clientWidth / 2 + 76 < period) ? 1 : 2;
+      const makeClones = () => originals.map(card => {
+        const clone = card.cloneNode(true);
+        clone.dataset.lootClone = '1';
+        clone.setAttribute('aria-hidden', 'true');
+        clone.setAttribute('tabindex', '-1');
+        clone.removeAttribute('data-loot-principal');
+        clone.removeAttribute('id');
+        clone.querySelectorAll('[id]').forEach(el => el.removeAttribute('id'));
+        return clone;
+      });
+      for (let s = 0; s < sets; s++) {
+        const fragPre = document.createDocumentFragment();
+        makeClones().forEach(clone => fragPre.appendChild(clone));
+        rail.insertBefore(fragPre, rail.firstChild);
+        const fragPost = document.createDocumentFragment();
+        makeClones().forEach(clone => fragPost.appendChild(clone));
+        rail.appendChild(fragPost);
+      }
+      const firstOriginal = rail.querySelector('.bv-ach-card:not([data-loot-clone])');
+      const firstClone = rail.querySelector('[data-loot-clone]');
+      const measured = firstOriginal && firstClone
+        ? Math.round((firstOriginal.offsetLeft - firstClone.offsetLeft) / sets)
+        : period;
+      loop = { period: measured > 0 ? measured : period, sets, pitch };
+      rail.dataset.lootLoop = '1';
+      centreOnce();
+    };
+    rail.__lootSetup = setupLoop;
+    /* Arrow step: normalize away from the wrap threshold first (an
+       invisible one-period jump) so the smooth one-card animation
+       never crosses it mid-flight and gets cancelled. */
+    let stepTarget = null, stepTargetAt = 0;
+    rail.__lootStep = dir => {
+      setupLoop();
+      const stepCard = rail.querySelector('.bv-ach-card');
+      const pitch = (stepCard && stepCard.offsetWidth || 132) + 10;
+      /* Accumulate from the previous click's target while its smooth
+         animation is still running, so fast arrow clicks each move
+         exactly one card instead of losing the unfinished remainder. */
+      const base = (stepTarget != null && Date.now() - stepTargetAt < 900)
+        ? stepTarget : rail.scrollLeft;
+      let target = base + dir * pitch;
+      if (loop) {
+        const lo = loop.sets * loop.period;
+        const hi = lo + loop.period;
+        if (target >= hi) { wrapHoldUntil = Date.now() + 800; rail.scrollLeft -= loop.period; target -= loop.period; }
+        else if (target < lo) { wrapHoldUntil = Date.now() + 800; rail.scrollLeft += loop.period; target += loop.period; }
+      }
+      stepTarget = target; stepTargetAt = Date.now();
+      rail.scrollTo({ left: target, behavior: 'smooth' });
+    };
+    rail.addEventListener('scroll', () => { wrapLoop(); queueDepth(); }, { passive: true });
+    /* Horizontal wheel / trackpad: drive it manually so crossing
+       the boundary wraps in the same event instead of the native
+       momentum dying on the programmatic jump. Vertical wheel is
+       never touched. */
+    rail.addEventListener('wheel', ev => {
+      if (!loop) return;
+      wrapHoldUntil = 0; stepTarget = null;
+      const dx = Math.abs(ev.deltaX), dy = Math.abs(ev.deltaY);
+      if (!dx || dx <= dy) return;
+      ev.preventDefault();
+      const unit = ev.deltaMode === 1 ? 33 : ev.deltaMode === 2 ? rail.clientWidth : 1;
+      rail.scrollLeft += ev.deltaX * unit;
+      wrapLoop();
+      queueDepth();
+    }, { passive: false });
     rail.addEventListener('pointerdown', ev => {
       if (ev.button != null && ev.button !== 0) return;
+      wrapHoldUntil = 0;
       cancelAnimationFrame(inertia);
       drag = { id: ev.pointerId, x: ev.clientX, left: rail.scrollLeft, moved: false, vx: 0, lx: ev.clientX, lt: performance.now() };
     });
@@ -2527,6 +2665,7 @@
       }
       if (drag.moved) {
         rail.scrollLeft = drag.left - dx;
+        wrapLoop();
         const now = performance.now(), dt = Math.max(1, now - drag.lt);
         drag.vx = (ev.clientX - drag.lx) / dt;
         drag.lx = ev.clientX; drag.lt = now;
@@ -2547,43 +2686,28 @@
     rail.addEventListener('pointerup', endDrag);
     rail.addEventListener('pointercancel', endDrag);
     rail.addEventListener('dragstart', ev => ev.preventDefault());
-    window.addEventListener('resize', queueDepth);
+    window.addEventListener('resize', () => { wrapLoop(); queueDepth(); });
+    setupLoop();
     queueDepth();
-    /* profcenter1: open centred on the principals (featured 1-3; with
-       2 featured both start highlighted in the middle). End spacers in
-       CSS let even the first/last card reach the centre. */
-    if (rail.dataset.lootCentred !== '1') {
-      rail.dataset.lootCentred = '1';
-      requestAnimationFrame(() => {
-        if (!rail.isConnected) return;
-        const cards = [...rail.querySelectorAll('.bv-ach-card')];
-        const principals = cards.filter(c => c.dataset.lootPrincipal === '1');
-        const targets = principals.length ? principals : cards.slice(0, 1);
-        if (!targets.length) return;
-        const rr = rail.getBoundingClientRect();
-        const mid = targets.reduce((sum, c) => {
-          const r = c.getBoundingClientRect();
-          return sum + (r.left + r.width / 2 - rr.left) + rail.scrollLeft;
-        }, 0) / targets.length;
-        rail.scrollLeft = Math.max(0, mid - rail.clientWidth / 2);
-        updateLootDepth(rail);
-        syncLootNavs(rail.closest('.bv-player-profile-modal') || document);
-      });
-    }
   }
   function syncLootNavs(scope) {
     (scope || document).querySelectorAll('.bv-loot-rail-wrap').forEach(wrap => {
       const rail = wrap.querySelector('.bv-loot-rail');
       if (!rail) return;
       initLootRail(rail);
+      if (rail.__lootSetup) rail.__lootSetup();
       updateLootDepth(rail);
       const max = rail.scrollWidth - rail.clientWidth;
+      const infinite = rail.dataset.lootLoop === '1';
       wrap.querySelectorAll('[data-loot-nav]').forEach(btn => {
         const dir = Number(btn.dataset.lootNav);
-        /* profcenter1: < and > always visible showing the deck is
-           navigable; at an extreme the button only dims (disabled). */
+        /* profcenter1: < and > always visible. lootinf1 (owner
+           2027-01-02 02:03): on the infinite deck neither arrow is
+           EVER disabled or hidden - left from the first card wraps
+           to the last, right from the last wraps to the first. */
         btn.hidden = false;
-        btn.disabled = dir < 0 ? rail.scrollLeft <= 2 : rail.scrollLeft >= max - 2;
+        btn.disabled = infinite ? false
+          : dir < 0 ? rail.scrollLeft <= 2 : rail.scrollLeft >= max - 2;
       });
     });
   }
@@ -6695,8 +6819,11 @@
         const rail = wrap && wrap.querySelector('.bv-loot-rail');
         if (rail && !lootNav.disabled) {
           const dir = Number(lootNav.dataset.lootNav) || 1;
-          const stepCard = rail.querySelector('.bv-ach-card');
-          rail.scrollBy({ left: dir * ((stepCard && stepCard.offsetWidth || 132) + 10), behavior: 'smooth' });
+          if (rail.__lootStep) rail.__lootStep(dir);
+          else {
+            const stepCard = rail.querySelector('.bv-ach-card');
+            rail.scrollBy({ left: dir * ((stepCard && stepCard.offsetWidth || 132) + 10), behavior: 'smooth' });
+          }
           setTimeout(() => syncLootNavs(modal), 450);
         }
         return;
