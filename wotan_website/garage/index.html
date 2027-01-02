@@ -3125,38 +3125,44 @@ function cockpitPruneGeometry(group, geo) {
      (MODPACKS_COCKPIT_<car>.BIN/.DAT extracted 2027-01-01, OPFS diff).
      Cars without a literal interior keep the previous cabin. */
   const COCKPIT_LITERAL = {
-    '240SX': 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/240SX.v20270101ps81.glb',
-    '3000GT': 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/3000GT.v20270101ps81.glb',
-    '350Z': 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/350Z.v20270101ps81.glb',
-    A3: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/A3.v20270101ps81.glb',
-    CELICA: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/CELICA.v20270101ps81.glb',
-    CIVIC: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/CIVIC.v20270101ps81.glb',
-    COROLLA: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/COROLLA.v20270101ps81.glb',
-    ECLIPSE: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/ECLIPSE.v20270101ps81.glb',
-    FOCUS: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/FOCUS.v20270101ps81.glb',
-    G35: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/G35.v20270101ps81.glb',
-    GOLF: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/GOLF.v20270101ps81.glb',
-    GTO: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/GTO.v20270101ps81.glb',
-    HS2000: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/HS2000.v20270101ps81.glb',
-    IMPREZA25: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/IMPREZA25.v20270101ps81.glb',
-    IMPREZAWRX: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/IMPREZAWRX.v20270101ps81.glb',
-    INTEGRA: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/INTEGRA.v20270101ps81.glb',
-    IS300: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/IS300.v20270101ps81.glb',
-    LANCERES: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/LANCERES.v20270101ps81.glb',
-    LANCEREVO8: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/LANCEREVO8.v20270101ps81.glb',
-    M3_GTR: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/M3_GTR.v20270101ps81.glb',
-    MIATA: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/MIATA.v20270101ps81.glb',
-    MUSTANGGT: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/MUSTANGGT.v20270101ps81.glb',
-    NEON03: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/NEON03.v20270101ps81.glb',
-    PEUGOT: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/PEUGOT.v20270101ps81.glb',
-    RSX: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/RSX.v20270101ps81.glb',
-    RX7: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/RX7.v20270101ps81.glb',
-    RX8: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/RX8.v20270101ps81.glb',
-    SKYLINE: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/SKYLINE.v20270101ps81.glb',
-    SUPRA: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/SUPRA.v20270101ps81.glb',
-    TIBURON: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/TIBURON.v20270101ps81.glb',
-    TT: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/TT.v20270101ps81.glb',
-    M3GTRE46: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/M3_GTR.v20270101ps81.glb'
+    '240SX': 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/240SX.v20270101ps83.glb',
+    '3000GT': 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/3000GT.v20270101ps83.glb',
+    '350Z': 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/350Z.v20270101ps83.glb',
+    A3: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/A3.v20270101ps83.glb',
+    CELICA: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/CELICA.v20270101ps83.glb',
+    CIVIC: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/CIVIC.v20270101ps83.glb',
+    COROLLA: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/COROLLA.v20270101ps83.glb',
+    ECLIPSE: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/ECLIPSE.v20270101ps83.glb',
+    FOCUS: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/FOCUS.v20270101ps83.glb',
+    G35: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/G35.v20270101ps83.glb',
+    GOLF: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/GOLF.v20270101ps83.glb',
+    GTO: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/GTO.v20270101ps83.glb',
+    HS2000: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/HS2000.v20270101ps83.glb',
+    IMPREZA25: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/IMPREZA25.v20270101ps83.glb',
+    IMPREZAWRX: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/IMPREZAWRX.v20270101ps83.glb',
+    INTEGRA: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/INTEGRA.v20270101ps83.glb',
+    IS300: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/IS300.v20270101ps83.glb',
+    LANCERES: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/LANCERES.v20270101ps83.glb',
+    LANCEREVO8: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/LANCEREVO8.v20270101ps83.glb',
+    M3_GTR: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/M3_GTR.v20270101ps83.glb',
+    MIATA: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/MIATA.v20270101ps83.glb',
+    MUSTANGGT: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/MUSTANGGT.v20270101ps83.glb',
+    NEON03: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/NEON03.v20270101ps83.glb',
+    PEUGOT: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/PEUGOT.v20270101ps83.glb',
+    RSX: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/RSX.v20270101ps83.glb',
+    RX7: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/RX7.v20270101ps83.glb',
+    RX8: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/RX8.v20270101ps83.glb',
+    SKYLINE: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/SKYLINE.v20270101ps83.glb',
+    SUPRA: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/SUPRA.v20270101ps83.glb',
+    TIBURON: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/TIBURON.v20270101ps83.glb',
+    TT: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/TT.v20270101ps83.glb',
+    CORSA: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/CORSA_BASE.v20270101ps83.glb',
+    PEUGOT106: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/PEUGOT106_BASE.v20270101ps83.glb',
+    ESCALADE: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/ESCALADE_BASE.v20270101ps83.glb',
+    NAVIGATOR: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/NAVIGATOR_BASE.v20270101ps83.glb',
+    SENTRA: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/SENTRA_BASE.v20270101ps83.glb',
+    HUMMER: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/HUMMER_BASE.v20270101ps83.glb',
+    M3GTRE46: 'https://wotan-vinyl-assets.samuraioliveira22.workers.dev/cockpit/M3_GTR.v20270101ps83.glb'
   };
   const cockpitLiteralCache = {};
   async function cockpitLiteralLoad(key) {
@@ -3189,7 +3195,7 @@ function cockpitPruneGeometry(group, geo) {
           m.side = THREE.DoubleSide;
           if (!m.map && m.color && m.color.getHex() === 0xffffff)
             m.color.setHex(0x23262b); /* ps83 untextured trim, not white */
-          if (m.map && !m.emissiveMap) {
+          if (!window.__wotanCockpitRealismoApply && m.map && !m.emissiveMap) {
             m.emissiveMap = m.map;
             m.emissive = new THREE.Color(0x8a8a8a); /* ps83 readable literal interior */
           }
@@ -3198,6 +3204,9 @@ function cockpitPruneGeometry(group, geo) {
         tris += Math.round((o.geometry.index ? o.geometry.index.count
           : o.geometry.attributes.position.count) / 3);
       });
+      /* ps83 realismo: material por classe no literal inteiro */
+      if (window.__wotanCockpitRealismoApply)
+        window.__wotanCockpitRealismoApply(inner, THREE, { envMap: ensureEnv() });
       /* ps83: literal GLB already in car-local space (DAT matrices baked
          at convert time); identity is the alignment. The ps82 fudge
          (scale ~0.76 + offsets) shrank/shifted the cabin inside the
@@ -6455,5 +6464,9 @@ window.__wotanExtra = { cfg: () => ({ ...cfg }), apply: applyAll, scenes: () => 
 })();
 
 </script>
-<script src="acc-interior.v20270101ps83b.js" defer></script>
+<script src="cockpit-realismo.v20270101ps83c.js" defer></script>
+<script src="acc-interior.v20270101ps83cperf.js" defer></script>
+<script src="hood-engine.v20270101ps83perf.js" defer></script>
+<script src="doors.v20270101ps83perf.js" defer></script>
+<script src="trunk.v20270101ps83perf.js" defer></script>
 </body></html>
