@@ -259,20 +259,18 @@
   }
 
   function readSession() {
+    /* profileopen1: merge vault state and localStorage. Either side may
+       hold only the user or only the token while the session restores;
+       rejecting a user-only state made PROFILE refuse to open. ownerSync
+       still requires a real token, so nothing owner-only runs on user alone. */
+    let st = null, ls = null;
     if (window.WotanApp && typeof window.WotanApp.getVaultState === 'function') {
-      try {
-        const st = window.WotanApp.getVaultState();
-        /* adminpanel1: user without token must not block the localStorage
-           fallback (ownerSync deduped on '' and the panel boot never ran) */
-        if (st && st.sessionToken) return { sessionToken: String(st.sessionToken), user: st.user || null };
-      } catch (_) {}
+      try { st = window.WotanApp.getVaultState(); } catch (_) {}
     }
-    try {
-      const s = JSON.parse(localStorage.getItem(SESSION_KEY) || '{}');
-      return s && (s.sessionToken || s.user) ? s : null;
-    } catch (_) {
-      return null;
-    }
+    try { ls = JSON.parse(localStorage.getItem(SESSION_KEY) || '{}'); } catch (_) {}
+    const token = String((st && st.sessionToken) || (ls && ls.sessionToken) || '');
+    const user = (st && st.user) || (ls && ls.user) || null;
+    return (token || user) ? { sessionToken: token, user: user } : null;
   }
 
   function isOwnerIdentity(user) {
@@ -858,7 +856,12 @@
         const qs = params.toString();
         window.history.replaceState(null, '',
           window.location.pathname + (qs ? '?' + qs : '') + window.location.hash);
+        /* profileopen1: retry while the session restores async; a single
+           60ms shot could land before readSession() saw the login. */
         setTimeout(() => profPopOpen(tab), 60);
+        [700, 1800, 3500].forEach(ms => setTimeout(() => {
+          if (!profPopIsOpen() && readSession()) profPopOpen(tab);
+        }, ms));
       }
     } catch (_) {}
     window.addEventListener('popstate', () => {
