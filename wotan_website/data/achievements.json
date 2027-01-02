@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-02T01:38:19.255701+00:00",
+  "updatedAt": "2027-01-02T02:21:41.701504+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -19334,6 +19334,10 @@
         "t0x1c_pain": {
           "nickname": "t0x1c_pain",
           "dynastyStreakLevel": 2
+        },
+        "xbr": {
+          "nickname": "xbr",
+          "dynastyStreakLevel": 1
         }
       }
     },
