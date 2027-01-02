@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-02T12:34:06.003406+00:00",
+  "updatedAt": "2027-01-02T13:05:17.640021+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -19368,6 +19368,10 @@
         "ballsacxk": {
           "nickname": "ballsacxk",
           "dynastyStreakLevel": 1
+        },
+        "ghostseeghost": {
+          "nickname": "GhostSeeGhost",
+          "dynastyStreakLevel": 2
         }
       }
     },
