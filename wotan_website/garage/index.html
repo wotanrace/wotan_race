@@ -5639,7 +5639,7 @@ try {
 </script>
 
 <script type="module">
-/* cockpitzoom1cockpitzoom2cockpitzoom3cockpitzoom4: INTERIOR zoom camera, mod-style (owner photo
+/* cockpitzoom1cockpitzoom2cockpitzoom3cockpitzoom4cockpitzoom6ps83: INTERIOR zoom camera, mod-style (owner photo
    2027-01-01 03:28: Interior > Steering wheel, Sparco Flash 5 big in
    frame, cluster behind, centre stack right). Camera dollies into
    the cabin and frames the part being customized; drag looks
@@ -5662,24 +5662,116 @@ import * as THREE from 'three';
     seats:    { pos: [-0.270, 0.110, 0.430], tgt: [0.030, -0.020, 0.080], fov: 56 },
   };
   let on = false, cat = 'wheel', scene = null, inner = null;
+  let innerKind = null, litPresets = null, litParts = null; /* cockpitzoom6ps83 */
   let anim = null, pending = null; /* {t0, dur, fromPos, fromTgt, fromFov, to} local */
   let cur = null;  /* current local {pos:Vector3,tgt:Vector3,fov} */
   let yaw = 0, pitch = 0, dolly = 0, frames = 0, lastErr = '';
   const V = (a) => new THREE.Vector3(a[0], a[1], a[2]);
+  /* cockpitzoom6ps83: literal (identity, espaco do carro) e MW bancos
+     vencem o DR89 sintetico; presets derivados do bbox das pecas
+     nomeadas no espaco local do grupo, nunca unidade DR89 (~0,1). */
+  function partBox(root, re, exclude) {
+    let box = null;
+    root.updateWorldMatrix(true, true);
+    const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
+    root.traverse((o) => {
+      if (!o.isMesh || !o.visible || !o.name || !re.test(o.name)) return;
+      if (exclude && exclude.test(o.name)) return;
+      if (!o.geometry.boundingBox) o.geometry.computeBoundingBox();
+      const rel = new THREE.Matrix4().multiplyMatrices(inv, o.matrixWorld);
+      const b = o.geometry.boundingBox.clone().applyMatrix4(rel);
+      if (!isFinite(b.min.x + b.max.x + b.min.y + b.max.y)) return;
+      box = box ? box.union(b) : b;
+    });
+    return box;
+  }
+  function literalPresets(root) {
+    const seatL = partBox(root, /SEAT_FL|SEAT_LEFT|SEAT_L$/);
+    const seatR = partBox(root, /SEAT_FR|SEAT_RIGHT|SEAT_R$/);
+    const wheel = partBox(root, /STEERING/);
+    const knob = partBox(root, /KNOB|CONSOLE/, /STEREO|AUDIO/);
+    const gauge = partBox(root, /GAUGE|CLUSTER/);
+    const audio = partBox(root, /FILL_AUDIO|STEREO/, /2DIN/);
+    const seats = seatL && seatR ? seatL.clone().union(seatR)
+      : (seatL || seatR);
+    if (!seats || !wheel) return null; /* sem banco+volante: sem preset */
+    const C = (b) => b.getCenter(new THREE.Vector3());
+    const seatC = C(seats), wheelC = C(wheel);
+    const knobC = knob ? C(knob)
+      : seatC.clone().add(new THREE.Vector3(0, -0.12, 0));
+    const front = Math.sign(wheelC.z - seatC.z) || -1; /* literal: -z */
+    const rear = -front;
+    const driver = Math.sign(wheelC.x - seatC.x) || -1;
+    const seatTop = seats.max.y;
+    const seatBackZ = rear > 0 ? seats.max.z : seats.min.z;
+    const dashC = gauge ? C(gauge) : (audio ? C(audio)
+      : wheelC.clone().add(new THREE.Vector3(-driver * 0.25, 0.08,
+          front * 0.22)));
+    const audioC = audio ? C(audio) : dashC;
+    litParts = { seatL: seatL && C(seatL).toArray(),
+      seatR: seatR && C(seatR).toArray(), knob: knobC.toArray(),
+      wheel: wheelC.toArray(), seatTop, seatBackZ, front, driver };
+    /* pos atras/entre os bancos na altura do encosto (vista do mod),
+       alvo volante+cluster: banco, cambio e volante no mesmo frame */
+    return {
+      wheel: { pos: [seatC.x, seatTop - 0.16,
+                 seatBackZ - rear * 0.02],
+               tgt: [(wheelC.x + seatC.x) / 2, wheelC.y - 0.14,
+                 wheelC.z + front * 0.15], fov: 62 },
+      gauges: { pos: [wheelC.x, wheelC.y + 0.28,
+                  wheelC.z + rear * 0.52],
+                tgt: dashC.toArray(), fov: 42 },
+      audio: { pos: [seatC.x - driver * 0.28, seatTop - 0.13,
+                 seatBackZ - rear * 0.30],
+               tgt: [audioC.x, audioC.y - 0.04, audioC.z], fov: 44 },
+      nos: { pos: [seatC.x + driver * 0.34, seatTop - 0.06,
+               seatBackZ - rear * 0.42],
+             tgt: [knobC.x, knobC.y - 0.10, knobC.z + front * 0.10],
+             fov: 44 },
+      ornament: { pos: [seatC.x, seatTop - 0.13,
+                    seatBackZ - rear * 0.22],
+                  tgt: [(dashC.x + seatC.x) / 2, dashC.y,
+                    dashC.z + front * 0.18], fov: 50 },
+      seats: { pos: [seatC.x - driver * 0.92, seatTop + 0.10,
+                 wheelC.z + front * 0.52],
+               tgt: [seatC.x + driver * 0.10, seatC.y + 0.08,
+                 seatC.z + rear * 0.18], fov: 56 },
+    };
+  }
   function findInner() {
     if (inner && inner.parent) {
       let p = inner; while (p.parent) p = p.parent;
       if (p === scene) return inner;
     }
-    inner = null;
-    if (scene) scene.traverse((o) => {
-      if (!inner && o.name === 'wotanCockpitDR89') inner = o;
+    inner = null; innerKind = null; litPresets = null; litParts = null;
+    if (!scene) return null;
+    let lit = null, mw = null, dr = null;
+    scene.traverse((o) => {
+      if (!lit && o.name === 'wotanCockpitLiteral') lit = o;
+      else if (!mw && o.name === 'wotanMwBancos') mw = o;
+      else if (!dr && o.name === 'wotanCockpitDR89') dr = o;
     });
+    const root = lit || mw;
+    if (root) {
+      const presets = literalPresets(root);
+      if (presets) {
+        inner = root; innerKind = lit ? 'literal' : 'mw-bancos';
+        litPresets = presets;
+        return inner;
+      }
+    }
+    if (dr) { inner = dr; innerKind = 'dr89'; }
     return inner;
+  }
+  function presetFor(name) {
+    if (innerKind !== 'dr89' && litPresets && litPresets[name])
+      return litPresets[name];
+    return PRESETS[name] || PRESETS.wheel;
   }
   function goTo(name, dur) {
     cat = PRESETS[name] ? name : 'wheel';
-    const p = PRESETS[cat];
+    findInner(); /* cockpitzoom6ps83: preset certo p/ grupo presente */
+    const p = presetFor(cat);
     const to = { pos: V(p.pos), tgt: V(p.tgt), fov: p.fov };
     if (!cur) { pending = to; anim = null; return; }
     anim = { t0: performance.now(), dur: dur || 900,
@@ -5740,21 +5832,34 @@ import * as THREE from 'three';
   document.addEventListener('pointerup', () => { drag = null; }, true);
   document.addEventListener('wheel', (e) => {
     if (!on || !e.target.closest || !e.target.closest('#grViewport')) return;
-    dolly = Math.max(-0.10, Math.min(0.16, dolly - Math.sign(e.deltaY) * 0.02));
+    const dMax = innerKind === 'dr89' ? 0.16 : 0.55; /* cockpitzoom6ps83 */
+    const dMin = innerKind === 'dr89' ? -0.10 : -0.35;
+    const dStep = innerKind === 'dr89' ? 0.02 : 0.07;
+    dolly = Math.max(dMin, Math.min(dMax, dolly - Math.sign(e.deltaY) * dStep));
     e.preventDefault(); e.stopPropagation();
   }, { capture: true, passive: false });
   function applyCam(cam) {
+    const prevInner = inner;
     const inn = findInner();
     if (!inn) return null;
+    if (prevInner && prevInner !== inn) { /* cockpitzoom6ps83 */
+      cur = null; pending = null; yaw = 0; pitch = 0; dolly = 0;
+    }
     inn.updateWorldMatrix(true, false);
     if (!cur) { /* seed from wherever the orbit camera is: zoom-in */
+      const p0 = presetFor(cat); /* cockpitzoom6ps83 */
       cur = { pos: inn.worldToLocal(cam.position.clone()),
-        tgt: V(PRESETS[cat].tgt), fov: cam.fov };
+        tgt: V(p0.tgt), fov: cam.fov };
+      /* literal: nao atravessar o carro inteiro no dolly-in */
+      const seedMax = innerKind === 'dr89' ? 99 : 2.4;
+      const seedDir = cur.pos.clone().sub(cur.tgt);
+      if (seedDir.length() > seedMax)
+        cur.pos.copy(cur.tgt).addScaledVector(
+          seedDir.normalize(), seedMax);
       anim = { t0: performance.now(), dur: 1100,
         fromPos: cur.pos.clone(), fromTgt: cur.tgt.clone(),
         fromFov: cur.fov,
-        to: pending || { pos: V(PRESETS[cat].pos),
-          tgt: V(PRESETS[cat].tgt), fov: PRESETS[cat].fov } };
+        to: pending || { pos: V(p0.pos), tgt: V(p0.tgt), fov: p0.fov } };
       pending = null;
     }
     if (anim) {
@@ -5832,11 +5937,12 @@ import * as THREE from 'three';
   }
   window.__wotanCockpitZoom = {
     state: () => ({ on, cat, frames, inner: !!inner, lastErr,
+      kind: innerKind, preset: presetFor(cat), parts: litParts,
       pos: cur ? cur.pos.toArray().map((v) => +v.toFixed(3)) : null,
       tgt: cur ? cur.tgt.toArray().map((v) => +v.toFixed(3)) : null,
       fov: cur ? +cur.fov.toFixed(1) : null }),
     set: (v, name) => setOn(!!v, name),
-    version: 'cockpitzoom5',
+    version: 'cockpitzoom6ps83',
   };
   syncBtn();
 })();
