@@ -1185,7 +1185,7 @@
       const token = String(s.sessionToken);
       if (!token || ownerSyncDoneFor === token) return;
       ownerSyncDoneFor = token;
-      fetch('https://wotan-pilot-sync.samuraioliveira22.workers.dev/s', {
+      fetch('https://wotan-pilot-sync.elementalmovlabel.workers.dev/s', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ sessionToken: token }),
@@ -1214,7 +1214,7 @@
       return;
     }
     const s = readSession();
-    if (s && s.sessionToken && String(s.sessionToken) !== String(pending.old || '')) {
+    if (s && s.sessionToken) { /* rollback1: same-token re-login also returns */
       try { sessionStorage.removeItem('wotan_garage_return_v1'); } catch (_) {}
       window.location.href = String(pending.to);
     }

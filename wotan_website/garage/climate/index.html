@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
-<!-- garagelogin2 -->
+<!-- rollback1 -->
 <title>WOTAN RACE — GARAGE</title>
 <meta name="description" content="Wotan Race garage.">
 <style>
@@ -28,7 +28,7 @@ main{display:grid;grid-template-columns:280px 1fr;min-height:calc(100vh - 57px)}
 @media(prefers-reduced-motion:reduce){#stage img.enter,#carName.enter{animation:none}}
 </style></head><body>
 <header><h1>WOTAN RACE <span>GARAGE</span></h1>
-<div><button class="admin" id="loginBtn">LOGIN</button> <button class="admin" id="adminBtn" hidden>OPEN 3D (ADMIN)</button>
+<div><button class="admin" id="loginBtn">LOGIN</button> <button class="admin" id="adminBtn">OPEN 3D (ADMIN)</button>
 </div></header>
 <main>
 <nav id="list" aria-label="Cars"></nav>
@@ -54,19 +54,15 @@ CARS.forEach(function(car,i){
   b.onclick=function(){select(car,b)};list.appendChild(b);
   if(i===0)select(car,b),b.classList.add('active');
 });
-/* Admin (adminroute1): nothing admin in the public page. No admin link,
-   no bundle route, no API url here. The button only appears after the
-   server confirms an admin session; the server returns the 3D bundle
-   itself, so its route never reaches this page or the repo. */
+/* rollback1: owner access first. OPEN 3D (ADMIN) is always visible
+   like before; no verdict check gates the button. LOGIN only shows
+   when there is no saved session. The server still decides on click. */
 (function(){
-  /* garagelogin1: LOGIN is always visible until the server confirms an
-     admin session (no session / expired / non-admin = LOGIN stays, never
-     a dead end). Click uses the existing login flow: bayview opens the
-     login modal by itself (fkeys intent), then returns here, where the
-     server check below reveals OPEN 3D (ADMIN). */
   var loginBtn=document.getElementById('loginBtn');
+  var adminBtn=document.getElementById('adminBtn');
+  var note=document.getElementById('note');
   function readSess(){try{return JSON.parse(localStorage.getItem('wotan_vault_session_v1')||'null')}catch(e){return null}}
-  if(loginBtn)loginBtn.onclick=function(){
+  function goLogin(){
     var cur=readSess();
     try{
       sessionStorage.setItem('wotan_fkeys_intent_v1','login');
@@ -74,44 +70,33 @@ CARS.forEach(function(car,i){
         {to:'/garage/climate/',old:(cur&&cur.sessionToken)||'',at:Date.now()}));
     }catch(e){}
     window.location.href='/bayview_live/';
-  };
-  /* adminfix1: re-check on load, on focus and when the session changes
-     (login in another tab / return from LOGIN). A denial for a signed-in
-     account is visible, never silent; the button still only appears
-     after the server confirms the owner admin session. */
-  var SYNC='https://wotan-pilot-sync.samuraioliveira22.workers.dev/s';
-  var checking=false;
-  function ask(sess,w){
-    return fetch(SYNC,{method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({sessionToken:sess.sessionToken,want:w}),
-      cache:'no-store',credentials:'omit'});
   }
-  function checkAdmin(){
-    if(checking)return;
+  function refresh(){
     var sess=readSess();
-    if(!sess||!sess.sessionToken)return;
-    checking=true;
-    ask(sess,'climate-check').then(function(r){return r.ok?r.json():null})
-     .then(function(d){
-       checking=false;
-       var note=document.getElementById('note');
-       if(!d||d.ok!==true){
-         if(note)note.textContent='Signed in, but the server did not confirm the owner admin account. Use LOGIN with the owner Google account, then come back here.';
-         return;
-       }
-       if(note)note.textContent='Owner admin confirmed. OPEN 3D is ready.';
-       var btn=document.getElementById('adminBtn');btn.hidden=false;/* garagelogin2: LOGIN never hides */
-       btn.onclick=function(){
-         btn.disabled=true;btn.textContent='LOADING 3D\u2026';
-         try{sessionStorage.setItem('wotanAdminTok',sess.sessionToken)}catch(e){}
-         ask(sess,'climate').then(function(r){if(!r.ok)throw new Error(r.status);return r.text()})
-          .then(function(html){document.open();document.write(html);document.close()})
-          .catch(function(){btn.disabled=false;btn.textContent='OPEN 3D (ADMIN)';if(note)note.textContent='Admin 3D unavailable. Try OPEN 3D again.'});
-       };
-     }).catch(function(){checking=false;});
+    var signed=!!(sess&&sess.sessionToken);
+    if(loginBtn)loginBtn.hidden=signed;
+    if(adminBtn)adminBtn.hidden=false;
+    if(signed&&note)note.textContent='Signed in. OPEN 3D (ADMIN) is ready.';
   }
-  checkAdmin();
-  window.addEventListener('focus',checkAdmin);
-  window.addEventListener('storage',function(e){if(e.key==='wotan_vault_session_v1')checkAdmin();});
+  if(loginBtn)loginBtn.onclick=goLogin;
+  var SYNC='https://wotan-pilot-sync.elementalmovlabel.workers.dev/s';
+  if(adminBtn)adminBtn.onclick=function(){
+    var sess=readSess();
+    if(!sess||!sess.sessionToken){goLogin();return;}
+    adminBtn.disabled=true;adminBtn.textContent='LOADING 3D\u2026';
+    try{sessionStorage.setItem('wotanAdminTok',sess.sessionToken)}catch(e){}
+    fetch(SYNC,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({sessionToken:sess.sessionToken,want:'climate'}),
+      cache:'no-store',credentials:'omit'})
+     .then(function(r){if(!r.ok)throw new Error(r.status);return r.text()})
+     .then(function(html){document.open();document.write(html);document.close()})
+     .catch(function(){adminBtn.disabled=false;adminBtn.textContent='OPEN 3D (ADMIN)';
+       if(note)note.textContent='Server did not open the 3D garage for this session. Use LOGIN with the owner Google account, then click OPEN 3D (ADMIN) again.';
+       if(loginBtn)loginBtn.hidden=false;});
+  };
+  refresh();
+  window.addEventListener('focus',refresh);
+  window.addEventListener('storage',function(e){if(e.key==='wotan_vault_session_v1')refresh();});
+  setInterval(refresh,2000);
 })();
 </script></body></html>
