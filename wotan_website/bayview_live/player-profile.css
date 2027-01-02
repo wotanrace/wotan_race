@@ -2647,3 +2647,24 @@ body.bv-profile-bg-hidden:has(>#bvDriverProfileModal)>*:not(#bvDriverProfileModa
 .bv-loot-rail.is-dragging .bv-ach-card{transition:none}
 .bv-loot-rail .bv-ach-card:hover,.bv-loot-rail .bv-ach-card:focus-visible{--loot-scale:1.18;--loot-opacity:1;--loot-rot:0deg;--loot-z:0px;z-index:70!important}
 @media(prefers-reduced-motion:reduce){.bv-loot-rail .bv-ach-card{transition:none}}
+
+/* profloot3 (owner 2027-01-01 23:55): wins number centred on the
+   trophy stem for every digit count; trophy nudged left. */
+.bv-profile-wins-trophy img.bv-profile-wins-trophy-img{right:18px}
+.bv-profile-wins-trophy strong{right:52.8px;transform:translateX(50%)}
+.bv-profile-wins-trophy strong[data-digits="1"],
+.bv-profile-wins-trophy strong[data-digits="2"],
+.bv-profile-wins-trophy strong[data-digits="3"],
+.bv-profile-wins-trophy strong[data-digits="4"],
+.bv-profile-wins-trophy strong[data-digits="5"],
+.bv-profile-wins-trophy strong[data-digits="6"]{right:52.8px}
+@media(max-width:640px){
+.bv-profile-wins-trophy img.bv-profile-wins-trophy-img{right:15px}
+.bv-profile-wins-trophy strong{right:47.3px}
+.bv-profile-wins-trophy strong[data-digits="1"],
+.bv-profile-wins-trophy strong[data-digits="2"],
+.bv-profile-wins-trophy strong[data-digits="3"],
+.bv-profile-wins-trophy strong[data-digits="4"],
+.bv-profile-wins-trophy strong[data-digits="5"],
+.bv-profile-wins-trophy strong[data-digits="6"]{right:47.3px}
+}

@@ -2453,7 +2453,7 @@
     return `<div class="bv-loot-rail-wrap">${arrow(-1, 'Previous loot', 'M15 5l-7 7 7 7')}${railHtml}${arrow(1, 'Next loot', 'M9 5l7 7-7 7')}</div>`;
   }
 
-  /* profloot2 (owner 2027-01-01 23:17-23:18): LOOT rail 3D depth +
+  /* profloot3 (owner 2027-01-01 23:17-23:18): LOOT rail 3D depth +
      drag-to-scroll. Centre/principal cards stand full size, opaque and
      face-on; side cards recede (translateZ), turn in Y and fade the
      farther they sit from the centre. Principals (the featured 1-3, or
