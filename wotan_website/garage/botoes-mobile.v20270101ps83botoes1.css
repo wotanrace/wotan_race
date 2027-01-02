@@ -1,0 +1,8 @@
+/* ps83 botoes1: ordem fixa HOOD/DOORS/TRUNK (mount e async) + alvo de toque mobile */
+.gr-fx-row button[data-fx="hood"]{order:10}
+.gr-fx-row button[data-doors="1"]{order:11}
+.gr-fx-row button[data-fx="trunk"]{order:12}
+@media (max-width:640px){
+  .gr-hud-bottom .gr-mini-btn{min-height:30px;padding:7px 8px}
+  .gr-hud-bottom{gap:6px;padding:8px}
+}
