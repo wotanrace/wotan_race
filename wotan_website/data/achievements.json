@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-02T03:35:12.187730+00:00",
+  "updatedAt": "2027-01-02T04:55:05.016189+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -19204,7 +19204,7 @@
         },
         "driffer": {
           "nickname": "DRIFFER",
-          "dynastyStreakLevel": 4
+          "dynastyStreakLevel": 9
         },
         "zelidor": {
           "nickname": "Zelidor",
@@ -19340,6 +19340,10 @@
         },
         "xbr": {
           "nickname": "xbr",
+          "dynastyStreakLevel": 1
+        },
+        "beat92": {
+          "nickname": "BEAT92",
           "dynastyStreakLevel": 1
         }
       }
