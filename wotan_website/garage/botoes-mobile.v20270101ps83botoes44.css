@@ -1,0 +1,18 @@
+/* ps83 botoes44: superset de botoes1 (ordem fixa HOOD/DOORS/TRUNK + 30px mobile)
+   + alvo de toque 44px SO nos 3 botoes de abertura. Os demais .gr-mini-btn
+   ficam 30px: 44px em todos empurrava o hud mobile pra 4 linhas (medido na
+   frente botoes1). align-items:center na fx-row evita stretch dos vizinhos
+   de linha pros 44px dos 3. Desktop intocado. */
+.gr-fx-row button[data-fx="hood"]{order:10}
+.gr-fx-row button[data-doors="1"]{order:11}
+.gr-fx-row button[data-fx="trunk"]{order:12}
+@media (max-width:640px){
+  .gr-hud-bottom .gr-mini-btn{min-height:30px;padding:7px 8px}
+  .gr-hud-bottom{gap:6px;padding:8px}
+  .gr-fx-row{align-items:center}
+  .gr-fx-row button[data-fx="hood"],
+  .gr-fx-row button[data-doors="1"],
+  .gr-fx-row button[data-fx="trunk"]{
+    box-sizing:border-box;min-height:44px;min-width:44px;
+  }
+}
