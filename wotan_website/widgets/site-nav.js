@@ -294,7 +294,6 @@
 
     const itemsAfterPortal = [
       { key: 'bayview-live', navKey: 'bayview-live', label: 'HOME', href: linkBase + 'bayview_live/' },
-      { key: 'loot', label: 'LOOT', href: linkBase + 'loot/' },
       { key: 'events', label: 'EVENTS', href: linkBase + 'events/' },
       { key: 'battle_cards', label: "CAR'ds", href: linkBase + 'battle_cards/' },
       { key: 'dead_invite', label: 'DEAD INVITE', href: linkBase + 'dead_invite/' },
@@ -305,6 +304,7 @@
       { key: 'dvds', label: 'DVD', href: linkBase + 'dvds/' },
       { key: 'magazines', label: 'MAG', href: linkBase + 'magazines/' },
       { key: 'bvtv', label: 'LIVE', href: linkBase + 'bvtv/', live: true },
+      { key: 'loot', label: 'LOOT', href: linkBase + 'loot/' },
       ...((session && session.user) ? [] : [{ key: 'community', label: 'COMMUNITY', href: linkBase + 'community/' }]),
       { key: 'socials', label: 'LINKS', href: linkBase + 'socials/' },
     ];
@@ -326,67 +326,71 @@
     `;
   }
 
+
+  // navprof2: page app bundles re-render the auth slot with the old
+  // profile dot + LOGOUT. Central guard: logged-in slot is PROFILE only,
+  // and COMMUNITY never shows logged-in (owner 2027-01-01 20:32).
+  let navProfGuardQueued = false;
+  function navProfGuard() {
+    const session = readSession();
+    if (!session || !session.user) return;
+    document.querySelectorAll('.top-nav .nav-pill').forEach(a => {
+      if (a.textContent.trim() === 'COMMUNITY') a.remove();
+    });
+    const slot = document.getElementById('navAuthSlot');
+    if (!slot) return;
+    if (!slot.querySelector('.nav-profile-dot, #navLogoutBtn')) return;
+    const nick = getDisplayNick(session.user);
+    const href = window.location.protocol.startsWith('http') ? '/profile/' : ((window.__wotanNavRoot || '../') + 'profile/');
+    slot.innerHTML = `<a id="navProfileBtn" class="nav-login-btn nav-logout-btn nav-profile-btn" href="${href}" aria-label="Open Pilot Profile (${escHtml(nick)})" title="${escHtml(nick)}">PROFILE</a>`;
+  }
+  function navProfGuardSoon() {
+    if (navProfGuardQueued) return;
+    navProfGuardQueued = true;
+    requestAnimationFrame(() => { navProfGuardQueued = false; navProfGuard(); });
+  }
+  function navProfGuardInit() {
+    if (window.__wotanNavProfGuardBound) return;
+    window.__wotanNavProfGuardBound = true;
+    navProfGuardSoon();
+    new MutationObserver(navProfGuardSoon)
+      .observe(document.documentElement, { childList: true, subtree: true });
+  }
+
   function hydrateAuthSlot(root, onSessionChange) {
     const slot = document.getElementById('navAuthSlot');
     if (!slot) return;
     const isHttp = window.location.protocol.startsWith('http');
     const linkBase = isHttp ? '/' : root;
     const homeHref = getHomeHref(root);
-    const renderedLoggedIn = Boolean(readSession() && readSession().user);
-    let writing = false;
+    const session = readSession();
+    const user = session ? session.user : null;
 
-    const renderSlot = () => {
-      const session = readSession();
-      const user = session ? session.user : null;
-      writing = true;
-      if (!user) {
-        slot.innerHTML = `
-          <button type="button" id="navLoginBtn" class="nav-login-btn nav-login-ghost-btn">LOGIN</button>
-        `;
-        const loginBtn = document.getElementById('navLoginBtn');
-        if (loginBtn) {
-          loginBtn.addEventListener('click', () => {
-            if (window.WotanApp && typeof window.WotanApp.openAuthModal === 'function') {
-              window.WotanApp.openAuthModal(null, 'Sign in to Wotan Race.', { mode: 'login' });
-            } else {
-              window.location.href = homeHref;
-            }
-          });
-        }
-      } else {
-        const profileHref = linkBase + 'profile/';
-        const nick = getDisplayNick(user);
-        slot.innerHTML = `
-          <a id="navProfileBtn" class="nav-login-btn nav-logout-btn nav-profile-btn" href="${profileHref}" aria-label="Open Pilot Profile (${escHtml(nick)})" title="${escHtml(nick)}">PROFILE</a>
-        `;
+    if (!user) {
+      slot.innerHTML = `
+        <button type="button" id="navLoginBtn" class="nav-login-btn nav-login-ghost-btn">LOGIN</button>
+      `;
+      const loginBtn = document.getElementById('navLoginBtn');
+      if (loginBtn) {
+        loginBtn.addEventListener('click', () => {
+          if (window.WotanApp && typeof window.WotanApp.openAuthModal === 'function') {
+            window.WotanApp.openAuthModal(null, 'Sign in to Wotan Race.', { mode: 'login' });
+          } else {
+            window.location.href = homeHref;
+          }
+        });
       }
-      writing = false;
-    };
+      return;
+    }
 
-    renderSlot();
+    const profileHref = linkBase + 'profile/';
+    const nick = getDisplayNick(user);
+    const hasPhoto = Boolean(user.avatarUrl);
+    const isProfilePage = document.body && document.body.dataset && document.body.dataset.page === 'profile';
 
-    // loot3 (owner 2027-01-01 20:32/21:10): the nav owns the auth slot.
-    // Legacy page.app copies still render dot/avatar + LOGOUT into it
-    // after mount; restore PROFILE (logged in) / LOGIN (logged out)
-    // whenever anything overwrites the slot. Session presence change
-    // redraws the whole nav (COMMUNITY pill follows login state).
-    if (window.__wotanAuthSlotObserver) window.__wotanAuthSlotObserver.disconnect();
-    const observer = new MutationObserver(() => {
-      if (writing || !document.contains(slot)) return;
-      const session = readSession();
-      const loggedIn = Boolean(session && session.user);
-      if (loggedIn !== renderedLoggedIn && typeof onSessionChange === 'function') {
-        observer.disconnect();
-        onSessionChange();
-        return;
-      }
-      const ok = loggedIn
-        ? Boolean(slot.querySelector('#navProfileBtn')) && !slot.querySelector('#navLogoutBtn, .nav-profile-dot')
-        : Boolean(slot.querySelector('#navLoginBtn'));
-      if (!ok) renderSlot();
-    });
-    observer.observe(slot, { childList: true, subtree: true });
-    window.__wotanAuthSlotObserver = observer;
+    slot.innerHTML = `
+      <a id="navProfileBtn" class="nav-login-btn nav-logout-btn nav-profile-btn" href="${profileHref}" aria-label="Open Pilot Profile (${escHtml(nick)})" title="${escHtml(nick)}">PROFILE</a>
+    `;
   }
 
   function guessCountryFallback(tz, lang) {
@@ -582,9 +586,9 @@
     const style = document.createElement('style');
     style.id = 'wotanProfPopStyle';
     style.textContent = `
-      .wotan-profpop-overlay{position:fixed;left:50%;transform:translateX(-50%);top:calc(var(--top-gap,20px) + var(--wotan-nav-h,66px) - 8px + var(--top-gap,20px));bottom:var(--top-gap,20px);width:min(1260px,calc(100% - 20px));z-index:2147482900;display:flex;align-items:stretch;justify-content:center;padding:0;background:rgba(10,12,18,.42);backdrop-filter:blur(8px) saturate(1.15);-webkit-backdrop-filter:blur(8px) saturate(1.15);border-radius:14px}
+      .wotan-profpop-overlay{position:fixed;inset:0;z-index:2147483647;display:flex;align-items:center;justify-content:center;padding:20px;background:rgba(0,0,0,.78);backdrop-filter:blur(6px)}
       .wotan-profpop-overlay[hidden]{display:none!important}
-      .wotan-profpop-frame{box-sizing:border-box;position:relative;width:100%;max-width:100%;height:100%;max-height:100%;border:1px solid rgba(255,255,255,.14);border-radius:14px;background:linear-gradient(90deg,rgba(17,18,23,.92) calc(100% - 25px),rgba(11,13,18,.92));box-shadow:0 24px 80px rgba(0,0,0,.55),inset -1px 0 0 rgba(57,255,20,.14);overflow:hidden;padding-right:25px}
+      .wotan-profpop-frame{box-sizing:border-box;position:relative;width:min(1400px,96vw);max-width:1400px;height:min(850px,92vh);max-height:min(850px,92vh);border:1px solid #383b46;border-radius:14px;background:linear-gradient(90deg,#111217 calc(100% - 25px),#0b0d12);box-shadow:0 24px 80px rgba(0,0,0,.7),inset -1px 0 0 rgba(57,255,20,.14);overflow:hidden;padding-right:25px}
       .wotan-profpop-frame iframe{display:block;width:100%;height:100%;border:0;background:#111217;border-radius:13px 0 0 13px}
       .wotan-profpop-overlay{scrollbar-width:thin;scrollbar-color:#c4001d #0b0d12}
       .wotan-profpop-overlay::-webkit-scrollbar{width:10px;height:10px}
@@ -595,7 +599,7 @@
       .wotan-profpop-close:hover{border-color:#39ff14;color:#39ff14}
       .wotan-profpop-logout{position:absolute;top:10px;right:58px;z-index:2;height:40px;padding:0 16px;border:1px solid rgba(255,45,45,.75);border-radius:10px;background:rgba(24,6,10,.92);color:#ff5a5a;font:inherit;font-size:12px;font-weight:800;letter-spacing:.14em;cursor:pointer}
       .wotan-profpop-logout:hover{border-color:#ff2d2d;color:#fff;background:rgba(60,8,16,.95)}
-      @media(max-width:640px){.wotan-profpop-overlay{width:calc(100% - 20px)}.wotan-profpop-frame{width:100%;max-width:100%;height:100%;max-height:100%}}
+      @media(max-width:640px){.wotan-profpop-overlay{padding:7px}.wotan-profpop-frame{width:100%;max-width:100%;height:min(850px,95vh);max-height:95vh}}
     `;
     (document.head || document.documentElement).appendChild(style);
   }
@@ -661,21 +665,6 @@
       } catch (_) { /* same-origin expected; never break the host page */ }
     });
   }
-  function profPopPlaceBelowHeader(overlay) {
-    // Owner 2027-01-01 21:13: popup never covers the header — same
-    // width as the header, below it with a gap, light glass behind.
-    try {
-      const nav = document.getElementById('wotanGlobalFixedNav') || document.querySelector('.top-nav');
-      if (!nav) return;
-      const rect = nav.getBoundingClientRect();
-      const gap = window.innerWidth <= 640 ? 16 : 20;
-      overlay.style.left = rect.left + 'px';
-      overlay.style.transform = 'none';
-      overlay.style.width = rect.width + 'px';
-      overlay.style.top = (rect.bottom + gap) + 'px';
-      overlay.style.bottom = gap + 'px';
-    } catch (_) {}
-  }
   function profPopEnsureOverlay() {
     profPopEnsureStyles();
     let overlay = profPopOverlayEl();
@@ -697,6 +686,7 @@
     overlay.querySelector('.wotan-profpop-logout')
       .addEventListener('click', () => {
         try { localStorage.removeItem(SESSION_KEY); } catch (_) {}
+        try { if (window.WotanApp && typeof window.WotanApp.clearSession === 'function') window.WotanApp.clearSession(); } catch (_) {}
         profPopClose();
         if (typeof window.__wotanNavRedraw === 'function') window.__wotanNavRedraw();
       });
@@ -727,7 +717,6 @@
       return false;
     }
     const overlay = profPopEnsureOverlay();
-    profPopPlaceBelowHeader(overlay);
     const frame = document.getElementById('wotanProfPopFrame');
     const wanted = '/profile/?profpop=1' + (tab ? '#' + tab : '');
     if (!profPopIsOpen()) {
@@ -768,7 +757,6 @@
     if (window.__wotanProfPopBound) return;
     window.__wotanProfPopBound = true;
     window.WotanProfilePopup = { open: profPopOpen, close: profPopClose, isOpen: profPopIsOpen };
-    window.addEventListener('resize', () => { if (profPopIsOpen()) profPopPlaceBelowHeader(profPopOverlayEl()); });
     if (profPopIsFrame()) return; // inside the popup: real page, no nesting
     // Deep link /profile/#tab: land on the home base with the popup open;
     // closing returns to that base, no reload of the profile as a page.
@@ -1078,6 +1066,7 @@
       }
     };
 
+    window.__wotanNavRoot = prefix;
     window.__wotanNavRedraw = draw;
     draw();
   }
@@ -1101,6 +1090,7 @@
     const s = readSession();
     if (s && s.user) markAdminOptOutIfOwner(s.user);
     startPageTracker();
+    navProfGuardInit();
     pinTopNavToBody();
     setTimeout(pinTopNavToBody, 120);
     setTimeout(pinTopNavToBody, 600);
