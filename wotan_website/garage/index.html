@@ -27,7 +27,7 @@ main{display:grid;grid-template-columns:280px 1fr;min-height:calc(100vh - 57px)}
 </style></head><body>
 <header><h1>WOTAN RACE <span>GARAGE</span></h1>
 <div><button class="admin" id="adminBtn" hidden>OPEN 3D (ADMIN)</button>
-<a class="admin" id="adminLink" href="../admin/">ADMIN</a></div></header>
+</div></header>
 <main>
 <nav id="list" aria-label="Cars"></nav>
 <section id="stage"><div id="carName"></div>
@@ -52,26 +52,31 @@ CARS.forEach(function(car,i){
   b.onclick=function(){select(car,b)};list.appendChild(b);
   if(i===0)select(car,b),b.classList.add('active');
 });
-/* Admin: sessao local + verificacao no servidor; bundle 3D so vem gated. */
+/* Admin (adminroute1): nothing admin in the public page. No admin link,
+   no bundle route, no API url here. The button only appears after the
+   server confirms an admin session; the server returns the 3D bundle
+   itself, so its route never reaches this page or the repo. */
 (function(){
   var sess=null;
   try{sess=JSON.parse(localStorage.getItem('wotan_vault_session_v1')||'null')}catch(e){}
-  if(!sess||!sess.sessionToken)return;/* profguard1: flag local nao tranca admin; worker gated decide 403 */
-  var API='https://script.google.com/macros/s/AKfycbz_0RRAwsRq3jG3UlBWY3poXK7LUMGs9nHGmEaozK_zJtQ6xe5ByP2-VlBMI7mhOho7Yw/exec';
-  /* Botao aparece pela flag local; quem decide e o worker gated no clique
-     (403 sem admin real). Verify da pagina falhar nao tranca o dono fora. */
-  Promise.resolve().then(function(){
-     var btn=document.getElementById('adminBtn');
-     document.getElementById('adminLink').hidden=true;btn.hidden=false;
+  if(!sess||!sess.sessionToken)return;
+  var SYNC='https://wotan-pilot-sync.elementalmovlabel.workers.dev/s';
+  function ask(want){
+    return fetch(SYNC,{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({sessionToken:sess.sessionToken,want:want}),
+      cache:'no-store',credentials:'omit'});
+  }
+  ask('garage-check').then(function(r){return r.ok?r.json():null})
+   .then(function(d){
+     if(!d||d.ok!==true)return; /* anon / non-admin / partial payload: stays hidden */
+     var btn=document.getElementById('adminBtn');btn.hidden=false;
      btn.onclick=function(){
-       btn.disabled=true;btn.textContent='LOADING 3D…';
+       btn.disabled=true;btn.textContent='LOADING 3D\u2026';
        try{sessionStorage.setItem('wotanAdminTok',sess.sessionToken)}catch(e){}
-       fetch('https://wotan-vinyl-assets.samuraioliveira22.workers.dev/__admin/garage.html',
-             {headers:{'x-wotan-session':sess.sessionToken},cache:'no-store'})
-        .then(function(r){if(!r.ok)throw new Error(r.status);return r.text()})
+       ask('garage').then(function(r){if(!r.ok)throw new Error(r.status);return r.text()})
         .then(function(html){document.open();document.write(html);document.close()})
         .catch(function(){btn.disabled=false;btn.textContent='OPEN 3D (ADMIN)';note.textContent='Admin 3D unavailable.'});
      };
-   });
+   }).catch(function(){});
 })();
 </script></body></html>

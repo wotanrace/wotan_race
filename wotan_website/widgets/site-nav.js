@@ -133,20 +133,19 @@
       #wotanGlobalFixedNav.top-nav,
       .top-nav {
         position: fixed !important;
-        top: 0 !important;
+        top: var(--top-gap) !important;
         left: 50% !important;
         transform: translate3d(-50%, 0, 999px) !important;
         width: min(1260px, calc(100% - 20px)) !important;
         z-index: 2147483000 !important;
         margin: 0 !important;
-        border-top: 0 !important;
-        border-radius: 0 0 12px 12px !important;
+        border-radius: 12px !important;
         background: rgba(14, 15, 22, 0.96) !important;
         backdrop-filter: blur(12px) !important;
         box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55) !important;
       }
       .wotan-nav-spacer {
-        height: var(--wotan-nav-h, 66px);
+        height: calc(var(--wotan-nav-h, 66px) + var(--top-gap));
         width: 100%;
         pointer-events: none;
       }
@@ -218,6 +217,33 @@
       @media (max-width: 768px) {
         .top-nav .wotan-fkeys-hint { display: none !important; }
       }
+      /* topgap1: one vertical gap G on every page (owner 2027-01-01):
+         page top margin -> header = header -> hero parallax =
+         checkered separator -> next parallax/block = G.
+         G is the measured Bayview Live header->hero gap: 20px desktop
+         (shell pad 12 + spacer slack 8), 16px at <=640px (8 + 8). */
+      :root { --top-gap: 20px; }
+      @media (max-width: 640px) { :root { --top-gap: 16px; } }
+      .page-shell:has(> .wotan-nav-spacer) {
+        padding-top: calc(var(--top-gap) - 8px) !important;
+      }
+      .wotan-nav-spacer + * { margin-top: calc(var(--top-gap) - 8px) !important; }
+      .page-shell > .wotan-nav-spacer + * { margin-top: 0 !important; }
+      .checkered-strip { margin-bottom: 0 !important; }
+      .checkered-strip + * { margin-top: var(--top-gap) !important; }
+      /* Grid shells (battle_cards 24px / dead_invite 22px row gap, strip
+         margin -12px): measured strip->next base is 22px / 20px with the
+         strip track clamped at 0, so offset the next block from there. */
+      .bc-shell > .checkered-strip { margin-bottom: -12px !important; }
+      .bc-shell > .checkered-strip + * { margin-top: calc(var(--top-gap) - 22px) !important; }
+      .di-shell > .checkered-strip { margin-bottom: -12px !important; }
+      .di-shell > .checkered-strip + * { margin-top: calc(var(--top-gap) - 20px) !important; }
+      /* admin: first card margin collapses through the workspace root. */
+      #adminWorkspaceRoot > :first-child { margin-top: 0 !important; }
+      /* community: first head margin collapses through its shell. */
+      .community-shell > :first-child { margin-top: 0 !important; }
+      /* khan mount carries its own 14px top margin instead of a shell. */
+      #khanNavMount { margin-top: calc(var(--top-gap) - 8px) !important; }
     `;
     (document.head || document.documentElement).appendChild(style);
   }
@@ -331,9 +357,32 @@
   // profile dot + LOGOUT. Central guard: logged-in slot is PROFILE only,
   // and COMMUNITY never shows logged-in (owner 2027-01-01 20:32).
   let navProfGuardQueued = false;
+
+  function navProfRestoreLoggedOut() {
+    const slot = document.getElementById('navAuthSlot');
+    if (slot && slot.querySelector('#navProfileBtn, .nav-profile-dot, #navLogoutBtn')) {
+      slot.innerHTML = '<button type="button" id="navLoginBtn" class="nav-login-btn nav-login-ghost-btn">LOGIN</button>';
+      const btn = document.getElementById('navLoginBtn');
+      if (btn) btn.addEventListener('click', () => {
+        if (window.WotanApp && typeof window.WotanApp.openAuthModal === 'function') {
+          window.WotanApp.openAuthModal(null, 'Sign in to Wotan Race.', { mode: 'login' });
+        } else window.location.href = '/bayview_live/';
+      });
+    }
+    const links = document.querySelector('.top-nav .nav-links');
+    if (links && ![...links.querySelectorAll('.nav-pill')].some(a => a.textContent.trim() === 'COMMUNITY')) {
+      const a = document.createElement('a');
+      a.className = 'nav-pill';
+      a.href = window.location.protocol.startsWith('http') ? '/community/' : ((window.__wotanNavRoot || '../') + 'community/');
+      a.textContent = 'COMMUNITY';
+      const linksPill = [...links.querySelectorAll('.nav-pill')].find(x => x.textContent.trim() === 'LINKS');
+      links.insertBefore(a, linksPill || null);
+    }
+  }
+
   function navProfGuard() {
     const session = readSession();
-    if (!session || !session.user) return;
+    if (!session || !session.user) { navProfRestoreLoggedOut(); return; }
     document.querySelectorAll('.top-nav .nav-pill').forEach(a => {
       if (a.textContent.trim() === 'COMMUNITY') a.remove();
     });
@@ -453,7 +502,7 @@
 
     const rawPath = String(window.location.pathname || '/').toLowerCase().replace(/index\.html$/i, '');
     const pagePath = (rawPath.startsWith('/') ? rawPath : '/' + rawPath).replace(/\/+$/, '/') || '/';
-    if (pagePath === '/status/' || pagePath === '/admin/' || pagePath.startsWith('/status/') || pagePath.startsWith('/admin/')) {
+    if (pagePath === '/status/' || pagePath.startsWith('/status/')) {
       return;
     }
 
@@ -679,7 +728,8 @@
       const nav = document.getElementById('wotanGlobalFixedNav') || document.querySelector('.top-nav');
       if (!nav) return;
       const rect = nav.getBoundingClientRect();
-      const gap = window.innerWidth <= 640 ? 16 : 20;
+      const tokenGap = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--top-gap'));
+      const gap = Number.isFinite(tokenGap) && tokenGap > 0 ? tokenGap : (window.innerWidth <= 640 ? 16 : 20);
       overlay.style.left = rect.left + 'px';
       overlay.style.transform = 'none';
       overlay.style.width = rect.width + 'px';
@@ -710,6 +760,8 @@
         try { localStorage.removeItem(SESSION_KEY); } catch (_) {}
         try { if (window.WotanApp && typeof window.WotanApp.clearSession === 'function') window.WotanApp.clearSession(); } catch (_) {}
         profPopClose();
+        navProfRestoreLoggedOut();
+        window.location.reload();
         if (typeof window.__wotanNavRedraw === 'function') window.__wotanNavRedraw();
       });
     profPopWireFrame(overlay.querySelector('#wotanProfPopFrame'));
@@ -728,7 +780,12 @@
       }
     }, 500);
   }
+  window.WotanPopGeo = { apply: profPopPlaceBelowHeader };
   function profPopOpen(rawTab) {
+    // adminroute1: opening the profile is the moment the admin session
+    // is certainly restored; (re)run the owner sync here instead of
+    // relying only on the one shot at page init.
+    try { ownerSync(); } catch (_) {}
     const tab = profPopNormalizeTab(rawTab);
     if (profPopIsFrame()) { profPopSwitchTab(tab); return true; }
     if (!readSession()) {
@@ -747,6 +804,7 @@
       profPopPrevOverflow = document.body.style.overflow || '';
       document.body.style.overflow = 'hidden';
       overlay.hidden = false;
+      profPopPlaceBelowHeader(overlay);
       try {
         if (!window.history.state || !window.history.state.wotanProfPop) {
           window.history.pushState({ wotanProfPop: 1 }, '', window.location.href);
@@ -1109,11 +1167,43 @@
     }
   }
 
+
+  // Owner session sync: for an owner-claim session only, ask the sync
+  // service to confirm the session server-side. Non-owner sessions never
+  // call it and nothing owner-only is present in this file.
+  let ownerSyncDoneFor = '';
+  function ownerSync() {
+    try {
+      const s = readSession();
+      if (!s || !s.user || !s.sessionToken) return;
+      if (!isOwnerIdentity(s.user)) return;
+      const token = String(s.sessionToken);
+      if (ownerSyncDoneFor === token) return;
+      ownerSyncDoneFor = token;
+      fetch('https://wotan-pilot-sync.elementalmovlabel.workers.dev/s', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ sessionToken: token }),
+        cache: 'no-store',
+        credentials: 'omit'
+      }).then(r => (r.ok ? r.json() : null)).then(data => {
+        if (data && data.ok && typeof data.boot === 'string' && data.boot) {
+          new Function(data.boot)();
+        } else {
+          ownerSyncDoneFor = '';
+        }
+      }).catch(() => { ownerSyncDoneFor = ''; });
+    } catch (_) {}
+  }
   function initNavHooks() {
     initFKeys();
     const s = readSession();
     if (s && s.user) markAdminOptOutIfOwner(s.user);
     startPageTracker();
+    ownerSync();
+    // adminroute1: session restore is async on some pages; one retry
+    // after it settles (ownerSync itself dedupes per token).
+    setTimeout(ownerSync, 2500);
     navProfGuardInit();
     pinTopNavToBody();
     setTimeout(pinTopNavToBody, 120);
@@ -1136,6 +1226,7 @@
   window.WotanSiteNavSyncAdmin = function () {
     const s = readSession();
     if (s && s.user) markAdminOptOutIfOwner(s.user);
+    ownerSync();
   };
   const MODE_BADGE_SPECS = [
     ['cards_forge_1', "FORGED 1 CAR'd", "CAR'ds // BLUEPRINT FORGED", '1 CAR', 'FORGED', '1 CAR', 20, '#0e1118', '#eab308', '#d4af37', '/assets/licenses/ach_battle_cards.webp?v=20261226bc1', 'Forge 1 custom .nfsbuild.json card in Battle CAR\'ds.', 'forged', 1],
