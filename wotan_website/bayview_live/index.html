@@ -186,5 +186,29 @@
   <script defer src="page.app.v20261231filtersalpha1.js?v=20270102tokenfix1"></script>
   <script defer src="../widgets/nick-alias.js?v=20261230nickalias1"></script>
   <script defer src="page.bayview_live.v20270102lastwin1.js?v=20270102lastwin1"></script>
+<script>
+/* garagelogin1: came from the garage LOGIN button -> after a new login
+   (session token changed), go straight back to the garage, where the
+   server check reveals OPEN 3D (ADMIN). No marker / same token = no-op. */
+(function(){
+  var raw=null;try{raw=sessionStorage.getItem('wotan_garage_return_v1')}catch(e){}
+  if(!raw)return;
+  var m=null;try{m=JSON.parse(raw)}catch(e){}
+  if(!m||(m.to!=='/garage/'&&m.to!=='/garage/climate/')||Date.now()-(m.at||0)>600000){
+    try{sessionStorage.removeItem('wotan_garage_return_v1')}catch(e){}return;
+  }
+  var t=setInterval(function(){
+    var sess=null;try{sess=JSON.parse(localStorage.getItem('wotan_vault_session_v1')||'null')}catch(e){}
+    if(sess&&sess.sessionToken&&sess.sessionToken!==m.old){
+      clearInterval(t);
+      try{sessionStorage.removeItem('wotan_garage_return_v1')}catch(e){}
+      window.location.replace(m.to);
+    }else if(Date.now()-(m.at||0)>600000){
+      clearInterval(t);
+      try{sessionStorage.removeItem('wotan_garage_return_v1')}catch(e){}
+    }
+  },500);
+})();
+</script>
 </body>
 </html>

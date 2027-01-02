@@ -26,7 +26,7 @@ main{display:grid;grid-template-columns:280px 1fr;min-height:calc(100vh - 57px)}
 @media(prefers-reduced-motion:reduce){#stage img.enter,#carName.enter{animation:none}}
 </style></head><body>
 <header><h1>WOTAN RACE <span>GARAGE</span></h1>
-<div><button class="admin" id="adminBtn" hidden>OPEN 3D (ADMIN)</button>
+<div><button class="admin" id="loginBtn">LOGIN</button> <button class="admin" id="adminBtn" hidden>OPEN 3D (ADMIN)</button>
 </div></header>
 <main>
 <nav id="list" aria-label="Cars"></nav>
@@ -57,8 +57,23 @@ CARS.forEach(function(car,i){
    server confirms an admin session; the server returns the 3D bundle
    itself, so its route never reaches this page or the repo. */
 (function(){
-  var sess=null;
-  try{sess=JSON.parse(localStorage.getItem('wotan_vault_session_v1')||'null')}catch(e){}
+  /* garagelogin1: LOGIN is always visible until the server confirms an
+     admin session (no session / expired / non-admin = LOGIN stays, never
+     a dead end). Click uses the existing login flow: bayview opens the
+     login modal by itself (fkeys intent), then returns here, where the
+     server check below reveals OPEN 3D (ADMIN). */
+  var loginBtn=document.getElementById('loginBtn');
+  function readSess(){try{return JSON.parse(localStorage.getItem('wotan_vault_session_v1')||'null')}catch(e){return null}}
+  if(loginBtn)loginBtn.onclick=function(){
+    var cur=readSess();
+    try{
+      sessionStorage.setItem('wotan_fkeys_intent_v1','login');
+      sessionStorage.setItem('wotan_garage_return_v1',JSON.stringify(
+        {to:'/garage/',old:(cur&&cur.sessionToken)||'',at:Date.now()}));
+    }catch(e){}
+    window.location.href='/bayview_live/';
+  };
+  var sess=readSess();
   if(!sess||!sess.sessionToken)return;
   var SYNC='https://wotan-pilot-sync.elementalmovlabel.workers.dev/s';
   function ask(want){
@@ -69,7 +84,7 @@ CARS.forEach(function(car,i){
   ask('garage-check').then(function(r){return r.ok?r.json():null})
    .then(function(d){
      if(!d||d.ok!==true)return; /* anon / non-admin / partial payload: stays hidden */
-     var btn=document.getElementById('adminBtn');btn.hidden=false;
+     var btn=document.getElementById('adminBtn');btn.hidden=false;if(loginBtn)loginBtn.hidden=true;
      btn.onclick=function(){
        btn.disabled=true;btn.textContent='LOADING 3D\u2026';
        try{sessionStorage.setItem('wotanAdminTok',sess.sessionToken)}catch(e){}
