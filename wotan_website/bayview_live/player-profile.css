@@ -2698,3 +2698,32 @@ body.bv-profile-bg-hidden:has(>#bvDriverProfileModal)>*:not(#bvDriverProfileModa
 .bv-lic-guide-preview .bv-ach-card.is-damned-license:active{transform:scale(1.104)!important}
 .bv-loot-rail.is-dragging .bv-ach-card:active,.bv-profile-achievements .bv-ach-deck.bv-loot-rail.is-dragging .bv-ach-card:active{transform:none!important;box-shadow:0 6px 18px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.35),inset 0 -1px 0 rgba(0,0,0,.35)}
 @media(prefers-reduced-motion:reduce){.bv-ach-deck .bv-ach-card,.bv-ach-tab-grid .bv-ach-card,.bv-loot-rail .bv-ach-card{transition:none}}
+
+/* profcenter1 (owner 2027-01-02 01:11): profile LOOT deck centre
+   highlight. One card always bigger/highlighted in the middle of the
+   rail, highlight travels with scroll/drag/arrows, corner cards fade
+   to almost transparent, face-on (no rotateY), no scrollbar ever.
+   Hover never moves a card. < and > always visible. DRIVER LICENSE
+   title + card centred in their own column. EARNED LOOT grid and the
+   rest of the profile untouched. */
+.bv-profile-achievements .bv-ach-deck.bv-loot-rail::before,.bv-profile-achievements .bv-ach-deck.bv-loot-rail::after{content:"";flex:0 0 calc(50% - 76px)}
+.bv-profile-achievements:not(.is-damned-only) .bv-ach-deck.bv-loot-rail .bv-ach-card:first-child{margin-left:0}
+.bv-profile-achievements:not(.is-damned-only) .bv-ach-deck.bv-loot-rail .bv-ach-card:last-child{margin-right:0}
+.bv-profile-achievements .bv-ach-deck.bv-loot-rail .bv-ach-card{transform:scale(var(--loot-scale,1))!important;opacity:var(--loot-opacity,1)!important;transition:transform .15s ease-out,opacity .15s ease-out}
+.bv-profile-achievements .bv-ach-deck.bv-loot-rail .bv-ach-card:hover,.bv-profile-achievements .bv-ach-deck.bv-loot-rail .bv-ach-card:focus-visible{transform:scale(var(--loot-scale,1))!important;opacity:var(--loot-opacity,1)!important}
+.bv-profile-achievements .bv-ach-deck.bv-loot-rail .bv-ach-card.is-loot-centre{box-shadow:0 18px 42px rgba(0,0,0,.72),0 0 0 1px rgba(255,255,255,.22),0 0 24px rgba(255,255,255,.10)}
+.bv-profile-achievements .bv-ach-deck.bv-loot-rail .bv-ach-card:active{transform:scale(1.2)!important;z-index:70!important}
+.bv-profile-achievements .bv-ach-deck.bv-loot-rail.is-dragging .bv-ach-card{transition:none}
+.bv-profile-achievements .bv-ach-deck.bv-loot-rail.is-dragging .bv-ach-card:active{transform:scale(var(--loot-scale,1))!important}
+.bv-loot-rail-wrap .bv-loot-nav{z-index:60;opacity:1;visibility:visible}
+.bv-loot-rail-wrap .bv-loot-nav[hidden]{display:grid}
+.bv-loot-rail-wrap .bv-loot-nav.is-prev{left:2px}
+.bv-loot-rail-wrap .bv-loot-nav.is-next{right:2px}
+.bv-loot-rail-wrap .bv-loot-nav:disabled{opacity:.45;cursor:default}
+.bv-profile-credentials-row>.bv-profile-status-box{align-items:center;text-align:center}
+.bv-profile-credentials-row>.bv-profile-status-box .bv-status-head{justify-content:center;width:100%}
+.bv-profile-credentials-row>.bv-profile-status-box .bv-status-title-wrap{justify-content:center;text-align:center}
+.bv-profile-credentials-row>.bv-profile-status-box .bv-status-head h3{text-align:center;margin-left:0}
+.bv-profile-credentials-row>.bv-profile-status-box .bv-license-card{margin-left:auto;margin-right:auto}
+@media(max-width:640px){.bv-profile-achievements .bv-ach-deck.bv-loot-rail::before,.bv-profile-achievements .bv-ach-deck.bv-loot-rail::after{flex-basis:calc(50% - 71px)}}
+@media(prefers-reduced-motion:reduce){.bv-profile-achievements .bv-ach-deck.bv-loot-rail .bv-ach-card{transition:none}}

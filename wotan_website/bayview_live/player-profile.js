@@ -2465,22 +2465,35 @@
      ONLY on a clean click (drag release click suppressed). The EARNED
      LOOT tab is NOT part of this: it went back to the plain grid it
      had before profloot1/profloot2. */
-  /* profhold1 (owner 2027-01-02 00:07, profslide1 centre/side scale
-     REJECTED): achievement cards NEVER move on their own - no hover
-     effect, no scale/opacity by rail position, no balancing loose.
-     The effect exists ONLY while the owner clicks and holds: press
-     scale on the card (:active in CSS) and drag-to-turn inside the
-     3D modal. This function only clears any stale depth vars. */
+  /* profcenter1 (owner 2027-01-02 01:11, profhold1 scale-by-position
+     ban REVERSED by owner): the profile LOOT deck ALWAYS has one card
+     bigger and highlighted in the MIDDLE of the visible rail; as you
+     scroll/drag/page, the highlight travels with the scroll - the card
+     entering the centre grows and lights up, the one leaving shrinks
+     and fades. Corner cards are almost transparent (fade gradient
+     centre->edges). Face-on only: NO rotateY, NO visible scrollbar.
+     Hover still NEVER moves/grows a card - highlight is a function of
+     scroll position, not of the mouse. Clean click opens the existing
+     3D card; drag moves without selecting; no inertia after release.
+     EARNED LOOT tab untouched (plain grid). */
   function updateLootDepth(rail) {
     if (!rail || !rail.isConnected) return;
-    rail.querySelectorAll('.bv-ach-card').forEach(card => {
-      if (card.style.getPropertyValue('--loot-scale')) {
-        card.style.removeProperty('--loot-scale');
-        card.style.removeProperty('--loot-opacity');
-        card.style.removeProperty('--loot-rot');
-        card.style.removeProperty('--loot-z');
-        card.style.zIndex = '';
-      }
+    const cards = [...rail.querySelectorAll('.bv-ach-card')];
+    if (!cards.length) return;
+    const railRect = rail.getBoundingClientRect();
+    const centre = railRect.left + railRect.width / 2;
+    const pitch = (cards[0].offsetWidth || 132) + 10;
+    cards.forEach(card => {
+      const r = card.getBoundingClientRect();
+      const d = Math.abs((r.left + r.width / 2) - centre) / pitch;
+      const scale = Math.max(0.84, 1.14 - 0.12 * d);
+      const opacity = Math.max(0.12, 1 - 0.42 * d);
+      card.style.setProperty('--loot-scale', scale.toFixed(3));
+      card.style.setProperty('--loot-opacity', opacity.toFixed(3));
+      card.style.removeProperty('--loot-rot');
+      card.style.removeProperty('--loot-z');
+      card.style.zIndex = String(Math.max(1, 50 - Math.round(d * 10)));
+      card.classList.toggle('is-loot-centre', d <= 0.51);
     });
   }
   function initLootRail(rail) {
@@ -2525,7 +2538,29 @@
     rail.addEventListener('pointerup', endDrag);
     rail.addEventListener('pointercancel', endDrag);
     rail.addEventListener('dragstart', ev => ev.preventDefault());
+    window.addEventListener('resize', queueDepth);
     queueDepth();
+    /* profcenter1: open centred on the principals (featured 1-3; with
+       2 featured both start highlighted in the middle). End spacers in
+       CSS let even the first/last card reach the centre. */
+    if (rail.dataset.lootCentred !== '1') {
+      rail.dataset.lootCentred = '1';
+      requestAnimationFrame(() => {
+        if (!rail.isConnected) return;
+        const cards = [...rail.querySelectorAll('.bv-ach-card')];
+        const principals = cards.filter(c => c.dataset.lootPrincipal === '1');
+        const targets = principals.length ? principals : cards.slice(0, 1);
+        if (!targets.length) return;
+        const rr = rail.getBoundingClientRect();
+        const mid = targets.reduce((sum, c) => {
+          const r = c.getBoundingClientRect();
+          return sum + (r.left + r.width / 2 - rr.left) + rail.scrollLeft;
+        }, 0) / targets.length;
+        rail.scrollLeft = Math.max(0, mid - rail.clientWidth / 2);
+        updateLootDepth(rail);
+        syncLootNavs(rail.closest('.bv-player-profile-modal') || document);
+      });
+    }
   }
   function syncLootNavs(scope) {
     (scope || document).querySelectorAll('.bv-loot-rail-wrap').forEach(wrap => {
@@ -2534,11 +2569,12 @@
       initLootRail(rail);
       updateLootDepth(rail);
       const max = rail.scrollWidth - rail.clientWidth;
-      const fits = max <= 2;
       wrap.querySelectorAll('[data-loot-nav]').forEach(btn => {
         const dir = Number(btn.dataset.lootNav);
-        btn.hidden = fits;
-        btn.disabled = fits || (dir < 0 ? rail.scrollLeft <= 2 : rail.scrollLeft >= max - 2);
+        /* profcenter1: < and > always visible showing the deck is
+           navigable; at an extreme the button only dims (disabled). */
+        btn.hidden = false;
+        btn.disabled = dir < 0 ? rail.scrollLeft <= 2 : rail.scrollLeft >= max - 2;
       });
     });
   }
@@ -6650,7 +6686,8 @@
         const rail = wrap && wrap.querySelector('.bv-loot-rail');
         if (rail && !lootNav.disabled) {
           const dir = Number(lootNav.dataset.lootNav) || 1;
-          rail.scrollBy({ left: dir * Math.max(rail.clientWidth * 0.9, 142), behavior: 'smooth' });
+          const stepCard = rail.querySelector('.bv-ach-card');
+          rail.scrollBy({ left: dir * ((stepCard && stepCard.offsetWidth || 132) + 10), behavior: 'smooth' });
           setTimeout(() => syncLootNavs(modal), 450);
         }
         return;
