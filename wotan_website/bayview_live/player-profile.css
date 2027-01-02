@@ -2668,3 +2668,20 @@ body.bv-profile-bg-hidden:has(>#bvDriverProfileModal)>*:not(#bvDriverProfileModa
 .bv-profile-wins-trophy strong[data-digits="5"],
 .bv-profile-wins-trophy strong[data-digits="6"]{right:47.3px}
 }
+
+/* profslide1 (owner 2027-01-01 23:58-23:59): profile LOOT deck is an
+   interactive panel slider - NEVER a visible scrollbar, cards NEVER
+   rotate in the rail or on hover (profloot2 rotateY/translateZ dead),
+   only the centre/principal card a bit larger and opaque, side cards
+   a bit smaller and more transparent, face-on. 3D only on clean
+   click (existing modal untouched). EARNED LOOT tab: plain grid as
+   before profloot1/profloot2 (markup restored in JS), hover +20%
+   from before kept there. Separator: hairline inside the LOOT parent
+   frame under the LOOT header, separating the cards from the driver
+   block above, still embedded in the parent frame. */
+.bv-profile-achievements:not(.is-damned-only) .bv-ach-head{padding-bottom:9px;border-bottom:1px solid #262a35}
+.bv-ach-deck.bv-loot-rail{scrollbar-width:none;-ms-overflow-style:none}
+.bv-ach-deck.bv-loot-rail::-webkit-scrollbar{display:none;width:0;height:0}
+.bv-profile-achievements .bv-ach-deck.bv-loot-rail .bv-ach-card{transform:scale(var(--loot-scale,1));opacity:var(--loot-opacity,1)}
+.bv-profile-achievements .bv-ach-deck.bv-loot-rail .bv-ach-card:hover,.bv-profile-achievements .bv-ach-deck.bv-loot-rail .bv-ach-card:focus-visible{transform:scale(var(--loot-scale,1));opacity:var(--loot-opacity,1);box-shadow:0 18px 42px rgba(0,0,0,.72),0 0 0 1px rgba(255,255,255,.18)}
+.bv-ach-tab-grid:not(.bv-loot-rail) .bv-ach-card{opacity:1}

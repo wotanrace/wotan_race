@@ -2453,16 +2453,20 @@
     return `<div class="bv-loot-rail-wrap">${arrow(-1, 'Previous loot', 'M15 5l-7 7 7 7')}${railHtml}${arrow(1, 'Next loot', 'M9 5l7 7-7 7')}</div>`;
   }
 
-  /* profloot3 (owner 2027-01-01 23:17-23:18): LOOT rail 3D depth +
-     drag-to-scroll. Centre/principal cards stand full size, opaque and
-     face-on; side cards recede (translateZ), turn in Y and fade the
-     farther they sit from the centre. Principals (the featured 1-3, or
-     the random 3) keep most of their presence; non-principals fade
-     harder. Transform/opacity only, rAF-throttled. Press-and-drag moves
-     the rail BEFORE any selection: past a 6px threshold the release
-     click is suppressed, a clean click still opens the 3D card. */
+  /* profslide1 (owner 2027-01-01 23:58-23:59, profloot2 REJECTED):
+     panel slider for the profile LOOT deck ONLY. Cards NEVER rotate in
+     the rail or on hover (the profloot2 rotateY/translateZ depth is
+     dead by owner order) and there is NEVER a visible scrollbar: it is
+     an interactive panel you press-drag (mouse/touch, inertia) or page
+     with the arrows. Only the centre card stands a bit larger and
+     opaque; side cards sit a bit smaller and more transparent, always
+     face-on. Principals (featured 1-3 defined by the player, or the
+     random 3) stay protagonists; the rest fade. The 3D effect exists
+     ONLY on a clean click (drag release click suppressed). The EARNED
+     LOOT tab is NOT part of this: it went back to the plain grid it
+     had before profloot1/profloot2. */
   function updateLootDepth(rail) {
-    if (!rail || !rail.isConnected) return;
+    if (!rail || !rail.isConnected || !rail.classList.contains('bv-ach-deck')) return;
     const rr = rail.getBoundingClientRect();
     if (!rr.width) return;
     const centre = rr.left + rr.width / 2;
@@ -2473,16 +2477,13 @@
       const principal = card.dataset.lootPrincipal === '1';
       let t = Math.min(1, Math.abs(d) / 2.1);
       if (principal) t *= 0.32;
-      const rot = Math.max(-38, Math.min(38, -d * 15)) * (principal ? 0.45 : 1);
-      card.style.setProperty('--loot-scale', (1.07 - 0.17 * t).toFixed(3));
-      card.style.setProperty('--loot-rot', rot.toFixed(1) + 'deg');
-      card.style.setProperty('--loot-z', (-95 * t).toFixed(0) + 'px');
-      card.style.setProperty('--loot-opacity', (1 - 0.58 * t).toFixed(3));
+      card.style.setProperty('--loot-scale', (1.06 - 0.14 * t).toFixed(3));
+      card.style.setProperty('--loot-opacity', (1 - 0.55 * t).toFixed(3));
       card.style.zIndex = String(Math.max(1, 60 - Math.round(Math.abs(d) * 10) + (principal ? 8 : 0)));
     });
   }
   function initLootRail(rail) {
-    if (!rail || rail.dataset.lootInit === '1') return;
+    if (!rail || rail.dataset.lootInit === '1' || !rail.classList.contains('bv-ach-deck')) return;
     rail.dataset.lootInit = '1';
     let raf = 0;
     const queueDepth = () => { if (!raf) raf = requestAnimationFrame(() => { raf = 0; updateLootDepth(rail); }); };
@@ -4378,9 +4379,8 @@
     const rootPrefix = (window.WotanApp && window.WotanApp.getRootPrefix && window.WotanApp.getRootPrefix()) || '../';
     achTabBadges = badges;
     achTabName = name;
-    const tabFeaturedIds = new Set(((social && Array.isArray(social.featuredAchievements)) ? social.featuredAchievements : (knownFeaturedIds(name) || [])).slice(0, 3).map(String));
     const earnedHtml = badges.length
-      ? lootRailWrap(`<div class="bv-ach-tab-grid bv-loot-rail is-tab-rail">${badges.map((b, i) => buildAchCardMarkup(b, name).replace('<article ', `<article data-ach-card-index="${i}"${tabFeaturedIds.has(String(b.id)) ? ' data-loot-principal="1"' : ''} tabindex="0" role="button" aria-haspopup="dialog" `)).join('')}</div>`, badges.length)
+      ? `<div class="bv-ach-tab-grid">${badges.map((b, i) => buildAchCardMarkup(b, name).replace('<article ', `<article data-ach-card-index="${i}" tabindex="0" role="button" aria-haspopup="dialog" `)).join('')}</div>`
       : `<div class="bv-ach-empty"><span>${achievementsData ? 'NO LOOT EARNED YET' : 'LOADING LOOT…'}</span><small>${achievementsData ? 'Reach 11+ Bayview Live wins or compete in official events to unlock badges. Check the Loot FAQ for full unlock criteria.' : ''}</small></div>`;
     return `<section class="bv-tab-section bv-ach-tab-wrap" aria-label="${esc(name)} Earned Loot">
       <header class="bv-tab-hero-bar">
