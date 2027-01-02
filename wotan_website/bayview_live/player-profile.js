@@ -6077,9 +6077,12 @@
         : (isDoom
         ? `<span class="bv-doom-tier-pill">DOOM — COMPLETE SACRIFICE TO ASCEND</span>`
         : `<span class="bv-doom-tier-pill is-unclaimed">NOT INFERNAL YET</span>`));
-    const badgeCard = lic.collectorPendingInfernal
-      ? buildLicenseCardHtml('doom', { name, code: '-7 / WIN' })
-      : buildLicenseCardHtml('infernal', { name: isInf || isDoom ? name : 'LEGEND', code: isInf ? 'IMMORTAL' : 'IMMUNE', pill: isInf && arc.souls.length ? (arc.souls.length + (arc.souls.length === 1 ? ' SOUL CAPTURED' : ' SOULS CAPTURED')) : 'ETERNAL FLAME' });
+    /* infframe1 (owner 2027-01-01 23:59): the INFERNAL tab always shows
+       the INFERNAL frame (infernal_skulls_frame + portal), even while the
+       collector status stays DOOM + MORTAL until race 10,000. Frame is
+       the tab's; status/chips/pill text unchanged. Pending code stays
+       777 (IMMORTAL only when sealed). */
+    const badgeCard = buildLicenseCardHtml('infernal', { name: isInf || isDoom ? name : 'LEGEND', code: isInf ? 'IMMORTAL' : (lic.collectorPendingInfernal ? '777' : 'IMMUNE'), pill: (isInf || lic.collectorPendingInfernal) && arc.souls.length ? (arc.souls.length + (arc.souls.length === 1 ? ' SOUL CAPTURED' : ' SOULS CAPTURED')) : 'ETERNAL FLAME' });
 
     return `<section class="bv-doom-vault is-infernal-vault" aria-label="INFERNAL Flame Vault">
       <span class="bv-doom-vault-fog" aria-hidden="true"></span>
