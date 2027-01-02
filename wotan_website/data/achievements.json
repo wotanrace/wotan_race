@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-02T00:22:34.550073+00:00",
+  "updatedAt": "2027-01-02T00:33:06.164575+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -19325,7 +19325,7 @@
         },
         "akalepsia": {
           "nickname": "Akalepsia",
-          "dynastyStreakLevel": 4
+          "dynastyStreakLevel": 7
         }
       }
     },
