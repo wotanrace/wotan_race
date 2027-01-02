@@ -3838,6 +3838,7 @@ if (typeof wotanGlassPrevAdd === 'function') {
   };
 }
 setInterval(() => { for (const sc of wotanGlassScenes) wotanGlassScanAll(sc); }, 700);
+window.__scene = () => { const a=[...wotanGlassScenes]; return a.length ? a[a.length-1] : null; }; /* ps83 cena p/ modulos doors/hood/trunk/corte/bancos */
 window.__wotanGlass = { stats: () => wotanGlassStats, rescan: () => { for (const sc of wotanGlassScenes) wotanGlassScanAll(sc); return wotanGlassStats; }, paletteFor: (id) => wotanGlass.paletteFor(id),
   presets: wotanGlass.glassPresets.map(p => p.id),
   preset: () => wotanGlass.glassPreset(),
