@@ -365,3 +365,12 @@
 .wb27-root.wb27-in-card[data-variant="winner"] .wb27-digit{background:linear-gradient(180deg,#7c4a03 6%,#b45309 58%,#451a03 100%);-webkit-background-clip:text;background-clip:text}
 .wb27-root.wb27-in-card .wb27-eye-caption{color:#fff;text-shadow:0 1px 8px #000}
 @media(max-width:560px){.wb27-root.wb27-in-card .wb27-number{font-size:50px}}
+
+/* profcenter2 (owner 2027-01-02 01:22): same invisibility as 2026 -
+   the FX layer mounted inside the preserve-3d modal face painted
+   BEHIND the standard card slot (no translateZ), additive fireworks
+   wash out on the white UNIQUE face. In-card only: layer translateZ
+   above the face, digits filter none, canvas multiply. Eye kept. */
+.wb27-root.wb27-in-card .wb27-digit{filter:none!important}
+.wb27-root.wb27-in-card .wb27-canvas{opacity:.95}
+.wb27-root.wb27-in-card{transform:translateZ(30px);z-index:999}

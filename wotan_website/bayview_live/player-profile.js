@@ -2156,22 +2156,22 @@
      (inCard), no nickname, no separate widget. Assets load LAZY: only
      on hover/pointerdown of a New Year card or on its click, never at
      page/deck load. */
-  const NY_FX_YEAR = { last_ride_2026: 2026, final_winner_2026: 2026, new_era_racer: 2027, battle_world_conqueror: 2027 };
+  const NY_FX_YEAR = { last_ride_2026: 2026, final_winner_2026: 2026, xmas_2026: 2026, xmas_winner: 2026, new_era_racer: 2027, battle_world_conqueror: 2027 };
   let nyFxPromise = null;
   function ensureNewYearFx() {
     if (window.WotanNewYearFx && !window.WotanNewYearFx.__vitalStub) return Promise.resolve(window.WotanNewYearFx);
     if (nyFxPromise) return nyFxPromise;
     nyFxPromise = new Promise(resolve => {
       const s = document.createElement('script');
-      s.src = '/widgets/new-year-fx.' + 'v20270101nyfx1' + '.js?v=' + 'v20270101nyfx1';
+      s.src = '/widgets/new-year-fx.' + 'v20270102profcenter2' + '.js?v=' + 'v20270102profcenter2';
       s.onload = () => {
         try {
           window.WotanNewYearFx.configure({ assets: {
             audio: '/widgets/new-year-audio.js?v=20261231frameaudio1',
-            badge2026Js: '/widgets/badge-2026.' + 'v20270101nyfx1' + '.js?v=' + 'v20270101nyfx1',
-            badge2026Css: '/widgets/badge-2026.' + 'v20270101nyfx1' + '.css?v=' + 'v20270101nyfx1',
-            badge2027Js: '/widgets/badge-2027.' + 'v20270101nyfx1' + '.js?v=' + 'v20270101nyfx1',
-            badge2027Css: '/widgets/badge-2027.' + 'v20270101nyfx1' + '.css?v=' + 'v20270101nyfx1'
+            badge2026Js: '/widgets/badge-2026.' + 'v20270102profcenter2' + '.js?v=' + 'v20270102profcenter2',
+            badge2026Css: '/widgets/badge-2026.' + 'v20270102profcenter2' + '.css?v=' + 'v20270102profcenter2',
+            badge2027Js: '/widgets/badge-2027.' + 'v20270102profcenter2' + '.js?v=' + 'v20270102profcenter2',
+            badge2027Css: '/widgets/badge-2027.' + 'v20270102profcenter2' + '.css?v=' + 'v20270102profcenter2'
           } });
         } catch (_) {}
         resolve(window.WotanNewYearFx || null);
@@ -2187,7 +2187,7 @@
     const card = t.closest('.bv-ach-card');
     if (!card) return;
     const isNy = card.classList.contains('is-ny26') ||
-      /NEW ERA RACER 2027|INQUISITOR OF THE NEW DYNASTY 2027/.test(card.getAttribute('title') || '');
+      /NEW ERA RACER 2027|INQUISITOR OF THE NEW DYNASTY 2027|CHRISTMAS 2026|XMAS WINNER/.test(card.getAttribute('title') || '');
     if (!isNy) return;
     ensureNewYearFx().then(fx => { if (fx && fx.preload) fx.preload(); });
   }
@@ -2229,6 +2229,15 @@
       front.removeAttribute('role');
       front.removeAttribute('aria-haspopup');
       front.removeAttribute('title');
+      /* profcenter2 (owner 2027-01-02 01:22): the deck clone carried
+         the LOOT centre inline z-index (~100) + scale/opacity vars
+         into the modal, painting the white card OVER the seasonal FX
+         layer (z6) - animation mounted but invisible. Strip deck
+         depth state from the modal clone. */
+      front.classList.remove('is-loot-centre');
+      front.style.removeProperty('z-index');
+      front.style.removeProperty('--loot-scale');
+      front.style.removeProperty('--loot-opacity');
       slot.appendChild(front);
     } else {
       slot.innerHTML = buildAchCardMarkup(b, fallbackName);

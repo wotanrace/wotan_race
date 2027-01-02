@@ -79,7 +79,11 @@
     badge2026: function () { return global.WotanBadge2026 || null; },
     badge2027: function () { return global.WotanBadge2027 || null; },
     audio: function () { return global.NewYearAudio || null; },
-    variant2026: function (id) { return id === 'final_winner_2026' ? 'winner' : 'player'; },
+    variant2026: function (id) {
+      return id === 'final_winner_2026' ? 'winner'
+        : id === 'xmas_winner' ? 'xmasWinner'
+        : id === 'xmas_2026' ? 'xmas' : 'player';
+    },
     variant2027: function (id) { return id; }, // real API: variant = badge id (new_era_racer|battle_world_conqueror)
     open2026: function (opts) { return ADAPTER.badge2026().open(opts); },
     open2027: function (opts) { var b=ADAPTER.badge2027(); return typeof b.openWithAudio==='function' ? b.openWithAudio(opts) : b.open(opts); },
@@ -105,6 +109,7 @@
 
   var YEAR_BY_ID = {
     last_ride_2026: 2026, final_winner_2026: 2026,
+    xmas_2026: 2026, xmas_winner: 2026,
     new_era_racer: 2027, battle_world_conqueror: 2027
   };
   var WATCHDOG_MS = 1600; // audio zero must arrive by then, else visual-only
@@ -119,21 +124,27 @@
   }
 
   /* ---------- lazy loading (contract: never in <head>) ---------- */
-  function loadScript(src) {
+  function loadScript(src, retried) {
     return new Promise(function (resolve) {
       var s = document.createElement('script');
       s.src = src; s.async = true;
       s.onload = function () { resolve(true); };
-      s.onerror = function () { resolve(false); }; // fail = visual-only
+      s.onerror = function () { // profcenter2: retry once, edge 404 is intermittent
+        if (!retried) { loadScript(src, true).then(resolve); return; }
+        resolve(false); // fail = visual-only
+      };
       document.head.appendChild(s);
     });
   }
-  function loadCss(href) {
+  function loadCss(href, retried) {
     return new Promise(function (resolve) {
       var l = document.createElement('link');
       l.rel = 'stylesheet'; l.href = href;
       l.onload = function () { resolve(true); };
-      l.onerror = function () { resolve(false); };
+      l.onerror = function () {
+        if (!retried) { loadCss(href, true).then(resolve); return; }
+        resolve(false);
+      };
       document.head.appendChild(l);
     });
   }
@@ -157,8 +168,14 @@
         if (assets.badge2027Js && !ADAPTER.badge2027()) jobs.push(loadScript(assets.badge2027Js));
         return Promise.all(jobs);
       })
-      .then(function () { return true; })
-      .catch(function () { return false; }); // never reject into the page
+      .then(function () {
+        /* profcenter2: a failed lazy load (edge 404 node) must not
+           cache forever - clear so the next click retries. */
+        if ((assets.badge2026Js && !ADAPTER.badge2026()) ||
+            (assets.badge2027Js && !ADAPTER.badge2027())) preloadPromise = null;
+        return true;
+      })
+      .catch(function () { preloadPromise = null; return false; }); // never reject into the page
     return preloadPromise;
   }
 
@@ -174,7 +191,7 @@
        2027 titles, or explicit marker); other achievements cost zero. */
     var isNewYear = card.hasAttribute('data-new-year-fx') ||
       card.classList.contains('is-ny26') ||
-      /NEW ERA RACER 2027|INQUISITOR OF THE NEW DYNASTY 2027/.test(
+      /NEW ERA RACER 2027|INQUISITOR OF THE NEW DYNASTY 2027|CHRISTMAS 2026|XMAS WINNER/.test(
         card.getAttribute('title') || card.textContent || '');
     if (!isNewYear) return;
     var p = preload();

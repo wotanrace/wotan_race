@@ -48,6 +48,23 @@
       note: 'You won on the last day of 2026. Nobody takes this flag from you.',
       chip: '31 DEC 2026 · WINNER',
       palette: ['#ffd34d', '#ff9d00', '#fff3c4', '#ffb703', '#ffffff', '#ff6d00']
+    },
+    /* profcenter2 (owner 2027-01-02 01:22): Christmas cards animate on
+       click too - same original fireworks/year engine, xmas titles,
+       dates and emblems (achpng6 PNGs). */
+    xmas: {
+      id: 'xmas_2026', title: 'CHRISTMAS 2026',
+      sub: 'XMAS 2026 // 24-25 DEC LOOP<br>24 . 12 . 2026',
+      note: 'You raced on Christmas 2026. The year ends, the road does not.',
+      chip: '24-25 DEC 2026 · RACER',
+      palette: ['#dc2626', '#16a34a', '#ffd34d', '#ffffff', '#f472b6', '#22c55e']
+    },
+    xmasWinner: {
+      id: 'xmas_winner', title: 'XMAS WINNER',
+      sub: 'CHRISTMAS 2026 // 24-25 DEC WINNER<br>25 . 12 . 2026',
+      note: 'You won on Christmas 2026. Nobody takes this trophy from you.',
+      chip: '24-25 DEC 2026 · WINNER',
+      palette: ['#ffd34d', '#dc2626', '#16a34a', '#fff3c4', '#ffffff', '#ff6d00']
     }
   };
 
@@ -73,6 +90,9 @@
       '<path d="M48 56v12M34 82h28M40 68h16l3 14H37z" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/>' +
       '<path d="M48 22l3.2 6.5 7.1 1-5.1 5 1.2 7-6.4-3.3-6.4 3.3 1.2-7-5.1-5 7.1-1z" fill="currentColor"/></svg>'
   };
+
+  EMBLEM.xmas = '<img src="https://wotan-ach-assets.samuraioliveira22.workers.dev/achievements/xmas_2026.v20270101achpng6.png" alt="" style="width:100%;height:100%;object-fit:contain;display:block">';
+  EMBLEM.xmasWinner = '<img src="https://wotan-ach-assets.samuraioliveira22.workers.dev/achievements/xmas_winner.v20270101achpng6.png" alt="" style="width:100%;height:100%;object-fit:contain;display:block">';
 
   function laurelSVG() {
     var leaves = '';
@@ -102,7 +122,7 @@
 
   function faceInnerHTML(variant, playerName) {
     var v = VARIANTS[variant];
-    var deco = variant === 'winner'
+    var deco = (variant === 'winner' || variant === 'xmas' || variant === 'xmasWinner')
       ? '<div class="wb26-rays" aria-hidden="true"></div><div class="wb26-laurel" aria-hidden="true">' + laurelSVG() + '</div>'
       : '<div class="wb26-road" aria-hidden="true"></div><div class="wb26-checker" aria-hidden="true"></div>';
     return '<div class="wb26-panel">' + deco +
@@ -154,7 +174,7 @@
     var r = this.rockets[this.rockets.length - 1]; r.tx = r.x + r.vx * 34;
   };
   Fireworks.prototype.explode = function (r) {
-    var types = this.variant === 'winner'
+    var types = (this.variant === 'winner' || this.variant === 'xmasWinner')
       ? ['peony', 'willow', 'ring', 'peony', 'strobe', 'willow']
       : ['peony', 'ring', 'strobe', 'peony', 'palm', 'ring'];
     var type = types[(Math.random() * types.length) | 0];
@@ -183,7 +203,7 @@
   };
   Fireworks.prototype.rain = function () { // finale: gold rain / neon streaks
     for (var i = 0; i < 48; i++) { /* [ny-frame] rain cap */
-      var gold = this.variant === 'winner';
+      var gold = (this.variant === 'winner' || this.variant === 'xmasWinner');
       this.parts.push({
         x: Math.random() * this.w, y: -20 - Math.random() * this.h * 0.35,
         px: 0, py: 0,

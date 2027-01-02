@@ -560,7 +560,7 @@
      catalog detail too — original fireworks/year/eye/audio inside the
      standard UNIQUE card face, lazy on hover/pointerdown/click of a
      New Year tile only. Closing the detail stops everything. */
-  const NY_FX_YEAR = { last_ride_2026: 2026, final_winner_2026: 2026, new_era_racer: 2027, battle_world_conqueror: 2027 };
+  const NY_FX_YEAR = { last_ride_2026: 2026, final_winner_2026: 2026, xmas_2026: 2026, xmas_winner: 2026, new_era_racer: 2027, battle_world_conqueror: 2027 };
   let nyFxPromise = null;
   let nyFxActiveId = '';
   function ensureNewYearFx() {
@@ -568,15 +568,15 @@
     if (nyFxPromise) return nyFxPromise;
     nyFxPromise = new Promise(resolve => {
       const s = document.createElement('script');
-      s.src = '/widgets/new-year-fx.v20270101nyfx1.js?v=v20270101nyfx1';
+      s.src = '/widgets/new-year-fx.v20270102profcenter2.js?v=v20270102profcenter2';
       s.onload = () => {
         try {
           window.WotanNewYearFx.configure({ assets: {
             audio: '/widgets/new-year-audio.js?v=20261231frameaudio1',
-            badge2026Js: '/widgets/badge-2026.v20270101nyfx1.js?v=v20270101nyfx1',
-            badge2026Css: '/widgets/badge-2026.v20270101nyfx1.css?v=v20270101nyfx1',
-            badge2027Js: '/widgets/badge-2027.v20270101nyfx1.js?v=v20270101nyfx1',
-            badge2027Css: '/widgets/badge-2027.v20270101nyfx1.css?v=v20270101nyfx1'
+            badge2026Js: '/widgets/badge-2026.v20270102profcenter2.js?v=v20270102profcenter2',
+            badge2026Css: '/widgets/badge-2026.v20270102profcenter2.css?v=v20270102profcenter2',
+            badge2027Js: '/widgets/badge-2027.v20270102profcenter2.js?v=v20270102profcenter2',
+            badge2027Css: '/widgets/badge-2027.v20270102profcenter2.css?v=v20270102profcenter2'
           } });
         } catch (_) {}
         resolve(window.WotanNewYearFx || null);
