@@ -167,7 +167,7 @@
   function loadStoredSession() {
     try {
       const raw = localStorage.getItem(SESSION_KEY);
-      if (!raw) return;
+      if (!raw) { vaultState.sessionToken = ''; vaultState.user = null; return; }
       const parsed = JSON.parse(raw);
       if (parsed && parsed.sessionToken) {
         const prevUser = vaultState.user;
@@ -288,6 +288,7 @@
   async function syncVaultFromServer() {
     const apiUrl = getApiUrl();
     if (!apiUrl) return null;
+    const tokenAtFetch = vaultState.sessionToken;
     const heroRevisionAtFetch = Number(window.WotanHomeHeroConfigRevision || 0);
     const rigRevisionAtFetch = Number(window.WotanParallaxRigRevision || 0);
     try {
@@ -312,13 +313,18 @@
           }
           if (window.WotanParallaxStudio) window.WotanParallaxStudio.setRigConfig(data.parallaxRig);
         }
-        if (vaultState.sessionToken && !data.user) {
+        /* tokenfix1: a slow vault reply for an OLD token must never clear
+           or overwrite a NEWER login made while it was in flight (profile
+           popup iframe + host page sync at the same time). Only act when
+           the token is still the one this request was sent with. */
+        const sessionUnchanged = vaultState.sessionToken === tokenAtFetch;
+        if (sessionUnchanged && tokenAtFetch && !data.user && data.sessionValid !== true) {
           saveStoredSession('', null);
-        } else if (data.user) {
+        } else if (sessionUnchanged && data.user) {
           if (data.user.avatarConfig && window.WotanParallaxStudio) {
             window.WotanParallaxStudio.setUserAvatarConfig(data.user.avatarConfig);
           }
-          saveStoredSession(vaultState.sessionToken, data.user);
+          saveStoredSession(tokenAtFetch, data.user);
         }
         vaultState.loaded = true;
         if (vaultState.user && vaultState.user.needsNickname && !isRegisteredSessionUser(vaultState.user)) {
