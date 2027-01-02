@@ -32,17 +32,24 @@
 //                        deltaMs, eventId, source?, tracked?, sessionToken?}
 //                        -> 202-style {ok:true}. Deduped by eventId.
 //   POST /report|/summary {sessionToken} -> admin only, aggregates.
-//   GET  /health -> {ok:true, version:'bvl3'} only, no data.
+//   GET  /health -> {ok:true, version:'bvl4'} only, no data.
 //
 // Storage: one Durable Object (sqlite) so increments are atomic.
-const VERSION = 'bvl3';
+const VERSION = 'bvl4';
 const APPS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbz_0RRAwsRq3jG3UlBWY3poXK7LUMGs9nHGmEaozK_zJtQ6xe5ByP2-VlBMI7mhOho7Yw/exec';
 const ALLOWED_ORIGINS = new Set(['https://www.wotanrace.org', 'https://wotanrace.org']);
 const MAX_DELTA_MS = 30 * 60 * 1000; // per open cycle cap
-const ADMIN_CACHE_MS = 60 * 60 * 1000;
+const ADMIN_CACHE_MS = 6 * 60 * 60 * 1000; // bvl4: 6h, verify fora do caminho critico
 const NONADMIN_CACHE_MS = 30 * 60 * 1000;
 const SEEN_TTL_MS = 60 * 60 * 1000;
-const VERIFY_TIMEOUT_MS = 15000;
+// bvl4: a leitura NUNCA espera a verificacao lenta. O summary responde em
+// no maximo VERIFY_DEADLINE_MS (503 retryable classificado) enquanto a
+// verificacao Apps Script continua atras (ate VERIFY_TIMEOUT_MS) e grava o
+// veredito no cache; a proxima leitura (retry automatico do front) pega o
+// cache e responde na hora. Antes: verify 15s no caminho critico + front
+// 20s neutro + 20s legacy em serie = timeout mudo na tela do dono.
+const VERIFY_DEADLINE_MS = 4000;
+const VERIFY_TIMEOUT_MS = 30000;
 
 function corsHeaders(origin) {
   return {
@@ -148,6 +155,11 @@ export class BvlAnalytics {
   }
 
   migrateBvl3() {
+    // bvl4: migracao roda UMA vez. Antes o construtor do DO varria todas as
+    // linhas (com writes) a cada wake, atrasando a primeira resposta.
+    const migrated = this.sql.exec(
+      "SELECT value FROM meta WHERE name = 'bvl3_migrated'").toArray();
+    if (migrated.length) return;
     // Give every pre-existing counter row its numeric id, counters intact.
     const rows = this.sql.exec(
       'SELECT kind, key, label, opens, last_open_at FROM stats ' +
@@ -175,6 +187,9 @@ export class BvlAnalytics {
       this.sql.exec(
         "INSERT INTO meta (name, value) VALUES ('bvl3_authcache_reset', '1')");
     }
+    this.sql.exec(
+      "INSERT INTO meta (name, value) VALUES ('bvl3_migrated', '1') " +
+      'ON CONFLICT(name) DO NOTHING');
   }
 
   // Returns true/false, or null when verification is unavailable.
@@ -207,7 +222,13 @@ export class BvlAnalytics {
         if (this.verifyInFlight.get(hash) === pending) this.verifyInFlight.delete(hash);
       });
     }
-    return pending;
+    // bvl4 deadline: quem le nao fica refem do Apps Script. Estourou o
+    // deadline -> null (503 retryable, nunca cacheado como nao-admin) e a
+    // verificacao segue atras gravando o veredito pra proxima leitura.
+    return Promise.race([
+      pending,
+      new Promise(resolve => setTimeout(() => resolve(null), VERIFY_DEADLINE_MS))
+    ]);
   }
 
   async track(ev) {

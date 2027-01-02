@@ -895,7 +895,15 @@
   }
 
 
-  // --- bvl / live_ach tabs (bvl1 2027-01-01; bvl2/bvl3 fixes same day) ---
+  // --- bvl / live_ach tabs (bvl1 2027-01-01; bvl2/bvl3/bvl4 fixes same day) ---
+  // bvl4: dono printou de novo 21:08 "Carregando" + timeout 20s logado.
+  // Soma dos timeouts em serie no bvl3: front 20s neutro + 0,8s + 20s
+  // legacy = 40,8s pior caso; worker verify Apps Script ate 15s no caminho
+  // critico; prewarm 1,5s depois, requisicao separada da do clique e sem
+  // renderizar ao chegar; sem cache local, todo F5 comecava do "—".
+  // Statistics/status e 1 hop direto sem espera em serie. bvl4 iguala:
+  // cache local renderiza na hora, orcamento total 7s, leitura unica
+  // compartilhada prewarm/clique, verify com deadline no worker.
   // bvl3: the read timed out at 20s in the owner's browser because admin
   // verification in the worker called the heavy Apps Script
   // getPageAnalytics (12s timeout + retry = up to 24s) and cached timeouts
@@ -937,6 +945,38 @@
       data: () => (trackPayload && trackPayload.liveAch) || null
     }
   };
+
+  // bvl4 (statistics-style): ultimo dado bom em localStorage renderiza NA
+  // HORA ao abrir a aba (inclusive caindo direto no #bvl), atualizacao vai
+  // atras. Payload parcial/vazio ou com contador menor que o ultimo bom
+  // NUNCA sobrescreve o dado bom.
+  const TRACK_CACHE_KEY = 'wotan_bvl_lastgood_v1';
+  function validTrackPayload(d) {
+    return Boolean(d && d.ok === true && d.bvl && Array.isArray(d.bvl.rows) && d.bvl.totals &&
+      d.liveAch && Array.isArray(d.liveAch.rows) && d.liveAch.totals);
+  }
+  function acceptTrackPayload(data) {
+    if (!validTrackPayload(data)) return false;
+    if (trackPayload &&
+        (Number(data.bvl.totals.opens || 0) < Number(trackPayload.bvl.totals.opens || 0) ||
+         Number(data.liveAch.totals.opens || 0) < Number(trackPayload.liveAch.totals.opens || 0))) {
+      return false; // contador so cresce: payload menor = parcial/velho
+    }
+    trackPayload = data;
+    trackPayloadAt = Date.now();
+    trackError = '';
+    try { localStorage.setItem(TRACK_CACHE_KEY, JSON.stringify({ at: trackPayloadAt, payload: data })); } catch (_) {}
+    return true;
+  }
+  (function loadTrackCache() {
+    try {
+      const c = JSON.parse(localStorage.getItem(TRACK_CACHE_KEY) || 'null');
+      if (c && validTrackPayload(c.payload)) {
+        trackPayload = c.payload;
+        trackPayloadAt = Number(c.at || 0);
+      }
+    } catch (_) {}
+  })();
 
   function sortedTrackRows(kind, rows) {
     const list = (Array.isArray(rows) ? rows : []).slice();
@@ -1039,92 +1079,93 @@
     });
   }
 
-  async function loadTrack(kind, showBusy) {
-    const token = getSessionToken();
-    if (!token) { trackError = 'Faça login com a conta admin.'; renderTrackTab(kind, trackError, true); return; }
-    if (trackLoading) return;
-    trackLoading = true;
-    if (showBusy) renderTrackTab(kind, 'Carregando estatísticas…', false);
-    // Neutral endpoint first (retry once on a network-level rejection),
-    // legacy endpoint last. A readable HTTP answer (403/500/...) is a
-    // server verdict and is reported as-is; only rejections with no HTTP
-    // status at all (client-side block, DNS, CORS, reset) move on to the
-    // next endpoint. trackPayload is only replaced by a good payload, so
-    // a later failure keeps showing the last good data.
-    const attempts = [TRACK_REPORT_URLS[0], TRACK_REPORT_URLS[1]];
-    let lastNetErr = null;
-    for (let i = 0; i < attempts.length; i++) {
-      try {
-        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-        const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 20000) : 0;
-        let res;
-        try {
-          res = await origFetch(attempts[i], {
-            method: 'POST',
-            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-            body: JSON.stringify({ sessionToken: token }),
-            cache: 'no-store',
-            signal: ctrl ? ctrl.signal : undefined
-          });
-        } finally { if (timer) clearTimeout(timer); }
-        const data = await res.json().catch(() => null);
-        if (!res.ok || !data || !data.ok) {
-          throw Object.assign(new Error((data && data.error) || ('HTTP ' + res.status)), { httpStatus: res.status });
-        }
-        trackPayload = data;
-        trackPayloadAt = Date.now();
-        trackError = '';
-        trackLoading = false;
-        renderTrackTab(kind, '', false);
-        return;
-      } catch (err) {
-        if (err && err.httpStatus) {
-          trackLoading = false;
-          trackError = err.httpStatus === 503
-            ? 'Verificação admin indisponível no momento (Apps Script demorou) — não é dado zerado, clica REFRESH de novo.'
-            : err.httpStatus === 403
-            ? 'Servidor recusou a leitura (HTTP 403: sessão não reconhecida como admin).'
-            : 'Servidor respondeu HTTP ' + err.httpStatus + ' (' + (err.message || 'erro') + ').';
-          renderTrackTab(kind, 'Erro: ' + trackError, true);
-          return;
-        }
-        lastNetErr = err;
-        if (i < attempts.length - 1) await new Promise(r => setTimeout(r, 800));
-      }
-    }
-    trackLoading = false;
-    trackError = lastNetErr && lastNetErr.name === 'AbortError'
-      ? 'Timeout de 20s esperando o servidor de contadores (rede lenta ou verificação admin demorada).'
-      : 'Rede/bloqueio no navegador: nenhum endpoint respondeu (Failed to fetch). Extensão de bloqueio, DNS ou CORS — não é dado zerado.';
-    renderTrackTab(kind, 'Erro: ' + trackError, true);
-  }
-
-  // bvl3 prewarm: warm the worker's admin-verdict cache + payload in the
-  // background shortly after the admin page loads, so opening the BVL /
-  // LIVE_ACH tab is a fast cached read instead of paying the slow Apps
-  // Script verification on the click. Silent: no render, no error surface;
-  // a failed prewarm changes nothing (last-good payload rules still apply).
-  let trackPrewarmed = false;
-  let trackPrewarmTries = 0;
-  function prewarmTrack() {
-    if (trackPrewarmed || trackPayload) return;
-    if (trackLoading) { if (++trackPrewarmTries < 10) setTimeout(prewarmTrack, 3000); return; }
-    const token = getSessionToken();
-    if (!token) { if (++trackPrewarmTries < 10) setTimeout(prewarmTrack, 3000); return; }
-    trackPrewarmed = true;
+  // bvl4: leitura com orcamento TOTAL de 7s, nunca 20+20 em serie.
+  // Neutro ate 5s; legacy so se sobrar orcamento, com o resto do prazo.
+  // HTTP (403/503/...) e veredito classificado na hora. 503 = verificacao
+  // admin lenta no worker (deadline 4s la, verificacao continua atras e
+  // grava cache): mostra o ultimo dado bom e retenta 1x atras apos 4s.
+  // Uma leitura em voo por vez: prewarm e clique compartilham a MESMA
+  // requisicao (antes eram 2 concorrentes e o prewarm nem renderizava).
+  let trackInFlight = null;
+  function fetchTrackOnce(token, url, timeoutMs) {
     const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-    const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 20000) : 0;
-    origFetch(TRACK_REPORT_URLS[0], {
+    const timer = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, timeoutMs) : 0;
+    return origFetch(url, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
       body: JSON.stringify({ sessionToken: token }),
       cache: 'no-store',
       signal: ctrl ? ctrl.signal : undefined
-    }).then(res => res.json().catch(() => null)).then(data => {
-      if (data && data.ok) { trackPayload = data; trackPayloadAt = Date.now(); trackError = ''; }
-    }).catch(() => {}).finally(() => { if (timer) clearTimeout(timer); });
+    }).then(async res => {
+      const data = await res.json().catch(() => null);
+      if (!res.ok || !data || !data.ok) {
+        throw Object.assign(new Error((data && data.error) || ('HTTP ' + res.status)), { httpStatus: res.status });
+      }
+      return data;
+    }).finally(() => { if (timer) clearTimeout(timer); });
   }
-  setTimeout(prewarmTrack, 1500);
+
+  function loadTrack(kind, showBusy, retryLeft) {
+    const token = getSessionToken();
+    if (!token) { trackError = 'Faça login com a conta admin.'; renderTrackTab(kind, trackError, true); return Promise.resolve(false); }
+    if (trackInFlight) {
+      return trackInFlight.then(ok => { renderTrackTab(kind, ok ? '' : ('Erro: ' + trackError), !ok && !trackPayload); return ok; });
+    }
+    if (retryLeft === undefined) retryLeft = 1;
+    trackLoading = true;
+    if (showBusy) renderTrackTab(kind, trackPayload ? 'Atualizando…' : 'Carregando estatísticas…', false);
+    const deadline = Date.now() + 7000;
+    trackInFlight = (async () => {
+      let lastNetErr = null;
+      for (let i = 0; i < TRACK_REPORT_URLS.length; i++) {
+        const remaining = deadline - Date.now();
+        if (remaining < 1200) break;
+        try {
+          const data = await fetchTrackOnce(token, TRACK_REPORT_URLS[i], i === 0 ? Math.min(5000, remaining) : remaining);
+          if (!acceptTrackPayload(data)) {
+            trackError = 'Payload parcial/velho recusado — mantido o último dado bom.';
+            return false;
+          }
+          return true;
+        } catch (err) {
+          if (err && err.httpStatus) {
+            trackError = err.httpStatus === 503
+              ? 'Verificação admin lenta (Apps Script) — mostrando o último dado bom e retentando atrás.'
+              : err.httpStatus === 403
+              ? 'Servidor recusou a leitura (HTTP 403: sessão não reconhecida como admin).'
+              : 'Servidor respondeu HTTP ' + err.httpStatus + ' (' + (err.message || 'erro') + ').';
+            if (err.httpStatus === 503 && retryLeft > 0) {
+              setTimeout(() => loadTrack(kind, false, retryLeft - 1), 4000);
+            }
+            return false;
+          }
+          lastNetErr = err; // sem status HTTP: tenta o proximo endpoint no orcamento restante
+        }
+      }
+      trackError = lastNetErr && lastNetErr.name === 'AbortError'
+        ? 'Leitura estourou o limite de 7s (servidor de contadores lento) — não é dado zerado, clica REFRESH.'
+        : 'Rede/bloqueio no navegador: nenhum endpoint respondeu (Failed to fetch). Extensão de bloqueio, DNS ou CORS — não é dado zerado.';
+      return false;
+    })().then(ok => {
+      trackLoading = false;
+      trackInFlight = null;
+      renderTrackTab(kind, ok ? '' : ('Erro: ' + trackError), !ok);
+      return ok;
+    });
+    return trackInFlight;
+  }
+
+  // bvl4 prewarm: dispara NA HORA que o admin abre (nao 1,5s depois), pela
+  // mesma leitura compartilhada do clique. Se o token ainda nao chegou,
+  // espera ele aparecer (poll curto). Falha de prewarm nao apaga dado bom.
+  let trackPrewarmTries = 0;
+  function prewarmTrack() {
+    if (trackInFlight) return;
+    const token = getSessionToken();
+    if (!token) { if (++trackPrewarmTries < 30) setTimeout(prewarmTrack, 1000); return; }
+    loadTrack(bvlActive ? 'bvl' : liveAchActive ? 'live_ach' : 'bvl', false);
+  }
+  setTimeout(prewarmTrack, 0);
 
   function activateTrackTab(kind, forceReload) {
     const cfg = TRACK_TABS[kind];
@@ -1150,13 +1191,13 @@
       hideOtherPanels(wsRoot, true);
       if (tabs && btn) tabs.querySelectorAll('.admin-tab-btn').forEach(b => b.classList.toggle('active', b === btn));
     });
-    // bvl3: a fresh prewarmed payload renders instantly on the click and
-    // refreshes behind it; only a cold/stale payload blocks on the read.
-    if (trackPayload && (Date.now() - trackPayloadAt) < 60000) {
+    // bvl4: dado bom (cache local/prewarm) renderiza NA HORA em qualquer
+    // idade, igual statistics; atualizacao sempre atras, nunca bloqueando
+    // a tela. Sem dado nenhum, leitura com orcamento de 7s.
+    if (trackPayload) {
       renderTrackTab(kind, '', false);
-      if (forceReload) loadTrack(kind, false);
-    } else if (forceReload || !trackPayload) loadTrack(kind, true);
-    else renderTrackTab(kind, '', false);
+      if (forceReload || (Date.now() - trackPayloadAt) > 30000) loadTrack(kind, false);
+    } else loadTrack(kind, true);
   }
 
   function injectStatusTab(fromObserver) {
