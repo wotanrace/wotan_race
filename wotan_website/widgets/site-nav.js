@@ -574,7 +574,14 @@
     return PROFPOP_TABS.includes(tab) ? tab : '';
   }
   function profPopIsFrame() {
-    return /[?&]profpop=1(?:&|$)/.test(String(window.location.search || ''));
+    // profpopfix1 (2027-01-02): ?profpop=1 alone does NOT mean we are inside
+    // the popup iframe. The /profile/ deep link redirects the TOP page to
+    // /bayview_live/?profpop=1; treating that page as a frame left the
+    // PROFILE click unbound, so clicking PROFILE looped /profile/ ->
+    // redirect -> nothing opened. Inside the popup we are a real iframe.
+    let framed = false;
+    try { framed = window.parent !== window; } catch (_) { framed = true; }
+    return framed && /[?&]profpop=1(?:&|$)/.test(String(window.location.search || ''));
   }
   function profPopOverlayEl() { return document.getElementById('wotanProfPopOverlay'); }
   function profPopIsOpen() {
