@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-02T04:55:05.016189+00:00",
+  "updatedAt": "2027-01-02T05:59:12.799992+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -19344,6 +19344,10 @@
         },
         "beat92": {
           "nickname": "BEAT92",
+          "dynastyStreakLevel": 1
+        },
+        "banme": {
+          "nickname": "BanMe",
           "dynastyStreakLevel": 1
         }
       }
