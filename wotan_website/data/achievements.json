@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-02T01:05:29.117752+00:00",
+  "updatedAt": "2027-01-02T01:17:06.324002+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -19329,7 +19329,11 @@
         },
         "zinci": {
           "nickname": "Zinci",
-          "dynastyStreakLevel": 1
+          "dynastyStreakLevel": 2
+        },
+        "t0x1c_pain": {
+          "nickname": "t0x1c_pain",
+          "dynastyStreakLevel": 2
         }
       }
     },
