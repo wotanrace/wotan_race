@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "updatedAt": "2027-01-02T08:20:51.335847+00:00",
+  "updatedAt": "2027-01-02T08:31:14.175303+00:00",
   "definitions": [
     {
       "id": "goat_winners",
@@ -19248,7 +19248,7 @@
         },
         "r34ct": {
           "nickname": "R34CT",
-          "dynastyStreakLevel": 1
+          "dynastyStreakLevel": 2
         },
         "nerv0us": {
           "nickname": "nerv0us",
