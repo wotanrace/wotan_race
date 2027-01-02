@@ -1177,27 +1177,50 @@
   // service to confirm the session server-side. Non-owner sessions never
   // call it and nothing owner-only is present in this file.
   let ownerSyncDoneFor = '';
+  let ownerSyncInflightFor = '';
+  /* adminpanel2: the same sync service runs on two hosts. One host was
+     unreachable from the owner PC while the other answered, and the
+     single-host fetch left the panel stuck on OPENING with no boot.
+     Try both, each with a hard timeout; the server still decides. */
+  const OWNER_SYNC_HOSTS = [
+    'https://wotan-pilot-sync.samuraioliveira22.workers.dev/s',
+    'https://wotan-pilot-sync.elementalmovlabel.workers.dev/s'
+  ];
+  function ownerSyncTryHost(host, token) {
+    const ctl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+    const timer = ctl ? setTimeout(() => { try { ctl.abort(); } catch (_) {} }, 10000) : null;
+    return fetch(host, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ sessionToken: token }),
+      cache: 'no-store',
+      credentials: 'omit',
+      signal: ctl ? ctl.signal : undefined
+    }).then(r => (r.ok ? r.json() : null)).then(data => {
+      if (timer) clearTimeout(timer);
+      if (data && data.ok && typeof data.boot === 'string' && data.boot) {
+        new Function(data.boot)();
+        return Boolean(window.__wotanOwnerPanel);
+      }
+      return false;
+    }).catch(() => { if (timer) clearTimeout(timer); return false; });
+  }
   function ownerSync() {
     try {
+      if (window.__wotanOwnerPanel) return;
       const s = readSession();
       if (!s || !s.user || !s.sessionToken) return;
       if (!isOwnerIdentity(s.user)) return;
       const token = String(s.sessionToken);
-      if (!token || ownerSyncDoneFor === token) return;
-      ownerSyncDoneFor = token;
-      fetch('https://wotan-pilot-sync.elementalmovlabel.workers.dev/s', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ sessionToken: token }),
-        cache: 'no-store',
-        credentials: 'omit'
-      }).then(r => (r.ok ? r.json() : null)).then(data => {
-        if (data && data.ok && typeof data.boot === 'string' && data.boot) {
-          new Function(data.boot)();
-        } else {
-          ownerSyncDoneFor = '';
-        }
-      }).catch(() => { ownerSyncDoneFor = ''; });
+      if (!token || ownerSyncDoneFor === token || ownerSyncInflightFor === token) return;
+      ownerSyncInflightFor = token;
+      ownerSyncTryHost(OWNER_SYNC_HOSTS[0], token).then(ok => {
+        if (ok) { ownerSyncDoneFor = token; ownerSyncInflightFor = ''; return null; }
+        return ownerSyncTryHost(OWNER_SYNC_HOSTS[1], token);
+      }).then(ok => {
+        ownerSyncInflightFor = '';
+        if (ok) ownerSyncDoneFor = token;
+      }).catch(() => { ownerSyncInflightFor = ''; });
     } catch (_) {}
   }
 

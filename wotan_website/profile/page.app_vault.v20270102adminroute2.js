@@ -2071,7 +2071,9 @@
           // the host page there, and that route only redirects home/Live.
           // The panel boot (server-verified, owner only) already lives on
           // the host page and/or this frame; call it, never navigate.
-          closeMenu();
+          /* adminpanel2: keep the menu OPEN while opening, so OPENING /
+             FAILED stays visible instead of hiding behind a closed menu.
+             The menu closes only when the panel actually opens. */
           const openPanel = () => {
             try {
               const host = (window.parent && window.parent !== window) ? window.parent : null;
@@ -2118,6 +2120,7 @@
           kickSync();
           if (openPanel()) {
             if (panelBtn) panelBtn.textContent = 'ADMIN PANEL >>>';
+            closeMenu();
           } else {
             /* adminpanel1: poll for the boot, re-kick sync every 2s (the
                old 250ms kick burned the worker rate limit and blocked
@@ -2129,7 +2132,8 @@
               if (openPanel()) {
                 clearInterval(iv);
                 if (panelBtn) panelBtn.textContent = 'ADMIN PANEL >>>';
-              } else if (tries >= 40) {
+                closeMenu();
+              } else if (tries >= 64) {
                 clearInterval(iv);
                 if (panelBtn) panelBtn.textContent = 'ADMIN PANEL FAILED \u2014 CLICK TO RETRY';
                 menu.style.display = 'block';
