@@ -3263,7 +3263,7 @@ function cockpitPruneGeometry(group, geo) {
     }).catch((e) => {
       cockpitStats.literalError = String(e && e.message || e);
       entry.literalDone = false;
-      if (cockpitTemplate) cockpitApply(entry);
+      /* ps83 regra dono 23:43: erro do literal nao vira sintetico */
     });
     return true;
   }
@@ -3423,31 +3423,14 @@ function cockpitPruneGeometry(group, geo) {
       return g;
     }
     try { window.__wotanMwBancosOn = null; } catch (e) {}
+    /* ps83 regra dono 23:43: cabine sintetica/procedural NUNCA na cena.
+       So o literal entra; sem literal, grupo vazio e o interior fundido
+       original fica (blocker nomeado, sem placeholder publicado). */
     const g = new THREE.Group();
     g.name = 'wotanGlassCabin';
-    const fallback = buildProceduralCabin(bb);
-    if (opts && opts.fused) {
-      /* fused glass path scaled the procedural cabin by .88 around
-         the origin; keep that exact placement for the fallback only,
-         the DR-89 cabin is fitted directly to the glass bbox */
-      fallback.scale.setScalar(0.88);
-      fallback.position.y = bb.mn[1] * 0.12;
-    }
-    g.add(fallback);
-    const entry = { group: g, fallback, bb, fit: cockpitFit(bb, opts || {}), opts: opts || {}, done: false }; /* cockpitps78 */
+    const entry = { group: g, fallback: null, bb, fit: cockpitFit(bb, opts || {}), opts: opts || {}, done: false };
     g.userData.wotanCockpitFit = entry.fit;
-    if (cockpitLiteralApply(entry)) { /* cockpitps78 literal interior */ }
-    else if (cockpitTemplate) cockpitApply(entry);
-    else {
-      cockpitPending.add(entry);
-      cockpitStats.queued = cockpitPending.size;
-      if (!cockpitPromise) {
-        const start = () => cockpitLoad();
-        if (typeof requestIdleCallback === 'function')
-          requestIdleCallback(start, { timeout: 1800 });
-        else setTimeout(start, 700);
-      }
-    }
+    cockpitLiteralApply(entry);
     return g;
   }
 
