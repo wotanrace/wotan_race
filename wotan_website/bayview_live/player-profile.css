@@ -2612,3 +2612,38 @@ body.bv-profile-bg-hidden:has(>#bvDriverProfileModal)>*:not(#bvDriverProfileModa
 .bv-loot-rail::-webkit-scrollbar{height:6px}
 .bv-loot-rail::-webkit-scrollbar-thumb{background:#3a4256;border-radius:999px}
 .bv-loot-rail::-webkit-scrollbar-track{background:transparent}
+
+/* profloot2 (owner 2027-01-01 23:17+23:20): trophy number scaled BY
+   DIGIT COUNT and shifted left onto the stem/base junction. Cause of
+   the giant number: profloot1 set 34px in a 64px box, so "1,216"
+   (~110px of glyphs) overflowed both sides of the trophy art. The
+   black blob was the radial ::before + 44px text-shadow halo leaking
+   outside the block: killed. Only a bottom-up fade remains, contained
+   in the block; the gold glow stays tight. */
+.bv-profile-wins-trophy{overflow:hidden}
+.bv-profile-wins-trophy::before{background:linear-gradient(0deg,rgba(0,0,0,.58) 0%,rgba(0,0,0,.28) 34%,rgba(0,0,0,0) 62%)}
+.bv-profile-wins-trophy img.bv-profile-wins-trophy-img{filter:none}
+.bv-profile-wins-trophy strong{inset:auto;top:50px;right:26px;width:auto;height:auto;transform:none;text-shadow:0 0 5px rgba(255,211,92,.95),0 0 12px rgba(245,158,11,.8),0 0 20px rgba(245,158,11,.45)}
+.bv-profile-wins-trophy strong[data-digits="1"]{font-size:30px;right:52px}
+.bv-profile-wins-trophy strong[data-digits="2"]{font-size:29px;right:44px}
+.bv-profile-wins-trophy strong[data-digits="3"]{font-size:25px;right:36px;top:52px}
+.bv-profile-wins-trophy strong[data-digits="4"]{font-size:21px;right:30px;top:54px}
+.bv-profile-wins-trophy strong[data-digits="5"]{font-size:18px;right:28px;top:55px}
+.bv-profile-wins-trophy strong[data-digits="6"]{font-size:16px;right:26px;top:56px}
+@media(max-width:640px){
+.bv-profile-wins-trophy strong{top:46px;right:22px}
+.bv-profile-wins-trophy strong[data-digits="1"]{font-size:27px;right:46px}
+.bv-profile-wins-trophy strong[data-digits="2"]{font-size:26px;right:38px}
+.bv-profile-wins-trophy strong[data-digits="3"]{font-size:23px;right:31px;top:48px}
+.bv-profile-wins-trophy strong[data-digits="4"]{font-size:19px;right:26px;top:50px}
+.bv-profile-wins-trophy strong[data-digits="5"]{font-size:16px;right:24px;top:51px}
+.bv-profile-wins-trophy strong[data-digits="6"]{font-size:14px;right:22px;top:52px}
+}
+/* profloot2: LOOT rail 3D depth + drag. Vars are written by
+   updateLootDepth on scroll (rAF); hover/focus pop back to full. */
+.bv-loot-rail{cursor:grab;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.bv-loot-rail.is-dragging{cursor:grabbing;scroll-behavior:auto}
+.bv-loot-rail .bv-ach-card{transform:perspective(720px) rotateY(var(--loot-rot,0deg)) translateZ(var(--loot-z,0px)) scale(var(--loot-scale,1));opacity:var(--loot-opacity,1);transition:transform .14s ease-out,opacity .14s ease-out;will-change:transform,opacity;-webkit-user-drag:none}
+.bv-loot-rail.is-dragging .bv-ach-card{transition:none}
+.bv-loot-rail .bv-ach-card:hover,.bv-loot-rail .bv-ach-card:focus-visible{--loot-scale:1.18;--loot-opacity:1;--loot-rot:0deg;--loot-z:0px;z-index:70!important}
+@media(prefers-reduced-motion:reduce){.bv-loot-rail .bv-ach-card{transition:none}}
